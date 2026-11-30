@@ -26,7 +26,7 @@ const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
 </div></header>
 
 ${fs.readFileSync('tpl-main.html','utf8')}
-<footer><div class="wrap"><div class="logo" style="color:#fff;margin-bottom:12px">${MARK}<span class="wm"><b>Tahsin · تحصين</b></span></div><span class="ar">مفتوح المصدر: <a href="https://github.com/tahsin-pqc/tahsin">github.com/tahsin-pqc/tahsin</a> · جميع المعالجة داخل متصفحك.</span><span class="en">Open source: <a href="https://github.com/tahsin-pqc/tahsin">github.com/tahsin-pqc/tahsin</a> · All processing happens in your browser.</span></div></footer>
+<footer><div class="wrap"><div class="logo" style="color:#fff;margin-bottom:12px">${MARK}<span class="wm"><b>Tahsin · تحصين</b></span></div><span class="ar"><a href="docs.html">التوثيق</a> · <a href="api.html">API</a> · <a href="privacy.html">الخصوصية</a> · <a href="terms.html">الشروط</a> · <a href="copyright.html">حقوق النشر</a><br>مفتوح المصدر: <a href="https://github.com/tahsin-pqc/tahsin">github.com/tahsin-pqc/tahsin</a> · جميع المعالجة داخل متصفحك.</span><span class="en"><a href="docs.html">Docs</a> · <a href="api.html">API</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="copyright.html">Copyright</a><br>Open source: <a href="https://github.com/tahsin-pqc/tahsin">github.com/tahsin-pqc/tahsin</a> · All processing happens in your browser.</span></div></footer>
 
 <script>window.SAMPLES=${JSON.stringify({cbom:s1,scan:s2}).replace(/</g,"\\u003c")};</script>
 <script id="mods">${MODS}</script>
