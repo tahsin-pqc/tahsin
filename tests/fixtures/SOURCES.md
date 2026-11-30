@@ -6,3 +6,4 @@
 - `testssl-example.com.json` / `.txt`: testssl.sh 3.3dev (GPLv2 tool; output is data) run against example.com:443 on 2026-11-30. The run was cut off by a 100 second timeout, so it is partial.
 - `nmap-ullaakut-scan_base.xml`: real nmap -oX output (nmap 4.53 format, no TLS scripts) from the Ullaakut/nmap Go library test data (MIT). https://github.com/Ullaakut/nmap
 - `nmap-SYNTHETIC-ssl-enum-ciphers.xml`: SYNTHETIC, hand-written in the documented nmap ssl-enum-ciphers XML shape. NOT real nmap output.
+- `nmap-7.95-real-ssl-enum-ciphers-localhost.xml`: REAL nmap 7.95 output (`-sT -sV --script ssl-enum-ciphers,ssl-cert -oX`) against a local `openssl s_server` (OpenSSL 3.5, TLS 1.2, self-signed RSA 2048 cert) on 127.0.0.1, run on 2026-12-01 in the Tahsin crash-test sandbox. One scan, localhost only.
