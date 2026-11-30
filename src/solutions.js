@@ -29,14 +29,14 @@
     });
     return out;
   }
-  const CONSULT = 'farloko19@gmail.com';
+  const CONSULT = 'https://github.com/tahsin-pqc/tahsin/issues/new';
   function mailto(a, lang, date) {
     const ar = lang === 'ar', c = a.counts;
     const subject = ar ? 'طلب استشارة: تقرير تحصين' : 'Consultation request: Tahsin report';
     const body = ar
       ? `مرحبًا،\n\nأرغب في استشارة بخصوص جاهزية التشفير المقاوم للكمّي.\nملخص التقرير (${date}): ${c.total} أصل، ${c.atRisk} معرّض أو مكسور، P0=${c.P0}، P1=${c.P1}، مستوى الخطر: ${a.level}.\n\nالجهة:\nأفضل وقت للتواصل:\nتفاصيل إضافية:\n`
       : `Hello,\n\nI would like to ask for a consultation about post-quantum cryptography readiness.\nReport summary (${date}): ${c.total} assets, ${c.atRisk} at-risk or broken, P0=${c.P0}, P1=${c.P1}, risk level: ${a.level}.\n\nOrganisation:\nBest time to reach me:\nAdditional details:\n`;
-    return 'mailto:' + CONSULT + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    return CONSULT + '?template=feedback.yml&title=' + encodeURIComponent(subject) + '&what=' + encodeURIComponent(body);
   }
   M.solutions = { GUIDES: G, relevant, mailto, CONSULT };
 })(typeof window !== 'undefined' ? window : globalThis);
