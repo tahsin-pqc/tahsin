@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-Lg//59W94Vj7OgMaXNoNdrRIWAEurToEiYsgj8kGQrg=' 'sha256-SPEsbjt1L2XyLwiPFmnZfYtVVSvGh1sSentdOITueqM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-/Q/4lg2PVSspFTUMnwDJtccNblmGj1ouA6ihZJCxdOc=' 'sha256-SPEsbjt1L2XyLwiPFmnZfYtVVSvGh1sSentdOITueqM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر</title><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta property="og:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta name="twitter:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -284,7 +284,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
 <div id="errs"></div>
 <div id="srcs"></div>
 <button class="btn s sm" id="add" type="button">+ <span class="ar">إضافة مصدر يدويًا</span><span class="en">Add a source by hand</span></button>
-<div class="alert warn" style="margin-top:16px"><span class="ar"><b>لا ترفع أسرارًا:</b> لا تُدخل مفاتيح خاصة أو كلمات مرور أو رموز API. الأداة لا تحتاجها، وترفض أي مصدر يبدو أنه يحويها. اختُبرت الأداة على ملفات أمثلة CycloneDX (1.6 و1.7) وأمثلة CBOMkit ومخرجات testssl.sh 3.3dev وOpenSSL 3.0.2 فقط. مخرجات الماسحات الأخرى لم تُختبر.</span><span class="en"><b>Do not upload secrets:</b> no private keys, passwords or API tokens. The tool never needs them and refuses any source that looks like it contains them. Tested only on CycloneDX 1.6/1.7 example files, CBOMkit examples, testssl.sh 3.3dev and OpenSSL 3.0.2 output. Output of other scanners is untested.</span></div>
+<div class="alert warn" style="margin-top:16px"><span class="ar"><b>لا ترفع أسرارًا:</b> لا تُدخل مفاتيح خاصة أو كلمات مرور أو رموز API. الأداة لا تحتاجها، وترفض المصادر التي تبدو أنها تحويها. هذا الفحص بأفضل جهد وليس ضمانًا: أزل الأسرار بنفسك قبل الرفع. اختُبرت الأداة على ملفات أمثلة CycloneDX (1.6 و1.7) وأمثلة CBOMkit ومخرجات testssl.sh 3.3dev وOpenSSL 3.0.2 فقط. مخرجات الماسحات الأخرى لم تُختبر.</span><span class="en"><b>Do not upload secrets:</b> no private keys, passwords or API tokens. The tool never needs them and refuses sources that look like they contain them. This check is best effort, not a guarantee: remove secrets yourself before uploading. Tested only on CycloneDX 1.6/1.7 example files, CBOMkit examples, testssl.sh 3.3dev and OpenSSL 3.0.2 output. Output of other scanners is untested.</span></div>
 <div class="nav2"><span></span><button class="btn p" id="to2" type="button"><span class="ar">التالي: الافتراضات</span><span class="en">Next: assumptions</span></button></div></div></div>
 
 <div class="stepp" id="sp2"><div class="panel">
@@ -415,13 +415,13 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     ecc: ['quantum-vulnerable', 'public-key', 'NIST IR 8547 (final, Oct 2026; https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf): NIST-approved use deprecated after 2030 and disallowed after 2035. These are NIST dates, not legal deadlines for Gulf or Egyptian firms'],
     dh: ['quantum-vulnerable', 'public-key', 'NIST IR 8547 (final, Oct 2026; https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf): NIST-approved use deprecated after 2030 and disallowed after 2035. These are NIST dates, not legal deadlines for Gulf or Egyptian firms'],
     dsa: ['quantum-vulnerable', 'public-key', 'FIPS 186-5 (https://csrc.nist.gov/pubs/fips/186-5/final) no longer approves DSA for new signatures; see also NIST IR 8547'],
-    md5: ['broken', 'hash', 'Collisions practical; do not use'],
-    sha1: ['deprecated', 'hash', 'NIST: SHA-1 retired (2030 at the latest); collisions demonstrated'],
+    md5: ['broken', 'hash', 'Collisions practical; do not use. RFC 6151 (https://www.rfc-editor.org/rfc/rfc6151)'],
+    sha1: ['deprecated', 'hash', 'Collisions demonstrated. NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final) disallows SHA-1 for digital signatures; HMAC-SHA1 is a different use (NIST SP 800-107 Rev.1)'],
     des: ['broken', 'symmetric', 'DES and RC4 are broken. 3DES is deprecated and Blowfish has a 64-bit block (Sweet32); see NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final)'],
     tlsold: ['deprecated', 'protocol', 'RFC 8996 (https://www.rfc-editor.org/rfc/rfc8996) deprecates TLS 1.0 and 1.1; SSL 2.0 and 3.0 are older and also prohibited'],
     aes128: ['classical', 'symmetric', 'Grover\'s algorithm reduces the generic key-search margin of AES-128. NIST still accepts AES-128; NSA CNSA 2.0 requires AES-256 for national security systems'],
     aes: ['classical', 'symmetric', 'Symmetric/hash at 256-bit class: no known quantum break; still needs correct implementation and key management'],
-    tls: ['classical', 'protocol', 'TLS 1.2/1.3 protocol version only; key exchange and certificates are assessed separately'],
+    tls: ['classical', 'protocol', 'RFC 8446 (https://www.rfc-editor.org/rfc/rfc8446). TLS 1.2/1.3 protocol version only; key exchange and certificates are assessed separately'],
     pqc: ['pqc', 'public-key', 'NIST FIPS 203 (ML-KEM), 204 (ML-DSA), 205 (SLH-DSA), Aug 2024 (https://csrc.nist.gov/pubs/fips/203/final). A name match does not show the asset was migrated correctly; XMSS/LMS/HSS are NIST SP 800-208 stateful signatures (key-state risk)']
   };
   function family(t) {
@@ -471,7 +471,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
         return [t.name, ap.parameterSetIdentifier, ap.curve].filter(Boolean).join(' ');
       };
       const isNamedKey = t => { const kp = ((t.cryptoProperties || {}).relatedCryptoMaterialProperties) || {}; return !/secret/.test(String(kp.type || '')) && !/@|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(t.name || '')); };
-      let skipped = 0;
+      let skipped = 0, nonCrypto = 0; const unparsed = [];
       const walk = (c, d) => {
         if (!isObj(c)) return;
         if (d > MAXD) { tooDeep = true; return; }
@@ -493,7 +493,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
             const rn = refName(kp.algorithmRef);
             if (rn) items.push({ text: [c.name, kp.type].filter(Boolean).join(' ') + ' (' + rn + (kp.size ? ' ' + kp.size : '') + ')', cname: rn + (kp.size ? ' ' + kp.size : ''), type: 'key', where: loc });
             else if (isNamedKey(c)) items.push({ text: [c.name, kp.type].filter(Boolean).join(' '), cname: [c.name, kp.size].filter(Boolean).join(' '), type: 'key', where: loc });
-            else skipped++;
+            else { skipped++; if (unparsed.length < 200) unparsed.push({ name: String(c.name || c['bom-ref'] || '').slice(0, 80), type: 'key material', reason: 'no-algorithm' }); }
           } else {
             const prim = String(ap.primitive || '').toLowerCase(), fns = [].concat(ap.cryptoFunctions || []).map(x => String(x).toLowerCase());
             let roleHint = '';
@@ -503,10 +503,11 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
             items.push({ text: [c.name, ap.primitive, ap.parameterSetIdentifier, ap.curve].filter(Boolean).join(' '), cname, type: cp.assetType || 'algorithm', where: loc, roleHint });
           }
         }
+        else nonCrypto++;
         arr(c.components).forEach(x => walk(x, d + 1));
       };
       comps.forEach(x => walk(x, 0));
-      items.skipped = skipped; if (tooDeep) items.tooDeep = true;
+      items.skipped = skipped; items.unparsed = unparsed; items.nonCrypto = nonCrypto; if (tooDeep) items.tooDeep = true;
       if (items.length || data.bomFormat) return items;
     }
     String(input).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).forEach(l => {
@@ -733,7 +734,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       const v = validateCbom(data); res.warnings.push(...v.warnings);
       if (v.errors.length) { res.mode = 'error'; res.errors.push(...v.errors); return res; }
-      res.mode = 'cbom'; res.items = P.parse(t); if (res.items.skipped) res.warnings.push('key-material-skipped'); if (res.items.tooDeep) res.warnings.push('too-deep');
+      res.mode = 'cbom'; res.items = P.parse(t); if (res.items.skipped) res.warnings.push('key-material-skipped'); if (res.items.tooDeep) res.warnings.push('too-deep'); res.unparsed = res.items.unparsed || []; res.nonCrypto = res.items.nonCrypto || 0;
       if (!res.items.length) res.warnings.push(countAssets(data) ? 'no-assets' : 'cbom-without-crypto');
       return finish(res);
     }
@@ -865,7 +866,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   const P = M.core, { parseSource } = M.parsers, { num } = M.util;
-  const VERSION = { engine: '0.4', rules: '2026-11-30' };
+  const VERSION = { engine: '0.5', rules: '2026-11-30' };
 
   // Usage role: from CBOM fields when present (roleHint), else guessed from the name.
   function roleFromName(text) {
@@ -874,6 +875,20 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     if (/(with-?(rsa|ecdsa)|sig|dsa|eddsa|ed25519|ed448|pss|cert)/.test(t)) return 'sig';
     if (/(encrypt|pke|rsaes)/.test(t)) return 'conf';
     return 'unknown';
+  }
+  // Weak (broken or deprecated) assets are not all P0. SHA-1 and 3DES/Blowfish depend on where they are used.
+  // P0: MD5, DES, RC4, SSL/TLS 1.0-1.1, RSA below 2048, and SHA-1 or 3DES in signatures, certificates, TLS suites or protocols.
+  // P1: SHA-1 or 3DES where the use is unknown (confirm; it becomes P0 if it protects a signature or a TLS connection).
+  // P3: HMAC-SHA1 (not collision-dependent). Rules: NIST SP 800-131A Rev.2, NIST SP 800-107 Rev.1, RFC 8996, Sweet32.
+  function weakContext(it) {
+    const ids = (it.rules || []).map(r => r.id), t = String(it.text).toLowerCase().replace(/_/g, '-');
+    if (it.weakRsa || ids.includes('md5') || ids.includes('tlsold')) return null;
+    const soft3 = /(3des|tdea|triple|des-?ede|cbc3|blowfish)/.test(t), hard = ids.includes('des') && !soft3;
+    if (hard || (ids.length && !ids.every(i => i === 'sha1' || (i === 'des' && soft3)))) return null;
+    if (ids.includes('sha1') && /(hmac|hkdf|pbkdf|prf)/.test(t) && !/(with-?(rsa|ecdsa|dsa)|signature|tls-)/.test(t)) return { pr: 'P3', why: ['HMAC-SHA1 does not rely on collision resistance. It is not broken today, but move to HMAC-SHA-256 when convenient.', 'HMAC-SHA1 لا يعتمد على مقاومة التصادم وليس مكسورًا اليوم، لكن يُفضّل الانتقال إلى HMAC-SHA-256 عند الإمكان.'] };
+    const strong = it.role === 'sig' || /(protocol|cipher|certificate)/.test(it.type || '') || /(tls-|ssl|cipher|suite|with-?(rsa|ecdsa|dsa)|signature|cert|-sha1?$|-sha-)/.test(t);
+    if (strong) return { pr: 'P0', why: ['Used in a signature, certificate or TLS/cipher context where the weakness is exploitable today.', 'مستخدم في توقيع أو شهادة أو سياق TLS/تشفير حيث الضعف قابل للاستغلال اليوم.'] };
+    return { pr: 'P1', why: ['Usage context is not stated. Deprecated, not broken everywhere: confirm where it is used. It becomes P0 if it protects a signature or a TLS connection.', 'سياق الاستخدام غير محدد. متقادم وليس مكسورًا في كل حال: تحقّق من مكان استخدامه. يصبح P0 إذا كان يحمي توقيعًا أو اتصال TLS.'] };
   }
   const defaults = () => ({ Z: 15, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
   function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
@@ -895,10 +910,11 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
   function analyze(settings) {
     const st = sanitize(settings);
     const MAX_TOTAL = 50000; // global cap across all sources (each source is also capped at 20,000)
-    const all = [], issues = [];
+    const all = [], issues = [], unparsed = []; let nonCrypto = 0;
     const srcInfo = st.sources.map((s, si) => {
       const label = String(s.label || ('#' + (si + 1))).slice(0, 120);
       const ps = parseSource(s.text || '');
+      (ps.unparsed || []).forEach(u => { if (unparsed.length < 200) unparsed.push(Object.assign({ src: label }, u)); }); nonCrypto += ps.nonCrypto || 0;
       ps.errors.forEach(c => issues.push({ src: label, code: c, level: 'error' }));
       ps.warnings.forEach(c => issues.push({ src: label, code: c, level: 'warning' }));
       const life = num(s.life, 0, 100, 10), sens = ['high', 'medium', 'low'].includes(s.sens) ? s.sens : 'high', impact = ['high', 'medium', 'low'].includes(s.impact) ? s.impact : 'medium';
@@ -908,7 +924,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
         const it = Object.assign({}, i, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
         it.atRisk = life + st.Y > st.Z;
         let pr = 'none';
-        if (it.status === 'weak') pr = 'P0';
+        if (it.status === 'weak') { pr = 'P0'; const w = weakContext(it); if (w) { pr = w.pr; it.prWhy = w.why; } }
         else if (it.status === 'vulnerable') {
           if (role === 'sig') pr = it.longSig ? 'P2' : 'P3';
           else pr = it.atRisk ? 'P1' : 'P2';
@@ -952,7 +968,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
       g.forEach(x => { const r = x.rules && x.rules[0]; if (r && !fixes.includes(r.id)) fixes.push(r.id); });
       return { pr, groups: g.length, assets: g.reduce((a, x) => a + x.count, 0), days: d, weeks: d ? Math.ceil(d / st.team / 5) : 0, cost: st.rate ? d * st.rate : 0, rules: fixes };
     }).filter(Boolean);
-    return { st, srcInfo, issues, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, version: VERSION };
+    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, version: VERSION };
   }
 
   M.analyze = { analyze, defaults, roleFromName, sanitize, VERSION };
@@ -1008,7 +1024,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     const pill = (arr) => `<span class="pill" style="background:${arr[2]}">${arr[I()]}</span>`;
     let h = `<article class="rep" dir="${ar ? 'rtl' : 'ltr'}" lang="${lang}">`;
     h += `<header class="rh"><h1>${T('تقرير جاهزية التشفير المقاوم للكمّي (PQC)', 'Post-Quantum Cryptography Readiness Report')}</h1><p class="muted">${st.org ? esc(st.org) + ' · ' : ''}${T('تاريخ الإنشاء', 'Generated')}: ${esc(date)} · ${T('أداة مساعدة للتخطيط وليست تدقيقًا', 'Planning aid, not an audit')}</p></header>`;
-    h += `<div class="cards"><div class="card"><b style="color:${col}">${a.progress == null ? '—' : a.progress + '%'}</b><span>${T('التقدم نحو التشفير المقاوم للكمّي', 'Progress toward PQC')}</span></div><div class="card"><b>${c.atRisk}</b><span>${T('أصول معرّضة أو مكسورة', 'At-risk assets')}</span></div><div class="card"><b>${c.total}</b><span>${T('أصول تشفيرية', 'Crypto assets')}</span></div><div class="card"><b style="color:${col}">${lv}</b><span>${T('مستوى الخطر', 'Overall risk')}</span></div><div class="card"><b>${c.P0} / ${c.P1}</b><span>${T('P0 الآن / P1 عاجل', 'P0 now / P1 urgent')}</span></div><div class="card"><b>${a.days}</b><span>${T('أيام-فرد تقديرية', 'Est. person-days')} (≈${a.months} ${T('شهر', 'months')})</span></div></div>`;
+    h += `<div class="cards"><div class="card"><b style="color:${col}">${a.progress == null ? '—' : a.progress + '%'}</b><span>${T('التقدم نحو التشفير المقاوم للكمّي', 'Progress toward PQC')}</span></div><div class="card"><b>${c.atRisk}</b><span>${T('أصول معرّضة أو مكسورة', 'At-risk assets')}</span></div><div class="card"><b>${c.total}</b><span>${T(`نتائج (${a.list.length} صف أصل/مصدر فريد)`, `Findings (${a.list.length} unique asset/source rows)`)}</span></div><div class="card"><b style="color:${col}">${lv}</b><span>${T('مستوى الخطر', 'Overall risk')}</span></div><div class="card"><b>${c.P0} / ${c.P1}</b><span>${T('P0 الآن / P1 عاجل', 'P0 now / P1 urgent')}</span></div><div class="card"><b>${a.days}</b><span>${T('أيام-فرد تقديرية', 'Est. person-days')} (≈${a.months} ${T('شهر', 'months')})</span></div></div>`;
     // executive summary
     h += `<section><h2>${T('الملخص التنفيذي', 'Executive summary')}</h2><ul>`;
     h += `<li>${T(`حُلّل ${c.total} أصلًا تشفيريًا من ${a.srcInfo.length} مصدر. منها ${c.weak} مكسورة أو متقادمة اليوم، و${c.vulnerable} ضعيفة أمام الحاسوب الكمّي، و${c.review} تحتاج مراجعة يدوية، و${c.pqc + c.hybrid} تستخدم تشفيرًا مقاومًا للكمّي أو هجينًا.`, `${c.total} cryptographic assets were analysed from ${a.srcInfo.length} source(s). ${c.weak} are broken or deprecated today, ${c.vulnerable} are quantum-vulnerable, ${c.review} need manual review, and ${c.pqc + c.hybrid} use post-quantum or hybrid cryptography.`)}</li>`;
@@ -1028,6 +1044,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     a.srcInfo.forEach(s => h += `<tr><td>${esc(s.label)}</td><td>${modeN[s.mode]}</td><td>${s.n}</td><td>${s.life}</td><td>${sensN[s.sens]}</td></tr>`);
     h += `</tbody></table></div></section>`;
     if (a.issues.length) h += `<section><h2>${T('تنبيهات المدخلات', 'Input notices')}</h2><ul>${a.issues.map(x => `<li><b>${esc(x.src)}</b>: ${esc(issueText(x.code, lang))}</li>`).join('')}</ul></section>`;
+    if (a.unparsed && (a.unparsed.length || a.nonCrypto)) h += `<section><h2>${T('ما لم تفسّره الأداة', 'Not interpreted by the tool')}</h2><p class="muted">${T(`مكوّنات بلا خوارزمية مسمّاة (مواد مفاتيح): ${a.unparsed.length}. مكوّنات ليست أصولًا تشفيرية وتم تجاهلها: ${a.nonCrypto}.`, `Key material with no named algorithm: ${a.unparsed.length}. Components that are not cryptographic assets and were ignored: ${a.nonCrypto}.`)}</p>${a.unparsed.length ? `<ul>${a.unparsed.slice(0, 20).map(u => `<li dir="ltr" class="mono">${esc(u.src)}: ${esc(u.name || '(unnamed)')}</li>`).join('')}${a.unparsed.length > 20 ? `<li>${T('والمزيد...', 'and more...')}</li>` : ''}</ul>` : ''}</section>`;
     // findings
     h += `<section><h2>${T('النتائج حسب الأولوية', 'Findings by priority')}</h2>`;
     if (!a.list.length) h += `<p>${T('لم يتم العثور على أصول تشفيرية في المدخلات.', 'No cryptographic assets found in the inputs.')}</p>`;
@@ -1039,7 +1056,9 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
         if (g.mixed) { why = T('يحتوي النص على اسم كلاسيكي واسم PQC معًا، ولا يمكن تأكيد أنه بناء هجين حقيقي. راجعه يدويًا.', 'The text names both a classical and a PQC algorithm, and it cannot be confirmed as a real hybrid construct. Review manually.'); fix = T('تحقق من الإعداد الفعلي (هل يُستخدم الاثنان معًا في تبادل المفاتيح؟).', 'Check the actual configuration (are both used together in the key exchange?).'); }
         if (g.status === 'hybrid') why = T('يجمع خوارزمية كلاسيكية مع PQC. جيد للانتقال.', 'Classical plus PQC. Good for transition.');
         if (g.status === 'vulnerable') why += g.role === 'sig' ? T(' (توقيع: الخطر عند تزوير مستقبلي، وأهم للتوقيعات طويلة الأمد.)', ' (Signature: risk is future forgery; matters most for long-lived signatures.)') : (g.role === 'unknown' ? T(' (الدور غير واضح: عُوملت كتبادل مفاتيح/تشفير احتياطًا.)', ' (Role unclear: treated as key exchange/encryption to be safe.)') : '');
-        h += `<tr><td>${pill(PRN[g.pr])}</td><td dir="ltr" class="mono">${esc(g.text)}${g.wheres.length ? `<br><small>${esc(g.wheres.join(' | '))}</small>` : ''}<br><small>${CLS[g.cls][I()]}${g.status === 'vulnerable' ? ' · ' + ROLE[g.role][I()] + (SRCNAME[g.roleSrc][I()] ? ' (' + SRCNAME[g.roleSrc][I()] + ')' : '') : ''}</small></td><td>${esc(g.src)}</td><td>${g.count}</td><td>${pill(SRCT[g.status])}</td><td>${esc(why)}</td><td>${esc(fix)}</td><td>${g.days || '—'}</td></tr>`;
+        if (g.prWhy) why = g.prWhy[ar ? 1 : 0] + ' ' + why;
+        const basis = g.standard ? `<br><small class="muted">${T('الأساس', 'Basis')}: ${esc(g.standard)}</small>` : '';
+        h += `<tr><td>${pill(PRN[g.pr])}</td><td dir="ltr" class="mono">${esc(g.text)}${g.wheres.length ? `<br><small>${esc(g.wheres.join(' | '))}</small>` : ''}<br><small>${CLS[g.cls][I()]}${g.status === 'vulnerable' ? ' · ' + ROLE[g.role][I()] + (SRCNAME[g.roleSrc][I()] ? ' (' + SRCNAME[g.roleSrc][I()] + ')' : '') : ''}</small></td><td>${esc(g.src)}</td><td>${g.count}</td><td>${pill(SRCT[g.status])}</td><td>${esc(why)}${basis}</td><td>${esc(fix)}</td><td>${g.days || '—'}</td></tr>`;
       });
       h += `</tbody></table></div>`;
     }
@@ -1081,7 +1100,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
       h += `</tbody></table></div><p class="muted">${T('الأسابيع = أيام-فرد ÷ حجم الفريق ÷ 5. التكلفة تظهر فقط إذا أدخلت سعر اليوم. لا أقدّم أسعارًا.', 'Weeks = person-days / team size / 5. Cost appears only if you entered a day rate. No prices are supplied by the tool.')}</p>`;
     }
     h += `<h3>${T('إجراءات موصى بها', 'Recommended actions')}</h3><ol>`;
-    if (c.P0) h += `<li>${T('أصلح عناصر P0 أولًا (SHA-1/MD5/DES/RC4، TLS 1.0-1.1، مفاتيح RSA أقل من 2048).', 'Fix P0 items first (SHA-1/MD5/DES/RC4, TLS 1.0-1.1, RSA keys below 2048).')}</li>`;
+    if (c.P0) h += `<li>${T('أصلح عناصر P0 أولًا (MD5/DES/RC4، TLS 1.0-1.1، مفاتيح RSA أقل من 2048، وSHA-1/3DES حيث تحمي توقيعات أو TLS). وSHA-1/3DES بدون سياق معروف تُعامل P1: تحقّق من مكان استخدامها.', 'Fix P0 items first (MD5/DES/RC4, TLS 1.0-1.1, RSA keys below 2048, and SHA-1/3DES where they protect signatures or TLS). SHA-1/3DES with unknown usage is P1: confirm where it is used.')}</li>`;
     if (c.P1) h += `<li>${T('ابدأ تجربة تبادل مفاتيح هجين للأنظمة التي تحمي بيانات طويلة العمر.', 'Start a hybrid key-exchange pilot on systems protecting long-lived data.')}</li>`;
     if (c.review) h += `<li>${T('راجع يدويًا العناصر المعلَّمة "مراجعة".', 'Manually review the items marked "Review".')}</li>`;
     h += `<li>${T('أكمل الجرد: الماسحات لا تجد كل شيء، والأداة لا تكتشف الأصول بنفسها.', 'Complete the inventory: scanners miss things and this tool does not discover assets itself.')}</li><li>${T('كرّر التحليل بعد كل تغيير كبير وقارن النتائج في السجل المحلي.', 'Re-run after every major change and compare in the local history.')}</li></ol></section>`;
