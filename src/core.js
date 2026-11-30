@@ -74,18 +74,18 @@
 
   // Algorithm database metadata: class, standard and deprecation per rule id. Reviewed 2026-11-30 against NIST IR 8547 / FIPS 203-205 pages.
   const META = {
-    rsa: ['quantum-vulnerable', 'public-key', 'NIST IR 8547 (draft/final per NIST): deprecated 2030, disallowed 2035'],
-    ecc: ['quantum-vulnerable', 'public-key', 'NIST IR 8547: deprecated 2030, disallowed 2035'],
-    dh: ['quantum-vulnerable', 'public-key', 'NIST IR 8547: deprecated 2030, disallowed 2035'],
-    dsa: ['quantum-vulnerable', 'public-key', 'FIPS 186-5 removed DSA for new signatures; NIST IR 8547'],
+    rsa: ['quantum-vulnerable', 'public-key', 'NIST IR 8547 (final, Oct 2026; https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf): NIST-approved use deprecated after 2030 and disallowed after 2035. These are NIST dates, not legal deadlines for Gulf or Egyptian firms'],
+    ecc: ['quantum-vulnerable', 'public-key', 'NIST IR 8547 (final, Oct 2026; https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf): NIST-approved use deprecated after 2030 and disallowed after 2035. These are NIST dates, not legal deadlines for Gulf or Egyptian firms'],
+    dh: ['quantum-vulnerable', 'public-key', 'NIST IR 8547 (final, Oct 2026; https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf): NIST-approved use deprecated after 2030 and disallowed after 2035. These are NIST dates, not legal deadlines for Gulf or Egyptian firms'],
+    dsa: ['quantum-vulnerable', 'public-key', 'FIPS 186-5 (https://csrc.nist.gov/pubs/fips/186-5/final) no longer approves DSA for new signatures; see also NIST IR 8547'],
     md5: ['broken', 'hash', 'Collisions practical; do not use'],
     sha1: ['deprecated', 'hash', 'NIST: SHA-1 retired (2030 at the latest); collisions demonstrated'],
-    des: ['broken', 'symmetric', 'DES/RC4 broken; 3DES deprecated by NIST SP 800-131A Rev.2'],
-    tlsold: ['deprecated', 'protocol', 'RFC 8996: TLS 1.0/1.1 deprecated'],
-    aes128: ['classical', 'symmetric', 'AES-128 is acceptable today; Grover reduces margin, AES-256 preferred for long-lived data'],
+    des: ['broken', 'symmetric', 'DES and RC4 are broken. 3DES is deprecated and Blowfish has a 64-bit block (Sweet32); see NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final)'],
+    tlsold: ['deprecated', 'protocol', 'RFC 8996 (https://www.rfc-editor.org/rfc/rfc8996) deprecates TLS 1.0 and 1.1; SSL 2.0 and 3.0 are older and also prohibited'],
+    aes128: ['classical', 'symmetric', 'Grover\'s algorithm reduces the generic key-search margin of AES-128. NIST still accepts AES-128; NSA CNSA 2.0 requires AES-256 for national security systems'],
     aes: ['classical', 'symmetric', 'Symmetric/hash at 256-bit class: no known quantum break; still needs correct implementation and key management'],
     tls: ['classical', 'protocol', 'TLS 1.2/1.3 protocol version only; key exchange and certificates are assessed separately'],
-    pqc: ['pqc', 'public-key', 'NIST FIPS 203 (ML-KEM), 204 (ML-DSA), 205 (SLH-DSA), Aug 2024']
+    pqc: ['pqc', 'public-key', 'NIST FIPS 203 (ML-KEM), 204 (ML-DSA), 205 (SLH-DSA), Aug 2024 (https://csrc.nist.gov/pubs/fips/203/final). A name match does not show the asset was migrated correctly; XMSS/LMS/HSS are NIST SP 800-208 stateful signatures (key-state risk)']
   };
   function family(t) {
     if (/(^|[^a-z])(tls|ssl)/.test(t)) return 'protocol';
@@ -200,8 +200,8 @@
       ],
       refs: [
         'NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA): final post-quantum standards, August 2024.',
-        'NIST IR 8547: transition timeline. RSA/ECC deprecated after 2030 and disallowed after 2035. The report itself sets no legal requirement.',
-        'SAMA (Saudi Central Bank) quantum-risk circular, August 2026. Secondary summaries say it asks for a cryptographic inventory by 31 Dec 2026 and a quantum risk assessment by 31 Mar 2027. VERIFY the dates and scope against the primary text before relying on them: rulebook.sama.gov.sa'
+        'NIST IR 8547 (final, Oct 2026): transition timeline. NIST-approved use of RSA/ECC is deprecated after 2030 and disallowed after 2035 (federal key-establishment target 31 Dec 2030, signatures 31 Dec 2031). These are NIST and US-federal dates, not legal deadlines for Gulf or Egyptian firms. https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf',
+        'SAMA circular 482021280 (27 Aug 2026): enterprise quantum-risk assessment by end of Q1 2027 and cryptographic asset identification and classification by end of Q4 2026 (quarter-end, not a specific day). Read from the SAMA rulebook English text, which is a translated document: https://www.rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks'
       ],
       cav: ['Automated rule-based classification by algorithm name. It is not an audit and not legal or compliance advice.', 'Unknown algorithms are marked "review", not "safe".', 'It does not detect crypto that your scanner missed. Garbage in, garbage out.', 'Readiness % is a simple share of assets that need no migration (hybrid counts half). It is not a certified score.'],
       noitems: 'No cryptographic assets were found in the input.'
@@ -221,8 +221,8 @@
       ],
       refs: [
         'معايير NIST النهائية: FIPS 203 (ML-KEM) وFIPS 204 (ML-DSA) وFIPS 205 (SLH-DSA)، أغسطس 2024.',
-        'NIST IR 8547: الجدول الزمني للانتقال. RSA/ECC يُوقف استحسانها بعد 2030 وتُمنع بعد 2035. التقرير نفسه لا يفرض التزامًا قانونيًا.',
-        'تعميم البنك المركزي السعودي (ساما) عن مخاطر الحوسبة الكمّية، أغسطس 2026. الملخصات الثانوية تذكر أنه يطلب جرد التشفير قبل 31 ديسمبر 2026 وتقييم مخاطر كمّية قبل 31 مارس 2027. يجب التحقق من التواريخ والنطاق في النص الأصلي قبل الاعتماد عليها: rulebook.sama.gov.sa'
+        'NIST IR 8547 (نسخة نهائية، أكتوبر 2026): الجدول الزمني للانتقال. الاستخدام المعتمد من NIST لـ RSA/ECC يُوقف استحسانه بعد 2030 ويُمنع بعد 2035. هذه تواريخ NIST والحكومة الأمريكية وليست مواعيد قانونية على الجهات الخليجية أو المصرية. https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf',
+        'تعميم ساما رقم 482021280 (27 أغسطس 2026): تقييم مؤسسي لمخاطر الحوسبة الكمّية بنهاية الربع الأول 2027، وتحديد وتصنيف الأصول التشفيرية بنهاية الربع الرابع 2026 (نهاية الربع وليس يومًا محددًا). مأخوذ من النص الإنجليزي في دليل ساما وهو نص مترجم: https://www.rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks'
       ],
       cav: ['تصنيف آلي مبني على قواعد واسم الخوارزمية. ليس تدقيقًا وليس استشارة قانونية أو امتثال.', 'الخوارزميات غير المعروفة تُصنَّف "للمراجعة" وليست "آمنة".', 'لا يكتشف التشفير الذي فاته الماسح الأصلي. جودة النتيجة من جودة الإدخال.', 'نسبة الجاهزية هي حصة الأصول التي لا تحتاج انتقالًا (الهجين بنصف وزن). ليست درجة معتمدة.'],
       noitems: 'لم يتم العثور على أصول تشفيرية في الإدخال.'
