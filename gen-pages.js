@@ -2,7 +2,7 @@
 const fs = require('fs');
 const REPO = 'https://github.com/tahsin-pqc/tahsin';
 const MARK = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg>';
-const NAV = [['index.html', 'الأداة', 'Tool'], ['docs.html', 'التوثيق', 'Docs'], ['api.html', 'واجهة البرمجة', 'API'], ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright']];
+const NAV = [['index.html', 'الأداة', 'Tool'], ['quantum.html', 'محاكي Shor', 'Shor demo'], ['docs.html', 'التوثيق', 'Docs'], ['api.html', 'واجهة البرمجة', 'API'], ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright']];
 const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
 const code = s => `<pre dir="ltr"><code>${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>`;
 const c = s => `<code dir="ltr">${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
@@ -11,7 +11,27 @@ const P = (ar, en) => `<p>${B(ar, en)}</p>`;
 const UL = items => `<ul>${items.map(i => `<li>${B(i[0], i[1])}</li>`).join('')}</ul>`;
 const DATE = '2026-11-30';
 
+const QSCRIPT = fs.readFileSync('src/shor.js', 'utf8') + '\n' + fs.readFileSync('src/quantum-ui.js', 'utf8');
 const PAGES = {
+  'quantum.html': {
+    t: ['محاكي Shor التعليمي', 'Shor simulator (educational)'], lead: ['شغّل خوارزمية Shor على أرقام صغيرة داخل متصفحك وشاهد كيف تكسر RSA الصغير، ولماذا تصنّف تحصين RSA كخطر كمّي.', 'Run Shor\'s algorithm on small numbers in your browser and see how it breaks tiny RSA, and why Tahsin classes RSA as quantum-vulnerable.'],
+    icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/></svg>',
+    script: QSCRIPT,
+    body: [
+      sec('honest', 'ما هذا وما ليس هو', 'What this is and is not', UL([
+        ['<b>محاكاة تعليمية صغيرة.</b> برنامج JavaScript عادي يحاكي حالة الكيوبتات على معالج جهازك. لا يستخدم أي جهاز كمّي حقيقي.', '<b>A small educational simulation.</b> Plain JavaScript that simulates the qubit state on your own processor. It uses no real quantum hardware.'],
+        ['<b>يعمل فعلًا في الصفحة.</b> كل ضغطة تشغّل الحساب من جديد بنتائج عشوائية حقيقية من القياس المحاكى، وليست صورة ولا نتيجة محفوظة.', '<b>It really runs on this page.</b> Every click runs the computation again, with random measurement outcomes from the simulated state. It is not a picture or a stored result.'],
+        ['<b>لا يكسر مفاتيح حقيقية.</b> الحد الأقصى هنا ' + 91 + '، أما مفاتيح RSA الحقيقية فأرقامها مئات الخانات. المحاكاة الكلاسيكية تنفجر في الذاكرة مع كل كيوبت مضاف.', '<b>It cannot break real keys.</b> The limit here is ' + 91 + ', while real RSA keys have hundreds of digits. Classical simulation doubles its memory with every added qubit.'],
+        ['تطبيق دالة الأسّ a^x mod N يتم كتبديل واحد على الحالات، وليس بدوائر بوابات. هذا تبسيط للتعليم.', 'The a^x mod N step is applied as one permutation of basis states, not as a gate circuit. That is a simplification for teaching.']])),
+      sec('sim', 'المحاكي', 'The simulator', `<p>${B('اختر رقمًا فرديًا مركّبًا (حاصل ضرب عددين أوليين مثل 15 أو 21 أو 35) واضغط تشغيل.', 'Pick an odd composite number (a product of primes like 15, 21 or 35) and press run.')}</p>
+<div class="qctl"><label for="qN">N</label><input id="qN" type="number" min="4" max="91" value="15" inputmode="numeric"><button class="qb" id="qRun" type="button">${B('تشغيل', 'Run')}</button><button class="qb ghost" type="button" data-n="15">15</button><button class="qb ghost" type="button" data-n="21">21</button><button class="qb ghost" type="button" data-n="35">35</button><button class="qb ghost" type="button" data-n="77">77</button></div><div id="qOut" aria-live="polite"></div>`),
+      sec('how', 'كيف تعمل الخوارزمية', 'How the algorithm works', UL([
+        ['نريد تحليل N. نختار a عشوائيًا ونبحث عن الدورة r، أي أصغر r يحقق a^r mod N = 1.', 'To factor N, pick a random a and look for its period r, the smallest r with a^r mod N = 1.'],
+        ['الجزء الكمّي يجد r بسرعة عبر التراكب وتحويل فورييه الكمّي. الحاسوب العادي لا يملك طريقة سريعة معروفة لذلك.', 'The quantum part finds r quickly with superposition and the quantum Fourier transform. A classical computer has no known fast way to do that.'],
+        ['بعدها حساب كلاسيكي بسيط: إذا كان r زوجيًا فإن gcd(a^(r/2) ± 1, N) يعطي عاملًا في الغالب.', 'Then a simple classical step: if r is even, gcd(a^(r/2) ± 1, N) usually gives a factor.'],
+        ['لذلك تصنّف تحصين RSA وECDSA وDH كمعرّضة للكمّي: الهجوم يحلّ المسألة التي تقوم عليها هذه الخوارزميات، بشرط وجود حاسوب كمّي كبير بما يكفي. لا نقول متى سيوجد.', 'This is why Tahsin classes RSA, ECDSA and DH as quantum-vulnerable: the attack solves the problem they rest on, given a quantum computer large enough. We do not say when one will exist.']])),
+    ]
+  },
   'docs.html': {
     t: ['التوثيق', 'Documentation'], lead: ['كيف تستخدم تحصين خطوة بخطوة، وما الذي تفعله الأداة وما لا تفعله.', 'How to use Tahsin step by step, and what it does and does not do.'],
     icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>',
@@ -131,7 +151,7 @@ main{display:grid;gap:18px}.card{background:#fff;border:1px solid var(--line);bo
 .card p{margin:0 0 12px;color:#2c3446}.card ul,.card ol{margin:0 0 12px;padding-inline-start:22px;color:#2c3446}.card li{margin:5px 0}
 code{background:#eef1f7;border-radius:6px;padding:1px 6px;font:.88em ui-monospace,Menlo,Consolas,monospace}
 pre{background:var(--navy);color:#dbe6ff;border-radius:14px;padding:16px 18px;overflow:auto;font-size:.85rem;line-height:1.6;margin:12px 0;direction:ltr;text-align:left}pre code{background:none;padding:0;color:inherit}
-.tw{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:start;vertical-align:top}th{background:#f4f6fa;font-weight:600}
+.qctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 16px}.qctl label{font-weight:700}.qctl input{width:96px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;direction:ltr}.qb{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}.qb.ghost{background:#eef1f7;color:var(--ink);padding:9px 14px}.run{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.run h3{margin:0 0 6px;font-size:1rem}.res{font-size:1.2rem}.note{background:#fff4ec;border:1px solid #ffd2b3;border-radius:10px;padding:10px 14px}.tw{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:start;vertical-align:top}th{background:#f4f6fa;font-weight:600}
 footer{background:var(--navy);color:#9fb0cc;padding:28px 0;font-size:.9rem}footer a{color:#ffb98a}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}footer .sp{flex:1}
 @media(max-width:820px){.layout{grid-template-columns:1fr;margin-top:-24px}.toc{position:static;display:none}.card{padding:20px 18px}nav a.l{padding:6px 8px;font-size:.84rem}.logo small{display:none}}
 @media print{nav,.toc,footer{display:none}header.hero{background:none;color:#000;padding:10px 0}.hero p{color:#333}.layout{margin:0;display:block}.card{box-shadow:none;break-inside:avoid}}`;
@@ -151,7 +171,7 @@ function page(file, p) {
 <header class="hero"><div class="wrap"><div class="ic" aria-hidden="true">${p.icon}</div><h1>${B(p.t[0], p.t[1])}</h1><p>${B(p.lead[0], p.lead[1])}</p></div></header>
 <div class="wrap layout"><aside class="toc"><b>${B('في هذه الصفحة', 'On this page')}</b>${toc}</aside><main>${p.body.join('')}</main></div>
 <footer><div class="wrap"><span>Tahsin · تحصين</span><span>${B('أداة مجانية مفتوحة المصدر. كل المعالجة في متصفحك.', 'Free and open source. All processing in your browser.')}</span><span class="sp"></span><a href="${REPO}">GitHub</a></div></footer>
-<script>${JS}</script></body></html>`;
+<script>${JS}</script>${p.script ? '<script>' + p.script + '</script>' : ''}</body></html>`;
 }
 for (const f of Object.keys(PAGES)) fs.writeFileSync(f, page(f, PAGES[f]));
 console.log('generated', Object.keys(PAGES).join(', '));
