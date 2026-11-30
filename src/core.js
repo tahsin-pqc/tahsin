@@ -111,11 +111,12 @@
     let data = null;
     try { data = JSON.parse(input); } catch (e) {}
     if (data && typeof data === 'object') {
-      const comps = [].concat(data.components || [], (data.services || []));
+      const arr = x => Array.isArray(x) ? x : [], isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x), MAXD = 50;
+      const comps = arr(data.components).concat(arr(data.services));
       // bom-ref index so certificates and keys can resolve the algorithm they point to
-      const refs = {};
-      const index = c => { if (c && c['bom-ref']) refs[c['bom-ref']] = c; (c.components || []).forEach(index); };
-      comps.forEach(index);
+      const refs = Object.create(null); let tooDeep = false;
+      const index = (c, d) => { if (!isObj(c)) return; if (d > MAXD) { tooDeep = true; return; } if (c['bom-ref']) refs[String(c['bom-ref'])] = c; arr(c.components).forEach(x => index(x, d + 1)); };
+      comps.forEach(x => index(x, 0));
       const refName = (r, depth) => {
         const t = r && refs[r]; if (!t) return ''; const cp = t.cryptoProperties || {}, ap = cp.algorithmProperties || {}, kp = cp.relatedCryptoMaterialProperties || {};
         if (cp.assetType === 'related-crypto-material') { const inner = (depth || 0) < 2 ? refName(kp.algorithmRef, (depth || 0) + 1) : ''; return inner ? inner + (kp.size ? ' ' + kp.size : '') : (isNamedKey(t) ? [t.name, kp.size].filter(Boolean).join(' ') : ''); }
@@ -123,18 +124,20 @@
       };
       const isNamedKey = t => { const kp = ((t.cryptoProperties || {}).relatedCryptoMaterialProperties) || {}; return !/secret/.test(String(kp.type || '')) && !/@|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(t.name || '')); };
       let skipped = 0;
-      const walk = c => {
-        const cp = c.cryptoProperties;
+      const walk = (c, d) => {
+        if (!isObj(c)) return;
+        if (d > MAXD) { tooDeep = true; return; }
+        const cp = isObj(c.cryptoProperties) ? c.cryptoProperties : null;
         if (cp) {
-          const ap = cp.algorithmProperties || {}, pp = cp.protocolProperties || {}, cert = cp.certificateProperties || {}, kp = cp.relatedCryptoMaterialProperties || {};
+          const o = x => isObj(x) ? x : {}; const ap = o(cp.algorithmProperties), pp = o(cp.protocolProperties), cert = o(cp.certificateProperties), kp = o(cp.relatedCryptoMaterialProperties);
           const loc = (c.evidence && c.evidence.occurrences && c.evidence.occurrences[0] && (c.evidence.occurrences[0].location)) || c['bom-ref'] || '';
           if (cp.assetType === 'protocol') {
-            const suites = (pp.cipherSuites || []).map(s => s && s.name).filter(Boolean);
+            const suites = arr(pp.cipherSuites).map(s => s && typeof s.name === 'string' && s.name).filter(Boolean);
             const ver = [pp.type, pp.version].filter(Boolean).join(' ');
             items.push({ text: [c.name, ver].filter(Boolean).join(' '), type: 'protocol', where: loc });
             suites.forEach(s => items.push({ text: s, type: 'cipher suite', where: loc }));
           } else if (cp.assetType === 'certificate') {
-            const rel = (cert.relatedCryptographicAssets || []).map(x => refName(x && x.ref)).filter(Boolean);
+            const rel = arr(cert.relatedCryptographicAssets).map(x => refName(x && x.ref)).filter(Boolean);
             const cname = [refName(cert.signatureAlgorithmRef), refName(cert.subjectPublicKeyRef)].concat(rel).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' ');
             if (cname) items.push({ text: [c.name, cname].filter(Boolean).join(' '), cname, type: 'certificate', where: loc, roleHint: 'sig' });
             else items.push({ text: c.name || 'certificate', type: 'certificate', where: loc, roleHint: 'sig' });
@@ -152,10 +155,10 @@
             items.push({ text: [c.name, ap.primitive, ap.parameterSetIdentifier, ap.curve].filter(Boolean).join(' '), cname, type: cp.assetType || 'algorithm', where: loc, roleHint });
           }
         }
-        (c.components || []).forEach(walk);
+        arr(c.components).forEach(x => walk(x, d + 1));
       };
-      comps.forEach(walk);
-      items.skipped = skipped;
+      comps.forEach(x => walk(x, 0));
+      items.skipped = skipped; if (tooDeep) items.tooDeep = true;
       if (items.length || data.bomFormat) return items;
     }
     String(input).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).forEach(l => {
