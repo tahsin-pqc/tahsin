@@ -9,7 +9,14 @@
   // Lines that say something is absent or safe must not create findings ("SSLv2 not offered (OK)", sslscan "disabled").
   const NEG = /(not offered|\bno [a-z ]{0,20}offered|\bdisabled\b|not vulnerable|not supported|not present|\bno support|\bno (?:ssl|tls)v?\d)/i;
   const PROTO_ID = { SSLv2: 'SSLv2', SSLv3: 'SSLv3', TLS1: 'TLSv1.0', TLS1_1: 'TLSv1.1', TLS1_2: 'TLSv1.2', TLS1_3: 'TLSv1.3' };
-  const SECRET = /-----BEGIN [A-Z ]*PRIVATE KEY-----|"(?:private[_-]?key|password|passwd|secret|api[_-]?key)"\s*:\s*"[^"]{4,}"/i;
+  // Best-effort secret patterns (not a guarantee): PEM/OpenSSH private keys, JWTs, common provider tokens, secret-like JSON fields, key=value assignments.
+  const SECRET = new RegExp([
+    '-----BEGIN [A-Z ]*PRIVATE KEY-----', '-----BEGIN PGP PRIVATE KEY BLOCK-----',
+    '\\beyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{4,}',
+    '\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b', '\\bgh[pousr]_[A-Za-z0-9]{30,}', '\\bgithub_pat_[A-Za-z0-9_]{30,}', '\\bxox[abprs]-[A-Za-z0-9-]{10,}', '\\bAIza[0-9A-Za-z_-]{30,}', '\\bsk_(?:live|test)_[0-9A-Za-z]{16,}', '\\bsk-[A-Za-z0-9]{32,}',
+    '"(?:private[_-]?key|password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret)"\\s*:\\s*"[^"]{4,}"',
+    '(?:^|[\\s;,])(?:password|passwd|secret|api[_-]?key|access[_-]?token|client[_-]?secret)\\s*[=:]\\s*[^\\s"\']{6,}'
+  ].join('|'), 'im');
 
   function textScan(input) {
     const out = []; let lastRsa = null;
