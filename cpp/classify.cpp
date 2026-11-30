@@ -106,7 +106,7 @@ static void init() {
   R_OK[2] = compile("tls[- ]?v?1\\.[23]");
   R_PQC = compile("(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|(^|[^a-z])(xmss|lms|hss)([^a-z]|$)|falcon|fn-?dsa|hqc|sntrup)");
   R_HYB = compile("((x25519|x448|secp\\d+r1|p-?256|p-?384|p-?521|curve25519|sntrup\\d*|ed25519|ecdsa|rsa)[-_ ]?(ml-?kem|mlkem|kyber|ml-?dsa|mldsa|dilithium)|(ml-?kem|mlkem|kyber)\\d*[-_ ]?(x25519|x448|secp\\d+r1|p-?256|p-?384|ecdh)|mlkem\\d+x25519|sntrup\\d+x25519)");
-  R_STATIC = compile("^[ \t]*(aes|camellia|aria|seed)[0-9]*(-gcm)?-sha[0-9]*[ \t]*$");
+  R_STATIC = compile("^[ \t\r\n\f\v]*(aes|camellia|aria|seed)[0-9]*(-gcm)?-sha[0-9]*[ \t\r\n\f\v]*$");
 }
 static bool isd(u8 c) { return c >= '0' && c <= '9'; }
 static bool lit(const u8* t, int len, int i, const char* w) { int j = 0; while (w[j]) { if (i + j >= len || t[i + j] != (u8)w[j]) return false; j++; } return true; }
@@ -140,7 +140,7 @@ extern "C" {
   u8* input() { return buf; }
   // 0 review, 1 ok, 2 pqc, 3 hybrid, 4 vulnerable, 5 weak
   int classify(int len) {
-    init(); if (len > 4000) len = 4000;
+    init(); if (len < 0 || len > 4000) return 6; // 6 = input too long for the fixed buffer (JS has no such limit)
     // lowercase copy and '_' -> '-' copy (JS norm)
     static u8 low[4096], t[4096];
     for (int i = 0; i < len; i++) { u8 c = buf[i]; if (c >= 'A' && c <= 'Z') c += 32; low[i] = c; t[i] = (c == '_') ? '-' : c; }
