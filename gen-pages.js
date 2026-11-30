@@ -218,5 +218,5 @@ function page(file, p) {
 <footer><div class="wrap"><span>Tahsin · تحصين</span><span>${B('أداة مجانية مفتوحة المصدر. كل المعالجة في متصفحك.', 'Free and open source. All processing in your browser.')}</span><span class="sp"></span><a href="${REPO}">GitHub</a></div></footer>
 <script>${JS}</script>${p.script ? '<script>' + p.script + '</script>' : ''}</body></html>`;
 }
-for (const f of Object.keys(PAGES)) fs.writeFileSync(f, page(f, PAGES[f]));
+for (const f of Object.keys(PAGES)) fs.writeFileSync(f, require('./csp.js')(page(f, PAGES[f]), { base: f === '404.html' }));
 console.log('generated', Object.keys(PAGES).join(', '));
