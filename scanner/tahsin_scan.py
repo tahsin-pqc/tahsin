@@ -87,7 +87,7 @@ def scan_text(text, loc):
         except Exception:
             found.append(('unreadable certificate', loc))
     if PEM_KEY.search(text):
-        km = PEM_KEY.search(text); found.append(((km.group(1) or 'private') + ' private key file', loc))
+        km = PEM_KEY.search(text); found.append((((km.group(1) + ' ') if km.group(1) else '') + 'private key file', loc))
     for ln, line in enumerate(text.splitlines(), 1):
         if len(line) > 600: continue
         if line.lstrip().startswith(('-----', 'MII')): continue
