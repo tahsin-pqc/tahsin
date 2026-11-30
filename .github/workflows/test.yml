@@ -15,7 +15,7 @@ jobs:
       - run: npm run build
       - run: node gen-pages.js
       - name: Published pages are reproducible from the generators
-        run: git diff --exit-code -- '*.html'
+        run: node check-repro.js
       - run: npm run build:wasm
       - run: npm test
       - run: npm run test:py
