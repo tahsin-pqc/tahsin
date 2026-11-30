@@ -14,7 +14,7 @@ Version 1.0. See "Known limits" below before relying on any output.
 - Not tested on real-world CBOM files from many scanners yet. Only the included samples and synthetic cases are covered by tests.
 
 ## Inputs
-CycloneDX CBOM JSON (1.6 and 1.7; other versions give a warning), openssl / testssl / sslscan text output, or a plain list of algorithm names. Limits: 2 MB per file, 20,000 items, text/JSON extensions only. Files that look like they contain private keys or passwords are refused.
+CycloneDX CBOM JSON (1.6 and 1.7; other versions give a warning), openssl / testssl / sslscan text output, nmap -oX XML (nmap runs on your machine; the site only reads the XML), or a plain list of algorithm names. Limits: 2 MB per file, 20,000 items, text/JSON/XML extensions only. Files that look like they contain private keys or passwords are refused.
 
 ## Method
 - Algorithm database with classes: classical, quantum-vulnerable, PQC, hybrid, deprecated, broken, unknown.
