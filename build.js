@@ -41,5 +41,5 @@ ${fs.readFileSync('tpl-main.html','utf8')}
 <script id="mods">${MODS}</script>
 <script id="app">${fs.readFileSync('src/ui.js','utf8').replace(/<\/script/g,'<\\/script')}
 </script></body></html>`;
-fs.writeFileSync('index.html', html);
+fs.writeFileSync('index.html', require('./csp.js')(html));
 console.log(html.length);
