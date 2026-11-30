@@ -57,3 +57,12 @@ test('entities are decoded only for the five predefined ones, and script text ca
   const r = P.parseSource(x); assert.ok(!r.items.some(i => /[<>]/.test(i.text)));
 });
 test('checkFile accepts .xml', () => { assert.equal(P.checkFile({ name: 'scan.xml', size: 100, type: 'text/xml' }), ''); });
+
+test('real nmap 7.95 ssl-enum-ciphers + ssl-cert output (local OpenSSL s_server scan)', () => {
+  const r = P.parseSource(fx('nmap-7.95-real-ssl-enum-ciphers-localhost.xml'));
+  assert.equal(r.mode, 'nmap-xml'); assert.deepEqual(r.errors, []); assert.deepEqual(r.warnings, []);
+  const t = r.items.map(i => i.text);
+  assert.ok(t.includes('TLSv1.2') && t.includes('TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384') && t.includes('sha256WithRSAEncryption') && t.includes('rsaEncryption 2048'));
+  assert.equal(r.items.filter(i => i.type === 'cipher suite').length, 20);
+  assert.ok(r.items.every(i => i.where === '127.0.0.1:44433'));
+});
