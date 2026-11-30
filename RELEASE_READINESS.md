@@ -1,0 +1,33 @@
+# Tahsin v1.0 release readiness
+
+Date: 2026-12-01. Every number below comes from a run on this repository, not from an estimate.
+
+## Build and deploy
+- CI (`.github/workflows/test.yml`, actions pinned to commit SHAs): green on the release commit (test #171). It rebuilds all 8 pages from source and fails if they differ from the committed pages (`check-repro.js`), builds the WASM with ziglang 0.17.1, then runs the tests.
+- GitHub Pages deploy: live at https://tahsin-pqc.github.io/tahsin/.
+
+## Tests
+- JavaScript: 75 tests, 75 pass, 0 fail (`npm test`). Includes C++/WASM parity: 6 result codes, whitespace edge cases and a 20,000-case seeded comparison against the JS classifier, all equal.
+- Python scanner: 6 unit tests, all pass.
+- Security tests: XSS payloads in names, malicious and huge JSON, depth bombs, CSV formula injection, secret refusal (private keys, JWT, AWS/GitHub/Slack tokens, password assignments). Secret detection is best effort and is not a guarantee.
+- Real-file runs (`tests/realfiles.js`, sources in `tests/fixtures/SOURCES.md`): 10 CycloneDX CBOM files (7 from the CycloneDX specification repository, versions 1.6 and 1.7, and 3 CBOMkit examples), 3 OpenSSL 3.0.2 `s_client` outputs, testssl.sh 3.3dev JSON and text (one partial run against example.com). No unparsed-input crashes.
+
+## Not tested
+- sslscan output, Open Quantum Safe samples, CBOM output from scanners other than CBOMkit, other testssl.sh versions.
+- Printing in browsers other than Chrome (print CSS needs `:has()`).
+- LinkedIn link preview (its scraper cannot be run from here).
+- Real phones. Layout was checked at 390 px and 1280 px in a cloud Chrome, both languages, all 8 pages: no horizontal overflow.
+- ASan or any memory-safety tooling on the C++ code. No speed claim is made.
+
+## Features: used on the site vs not integrated
+- Used: JS classifier and report (AR/EN), CBOM / openssl / testssl / plain-list parsers, readiness indicator, Mosca risk estimate (editable assumptions), migration plan, regulation mapping, CSV/JSON export, print report, scan history (aggregate numbers only, in localStorage; no file contents), Shor toy simulator, recorded Quantum Inspire Bell run (Tuna-17, job 1775008, 8192 shots; Bell is not Shor).
+- Not integrated: the C++/WASM classifier is a standalone experiment with parity tests only; the Python scanner is a separate command-line tool that lists what it finds and does not classify; `src/engine.js` is legacy and unused.
+- Planned, not built: crypto dependency graph, scan-to-scan comparison view (history stores only aggregates).
+
+## Known issues
+- Regulation items: Saudi Arabia (SAMA) and Kuwait (CBK) verified against the official documents; UAE, Bahrain, Egypt and Saudi NCA are partial (NCA NCS-2:2025 is a consultation draft, in-force status unknown); Qatar and Oman are unverified.
+- The risk engine separates broken, deprecated and quantum-vulnerable classes and pre-standard PQC names, but SHA-1/3DES usage-context priority and "findings vs unique assets" counts are only partly separated in reports. Some low-signal algorithms (SHA-224, bare AES-CBC, Camellia, BLAKE2) still land in "review".
+- The readiness percentage is an internal indicator, not a standard. Mosca values are assumptions, not forecasts. NIST IR 8547 dates are NIST/US-federal dates.
+- Falcon/FN-DSA and HQC are labelled "not final FIPS" because NIST had not published FIPS 206/207 as final when last checked.
+- The testssl.sh fixture run was cut off by a timeout, so it is partial.
+- Mobile header on sub-pages wraps to three rows.
