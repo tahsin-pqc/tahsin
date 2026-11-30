@@ -31,6 +31,7 @@
 
   function analyze(settings) {
     const st = sanitize(settings);
+    const MAX_TOTAL = 50000; // global cap across all sources (each source is also capped at 20,000)
     const all = [], issues = [];
     const srcInfo = st.sources.map((s, si) => {
       const label = String(s.label || ('#' + (si + 1))).slice(0, 120);
@@ -55,7 +56,9 @@
         it.pr = pr; it.days = (it.status === 'weak' || it.status === 'vulnerable') ? st.units[unitKey(it)] : 0;
         return it;
       });
-      all.push(...items);
+      const room = MAX_TOTAL - all.length;
+      if (items.length > room) { issues.push({ src: label, code: 'total-truncated', level: 'warning' }); }
+      for (let k = 0; k < items.length && k < room; k++) all.push(items[k]);
       return { label, mode: ps.mode, n: items.length, life, sens, impact, longSig: !!s.longSig };
     });
     const groups = {};
@@ -75,7 +78,7 @@
     const months = days ? Math.ceil(2 * days / (st.team * 18)) / 2 : 0;
     // Mosca scenarios. X = longest data lifetime among vulnerable key-exchange/encryption assets (unknown role counts as key exchange: conservative).
     const conf = all.filter(i => (i.status === 'vulnerable' || (i.status === 'weak' && i.cls !== 'broken' && i.family === 'public-key')) && i.role !== 'sig');
-    const maxX = conf.length ? Math.max(...conf.map(i => i.life)) : 0;
+    const maxX = conf.reduce((m, i) => i.life > m ? i.life : m, 0);
     const scen = (id, Z) => ({ id, Z, exposed: conf.filter(i => i.life + st.Y > Z).length, total: conf.length, maxX, flag: maxX + st.Y > Z });
     const scenarios = [scen('optimistic', st.Zopt), scen('central', st.Z), scen('conservative', st.Zcons)];
     const mosca = Object.assign({ X: maxX, Y: st.Y, Z: st.Z, exposed: maxX + st.Y > st.Z, threshold: st.Z - st.Y }, { scenarios });
