@@ -89,7 +89,8 @@
   };
   function family(t) {
     if (/(^|[^a-z])(tls|ssl)/.test(t)) return 'protocol';
-    if (/(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|falcon|rsa|ec|dh|dsa|x25519|x448|secp|prime256|p-?(256|384|521)|brainpool)/.test(t)) return 'public-key';
+    if (/(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|falcon|hqc|sntrup|rsa|ecdsa|ecdh|ed25519|ed448|(^|[^a-z])ec([^a-z]|$)|(^|[^a-z])dh|dsa|x25519|x448|secp|prime256|p-?(256|384|521)|brainpool)/.test(t) && !/(^|[^a-z0-9])(des|3des)-cbc3/.test(t)) return 'public-key';
+    if (/(^|[^a-z0-9])(3des|des)([^a-z]|$)|des-cbc3|(^|[^a-z])(aes|chacha|rc[24]|camellia|blowfish)/.test(t) && !/(hmac|hkdf)/.test(t)) return 'symmetric';
     if (/(sha|md[245]|hmac|hkdf|shake|blake|pbkdf|argon)/.test(t)) return 'hash';
     if (/(aes|chacha|des|rc[24]|blowfish|camellia)/.test(t)) return 'symmetric';
     return 'unknown';
@@ -102,7 +103,17 @@
     let cls = ({ vulnerable: 'quantum-vulnerable', pqc: 'pqc', hybrid: 'hybrid', review: 'unknown', ok: 'classical', weak: 'broken' })[c.status];
     if (c.status === 'weak' && c.weakRsa) cls = 'deprecated';
     if (c.status === 'weak' && m && !c.weakRsa) cls = m[0];
-    return Object.assign(c, { cls, family: family(t), standard: m ? m[2] : '', lastReviewed: '2026-11-30' });
+    let std = m ? m[2] : '', pq = null;
+    // PQC naming status. Does not change the readiness class; only labels the name. FIPS 203-205 are final (Aug 2024).
+    if (c.status === 'pqc' || c.status === 'hybrid') {
+      const fin = /(ml-?kem|mlkem|ml-?dsa|mldsa|slh-?dsa)/.test(t) || /(^|[^a-z])(xmss|lms|hss)([^a-z]|$)/.test(t);
+      if (/draft|kyber|dilithium|sphincs/.test(t) && !/ml-?kem|ml-?dsa|slh-?dsa/.test(t)) pq = 'pre-standard';
+      else if (/falcon|fn-?dsa|hqc|sntrup/.test(t) && !fin) pq = 'not-final';
+      else if (fin) pq = 'final';
+      if (pq === 'pre-standard') std = 'Pre-standard name (Kyber/Dilithium/SPHINCS+ or a draft hybrid). The final NIST standards are ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205); plan a migration to those. https://csrc.nist.gov/pubs/fips/203/final';
+      else if (pq === 'not-final') std = 'Not one of the final FIPS 203-205 algorithms. FN-DSA (Falcon, planned FIPS 206) and HQC (planned FIPS 207) were not published as final standards when last checked; sntrup is not a NIST standard. Check https://csrc.nist.gov/projects/post-quantum-cryptography before relying on it.';
+    }
+    return Object.assign(c, { cls, family: family(t), standard: std, pqStatus: pq, lastReviewed: '2026-11-30' });
   }
 
   // Parse CycloneDX CBOM JSON, or plain text (one asset per line: "name[, location]")
