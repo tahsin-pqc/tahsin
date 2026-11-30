@@ -279,12 +279,12 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
 
 <div class="stepp on" id="sp1"><div class="panel">
 <div class="stp"><b>1</b><h3><span class="ar">المصادر</span><span class="en">Sources</span></h3></div>
-<div class="drop" id="drop"><p><b><span class="ar">اسحب الملفات هنا</span><span class="en">Drag files here</span></b></p><p><span class="ar">CycloneDX CBOM (JSON)، مخرجات openssl وtestssl وsslscan، أو قائمة نصية. الحد الأقصى 2 ميغابايت للملف.</span><span class="en">CycloneDX CBOM (JSON), openssl / testssl / sslscan output, or a text list. 2 MB maximum per file.</span></p>
+<div class="drop" id="drop"><p><b><span class="ar">اسحب الملفات هنا</span><span class="en">Drag files here</span></b></p><p><span class="ar">CycloneDX CBOM (JSON)، مخرجات openssl وtestssl، أو قائمة نصية (sslscan غير مختبر). الحد الأقصى 2 ميغابايت للملف.</span><span class="en">CycloneDX CBOM (JSON), openssl or testssl output, or a text list (sslscan not tested). 2 MB maximum per file.</span></p>
 <label class="btn s sm"><span class="ar">اختر ملفات</span><span class="en">Choose files</span><input type="file" id="pick" multiple hidden accept=".json,.txt,.log,.csv,.cbom,.out,.md,text/*,application/json"></label></div>
 <div id="errs"></div>
 <div id="srcs"></div>
 <button class="btn s sm" id="add" type="button">+ <span class="ar">إضافة مصدر يدويًا</span><span class="en">Add a source by hand</span></button>
-<div class="alert warn" style="margin-top:16px"><span class="ar"><b>لا ترفع أسرارًا:</b> لا تُدخل مفاتيح خاصة أو كلمات مرور أو رموز API. الأداة لا تحتاجها، وترفض أي مصدر يبدو أنه يحويها. لم أختبر ملفات CBOM حقيقية من الماسحات بعد.</span><span class="en"><b>Do not upload secrets:</b> no private keys, passwords or API tokens. The tool never needs them and refuses any source that looks like it contains them. Not yet tested on real scanner CBOM files.</span></div>
+<div class="alert warn" style="margin-top:16px"><span class="ar"><b>لا ترفع أسرارًا:</b> لا تُدخل مفاتيح خاصة أو كلمات مرور أو رموز API. الأداة لا تحتاجها، وترفض أي مصدر يبدو أنه يحويها. اختُبرت الأداة على ملفات أمثلة CycloneDX (1.6 و1.7) وأمثلة CBOMkit ومخرجات testssl.sh 3.3dev وOpenSSL 3.0.2 فقط. مخرجات الماسحات الأخرى لم تُختبر.</span><span class="en"><b>Do not upload secrets:</b> no private keys, passwords or API tokens. The tool never needs them and refuses any source that looks like it contains them. Tested only on CycloneDX 1.6/1.7 example files, CBOMkit examples, testssl.sh 3.3dev and OpenSSL 3.0.2 output. Output of other scanners is untested.</span></div>
 <div class="nav2"><span></span><button class="btn p" id="to2" type="button"><span class="ar">التالي: الافتراضات</span><span class="en">Next: assumptions</span></button></div></div></div>
 
 <div class="stepp" id="sp2"><div class="panel">
