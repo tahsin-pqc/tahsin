@@ -58,3 +58,15 @@ npm test
 
 ## Real-file tests
 `node tests/realfiles.js DIR` runs the parsers over real files. Fixtures in tests/fixtures come from CycloneDX/specification and PQCA/cbomkit (both Apache-2.0), plus real openssl s_client and testssl.sh output; see tests/fixtures/SOURCES.md. sslscan and Open Quantum Safe samples are not covered.
+
+## Priority rules (v1.0.1)
+- P0 (broken or deprecated today): MD5, DES, RC4, SSL/TLS 1.0-1.1, RSA below 2048 bits, and SHA-1 or 3DES/Blowfish when used in a signature, certificate, TLS suite or protocol.
+- P1: SHA-1 or 3DES/Blowfish where the usage is unknown. The report says the context is unknown; it becomes P0 if the asset protects a signature or a TLS connection.
+- P3: HMAC-SHA1 (not collision-dependent; move to HMAC-SHA-256 when convenient).
+- Quantum-vulnerable assets (RSA, ECC, DH) use data lifetime, sensitivity, impact and role (key exchange vs signature) with the Mosca assumptions you can edit.
+- Every result row shows a "Basis" line with the standard or source it relies on. A PQC name match does not mean the asset was migrated correctly.
+- The report counts findings (occurrences) and unique asset/source rows separately, and lists CBOM key material it could not interpret.
+
+## Planned, not built
+- Full JSON-schema validation of CycloneDX documents (the parser is defensive and checks structure, but does not validate against the official schema).
+- Crypto dependency graph and a scan-to-scan comparison view.
