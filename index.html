@@ -19,7 +19,7 @@ nav.top a.l{color:var(--mut);text-decoration:none;font-size:.93rem;padding:6px 2
 .sp{flex:1}
 .lang{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
 .lang button{background:transparent;color:var(--mut);border:0;padding:7px 14px;font:inherit;font-size:.85rem;cursor:pointer;transition:all .2s}
-body[data-lang=ar] .lang .bar,body[data-lang=en] .lang .ben{background:var(--dark);color:#fff;font-weight:600}
+body[data-lang=ar] .lang .lba,body[data-lang=en] .lang .lbe{background:var(--dark);color:#fff;font-weight:600}
 .hero{padding:76px 0 56px;position:relative;overflow:hidden}
 .hero:before{content:"";position:absolute;inset:-20% -10% auto auto;width:640px;height:640px;background:radial-gradient(closest-side,#f3d9cb,transparent 70%);opacity:.7;pointer-events:none}
 .hg{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center;position:relative}
@@ -118,7 +118,7 @@ h1,h2,h3{font-family:var(--fh);font-weight:800}
 nav.top{background:rgba(255,255,255,.92)}
 .logo{font-family:var(--fh);gap:10px}.logo svg{width:34px;height:34px;display:block}.logo .wm{display:flex;flex-direction:column;line-height:1.05}.logo .wm b{font-size:1.12rem;font-weight:800;letter-spacing:.2px}.logo .wm small{font-size:.62rem;color:var(--mut);font-weight:500;letter-spacing:.3px}
 .logo i{display:none}
-body[data-lang=ar] .lang .bar,body[data-lang=en] .lang .ben{background:var(--acc);color:#fff}
+body[data-lang=ar] .lang .lba,body[data-lang=en] .lang .lbe{background:var(--acc);color:#fff}
 .hero{background:radial-gradient(900px 480px at 82% 0,rgba(242,106,27,.28),transparent 62%),radial-gradient(700px 400px at 5% 100%,rgba(60,120,220,.22),transparent 60%),linear-gradient(180deg,#0b1626,#0f2038);color:#fff;padding:84px 0 60px}
 .hero:before{inset:0;width:auto;height:auto;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;opacity:1;-webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 30%,#000 30%,transparent 75%)}
 .hero h1{color:#fff;font-weight:800;line-height:1.35}.hero h1 em{font-style:normal;color:#ff9a57}
@@ -153,10 +153,100 @@ summary,a{color:var(--acc2)}
  .reg,.card,tr{break-inside:avoid}.pill,.card,.ring{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  table.rt,table.rt tbody,table.rt tr,table.rt td{display:revert!important}table.rt thead{display:table-header-group!important}table.rt td:before{display:none!important}
 }
+/* ---- v4 app UI ---- */
+html{-webkit-text-size-adjust:100%}
+img,svg{max-width:100%}
+.wrap{width:100%}
+.stepper{display:flex;gap:8px;align-items:center;margin:0 0 22px;flex-wrap:wrap}
+.stepper button{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 16px;font:inherit;cursor:pointer;color:var(--mut);min-height:44px;transition:all .2s}
+.stepper button b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--bg2);font-size:.85rem;color:var(--mut)}
+.stepper button.on{border-color:var(--acc);color:var(--ink);box-shadow:0 0 0 3px rgba(242,106,27,.12)}.stepper button.on b{background:var(--acc);color:#fff}
+.stepper button.done b{background:var(--dark);color:#fff}
+.stepper .ln{flex:1;height:2px;background:var(--line);min-width:16px}
+.pgbar{height:5px;border-radius:9px;background:var(--line);overflow:hidden;margin:0 0 20px}.pgbar i{display:block;height:100%;width:33%;background:var(--acc);border-radius:9px;transition:width .35s}
+.pgbar.busy i{width:40%;animation:ind 1.1s ease-in-out infinite}
+@keyframes ind{0%{margin-inline-start:-40%}100%{margin-inline-start:100%}}
+.stepp{display:none}.stepp.on{display:block}
+.drop{border:2px dashed #cfd6e0;border-radius:18px;padding:26px 18px;text-align:center;background:#fff;transition:all .2s;margin-bottom:16px}
+.drop.over{border-color:var(--acc);background:var(--accbg)}
+.drop p{margin:6px 0;color:var(--mut)}.drop .btn{margin-top:6px}
+.nav2{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;justify-content:space-between}
+.tip{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);color:var(--mut);font-size:.72rem;font-weight:700;cursor:help;position:relative;margin-inline-start:6px;vertical-align:middle;padding:0;font-family:var(--fb)}
+.tip:hover,.tip:focus,.tip.open{background:var(--acc);color:#fff;border-color:var(--acc);outline:0}
+.tipbox{position:fixed;z-index:60;max-width:min(320px,calc(100vw - 24px));background:var(--dark);color:#e8eef6;border-radius:12px;padding:12px 14px;font-size:.85rem;line-height:1.6;box-shadow:0 14px 34px -10px rgba(0,0,0,.5);display:none}
+.alert{border-radius:12px;padding:10px 14px;margin:10px 0;font-size:.9rem;border:1px solid}
+.alert.err{background:#fdecea;border-color:#f3b8b2;color:#8a1f17}.alert.warn{background:#fff6e0;border-color:#f1deaa;color:#6b5100}.alert.ok{background:#eaf6ee;border-color:#b9dec5;color:#1e5b32}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 18px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;font-weight:600;color:var(--mut);cursor:pointer;min-height:44px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.tp{display:none}.tp.on{display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:var(--fh);font-size:1.9rem;line-height:1.2}.kpi span{font-size:.82rem;color:var(--mut)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--sh);margin-bottom:16px;min-width:0}
+.box h3{margin:0 0 12px;font-size:1.05rem}
+.hb{display:grid;grid-template-columns:minmax(90px,150px) 1fr 38px;gap:10px;align-items:center;margin:8px 0;font-size:.85rem}
+.hb i{display:block;height:12px;border-radius:9px;background:var(--acc);min-width:2px}.hb .tr{background:var(--bg2);border-radius:9px;height:12px}
+.hb b{text-align:end;font-family:ui-monospace,monospace}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:end}
+.filters .f{flex:1 1 150px}.filters .f input,.filters .f select{width:100%}
+table.at th{cursor:pointer;user-select:none}table.at th:hover{color:var(--ink)}
+.small{font-size:.8rem}
+pre.code{direction:ltr;text-align:left;background:#0f1b2d;color:#e6edf6;border-radius:12px;padding:14px;overflow-x:auto;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;margin:8px 0;white-space:pre-wrap;word-break:break-all}
+.codeh{font-size:.75rem;color:var(--mut);direction:ltr;text-align:left;font-family:ui-monospace,monospace}
+.gd{border:1px solid var(--line);border-radius:16px;padding:6px 18px;margin:12px 0;background:#fff}
+.gd summary{padding:12px 0;font-weight:700;color:var(--ink)}
+.cta2{background:var(--dark);color:#fff;border-radius:20px;padding:22px;margin-top:18px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.cta2 p{margin:0;color:#b9c6d8;max-width:560px}
+details.reg2{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);padding:0;margin:0;min-width:0}
+details.reg2>summary{list-style:none;padding:18px;cursor:pointer;display:flex;flex-direction:column;gap:8px;font-weight:700}
+details.reg2>summary::-webkit-details-marker{display:none}
+details.reg2>summary h3{margin:0;font-size:1.02rem;line-height:1.5;color:var(--ink)}
+details.reg2>summary .more{font-size:.8rem;color:var(--acc2);font-weight:600}
+details.reg2[open]>summary .more:after{content:" ▲"}details.reg2:not([open])>summary .more:after{content:" ▼"}
+details.reg2 .inner{padding:0 18px 18px;font-size:.88rem}
+details.reg2 .inner ul{padding-inline-start:18px;margin:6px 0}
+.unv{display:inline-block;background:#fdecea;color:#8a1f17;border-radius:6px;padding:0 6px;font-size:.72rem;font-weight:700;margin-inline-end:6px}
+table.meta{margin:8px 0;font-size:.82rem}table.meta th{background:transparent;white-space:normal;width:18%}
+.hist{display:grid;gap:10px}.hrow{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.delta.up{color:#8a1f17}.delta.dn{color:#1e5b32}
+.priv{font-size:.85rem;color:var(--mut)}
+.btn.sm{padding:8px 16px;font-size:.88rem;min-height:40px}
+.btn,.lang button,.tabs button,select,input,summary{min-height:40px}
+input[type=checkbox]{min-height:0;width:18px;height:18px}
+.chk{min-height:40px}
+@media(max-width:860px){.two{grid-template-columns:1fr}.facts b{font-size:1.4rem}}
+@media(max-width:640px){
+ html,body{overflow-x:hidden}
+ body{font-size:16px}
+ .stepper button span.lbl{display:none}.stepper button.on span.lbl{display:inline}
+ .row{flex-direction:column;align-items:stretch}.row .f,.row .btn{width:100%}.f input,.f select{width:100%;min-width:0}
+ .hero h1{font-size:1.75rem}.facts{gap:10px}.facts div{padding:12px}
+ .tabs button{padding:10px 10px;font-size:.9rem}
+ .nav2 .btn{flex:1;justify-content:center}.cta .btn{flex:1;justify-content:center}
+ .hb{grid-template-columns:90px 1fr 32px}
+ table.at,table.at tbody,table.at tr,table.at td{display:block;width:100%}table.at thead{display:none}
+ table.at tr{border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin:0 0 12px;background:var(--bg)}
+ table.at td{border:0;border-bottom:1px dashed var(--line);padding:7px 0;display:flex;gap:12px;justify-content:space-between}
+ table.at td:last-child{border-bottom:0}table.at td:before{content:attr(data-l);color:var(--mut);font-size:.76rem;flex:none;max-width:34%;font-weight:600}
+ table.at td>*{max-width:64%;text-align:end}
+ table.meta,table.meta tbody,table.meta tr,table.meta th,table.meta td{display:block;width:100%}
+ table.meta tr{margin-bottom:8px}table.meta th{border:0;padding:6px 0 0}table.meta td{border:0;padding:0 0 6px}
+ .cta2{padding:18px}.cta2 .btn{width:100%;justify-content:center}
+ .rep h1{font-size:1.4rem}
+}
+@media(min-width:1400px){.wrap{max-width:1240px}}
+@media print{.tabs,.filters,.nav2,.stepper,.pgbar,.tip,.cta2,.noprint,details.reg2 summary .more{display:none!important}.tp{display:none}.tp.rp{display:block!important}}
+.inner a,.gd a,.box a{overflow-wrap:anywhere;word-break:break-all}
+.bars>div{min-width:0;flex-wrap:wrap}.pv{max-width:100%;overflow:hidden}
+.pv .bars span{overflow-wrap:anywhere}
+.lang button{min-height:0}
+table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.mt td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:start}
 </style></head><body data-lang="ar">
 <nav class="top"><div class="wrap"><div class="logo"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tahsin"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61z" fill="#000" opacity=".08"/><circle cx="32" cy="26" r="9" fill="#fff"/><path d="M27.5 32h9l3 15h-15z" fill="#fff"/><circle cx="32" cy="26" r="3.6" fill="#e5500a"/><path d="M32 12.2a13.8 13.8 0 0 1 13.8 13.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg><span class="wm"><b><span class="ar">تحصين</span><span class="en">Tahsin</span></b><small><span class="ar">جاهزية التشفير الكمّي</span><span class="en">Quantum readiness</span></small></span></div>
 <a class="l" href="#tool"><span class="ar">الأداة</span><span class="en">Tool</span></a><a class="l" href="#reg"><span class="ar">اللوائح</span><span class="en">Regulation</span></a><a class="l" href="#how"><span class="ar">المنهجية</span><span class="en">Method</span></a>
-<div class="sp"></div><div class="lang"><button class="bar" id="lar">عربي</button><button class="ben" id="len">English</button></div></div></nav>
+<div class="sp"></div><div class="lang"><button class="lba" id="lar">عربي</button><button class="lbe" id="len">English</button></div></div></nav>
 
 <header class="hero"><div class="wrap"><div class="hg"><div>
 <div class="eyebrow"><span class="ar">مجاني ومفتوح المصدر</span><span class="en">Free and open source</span></div>
@@ -166,51 +256,82 @@ summary,a{color:var(--acc2)}
 <div class="cta"><a class="btn p" href="#tool" id="go1"><span class="ar">ابدأ التحليل</span><span class="en">Start analysis</span></a><button class="btn g" id="demo"><span class="ar">جرّب مثالًا جاهزًا</span><span class="en">Try a sample</span></button></div>
 </div>
 <div><div class="pv" aria-hidden="true"><div class="ph"><b><span class="ar">تقرير الجاهزية</span><span class="en">Readiness report</span></b><span><span class="ar">مثال توضيحي</span><span class="en">Illustration</span></span></div>
-<div class="big"><div class="ring"><span>43%</span></div><div><b style="font-family:var(--fh);font-size:1.1rem"><span class="ar">خطر حرج</span><span class="en">Critical risk</span></b><div class="muted">X + Y = 20 &gt; Z = 15</div></div></div>
-<div class="bars"><div><em>P0</em><i style="width:34%"></i><span class="ar">مكسور اليوم</span><span class="en">Broken today</span></div><div><em>P1</em><i style="width:62%;opacity:.8"></i><span class="ar">عاجل</span><span class="en">Urgent</span></div><div><em>P2</em><i style="width:46%;opacity:.6"></i><span class="ar">مخطط</span><span class="en">Planned</span></div><div><em>P3</em><i style="width:22%;opacity:.4"></i><span class="ar">لاحقًا</span><span class="en">Later</span></div></div>
+<div class="big"><div class="ring" style="--p:14"><span>14%</span></div><div><b style="font-family:var(--fh);font-size:1.1rem"><span class="ar">خطر حرج</span><span class="en">Critical risk</span></b><div class="muted">X + Y = 20 &gt; Z = 15</div></div></div>
+<div class="bars"><div><em>P0</em><i style="width:100%"></i><span class="ar">مكسور اليوم</span><span class="en">Broken today</span></div><div><em>P1</em><i style="width:40%;opacity:.8"></i><span class="ar">عاجل</span><span class="en">Urgent</span></div><div><em>P2</em><i style="width:40%;opacity:.6"></i><span class="ar">مخطط</span><span class="en">Planned</span></div><div><em>P3</em><i style="width:40%;opacity:.4"></i><span class="ar">لاحقًا</span><span class="en">Later</span></div></div>
 <div class="tag"><span class="ar">أرقام العرض من مثال الأداة الجاهز.</span><span class="en">Numbers come from the built-in sample.</span></div></div></div></div>
 <div class="trust"><span><span class="ar">مجاني بالكامل</span><span class="en">Completely free</span></span><span><span class="ar">مفتوح المصدر</span><span class="en">Open source</span></span><span><span class="ar">بياناتك لا تغادر المتصفح</span><span class="en">Your data stays in the browser</span></span><span><span class="ar">كل بند تنظيمي بحالة تحقق</span><span class="en">Every regulation item carries a verification status</span></span></div><div class="facts"><div><b>7</b><span class="ar">دول مغطاة</span><span class="en">countries covered</span></div><div><b>3</b><span class="ar">صيغ إدخال</span><span class="en">input formats</span></div><div><b>2</b><span class="ar">لغتان للتقرير</span><span class="en">report languages</span></div><div><b>0</b><span class="ar">تكلفة</span><span class="en">cost</span></div></div>
 </div></header>
 
-<section class="blk" id="tool"><div class="wrap">
+<section class="blk" id="tool" style="background:var(--bg2)"><div class="wrap">
 <h2 class="t"><span class="ar">الأداة</span><span class="en">The tool</span></h2>
-<p class="lead"><span class="ar">أضف مصدرًا أو أكثر (ماسح الشيفرة، ماسح الشبكة، جرد يدوي). لكل مصدر عمر البيانات وحساسيتها، لأن الخطر يعتمد على المدة التي يجب أن تبقى فيها البيانات سرّية.</span><span class="en">Add one or more sources (code scanner, network scanner, manual inventory). Each source has its own data lifetime and sensitivity, because risk depends on how long data must stay secret.</span></p>
-<div class="steps">
-<div class="panel"><div class="stp"><b>1</b><h3><span class="ar">المصادر</span><span class="en">Sources</span></h3></div>
-<div id="srcs"></div><button class="btn s" id="add">+ <span class="ar">إضافة مصدر</span><span class="en">Add source</span></button>
-<p class="muted"><span class="ar">الصيغ المدعومة: CycloneDX CBOM (JSON) من ماسحات مفتوحة المصدر، ومخرجات نصية من openssl وtestssl وsslscan، أو قائمة: خوارزمية في كل سطر (مع موقع اختياري بعد فاصلة). لم أختبر ملفات CBOM حقيقية من الماسحات بعد.</span><span class="en">Supported: CycloneDX CBOM (JSON) from open-source scanners, text output from openssl, testssl and sslscan, or a list: one algorithm per line (optional location after a comma). Not yet tested on real scanner CBOM files.</span></p></div>
+<p class="lead"><span class="ar">ثلاث خطوات: أضف المصادر، اضبط الافتراضات، ثم اقرأ النتائج. كل المعالجة داخل متصفحك.</span><span class="en">Three steps: add sources, set assumptions, read the results. Everything is processed in your browser.</span></p>
+<div class="stepper" id="stepper" role="tablist">
+<button type="button" data-s="1" class="on"><b>1</b><span class="lbl"><span class="ar">المصادر</span><span class="en">Sources</span></span></button><span class="ln"></span>
+<button type="button" data-s="2"><b>2</b><span class="lbl"><span class="ar">الافتراضات</span><span class="en">Assumptions</span></span></button><span class="ln"></span>
+<button type="button" data-s="3" id="st3"><b>3</b><span class="lbl"><span class="ar">النتائج</span><span class="en">Results</span></span></button></div>
+<div class="pgbar" id="pg" aria-hidden="true"><i></i></div>
+<div id="status" class="muted" role="status" aria-live="polite"></div>
 
-<div class="panel"><div class="stp"><b>2</b><h3><span class="ar">الإعدادات</span><span class="en">Settings</span></h3></div>
-<div class="row"><label class="f grow"><span class="ar">اسم الجهة (اختياري، يظهر في التقرير)</span><span class="en">Organisation name (optional, shown in report)</span><input id="org"></label></div>
-<div class="f"><span class="ar">اللوائح المطلوب ربطها</span><span class="en">Jurisdictions to map</span></div><div class="juris" id="juris"></div>
-<div class="row" style="margin-top:14px">
-<label class="f"><span class="ar">Y: زمن الانتقال المتوقع (سنوات)</span><span class="en">Y: expected migration time (years)</span><input type="number" id="Y" value="5" min="0" max="30" step="0.5"></label>
-<label class="f"><span class="ar">Z: السنوات حتى كسر RSA/ECC (افتراض)</span><span class="en">Z: years until RSA/ECC is breakable (assumption)</span><input type="number" id="Z" value="15" min="1" max="50" step="1"></label>
-<label class="f"><span class="ar">حجم الفريق الهندسي</span><span class="en">Engineering team size</span><input type="number" id="team" value="2" min="1" max="100"></label></div>
+<div class="stepp on" id="sp1"><div class="panel">
+<div class="stp"><b>1</b><h3><span class="ar">المصادر</span><span class="en">Sources</span></h3></div>
+<div class="drop" id="drop"><p><b><span class="ar">اسحب الملفات هنا</span><span class="en">Drag files here</span></b></p><p><span class="ar">CycloneDX CBOM (JSON)، مخرجات openssl وtestssl وsslscan، أو قائمة نصية. الحد الأقصى 2 ميغابايت للملف.</span><span class="en">CycloneDX CBOM (JSON), openssl / testssl / sslscan output, or a text list. 2 MB maximum per file.</span></p>
+<label class="btn s sm"><span class="ar">اختر ملفات</span><span class="en">Choose files</span><input type="file" id="pick" multiple hidden accept=".json,.txt,.log,.csv,.cbom,.out,.md,text/*,application/json"></label></div>
+<div id="errs"></div>
+<div id="srcs"></div>
+<button class="btn s sm" id="add" type="button">+ <span class="ar">إضافة مصدر يدويًا</span><span class="en">Add a source by hand</span></button>
+<div class="alert warn" style="margin-top:16px"><span class="ar"><b>لا ترفع أسرارًا:</b> لا تُدخل مفاتيح خاصة أو كلمات مرور أو رموز API. الأداة لا تحتاجها، وترفض أي مصدر يبدو أنه يحويها. لم أختبر ملفات CBOM حقيقية من الماسحات بعد.</span><span class="en"><b>Do not upload secrets:</b> no private keys, passwords or API tokens. The tool never needs them and refuses any source that looks like it contains them. Not yet tested on real scanner CBOM files.</span></div>
+<div class="nav2"><span></span><button class="btn p" id="to2" type="button"><span class="ar">التالي: الافتراضات</span><span class="en">Next: assumptions</span></button></div></div></div>
+
+<div class="stepp" id="sp2"><div class="panel">
+<div class="stp"><b>2</b><h3><span class="ar">الافتراضات والإعدادات</span><span class="en">Assumptions and settings</span></h3></div>
+<div class="row"><label class="f grow"><span class="ar">اسم الجهة (اختياري، يظهر في التقرير)</span><span class="en">Organisation name (optional, shown in report)</span><input id="org" maxlength="120"></label></div>
+<div class="f"><span><span class="ar">اللوائح المطلوب ربطها</span><span class="en">Jurisdictions to map</span></span></div><div class="juris" id="juris"></div>
+<h4 style="margin:22px 0 4px"><span class="ar">معادلة موسكا: سيناريوهات</span><span class="en">Mosca inequality: scenarios</span> <button type="button" class="tip" data-ar="X = سنوات بقاء البيانات سرّية. Y = زمن انتقالك. Z = السنوات حتى حاسوب كمّي قادر على كسر RSA/ECC. إذا X+Y أكبر من Z فالبيانات معرّضة. لا يوجد إجماع على Z، لذلك تُعرض ثلاثة سيناريوهات تعدّلها بنفسك." data-en="X = years data must stay secret. Y = your migration time. Z = years until a quantum computer can break RSA/ECC. If X+Y exceeds Z the data is exposed. There is no consensus on Z, so three scenarios are shown and you can edit them." aria-label="?">?</button></h4>
+<p class="muted"><span class="ar">هذه افتراضات قابلة للتعديل وليست تنبؤات ولا مأخوذة من مصدر رسمي.</span><span class="en">These are editable assumptions, not forecasts and not from an official source.</span></p>
+<div class="row"><label class="f"><span class="ar">Y: زمن الانتقال (سنوات)</span><span class="en">Y: migration time (years)</span><input type="number" id="Y" value="5" min="0" max="50" step="0.5"></label>
+<label class="f"><span class="ar">Z متفائل (متأخر)</span><span class="en">Z optimistic (late)</span><input type="number" id="Zo" value="25" min="1" max="100"></label>
+<label class="f"><span class="ar">Z مركزي</span><span class="en">Z central</span><input type="number" id="Z" value="15" min="1" max="100"></label>
+<label class="f"><span class="ar">Z متحفظ (مبكر)</span><span class="en">Z conservative (early)</span><input type="number" id="Zc" value="10" min="1" max="100"></label></div>
+<div class="row"><label class="f"><span class="ar">حجم الفريق الهندسي</span><span class="en">Engineering team size</span><input type="number" id="team" value="2" min="1" max="1000"></label>
+<label class="f"><span class="ar">سعر يوم العمل (اختياري، لحساب التكلفة)</span><span class="en">Day rate (optional, for a cost estimate)</span><input type="number" id="rate" value="" min="0" placeholder="0" data-ph-ar="اتركه فارغًا لإخفاء التكلفة" data-ph-en="Leave empty to hide cost"></label></div>
 <details><summary><span class="ar">جهد الاستبدال لكل أصل (أيام-فرد، افتراضات قابلة للتعديل)</span><span class="en">Replacement effort per asset (person-days, editable assumptions)</span></summary>
 <div class="units"><label class="f"><span class="ar">نقاط TLS/حزم التشفير</span><span class="en">TLS / cipher suites</span><input type="number" id="u_tls" value="3"></label><label class="f"><span class="ar">شهادات ومفاتيح</span><span class="en">Certificates / keys</span><input type="number" id="u_cert" value="4"></label><label class="f"><span class="ar">خوارزميات في الشيفرة</span><span class="en">Algorithms in code</span><input type="number" id="u_code" value="6"></label><label class="f"><span class="ar">أخرى</span><span class="en">Other</span><input type="number" id="u_other" value="5"></label><label class="f"><span class="ar">إصلاح المكسور اليوم</span><span class="en">Fix broken-today</span><input type="number" id="u_weak" value="2"></label></div>
-<p class="muted"><span class="ar">هذه أرقام تخطيط مبدئية وليست مقاييس قياسية. ضع أرقام فريقك.</span><span class="en">These are placeholder planning numbers, not benchmarks. Use your own team's numbers.</span></p></details>
-<div class="bar"><button class="btn p" id="run"><span class="ar">حلّل وأنشئ التقرير</span><span class="en">Analyse and build report</span></button><button class="btn s" id="smp"><span class="ar">تحميل مثال (مصدران)</span><span class="en">Load sample (2 sources)</span></button></div></div>
-</div>
+<p class="muted"><span class="ar">أرقام تخطيط مبدئية وليست مقاييس قياسية. ضع أرقام فريقك.</span><span class="en">Placeholder planning numbers, not benchmarks. Use your own team's numbers.</span></p></details>
+<div class="nav2"><button class="btn s" id="to1" type="button"><span class="ar">رجوع</span><span class="en">Back</span></button><span style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn s" id="smp" type="button"><span class="ar">تحميل مثال (مصدران)</span><span class="en">Load sample (2 sources)</span></button><button class="btn p" id="run" type="button"><span class="ar">حلّل</span><span class="en">Analyse</span></button></span></div></div></div>
 
-<div id="results"><div class="tool noprint"><button class="btn p" id="pr"><span class="ar">طباعة / حفظ PDF</span><span class="en">Print / Save PDF</span></button>
-<div class="lang" style="border-color:#b8c4ce"><button class="r1" data-v="ar" style="color:var(--ink)">عربي</button><button class="r1" data-v="en" style="color:var(--ink)">English</button><button class="r1" data-v="both" style="color:var(--ink)"><span class="ar">الاثنان</span><span class="en">Both</span></button></div>
+<div class="stepp" id="sp3">
+<div class="tabs" role="tablist" id="tabs">
+<button type="button" data-t="dash" class="on"><span class="ar">لوحة المؤشرات</span><span class="en">Dashboard</span></button>
+<button type="button" data-t="assets"><span class="ar">الأصول</span><span class="en">Assets</span></button>
+<button type="button" data-t="report"><span class="ar">التقرير</span><span class="en">Report</span></button>
+<button type="button" data-t="fix"><span class="ar">الحلول</span><span class="en">Solutions</span></button>
+<button type="button" data-t="hist"><span class="ar">السجل</span><span class="en">History</span></button></div>
+<div class="tp on" id="tp-dash"></div>
+<div class="tp" id="tp-assets"></div>
+<div class="tp rp" id="tp-report"><div class="tool noprint"><button class="btn p sm" id="pr" type="button"><span class="ar">طباعة / حفظ PDF</span><span class="en">Print / Save PDF</span></button><button class="btn s sm" id="xcsv" type="button">CSV</button><button class="btn s sm" id="xjson" type="button">JSON</button>
+<div class="lang" style="border-color:#d9d3c3"><button class="r1" data-v="ar" type="button">عربي</button><button class="r1" data-v="en" type="button">English</button><button class="r1" data-v="both" type="button"><span class="ar">الاثنان</span><span class="en">Both</span></button></div>
 <span class="muted"><span class="ar">اختر لغة التقرير. الطباعة تطبع التقرير فقط.</span><span class="en">Choose report language. Print outputs the report only.</span></span></div><div id="out"></div></div>
+<div class="tp" id="tp-fix"></div>
+<div class="tp" id="tp-hist"></div>
+</div>
 </div></section>
 
 <section class="blk" id="reg" style="background:#fff"><div class="wrap"><h2 class="t"><span class="ar">اللوائح الخليجية والمصرية: ما تحققت منه وما لا</span><span class="en">Gulf and Egypt regulation: what is verified and what is not</span></h2>
-<p class="lead"><span class="ar">آخر تحقق: 30 نوفمبر 2026. لم أعتبر مقالًا أو منشورًا بديلًا عن النص الرسمي. الأخضر فقط يعني أنني قرأت النص الرسمي.</span><span class="en">Last checked: 30 Nov 2026. I did not treat an article or post as a substitute for the official text. Only green means I read the official text.</span></p><div class="grid" id="regboard"></div></div></section>
+<p class="lead"><span class="ar">آخر تحقق: 30 نوفمبر 2026. لم أعتبر مقالًا أو منشورًا بديلًا عن النص الرسمي. الأخضر فقط يعني أنني قرأت النص الرسمي. اضغط على أي بطاقة لترى المصدر وتاريخ التحقق وما لم يُتحقق منه.</span><span class="en">Last checked: 30 Nov 2026. I did not treat an article or post as a substitute for the official text. Only green means I read the official text. Open a card to see the source, last-checked date and what is unverified.</span></p><div class="grid" id="regboard" style="align-items:start"></div></div></section>
 
-<section class="blk" id="how"><div class="wrap"><h2 class="t"><span class="ar">كيف تعمل الأداة</span><span class="en">How it works</span></h2><div class="grid">
-<div class="mini"><div class="num">1</div><h3><span class="ar">تصنيف الخوارزميات</span><span class="en">Algorithm classification</span></h3><p><span class="ar">قواعد على أسماء الخوارزميات: RSA وECC وDH ضعيفة أمام الكمّي، MD5 وSHA-1 وDES وRC4 مكسورة اليوم، AES-256 وSHA-256+ سليمة، ML-KEM وML-DSA مقاومة. غير المعروف يُعلَّم للمراجعة.</span><span class="en">Name-based rules: RSA, ECC, DH are quantum-vulnerable; MD5, SHA-1, DES, RC4 are broken today; AES-256 and SHA-256+ are fine; ML-KEM and ML-DSA are post-quantum. Unknown goes to review.</span></p></div>
-<div class="mini"><div class="num">2</div><h3><span class="ar">خطر الجمع الآن وفك التشفير لاحقًا</span><span class="en">Harvest-now-decrypt-later</span></h3><p><span class="ar">معادلة موسكا: X + Y أكبر من Z تعني أن البيانات معرّضة الآن. Z افتراض تضبطه أنت.</span><span class="en">Mosca inequality: X + Y greater than Z means the data is exposed now. Z is an assumption you set.</span></p></div>
-<div class="mini"><div class="num">3</div><h3><span class="ar">الأولويات P0 إلى P3</span><span class="en">Priorities P0 to P3</span></h3><p><span class="ar">P0 مكسور اليوم. P1 تبادل مفاتيح/تشفير لبيانات طويلة العمر. P2 مخطط. P3 توقيعات وبيانات قصيرة العمر.</span><span class="en">P0 broken today. P1 key exchange/encryption for long-lived data. P2 planned. P3 signatures and short-lived data.</span></p></div>
-<div class="mini"><div class="num">4</div><h3><span class="ar">تقدير الجهد</span><span class="en">Effort estimate</span></h3><p><span class="ar">أيام-فرد لكل فئة بأرقام تعدلها، ثم مدة هندسية تقريبية بحسب حجم الفريق. لا تشمل الموردين والشراء.</span><span class="en">Person-days per category using numbers you edit, then a rough engineering duration by team size. Excludes vendors and procurement.</span></p></div></div>
-<div class="note" style="margin-top:22px"><span class="ar"><b>حدود صريحة:</b> هذه أداة تخطيط مجانية، وليست تدقيقًا ولا استشارة امتثال، ولا تكتشف الأصول بنفسها. توجد أدوات أخرى في هذا المجال، ولا أدّعي أنها بلا مثيل.</span><span class="en"><b>Plain limits:</b> a free planning aid, not an audit or compliance advice, and it does not discover assets. Other tools exist in this space; I do not claim this is unique.</span></div></div></section>
+<section class="blk" id="how" style="background:var(--dark)"><div class="wrap"><h2 class="t"><span class="ar">كيف تعمل الأداة</span><span class="en">How it works</span></h2><div class="grid">
+<div class="mini"><div class="num">1</div><h3><span class="ar">تصنيف الخوارزميات</span><span class="en">Algorithm classification</span></h3><p><span class="ar">قاعدة بيانات خوارزميات بفئات: كلاسيكي، ضعيف أمام الكمّي، PQC، هجين، متقادم، مكسور، غير معروف. دور الاستخدام (توقيع أم تبادل مفاتيح) يؤخذ من حقول CBOM إن وُجدت وإلا يُخمَّن من الاسم ويُوسَم بذلك.</span><span class="en">An algorithm database with classes: classical, quantum-vulnerable, PQC, hybrid, deprecated, broken, unknown. Usage role (signature vs key exchange) comes from CBOM fields when present, otherwise it is guessed from the name and labelled as a guess.</span></p></div>
+<div class="mini"><div class="num">2</div><h3><span class="ar">لا جاهزية تلقائية</span><span class="en">No automatic readiness</span></h3><p><span class="ar">AES-256 وSHA-256 وإصدار TLS 1.3 لا تُحتسب "جاهزة كمّيًا" تلقائيًا. النسبة تقيس التقدم نحو PQC فقط على الأصول التي تحتاج انتقالًا.</span><span class="en">AES-256, SHA-256 and the TLS 1.3 version are not counted as "quantum-ready" automatically. The percentage measures progress toward PQC only over assets that need migration.</span></p></div>
+<div class="mini"><div class="num">3</div><h3><span class="ar">موسكا بثلاثة سيناريوهات</span><span class="en">Mosca with three scenarios</span></h3><p><span class="ar">متفائل ومركزي ومتحفظ، بقيم Z تعدّلها أنت. هي افتراضات وليست تنبؤات.</span><span class="en">Optimistic, central and conservative, with Z values you edit. They are assumptions, not forecasts.</span></p></div>
+<div class="mini"><div class="num">4</div><h3><span class="ar">أولويات وخارطة طريق</span><span class="en">Priorities and roadmap</span></h3><p><span class="ar">P0 مكسور اليوم. P1 تبادل مفاتيح لبيانات طويلة العمر. P2 مخطط. P3 توقيعات قصيرة العمر. المجهول للمراجعة اليدوية. تقدير الجهد بأرقام تعدلها.</span><span class="en">P0 broken today. P1 key exchange for long-lived data. P2 planned. P3 short-lived signatures. Unknown goes to manual review. Effort uses numbers you edit.</span></p></div></div>
+<div class="note" style="margin-top:22px"><span class="ar"><b>حدود صريحة:</b> أداة تخطيط مجانية تعمل داخل المتصفح، وليست منصة ولا تدقيقًا ولا استشارة امتثال، ولا تكتشف الأصول بنفسها. توجد أدوات راسخة في هذا المجال (مثل IBM Quantum Safe وSandboxAQ وOpen Quantum Safe)، ولا أدّعي أن هذه الأداة بلا مثيل. ما تقدمه هنا: واجهة عربية أولًا، ومراجع خليجية ومصرية مع حالة تحقق لكل بند.</span><span class="en"><b>Plain limits:</b> a free planning aid that runs in the browser, not a platform, audit or compliance advice, and it does not discover assets. Established tools exist in this space (such as IBM Quantum Safe, SandboxAQ and Open Quantum Safe); I do not claim this is unique. What it offers: an Arabic-first interface and Gulf and Egypt references with a verification status per item.</span></div>
+<div class="note" style="margin-top:14px"><span class="ar"><b>الخصوصية:</b> تُعالج الملفات داخل متصفحك ولا تُرسل إلى خادم (لا يوجد خادم). السجل يُحفظ في تخزين المتصفح المحلي (أرقام مجمّعة فقط، بلا أسماء أصول) ويمكنك حذفه. تُحمَّل الخطوط من Google Fonts، وهذا طلب شبكة عادي لا يحمل بياناتك. زر الاستشارة يفتح تطبيق البريد لديك ولا يرسل شيئًا حتى تضغط إرسال.</span><span class="en"><b>Privacy:</b> files are processed in your browser and never sent to a server (there is no server). History lives in your browser's local storage (aggregate numbers only, no asset names) and you can delete it. Fonts load from Google Fonts, an ordinary network request that carries none of your data. The consultation button opens your email app and sends nothing until you press send.</span></div></div></section>
+
 
 <footer><div class="wrap"><div class="logo" style="color:#fff;margin-bottom:12px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tahsin"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61z" fill="#000" opacity=".08"/><circle cx="32" cy="26" r="9" fill="#fff"/><path d="M27.5 32h9l3 15h-15z" fill="#fff"/><circle cx="32" cy="26" r="3.6" fill="#e5500a"/><path d="M32 12.2a13.8 13.8 0 0 1 13.8 13.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg><span class="wm"><b>Tahsin · تحصين</b></span></div><span class="ar">مفتوح المصدر: <a href="https://github.com/zoneapp-ar/pqc-ready">github.com/zoneapp-ar/pqc-ready</a> · جميع المعالجة داخل متصفحك.</span><span class="en">Open source: <a href="https://github.com/zoneapp-ar/pqc-ready">github.com/zoneapp-ar/pqc-ready</a> · All processing happens in your browser.</span></div></footer>
 
-<script>// PQC Readiness core: classify cryptographic assets, score, build bilingual report.
+<script>window.SAMPLES={"cbom":"{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.6\",\"components\":[\n{\"type\":\"cryptographic-asset\",\"name\":\"RSA-2048\",\"bom-ref\":\"k1\",\"cryptoProperties\":{\"assetType\":\"algorithm\",\"algorithmProperties\":{\"primitive\":\"pke\",\"parameterSetIdentifier\":\"2048\"}},\"evidence\":{\"occurrences\":[{\"location\":\"core-banking/auth/jwt.java\"}]}},\n{\"type\":\"cryptographic-asset\",\"name\":\"RSA-1024\",\"cryptoProperties\":{\"assetType\":\"algorithm\"},\"evidence\":{\"occurrences\":[{\"location\":\"legacy/vpn.conf\"}]}},\n{\"type\":\"cryptographic-asset\",\"name\":\"ECDSA-P256\",\"cryptoProperties\":{\"assetType\":\"algorithm\"},\"evidence\":{\"occurrences\":[{\"location\":\"mobile-app/signing.kt\"}]}},\n{\"type\":\"cryptographic-asset\",\"name\":\"SHA-1\",\"cryptoProperties\":{\"assetType\":\"algorithm\"},\"evidence\":{\"occurrences\":[{\"location\":\"legacy/hash.py\"}]}},\n{\"type\":\"cryptographic-asset\",\"name\":\"AES-128-GCM\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"AES-256-GCM\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"SHA-256\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"SHA-256\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"X25519MLKEM768\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"ML-DSA-65\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"TLS\",\"cryptoProperties\":{\"assetType\":\"protocol\",\"protocolProperties\":{\"type\":\"tls\",\"version\":\"1.2\",\"cipherSuites\":[{\"name\":\"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256\"},{\"name\":\"TLS_RSA_WITH_3DES_EDE_CBC_SHA\"}]}}},\n{\"type\":\"cryptographic-asset\",\"name\":\"Frobnicate-9\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}}\n]}\n","scan":"# testssl / openssl style output (sample)\nProtocols offered: TLSv1.0, TLSv1.2, TLSv1.3\nCipher: TLS_AES_256_GCM_SHA384\nCipher: ECDHE-RSA-AES128-GCM-SHA256\nCipher: DES-CBC3-SHA\nSignature Algorithm: sha256WithRSAEncryption\nPublic Key Algorithm: rsaEncryption\nPublic-Key: (2048 bit)\nKey exchange group: X25519MLKEM768\n"};</script>
+<script id="mods">// PQC Readiness core: classify cryptographic assets, score, build bilingual report.
 (function (root) {
   const SEV = { 0: 'ok', 1: 'info', 2: 'medium', 3: 'high', 4: 'critical' };
   // Each rule: id, re (on normalized text), kind, sev, uses(en/ar), fix(en/ar)
@@ -251,15 +372,26 @@ summary,a{color:var(--acc2)}
   ];
   const norm = s => String(s || '').toLowerCase().replace(/_/g, '-');
 
-  function weakRsaSize(t) { const m = t.match(/rsa[^0-9]{0,15}(512|768|1024|1536)([^0-9]|$)/); return m ? +m[1] : 0; }
+  // RSA modulus size from the text. Only adjacent forms count ("rsa-1024", "1024 bit", "pke 1024", "rsaencryption 1024"),
+  // so "RSA-OAEP-SHA512" is not read as a 512-bit key. Any size below 2048 is weak.
+  function rsaSize(t) {
+    const m = t.match(/rsa[-_ ]?(\d{3,5})(?![0-9])/) || t.match(/(\d{3,5})[- ]?bit/) || t.match(/(?:pke|rsaencryption|key)[ -]{1,3}(\d{3,5})(?![0-9])/);
+    const n = m ? +m[1] : 0; return n >= 384 && n <= 16384 ? n : 0;
+  }
+  function weakRsaSize(t) { const n = rsaSize(t); return n && n < 2048 ? n : 0; }
+  // Known hybrid constructs (classical + PQC combined in one named mechanism), not just two names in one string.
+  const HYBRID = /(x25519|x448|secp\d+r1|p-?256|p-?384|p-?521|curve25519|sntrup\d*|ed25519|ecdsa|rsa)[-_ ]?(ml-?kem|mlkem|kyber|ml-?dsa|mldsa|dilithium)|(ml-?kem|mlkem|kyber)\d*[-_ ]?(x25519|x448|secp\d+r1|p-?256|p-?384|ecdh)|mlkem\d+x25519|sntrup\d+x25519/;
 
-  function classify(text) {
+  function classify0(text) {
     const t = norm(text);
     const hits = R.filter(r => r.re.test(t));
     if (!hits.length) return { status: 'review', sev: 2, rules: [], name: text };
     const hasPqc = hits.some(h => h.kind === 'pqc');
     const vuln = hits.filter(h => h.kind === 'vuln'), weak = hits.filter(h => h.kind === 'weak');
-    if (hasPqc && vuln.length) return { status: 'hybrid', sev: 1, rules: hits, name: text };
+    if (hasPqc && vuln.length) {
+      if (HYBRID.test(t)) return { status: 'hybrid', sev: 1, rules: hits, name: text };
+      return { status: 'review', sev: 2, rules: [], mixed: true, name: text };
+    }
     if (weak.length) return { status: 'weak', sev: 4, rules: [...weak, ...vuln], name: text };
     const ws = weakRsaSize(t);
     if (vuln.length) return { status: ws ? 'weak' : 'vulnerable', sev: ws ? 4 : 3, rules: vuln, weakRsa: ws, name: text };
@@ -267,6 +399,38 @@ summary,a{color:var(--acc2)}
     const info = hits.find(h => h.sev === 1);
     if (info) return { status: 'ok', sev: 1, rules: [info], name: text };
     return { status: 'ok', sev: 0, rules: hits, name: text };
+  }
+
+
+  // Algorithm database metadata: class, standard and deprecation per rule id. Reviewed 2026-11-30 against NIST IR 8547 / FIPS 203-205 pages.
+  const META = {
+    rsa: ['quantum-vulnerable', 'public-key', 'NIST IR 8547 (draft/final per NIST): deprecated 2030, disallowed 2035'],
+    ecc: ['quantum-vulnerable', 'public-key', 'NIST IR 8547: deprecated 2030, disallowed 2035'],
+    dh: ['quantum-vulnerable', 'public-key', 'NIST IR 8547: deprecated 2030, disallowed 2035'],
+    dsa: ['quantum-vulnerable', 'public-key', 'FIPS 186-5 removed DSA for new signatures; NIST IR 8547'],
+    md5: ['broken', 'hash', 'Collisions practical; do not use'],
+    sha1: ['deprecated', 'hash', 'NIST: SHA-1 retired (2030 at the latest); collisions demonstrated'],
+    des: ['broken', 'symmetric', 'DES/RC4 broken; 3DES deprecated by NIST SP 800-131A Rev.2'],
+    tlsold: ['deprecated', 'protocol', 'RFC 8996: TLS 1.0/1.1 deprecated'],
+    aes128: ['classical', 'symmetric', 'AES-128 is acceptable today; Grover reduces margin, AES-256 preferred for long-lived data'],
+    aes: ['classical', 'symmetric', 'Symmetric/hash at 256-bit class: no known quantum break; still needs correct implementation and key management'],
+    tls: ['classical', 'protocol', 'TLS 1.2/1.3 protocol version only; key exchange and certificates are assessed separately'],
+    pqc: ['pqc', 'public-key', 'NIST FIPS 203 (ML-KEM), 204 (ML-DSA), 205 (SLH-DSA), Aug 2024']
+  };
+  function family(t) {
+    if (/(^|[^a-z])(tls|ssl)/.test(t)) return 'protocol';
+    if (/(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|falcon|rsa|ec|dh|dsa|x25519|x448|secp|prime256|p-?(256|384|521)|brainpool)/.test(t)) return 'public-key';
+    if (/(sha|md[245]|hmac|hkdf|shake|blake|pbkdf|argon)/.test(t)) return 'hash';
+    if (/(aes|chacha|des|rc[24]|blowfish|camellia)/.test(t)) return 'symmetric';
+    return 'unknown';
+  }
+  function classify(text) {
+    const c = classify0(text), t = norm(text), r = c.rules && c.rules[0];
+    const m = r && META[r.id];
+    let cls = ({ vulnerable: 'quantum-vulnerable', pqc: 'pqc', hybrid: 'hybrid', review: 'unknown', ok: 'classical', weak: 'broken' })[c.status];
+    if (c.status === 'weak' && c.weakRsa) cls = 'deprecated';
+    if (c.status === 'weak' && m && !c.weakRsa) cls = m[0];
+    return Object.assign(c, { cls, family: family(t), standard: m ? m[2] : '', lastReviewed: '2026-11-30' });
   }
 
   // Parse CycloneDX CBOM JSON, or plain text (one asset per line: "name[, location]")
@@ -288,11 +452,15 @@ summary,a{color:var(--acc2)}
             items.push({ text: [c.name, ver].filter(Boolean).join(' '), type: 'protocol', where: loc });
             suites.forEach(s => items.push({ text: s, type: 'cipher suite', where: loc }));
           } else if (cp.assetType === 'certificate') {
-            items.push({ text: [c.name, cert.signatureAlgorithmRef, cert.subjectPublicKeyRef].filter(Boolean).join(' '), type: 'certificate', where: loc });
+            items.push({ text: [c.name, cert.signatureAlgorithmRef, cert.subjectPublicKeyRef].filter(Boolean).join(' '), type: 'certificate', where: loc, roleHint: 'sig' });
           } else if (cp.assetType === 'related-crypto-material') {
             items.push({ text: [c.name, kp.type, kp.size ? kp.size : ''].filter(Boolean).join(' '), type: 'key', where: loc });
           } else {
-            items.push({ text: parts.join(' '), type: cp.assetType || 'algorithm', where: loc });
+            const prim = String(ap.primitive || '').toLowerCase(), fns = [].concat(ap.cryptoFunctions || []).map(x => String(x).toLowerCase());
+            let roleHint = '';
+            if (prim === 'signature' || fns.some(f => /sign|verify/.test(f))) roleHint = 'sig';
+            else if (/^(kem|key-agree|key-exchange|pke)$/.test(prim) || fns.some(f => /encapsulate|decapsulate|encrypt|decrypt|keyagree/.test(f))) roleHint = 'conf';
+            items.push({ text: parts.join(' '), type: cp.assetType || 'algorithm', where: loc, roleHint });
           }
         }
         (c.components || []).forEach(walk);
@@ -419,22 +587,39 @@ summary,a{color:var(--acc2)}
     return m;
   }
 
-  const api = { analyze, classify, parse, reportHTML, reportMD, T };
+  root.PQCM = root.PQCM || {};
+  const api = { analyze, classify, parse, rsaSize, META, reportHTML, reportMD, T };
+  root.PQCM.core = api;
   if (typeof module !== 'undefined') module.exports = api; else root.PQC = api;
-})(this);
+})(typeof window !== "undefined" ? window : globalThis);
 
-// Multi-source analysis, priority, effort, regulatory mapping, bilingual report. Depends on core.js (PQC).
+// Shared helpers: escaping, number clamping, CSV cells. No DOM access.
 (function (root) {
-  const P = typeof module !== 'undefined' ? require('./core.js') : root.PQC;
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const M = root.PQCM = root.PQCM || {};
+  // Escape every character that can start markup or break out of an attribute.
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"'`]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
+  const num = (v, min, max, def) => { v = Number(v); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def; };
+  // CSV cell with spreadsheet formula-injection guard (cells starting with = + - @ are prefixed).
+  const csvCell = v => { let s = String(v == null ? '' : v).replace(/\r?\n/g, ' '); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  M.util = { esc, num, csvCell };
+})(typeof window !== 'undefined' ? window : globalThis);
 
-  // ---------- input parsing ----------
-  const TOK = /TLS_[A-Z0-9_]+|(?:ECDHE|DHE|ECDH|DH)-[A-Z0-9-]+|DES-CBC3-SHA|[A-Za-z0-9]+WithRSA\w*|ecdsa-with-SHA\d+|rsaEncryption|id-ecPublicKey|TLSv?1\.\d|SSLv\d|X25519\w*|secp\d+r1|prime256v1|ML-?KEM-?\d*|Kyber\d*|ML-?DSA-?\d*|Dilithium\d*|Ed25519|AES[-_]?\d{3}[-_A-Z0-9]*|3DES|RC4|MD5|SHA-?1\b|RSA[- ]?\d{3,5}/gi;
+// Input parsers: CycloneDX CBOM, testssl JSON, openssl / testssl / sslscan text, plain list.
+// Every parser returns { mode, items:[{text,type,where,roleHint?}], warnings:[code], errors:[code] }. Codes are translated by the UI.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const P = M.core;
+  const LIMITS = { maxBytes: 2 * 1024 * 1024, maxItems: 20000, exts: ['json', 'txt', 'log', 'csv', 'cbom', 'out', 'md', 'text', ''] };
+  const SUPPORTED_CDX = ['1.6', '1.7'];
+  const TOK = /TLS_[A-Z0-9_]+|(?:ECDHE|DHE|ECDH|DH)-[A-Z0-9-]+|DES-CBC3-SHA|[A-Za-z0-9]+WithRSA\w*|ecdsa-with-SHA\d+|rsaEncryption|id-ecPublicKey|TLSv?1\.\d|SSLv\d|X25519\w*|secp\d+r1|prime256v1|ML-?KEM-?\d*|Kyber\d*|ML-?DSA-?\d*|Dilithium\d*|SLH-?DSA\S*|AES-?(?:128|192|256)-?[A-Z0-9-]*|CHACHA20-POLY1305|SHA-?(?:1|224|256|384|512)\b|MD5/gi;
+  const SECRET = /-----BEGIN [A-Z ]*PRIVATE KEY-----|"(?:private[_-]?key|password|passwd|secret|api[_-]?key)"\s*:\s*"[^"]{4,}"/i;
+
   function textScan(input) {
     const out = []; let lastRsa = null;
     String(input).split(/\r?\n/).forEach(line => {
-      const pk = line.match(/Public-Key:\s*\((\d+)\s*bit\)/i);
+      const pk = line.match(/Public-Key:\s*\((\d+)\s*bit\)/i) || line.match(/RSA Key Strength:\s*(\d+)/i) || line.match(/Server key size\s+RSA\s+(\d+)\s*bits/i);
       if (pk && lastRsa) { lastRsa.text += ' ' + pk[1]; lastRsa = null; return; }
+      if (pk && /Server key size|RSA Key Strength/i.test(line) && !lastRsa) { out.push({ text: 'rsaEncryption ' + pk[1], type: 'certificate', where: '' }); return; }
       (line.match(TOK) || []).forEach(m => {
         const it = { text: m, type: /^tls_|-/i.test(m) && /cbc|gcm|sha|chacha/i.test(m) ? 'cipher suite' : /^(tls|ssl)v?\d/i.test(m) ? 'protocol' : /with|encryption|publickey/i.test(m) ? 'certificate' : 'algorithm', where: '' };
         out.push(it); lastRsa = /^rsaencryption$/i.test(m) ? it : null;
@@ -442,65 +627,73 @@ summary,a{color:var(--acc2)}
     });
     return out;
   }
-  function parseSource(input) {
-    let data = null; try { data = JSON.parse(input); } catch (e) {}
-    if (data && typeof data === 'object') return { mode: 'cbom', items: P.parse(input) };
-    if (/(Signature Algorithm|Public Key Algorithm|Public-Key|Accepted|Preferred|Cipher|TLSv|SSLv|Protocol|testssl|sslscan|Certificate)/i.test(input)) return { mode: 'scan', items: textScan(input) };
-    return { mode: 'list', items: P.parse(input) };
-  }
 
-  // ---------- roles, priority ----------
-  function role(text) {
-    const t = String(text).toLowerCase().replace(/_/g, '-');
-    if (/(ecdh|ffdh|(^|[^a-z])dhe?([^a-z]|$)|kem|kex|exchange|ecies|oaep)/.test(t)) return 'conf';
-    if (/(with-?(rsa|ecdsa)|sig|dsa|eddsa|ed25519|ed448|pss|cert)/.test(t)) return 'sig';
-    if (/(encrypt|pke|rsaes)/.test(t)) return 'conf';
-    return 'unknown';
+  // Validate a CycloneDX document. Returns warnings/errors; never throws.
+  function validateCbom(d) {
+    const w = [], e = [];
+    if (d.bomFormat !== 'CycloneDX') e.push('not-cyclonedx');
+    else {
+      const v = String(d.specVersion || '');
+      if (!v) w.push('no-spec-version'); else if (!SUPPORTED_CDX.includes(v)) w.push('spec-version:' + v);
+      if (!Array.isArray(d.components) && !Array.isArray(d.services)) w.push('no-components');
+    }
+    return { warnings: w, errors: e };
   }
-  const defaults = () => ({ Z: 15, Y: 5, team: 2, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
-  function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
+  function countAssets(d) { let n = 0; const walk = c => { if (c && c.cryptoProperties) n++; (c && c.components || []).forEach(walk); }; [].concat(d.components || [], d.services || []).forEach(walk); return n; }
 
-  function analyze(settings) {
-    const st = Object.assign(defaults(), settings); st.units = Object.assign(defaults().units, settings.units || {});
-    const all = [];
-    const srcInfo = st.sources.map((s, si) => {
-      const ps = parseSource(s.text || '');
-      const life = +s.life || 0, sens = s.sens || 'high';
-      const items = ps.items.map(i => {
-        const c = P.classify(i.text); const it = Object.assign({}, i, c, { src: s.label || ('#' + (si + 1)), life, sens, longSig: !!s.longSig, role: role(i.text) });
-        const atRisk = life + st.Y > st.Z; it.atRisk = atRisk;
-        let pr = 'none';
-        if (it.status === 'weak') pr = 'P0';
-        else if (it.status === 'vulnerable') {
-          if (it.role === 'sig') pr = it.longSig ? 'P2' : 'P3';
-          else pr = atRisk ? 'P1' : 'P2';
-          if (sens === 'low' && pr !== 'P3') pr = 'P' + (+pr[1] + 1);
-        } else if (it.status === 'review') pr = 'R';
-        it.pr = pr; it.days = (it.status === 'weak' || it.status === 'vulnerable') ? st.units[unitKey(it)] : 0;
-        return it;
-      });
-      all.push(...items);
-      return { label: s.label || ('#' + (si + 1)), mode: ps.mode, n: items.length, life, sens };
-    });
-    const groups = {};
-    all.forEach(i => { const k = (i.text + '|' + i.src).toLowerCase(); const g = groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [], days: 0 }); g.count++; g.days += i.days; if (i.where && g.wheres.length < 3 && !g.wheres.includes(i.where)) g.wheres.push(i.where); });
-    const order = { P0: 0, P1: 1, P2: 2, P3: 3, R: 4, none: 5 };
-    const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || b.count - a.count);
-    const c = s => all.filter(i => i.status === s).length, p = s => all.filter(i => i.pr === s).length;
-    const n = all.length;
-    const counts = { total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid'), P0: p('P0'), P1: p('P1'), P2: p('P2'), P3: p('P3') };
-    const ready = n ? Math.round(100 * (counts.ok + counts.pqc + 0.5 * counts.hybrid) / n) : 0;
-    const level = !n ? 'none' : counts.P0 ? 'critical' : counts.P1 ? 'high' : (counts.P2 || counts.P3 || counts.review) ? 'medium' : 'low';
-    const days = all.reduce((a, i) => a + i.days, 0);
-    const byType = {}; all.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
-    const months = days ? Math.ceil(2 * days / (Math.max(1, st.team) * 18)) / 2 : 0;
-    const confLives = all.filter(i => i.status === 'vulnerable' && i.role !== 'sig').map(i => i.life);
-    const maxX = confLives.length ? Math.max(...confLives) : 0;
-    const mosca = { X: maxX, Y: st.Y, Z: st.Z, exposed: maxX + st.Y > st.Z, threshold: st.Z - st.Y };
-    return { st, srcInfo, items: all, list, counts, ready, level, days, months, byType, mosca };
+  function parseSource(input, opts) {
+    opts = opts || {};
+    const text = String(input == null ? '' : input);
+    const res = { mode: 'list', items: [], warnings: [], errors: [] };
+    if (!text.trim()) { res.errors.push('empty'); return res; }
+    if (text.length > LIMITS.maxBytes) { res.errors.push('too-large'); return res; }
+    if (SECRET.test(text)) { res.errors.push('secret'); return res; }
+    const t = text.trim();
+    let data = null, jsonFailed = false;
+    if (/^[\[{]/.test(t)) { try { data = JSON.parse(t); } catch (e) { jsonFailed = true; } }
+    if (jsonFailed) { res.mode = 'error'; res.errors.push('invalid-json'); return res; }
+    if (data && Array.isArray(data) && data.length && data.every(x => x && typeof x === 'object')) {
+      if (data.some(x => 'finding' in x && 'id' in x)) { // testssl --jsonfile
+        res.mode = 'testssl-json';
+        res.items = textScan(data.map(x => String(x.id || '') + ' ' + String(x.finding || '')).join('\n'));
+        if (!res.items.length) res.warnings.push('no-assets');
+        return finish(res);
+      }
+    }
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      const v = validateCbom(data); res.warnings.push(...v.warnings);
+      if (v.errors.length) { res.mode = 'error'; res.errors.push(...v.errors); return res; }
+      res.mode = 'cbom'; res.items = P.parse(t);
+      if (!res.items.length) res.warnings.push(countAssets(data) ? 'no-assets' : 'cbom-without-crypto');
+      return finish(res);
+    }
+    if (/(Signature Algorithm|Public Key Algorithm|Public-Key|Accepted|Preferred|Cipher|TLSv|SSLv|Protocol|testssl|sslscan|Certificate|Server key size)/i.test(text)) {
+      res.mode = 'scan'; res.items = textScan(text);
+      if (!res.items.length) res.warnings.push('no-assets');
+      return finish(res);
+    }
+    res.items = P.parse(text);
+    if (!res.items.length) res.warnings.push('no-assets');
+    return finish(res);
   }
+  function finish(res) {
+    if (res.items.length > LIMITS.maxItems) { res.items = res.items.slice(0, LIMITS.maxItems); res.warnings.push('truncated'); }
+    return res;
+  }
+  // Checks a File-like object before reading it. Returns an error code or ''.
+  function checkFile(f) {
+    if (!f) return 'no-file';
+    if (f.size > LIMITS.maxBytes) return 'too-large';
+    const ext = (String(f.name || '').split('.').pop() || '').toLowerCase();
+    if (f.name && f.name.indexOf('.') > -1 && !LIMITS.exts.includes(ext)) return 'bad-type';
+    if (f.type && !/^(text\/|application\/(json|xml|octet-stream)|$)/.test(f.type)) return 'bad-type';
+    return '';
+  }
+  M.parsers = { LIMITS, SUPPORTED_CDX, textScan, parseSource, validateCbom, checkFile };
+})(typeof window !== 'undefined' ? window : globalThis);
 
-  // ---------- regulation data (checked 2026-11-30) ----------
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
   const CHECKED = '2026-11-30';
   const REG = [
     { id: 'SA', flag: 'SA', st: 'verified', name: ['السعودية: تعميم ساما رقم 482021280 (27 أغسطس 2026)', 'Saudi Arabia: SAMA circular 482021280 (27 Aug 2026)'],
@@ -569,11 +762,148 @@ summary,a{color:var(--acc2)}
     urls: ['https://www.nist.gov/news-events/news/2026/10/nist-report-provides-guidelines-transition-post-quantum-cryptography', 'https://pqchandbook.com/news/2026/nist-ir-8547-final/'],
     note: ['تحقق جزئي: التواريخ من مصدر ثانوي وصفحة NIST الإخبارية، ولم أقرأ التقرير نفسه.', 'Partly verified: dates from a secondary source plus NIST news page; I did not read the report itself.'] };
 
-  // ---------- report ----------
+  // Structured record per item. "nr" = not read / not verified by me. Dates are as stated on the cited page, not inferred.
+  const nr = ['لم أتحقق', 'Not verified'];
+  const META = {
+    SA: { body: ['البنك المركزي السعودي (ساما)', 'Saudi Central Bank (SAMA)'], country: 'SA', doc: ['تعميم 482021280', 'Circular 482021280'], published: '2026-08-27', effective: ['ساري حسب صفحة قواعد ساما؛ لا يوجد تاريخ سريان منفصل في الصفحة', 'In-Force per the SAMA rulebook page; no separate effective date on the page'], clause: ['البنود 1-4 في نص التعميم', 'Items 1-4 of the circular text'], verified: '2026-11-30', fn: ['الجرد والتصنيف، الأولويات، خطة الهجرة، ملخص للجان', 'Inventory and classification, priorities, migration plan, committee summary'] },
+    SA2: { body: ['الهيئة الوطنية للأمن السيبراني', 'National Cybersecurity Authority (NCA)'], country: 'SA', doc: ['NCS-1:2020', 'NCS-1:2020'], published: nr, effective: nr, clause: ['الملحق الخاص بما بعد الكمّي: لم أقرأه', 'PQC appendix: not read'], verified: '2026-11-30', fn: ['لا ربط ببنود', 'No clause mapping'] },
+    AE: { body: ['مجلس الأمن السيبراني (الإمارات)', 'UAE Cyber Security Council'], country: 'AE', doc: ['سياسة التشفير الوطنية', 'National Encryption Policy'], published: ['2026-07-02 (حسب الصفحة الرسمية)', '2026-07-02 (per official page)'], effective: nr, clause: ['لم أقرأ ملف PDF', 'PDF not read'], verified: '2026-11-30', fn: ['جرد مصنّف كمدخل', 'Classified inventory as input'] },
+    KW: { body: ['بنك الكويت المركزي', 'Central Bank of Kuwait (CBK)'], country: 'KW', doc: ['إطار المرونة السيبرانية والتشغيلية (CORF)', 'Cyber & Operational Resilience Framework (CORF)'], published: nr, effective: nr, clause: ['البند 7.1.4: غير موثّق (مصدر ثانوي)', 'Clause 7.1.4: unverified (secondary source)'], verified: '2026-11-30', fn: ['جرد وأولويات كمدخل', 'Inventory and priorities as input'] },
+    QA: { body: ['الوكالة الوطنية للأمن السيبراني (قطر)', 'Qatar National Cyber Security Agency (NCSA)'], country: 'QA', doc: ['معيار NIA', 'NIA standard'], published: nr, effective: nr, clause: nr, verified: '2026-11-30', fn: ['لا بند للربط', 'No clause to map'] },
+    BH: { body: ['المركز الوطني للأمن السيبراني / مصرف البحرين المركزي', 'NCSC Bahrain / Central Bank of Bahrain'], country: 'BH', doc: nr, published: nr, effective: nr, clause: nr, verified: '2026-11-30', fn: ['لا بند للربط', 'No clause to map'] },
+    OM: { body: ['البنك المركزي العُماني / وزارة النقل والاتصالات', 'Central Bank of Oman / MTCIT'], country: 'OM', doc: nr, published: nr, effective: nr, clause: nr, verified: '2026-11-30', fn: ['لا بند للربط', 'No clause to map'] },
+    EG: { body: ['البنك المركزي المصري', 'Central Bank of Egypt (CBE)'], country: 'EG', doc: ['EG-FinCSF الإصدار 2', 'EG-FinCSF v2.0'], published: ['خبر صحفي 2026-11-09 (ليس النص الرسمي)', 'Press report 2026-11-09 (not the official text)'], effective: nr, clause: nr, verified: '2026-11-30', fn: ['لا يمكن الربط قبل قراءة النص', 'Cannot map before reading the text'] },
+    NIST: { body: ['NIST', 'NIST'], country: 'INT', doc: ['NIST IR 8547، FIPS 203/204/205', 'NIST IR 8547, FIPS 203/204/205'], published: ['FIPS: 2024-08-13 (صفحة NIST)', 'FIPS: 2024-08-13 (NIST page)'], effective: nr, clause: ['الجدول الزمني 2030/2035: مصدر ثانوي + خبر NIST', 'Timeline 2030/2035: secondary source plus NIST news'], verified: '2026-11-30', fn: ['قواعد التصنيف وخطة الهجرة', 'Classification rules and migration plan'] }
+  };
+  REG.forEach(r => { r.meta = META[r.id]; }); NIST.meta = META.NIST; NIST.id = 'NIST';
+
+  M.regs = { CHECKED, REG, NIST, META };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// Risk engine: roles, priority, Mosca scenarios, readiness, effort, migration plan.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const P = M.core, { parseSource } = M.parsers, { num } = M.util;
+  const VERSION = { engine: '0.4', rules: '2026-11-30' };
+
+  // Usage role: from CBOM fields when present (roleHint), else guessed from the name.
+  function roleFromName(text) {
+    const t = String(text).toLowerCase().replace(/_/g, '-');
+    if (/(ecdh|ffdh|(^|[^a-z])dhe?([^a-z]|$)|kem|kex|exchange|ecies|oaep)/.test(t)) return 'conf';
+    if (/(with-?(rsa|ecdsa)|sig|dsa|eddsa|ed25519|ed448|pss|cert)/.test(t)) return 'sig';
+    if (/(encrypt|pke|rsaes)/.test(t)) return 'conf';
+    return 'unknown';
+  }
+  const defaults = () => ({ Z: 15, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
+  function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
+  const bump = pr => (pr === 'P2' || pr === 'P3') ? 'P' + (+pr[1] - 1) : pr;
+  const lower = pr => (pr === 'P1' || pr === 'P2') ? 'P' + (+pr[1] + 1) : pr;
+
+  function sanitize(s) {
+    const d = defaults(), keys = Object.keys(d.units), u = Object.assign({}, d.units, (s && s.units) || {});
+    const st = Object.assign(d, s || {});
+    st.units = {}; keys.forEach(k => st.units[k] = num(u[k], 0, 365, 1));
+    st.Y = num(st.Y, 0, 50, 5); st.Z = num(st.Z, 1, 100, 15); st.Zopt = num(st.Zopt, 1, 100, 25); st.Zcons = num(st.Zcons, 1, 100, 10);
+    st.team = Math.round(num(st.team, 1, 1000, 2)); st.rate = num(st.rate, 0, 1e7, 0);
+    st.org = String(st.org || '').slice(0, 120);
+    st.juris = Array.isArray(st.juris) ? st.juris.map(String) : [];
+    st.sources = Array.isArray(st.sources) ? st.sources : [];
+    return st;
+  }
+
+  function analyze(settings) {
+    const st = sanitize(settings);
+    const all = [], issues = [];
+    const srcInfo = st.sources.map((s, si) => {
+      const label = String(s.label || ('#' + (si + 1))).slice(0, 120);
+      const ps = parseSource(s.text || '');
+      ps.errors.forEach(c => issues.push({ src: label, code: c, level: 'error' }));
+      ps.warnings.forEach(c => issues.push({ src: label, code: c, level: 'warning' }));
+      const life = num(s.life, 0, 100, 10), sens = ['high', 'medium', 'low'].includes(s.sens) ? s.sens : 'high', impact = ['high', 'medium', 'low'].includes(s.impact) ? s.impact : 'medium';
+      const items = ps.items.map(i => {
+        const c = P.classify(i.text);
+        const role = i.roleHint || roleFromName(i.text);
+        const it = Object.assign({}, i, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
+        it.atRisk = life + st.Y > st.Z;
+        let pr = 'none';
+        if (it.status === 'weak') pr = 'P0';
+        else if (it.status === 'vulnerable') {
+          if (role === 'sig') pr = it.longSig ? 'P2' : 'P3';
+          else pr = it.atRisk ? 'P1' : 'P2';
+          if (sens === 'low') pr = lower(pr);
+          if (impact === 'high' && role !== 'sig') pr = bump(pr);
+        } else if (it.status === 'review') pr = 'R';
+        else if (it.status === 'pqc' || it.status === 'hybrid') pr = 'M';
+        it.pr = pr; it.days = (it.status === 'weak' || it.status === 'vulnerable') ? st.units[unitKey(it)] : 0;
+        return it;
+      });
+      all.push(...items);
+      return { label, mode: ps.mode, n: items.length, life, sens, impact, longSig: !!s.longSig };
+    });
+    const groups = {};
+    all.forEach(i => { const k = (i.text + '|' + i.src).toLowerCase(); const g = groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [], days: 0 }); g.count++; g.days += i.days; if (i.where && g.wheres.length < 3 && !g.wheres.includes(i.where)) g.wheres.push(i.where); });
+    const order = { P0: 0, P1: 1, P2: 2, P3: 3, R: 4, M: 5, none: 6 };
+    const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || b.count - a.count || a.text.localeCompare(b.text));
+    const c = s => all.filter(i => i.status === s).length, p = s => all.filter(i => i.pr === s).length;
+    const n = all.length;
+    const counts = { total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid'), P0: p('P0'), P1: p('P1'), P2: p('P2'), P3: p('P3'), R: p('R') };
+    counts.atRisk = counts.vulnerable + counts.weak;
+    // Readiness = progress on assets that need migration. Symmetric/hash/TLS-version assets rated OK by name are NOT counted as quantum-ready.
+    const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
+    const progress = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
+    const level = !n ? 'none' : counts.P0 ? 'critical' : counts.P1 ? 'high' : (counts.P2 || counts.P3 || counts.review) ? 'medium' : 'low';
+    const days = all.reduce((a, i) => a + i.days, 0);
+    const byType = {}; all.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
+    const months = days ? Math.ceil(2 * days / (st.team * 18)) / 2 : 0;
+    // Mosca scenarios. X = longest data lifetime among vulnerable key-exchange/encryption assets (unknown role counts as key exchange: conservative).
+    const conf = all.filter(i => (i.status === 'vulnerable' || (i.status === 'weak' && i.cls !== 'broken' && i.family === 'public-key')) && i.role !== 'sig');
+    const maxX = conf.length ? Math.max(...conf.map(i => i.life)) : 0;
+    const scen = (id, Z) => ({ id, Z, exposed: conf.filter(i => i.life + st.Y > Z).length, total: conf.length, maxX, flag: maxX + st.Y > Z });
+    const scenarios = [scen('optimistic', st.Zopt), scen('central', st.Z), scen('conservative', st.Zcons)];
+    const mosca = Object.assign({ X: maxX, Y: st.Y, Z: st.Z, exposed: maxX + st.Y > st.Z, threshold: st.Z - st.Y }, { scenarios });
+    // Migration plan by priority
+    const plan = ['P0', 'P1', 'P2', 'P3'].map(pr => {
+      const g = list.filter(x => x.pr === pr); if (!g.length) return null;
+      const d = g.reduce((a, x) => a + x.days, 0), fixes = [];
+      g.forEach(x => { const r = x.rules && x.rules[0]; if (r && !fixes.includes(r.id)) fixes.push(r.id); });
+      return { pr, groups: g.length, assets: g.reduce((a, x) => a + x.count, 0), days: d, weeks: d ? Math.ceil(d / st.team / 5) : 0, cost: st.rate ? d * st.rate : 0, rules: fixes };
+    }).filter(Boolean);
+    return { st, srcInfo, issues, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, version: VERSION };
+  }
+
+  M.analyze = { analyze, defaults, roleFromName, sanitize, VERSION };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const { esc } = M.util, { REG, NIST, CHECKED } = M.regs, P = M.core;
   const ST = { verified: ['موثّق من النص الرسمي', 'Verified from official text', '#2e7d32'], partial: ['موثّق جزئيًا', 'Partly verified', '#a68a00'], unverified: ['غير موثّق', 'Unverified', '#b3261e'] };
   const SRCT = { vulnerable: ['ضعيف أمام الكمّي', 'Quantum-vulnerable', '#c2570c'], weak: ['مكسور/متقادم اليوم', 'Broken/obsolete today', '#b3261e'], review: ['للمراجعة', 'Needs review', '#a68a00'], ok: ['سليم', 'OK', '#2e7d32'], pqc: ['مقاوم للكمّي', 'Post-quantum', '#1b6ec2'], hybrid: ['هجين', 'Hybrid', '#1b6ec2'] };
-  const PRN = { P0: ['P0 الآن', 'P0 Now', '#b3261e'], P1: ['P1 عاجل', 'P1 Urgent', '#c2570c'], P2: ['P2 مخطط', 'P2 Planned', '#a68a00'], P3: ['P3 لاحقًا', 'P3 Later', '#6b6b6b'], R: ['مراجعة', 'Review', '#a68a00'], none: ['—', '—', '#999'] };
+  const PRN = { P0: ['P0 الآن', 'P0 Now', '#b3261e'], P1: ['P1 عاجل', 'P1 Urgent', '#c2570c'], P2: ['P2 مخطط', 'P2 Planned', '#a68a00'], P3: ['P3 لاحقًا', 'P3 Later', '#6b6b6b'], R: ['مراجعة', 'Review', '#a68a00'], none: ['—', '—', '#999'] , M: ['مراجعة دورية', 'Periodic review', '#1b6ec2'], none: ['—', '—', '#7a7a7a'] };
 
+const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-vulnerable'], broken: ['مكسور', 'broken'], deprecated: ['متقادم', 'deprecated'], classical: ['كلاسيكي (غير مقيَّم كمّيًا)', 'classical (not a PQC claim)'], pqc: ['مقاوم للكمّي', 'PQC'], hybrid: ['هجين', 'hybrid'], unknown: ['غير معروف', 'unknown'] };
+  const ROLE = { sig: ['توقيع', 'signature'], conf: ['تبادل مفاتيح/تشفير', 'key exchange/encryption'], unknown: ['الدور غير معروف', 'role unknown'] };
+  const SRCNAME = { cbom: ['من حقول CBOM', 'from CBOM fields'], name: ['مخمَّن من الاسم', 'guessed from name'], unknown: ['', ''] };
+  const ISSUE = {
+    empty: ['الملف أو النص فارغ.', 'The file or text is empty.'],
+    'too-large': ['الحجم أكبر من الحد المسموح (2 ميغابايت).', 'Larger than the 2 MB limit.'],
+    secret: ['وُجد ما يشبه مفتاحًا خاصًا أو كلمة مرور أو سرًّا. لم تتم معالجة المصدر. أزل الأسرار وأعد المحاولة؛ الأداة لا تحتاجها أبدًا.', 'Something that looks like a private key, password or secret was found. The source was not processed. Remove secrets and retry; the tool never needs them.'],
+    'invalid-json': ['JSON غير صالح (ملف تالف أو مقطوع).', 'Invalid JSON (corrupt or truncated file).'],
+    'not-cyclonedx': ['JSON ليس بصيغة CycloneDX (لا يوجد bomFormat).', 'JSON is not CycloneDX (no bomFormat field).'],
+    'no-spec-version': ['لا يوجد specVersion في ملف CycloneDX.', 'No specVersion in the CycloneDX file.'],
+    'no-components': ['لا توجد components أو services في الملف.', 'No components or services in the file.'],
+    'cbom-without-crypto': ['ملف CycloneDX لا يحوي أصولًا تشفيرية (cryptoProperties). تحتاج CycloneDX 1.6 أو أحدث مع CBOM.', 'The CycloneDX file has no cryptographic assets (cryptoProperties). A CBOM needs CycloneDX 1.6 or newer.'],
+    'no-assets': ['لم يُعثر على أصول تشفيرية في هذا المصدر.', 'No cryptographic assets found in this source.'],
+    truncated: ['تم اقتطاع المصدر عند الحد الأقصى (20,000 عنصر).', 'Source truncated at the 20,000-item limit.'],
+    'bad-type': ['نوع الملف غير مدعوم. المسموح: JSON أو نص (txt, log, csv).', 'Unsupported file type. Allowed: JSON or text (txt, log, csv).'],
+    'no-file': ['لم يتم اختيار ملف.', 'No file selected.'],
+    'read-failed': ['تعذّرت قراءة الملف.', 'Could not read the file.']
+  };
+  function issueText(code, lang) {
+    const k = String(code).split(':')[0], t = ISSUE[k];
+    if (k === 'spec-version') return lang === 'ar' ? `إصدار CycloneDX ${String(code).split(':')[1]} غير مُختبَر (المدعوم: 1.6 و1.7). تمت المحاولة بأفضل جهد.` : `CycloneDX version ${String(code).split(':')[1]} is untested (supported: 1.6, 1.7). Parsed on a best-effort basis.`;
+    return t ? t[lang === 'ar' ? 0 : 1] : String(code);
+  }
   function report(a, lang, date) {
     const ar = lang === 'ar', T = (x, y) => ar ? x : y, I = k => ar ? 0 : 1; const st = a.st, c = a.counts, m = a.mosca;
     const col = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' }[a.level];
@@ -581,17 +911,26 @@ summary,a{color:var(--acc2)}
     const pill = (arr) => `<span class="pill" style="background:${arr[2]}">${arr[I()]}</span>`;
     let h = `<article class="rep" dir="${ar ? 'rtl' : 'ltr'}" lang="${lang}">`;
     h += `<header class="rh"><h1>${T('تقرير جاهزية التشفير المقاوم للكمّي (PQC)', 'Post-Quantum Cryptography Readiness Report')}</h1><p class="muted">${st.org ? esc(st.org) + ' · ' : ''}${T('تاريخ الإنشاء', 'Generated')}: ${esc(date)} · ${T('أداة مساعدة للتخطيط وليست تدقيقًا', 'Planning aid, not an audit')}</p></header>`;
-    h += `<div class="cards"><div class="card"><b style="color:${col}">${a.ready}%</b><span>${T('الجاهزية الكمّية', 'Quantum readiness')}</span></div><div class="card"><b>${c.total}</b><span>${T('أصول تشفيرية', 'Crypto assets')}</span></div><div class="card"><b style="color:${col}">${lv}</b><span>${T('مستوى الخطر', 'Overall risk')}</span></div><div class="card"><b>${c.P0} / ${c.P1}</b><span>${T('P0 الآن / P1 عاجل', 'P0 now / P1 urgent')}</span></div><div class="card"><b>${a.days}</b><span>${T('أيام-فرد تقديرية', 'Est. person-days')} (≈${a.months} ${T('شهر', 'months')})</span></div></div>`;
+    h += `<div class="cards"><div class="card"><b style="color:${col}">${a.progress == null ? '—' : a.progress + '%'}</b><span>${T('التقدم نحو التشفير المقاوم للكمّي', 'Progress toward PQC')}</span></div><div class="card"><b>${c.atRisk}</b><span>${T('أصول معرّضة أو مكسورة', 'At-risk assets')}</span></div><div class="card"><b>${c.total}</b><span>${T('أصول تشفيرية', 'Crypto assets')}</span></div><div class="card"><b style="color:${col}">${lv}</b><span>${T('مستوى الخطر', 'Overall risk')}</span></div><div class="card"><b>${c.P0} / ${c.P1}</b><span>${T('P0 الآن / P1 عاجل', 'P0 now / P1 urgent')}</span></div><div class="card"><b>${a.days}</b><span>${T('أيام-فرد تقديرية', 'Est. person-days')} (≈${a.months} ${T('شهر', 'months')})</span></div></div>`;
+    // executive summary
+    h += `<section><h2>${T('الملخص التنفيذي', 'Executive summary')}</h2><ul>`;
+    h += `<li>${T(`حُلّل ${c.total} أصلًا تشفيريًا من ${a.srcInfo.length} مصدر. منها ${c.weak} مكسورة أو متقادمة اليوم، و${c.vulnerable} ضعيفة أمام الحاسوب الكمّي، و${c.review} تحتاج مراجعة يدوية، و${c.pqc + c.hybrid} تستخدم تشفيرًا مقاومًا للكمّي أو هجينًا.`, `${c.total} cryptographic assets were analysed from ${a.srcInfo.length} source(s). ${c.weak} are broken or deprecated today, ${c.vulnerable} are quantum-vulnerable, ${c.review} need manual review, and ${c.pqc + c.hybrid} use post-quantum or hybrid cryptography.`)}</li>`;
+    h += `<li>${T(`مستوى الخطر الإجمالي: ${lv}. أولوية P0 (الآن): ${c.P0}. أولوية P1 (عاجل): ${c.P1}.`, `Overall risk: ${lv}. P0 (now): ${c.P0}. P1 (urgent): ${c.P1}.`)}</li>`;
+    const sc = m.scenarios; h += `<li>${T(`التعرّض لخطر "الجمع الآن وفك التشفير لاحقًا": ${sc.map(x => x.exposed + ' من ' + x.total).join(' / ')} أصلًا لتبادل المفاتيح في السيناريوهات (متفائل / مركزي / متحفظ). هذه افتراضات وليست تنبؤات.`, `Harvest-now-decrypt-later exposure: ${sc.map(x => x.exposed + ' of ' + x.total).join(' / ')} key-exchange assets in the optimistic / central / conservative scenarios. These are assumptions, not forecasts.`)}</li>`;
+    h += `<li>${T(`تقدير الجهد: ${a.days} يوم-فرد (≈${a.months} شهر) بأرقام افتراضية قابلة للتعديل.${st.rate ? ' التكلفة التقريبية: ' + (a.days * st.rate).toLocaleString('en-US') + ' (بحسب سعر اليوم الذي أدخلته).' : ''}`, `Effort estimate: ${a.days} person-days (≈${a.months} mo.) using editable placeholder numbers.${st.rate ? ' Indicative cost: ' + (a.days * st.rate).toLocaleString('en-US') + ' (from the day rate you entered).' : ''}`)}</li></ul></section>`;
     // HNDL
     h += `<section><h2>${T('خطر "الجمع الآن وفك التشفير لاحقًا"', 'Harvest-now-decrypt-later exposure')}</h2>`;
     h += `<p>${T('القاعدة (معادلة موسكا): إذا كان عمر سرّية البيانات X + زمن الانتقال Y أكبر من الزمن Z حتى يظهر حاسوب كمّي قادر على كسر RSA/ECC، فالبيانات معرّضة الآن.', 'Rule (Mosca inequality): if the years data must stay secret (X) plus your migration time (Y) exceed the years until a quantum computer can break RSA/ECC (Z), the data is exposed today.')}</p>`;
     h += `<p dir="ltr" class="mono" style="text-align:center;font-size:1.05rem;background:#f3f7fa;border-radius:10px;padding:10px">X + Y = ${m.X} + ${m.Y} = ${m.X + m.Y} ${m.exposed ? '&gt;' : '&le;'} Z = ${m.Z}</p><p><b style="color:${m.exposed ? '#b3261e' : '#2e7d32'}">${m.X ? (m.exposed ? T('معرّض', 'EXPOSED') : T('غير معرّض ضمن هذه الفرضيات', 'Not exposed under these assumptions')) : T('لا أصول ضعيفة لتبادل المفاتيح', 'No vulnerable key-exchange assets')}</b> · X ${T('= أطول عمر بيانات لأصول التبادل/التشفير الضعيفة', '= longest data lifetime among vulnerable key-exchange/encryption assets')}, Y ${T('= زمن الانتقال', '= migration time')}, Z ${T('= السنوات حتى كسر RSA/ECC (افتراض)', '= years until RSA/ECC is breakable (assumption)')}</p>`;
     h += `<p class="muted">${T(`أي بيانات يجب أن تبقى سرّية أكثر من ${m.threshold} سنة تحتاج انتقالًا عاجلًا. Z افتراض يحدده المستخدم وليس توقعًا علميًا: لا أحد يعرف موعد ظهور هذا الحاسوب. جرّب قيمًا مختلفة.`, `Data that must stay secret longer than ${m.threshold} years needs urgent migration. Z is a user assumption, not a prediction: nobody knows when such a computer will exist. Try several values.`)}</p></section>`;
+
+    h += `<div class="tw"><table><thead><tr><th>${T('السيناريو', 'Scenario')}</th><th>Z (${T('سنة', 'years')})</th><th>X + Y</th><th>${T('أصول معرّضة', 'Exposed assets')}</th><th>${T('الحالة', 'Result')}</th></tr></thead><tbody>${m.scenarios.map(x => `<tr><td>${{ optimistic: T('متفائل (حاسوب كمّي متأخر)', 'Optimistic (late quantum computer)'), central: T('مركزي (قيمتك الأساسية)', 'Central (your base value)'), conservative: T('متحفظ (حاسوب كمّي مبكر)', 'Conservative (early quantum computer)') }[x.id]}</td><td>${x.Z}</td><td>${x.maxX} + ${m.Y} = ${x.maxX + m.Y}</td><td>${x.exposed} / ${x.total}</td><td>${x.total ? (x.flag ? T('معرّض', 'Exposed') : T('غير معرّض', 'Not exposed')) : '—'}</td></tr>`).join('')}</tbody></table></div><p class="muted">${T('قيم Z افتراضات قابلة للتعديل، ليست مأخوذة من مصدر رسمي ولا تنبؤًا. لا يوجد إجماع على موعد ظهور حاسوب كمّي قادر على كسر RSA/ECC؛ لذلك تُعرض ثلاثة سيناريوهات. جداول NIST الانتقالية (2030/2035) تخص الاستحسان في معاييرها وليست تنبؤًا بالموعد.', 'Z values are editable assumptions, not taken from an official source and not a forecast. There is no consensus on when a quantum computer able to break RSA/ECC will exist, so three scenarios are shown. NIST transition dates (2030/2035) concern deprecation in its standards, not a prediction of that date.')}</p>`;
     // sources
     h += `<section><h2>${T('المصادر', 'Input sources')}</h2><div class="tw"><table><thead><tr><th>${T('المصدر', 'Source')}</th><th>${T('النوع المُكتشف', 'Detected format')}</th><th>${T('الأصول', 'Assets')}</th><th>${T('عمر البيانات (سنة)', 'Data lifetime (yrs)')}</th><th>${T('الحساسية', 'Sensitivity')}</th></tr></thead><tbody>`;
     const modeN = { cbom: 'CycloneDX CBOM', scan: T('مخرجات ماسح نصية (openssl/testssl/sslscan)', 'Text scan output (openssl/testssl/sslscan)'), list: T('قائمة نصية', 'Plain list') }, sensN = { high: T('عالية', 'High'), medium: T('متوسطة', 'Medium'), low: T('منخفضة', 'Low') };
     a.srcInfo.forEach(s => h += `<tr><td>${esc(s.label)}</td><td>${modeN[s.mode]}</td><td>${s.n}</td><td>${s.life}</td><td>${sensN[s.sens]}</td></tr>`);
     h += `</tbody></table></div></section>`;
+    if (a.issues.length) h += `<section><h2>${T('تنبيهات المدخلات', 'Input notices')}</h2><ul>${a.issues.map(x => `<li><b>${esc(x.src)}</b>: ${esc(issueText(x.code, lang))}</li>`).join('')}</ul></section>`;
     // findings
     h += `<section><h2>${T('النتائج حسب الأولوية', 'Findings by priority')}</h2>`;
     if (!a.list.length) h += `<p>${T('لم يتم العثور على أصول تشفيرية في المدخلات.', 'No cryptographic assets found in the inputs.')}</p>`;
@@ -600,9 +939,10 @@ summary,a{color:var(--acc2)}
       a.list.forEach(g => {
         const r = g.rules[0]; let why = r ? r.why[ar ? 1 : 0] : T('خوارزمية خارج قواعد الأداة. راجعها يدويًا.', 'Not in this tool\'s rules. Check manually.'), fix = r ? r.fix[ar ? 1 : 0] : T('استشر خبير تشفير.', 'Ask a cryptography expert.');
         if (g.weakRsa) why = T(`مفتاح RSA بحجم ${g.weakRsa} بت ضعيف اليوم. `, `RSA key of ${g.weakRsa} bits is weak today. `) + why;
+        if (g.mixed) { why = T('يحتوي النص على اسم كلاسيكي واسم PQC معًا، ولا يمكن تأكيد أنه بناء هجين حقيقي. راجعه يدويًا.', 'The text names both a classical and a PQC algorithm, and it cannot be confirmed as a real hybrid construct. Review manually.'); fix = T('تحقق من الإعداد الفعلي (هل يُستخدم الاثنان معًا في تبادل المفاتيح؟).', 'Check the actual configuration (are both used together in the key exchange?).'); }
         if (g.status === 'hybrid') why = T('يجمع خوارزمية كلاسيكية مع PQC. جيد للانتقال.', 'Classical plus PQC. Good for transition.');
         if (g.status === 'vulnerable') why += g.role === 'sig' ? T(' (توقيع: الخطر عند تزوير مستقبلي، وأهم للتوقيعات طويلة الأمد.)', ' (Signature: risk is future forgery; matters most for long-lived signatures.)') : (g.role === 'unknown' ? T(' (الدور غير واضح: عُوملت كتبادل مفاتيح/تشفير احتياطًا.)', ' (Role unclear: treated as key exchange/encryption to be safe.)') : '');
-        h += `<tr><td>${pill(PRN[g.pr])}</td><td dir="ltr" class="mono">${esc(g.text)}${g.wheres.length ? `<br><small>${esc(g.wheres.join(' | '))}</small>` : ''}</td><td>${esc(g.src)}</td><td>${g.count}</td><td>${pill(SRCT[g.status])}</td><td>${esc(why)}</td><td>${esc(fix)}</td><td>${g.days || '—'}</td></tr>`;
+        h += `<tr><td>${pill(PRN[g.pr])}</td><td dir="ltr" class="mono">${esc(g.text)}${g.wheres.length ? `<br><small>${esc(g.wheres.join(' | '))}</small>` : ''}<br><small>${CLS[g.cls][I()]}${g.status === 'vulnerable' ? ' · ' + ROLE[g.role][I()] + (SRCNAME[g.roleSrc][I()] ? ' (' + SRCNAME[g.roleSrc][I()] + ')' : '') : ''}</small></td><td>${esc(g.src)}</td><td>${g.count}</td><td>${pill(SRCT[g.status])}</td><td>${esc(why)}</td><td>${esc(fix)}</td><td>${g.days || '—'}</td></tr>`;
       });
       h += `</tbody></table></div>`;
     }
@@ -620,6 +960,7 @@ summary,a{color:var(--acc2)}
     sel.concat([NIST]).forEach(r => {
       h += `<div class="reg"><h3>${r.name[I()]} ${pill(ST[r.st])}</h3>`;
       if (r.scope) h += `<p class="muted">${r.scope[I()]}</p>`;
+      if (r.meta) { const q = r.meta; const v = x => Array.isArray(x) ? x[I()] : esc(x); h += `<table class="meta"><tbody><tr><th>${T('الجهة', 'Body')}</th><td>${v(q.body)}</td><th>${T('الوثيقة', 'Document')}</th><td>${v(q.doc)}</td></tr><tr><th>${T('تاريخ النشر', 'Published')}</th><td>${v(q.published)}</td><th>${T('تاريخ السريان', 'Effective')}</th><td>${v(q.effective)}</td></tr><tr><th>${T('البند', 'Clause')}</th><td>${v(q.clause)}</td><th>${T('آخر تحقق', 'Last verified')}</th><td>${esc(q.verified)}</td></tr><tr><th>${T('وظيفة تحصين', 'Tahsin function')}</th><td colspan="3">${v(q.fn)}</td></tr></tbody></table>`; }
       h += `<ul>${r.facts.map(f => `<li>${esc(f[I()])}</li>`).join('')}</ul>`;
       if (r.tool) h += `<p><b>${T('ما تقدمه الأداة:', 'What this tool gives:')}</b></p><ul>${r.tool.map(f => `<li>${esc(f[I()])}</li>`).join('')}</ul>`;
       h += `<p class="muted">${esc(r.note[I()])}</p><p class="src">${r.urls.map(u => `<a href="${esc(u)}" dir="ltr">${esc(u)}</a>`).join('<br>')}</p></div>`;
@@ -627,6 +968,26 @@ summary,a{color:var(--acc2)}
     const notSel = REG.filter(r => !st.juris.includes(r.flag)).map(r => r.flag);
     if (notSel.length) h += `<p class="muted">${T('دول غير محددة في الإعدادات: ', 'Jurisdictions not selected in settings: ')}${notSel.join(', ')}</p>`;
     h += `</section>`;
+    // roadmap by priority + recommended actions
+    h += `<section><h2>${T('خارطة الطريق حسب الأولوية', 'Migration roadmap by priority')}</h2>`;
+    if (!a.plan.length) h += `<p>${T('لا أصول تحتاج انتقالًا الآن.', 'No assets need migration now.')}</p>`;
+    else {
+      const what = { P0: T('إصلاح المكسور والمتقادم', 'Fix broken and deprecated'), P1: T('تبادل المفاتيح/التشفير لبيانات طويلة العمر', 'Key exchange/encryption for long-lived data'), P2: T('ترحيل مخطط', 'Planned migration'), P3: T('توقيعات وبيانات قصيرة العمر', 'Signatures and short-lived data') };
+      const timing = { P0: T('فورًا', 'Immediately'), P1: T('أول المراحل', 'First wave'), P2: T('الموجة الثانية', 'Second wave'), P3: T('الموجة الأخيرة', 'Last wave') };
+      h += `<div class="tw"><table><thead><tr><th>${T('الأولوية', 'Priority')}</th><th>${T('ماذا', 'What')}</th><th>${T('لماذا', 'Why')}</th><th>${T('البديل', 'Replacement')}</th><th>${T('الأصول', 'Assets')}</th><th>${T('أيام-فرد', 'Person-days')}</th><th>${T('أسابيع (حسب الفريق)', 'Weeks (for team)')}</th><th>${T('الموعد', 'When')}</th><th>${T('التكلفة', 'Cost')}</th><th>${T('المسؤول', 'Owner')}</th></tr></thead><tbody>`;
+      a.plan.forEach(p => {
+        const rr = p.rules.map(id => P.META[id] ? id : null);
+        const fixes = []; a.list.filter(x => x.pr === p.pr).forEach(x => { const r0 = x.rules && x.rules[0]; if (r0) { const f = r0.fix[ar ? 1 : 0]; if (!fixes.includes(f)) fixes.push(f); } });
+        const why = { P0: T('مكسور أو متقادم اليوم بغض النظر عن الكمّي.', 'Broken or deprecated today regardless of quantum.'), P1: T('بيانات تبقى سرّية لفترة تتجاوز Z−Y (خطر الجمع الآن وفك التشفير لاحقًا).', 'Data stays secret longer than Z−Y (harvest-now-decrypt-later).'), P2: T('ضعيف أمام الكمّي لكن ضمن هامش زمني أو توقيعات طويلة الأمد.', 'Quantum-vulnerable but within the time margin, or long-lived signatures.'), P3: T('توقيعات قصيرة العمر أو بيانات منخفضة الحساسية.', 'Short-lived signatures or low-sensitivity data.') }[p.pr];
+        h += `<tr><td>${pill(PRN[p.pr])}</td><td>${what[p.pr]}</td><td>${why}</td><td>${esc(fixes.slice(0, 2).join(' | '))}</td><td>${p.assets}</td><td>${p.days}</td><td>${p.weeks}</td><td>${timing[p.pr]}</td><td>${p.cost ? p.cost.toLocaleString('en-US') : '—'}</td><td>${T('يُحدَّد', 'To assign')}</td></tr>`;
+      });
+      h += `</tbody></table></div><p class="muted">${T('الأسابيع = أيام-فرد ÷ حجم الفريق ÷ 5. التكلفة تظهر فقط إذا أدخلت سعر اليوم. لا أقدّم أسعارًا.', 'Weeks = person-days / team size / 5. Cost appears only if you entered a day rate. No prices are supplied by the tool.')}</p>`;
+    }
+    h += `<h3>${T('إجراءات موصى بها', 'Recommended actions')}</h3><ol>`;
+    if (c.P0) h += `<li>${T('أصلح عناصر P0 أولًا (SHA-1/MD5/DES/RC4، TLS 1.0-1.1، مفاتيح RSA أقل من 2048).', 'Fix P0 items first (SHA-1/MD5/DES/RC4, TLS 1.0-1.1, RSA keys below 2048).')}</li>`;
+    if (c.P1) h += `<li>${T('ابدأ تجربة تبادل مفاتيح هجين للأنظمة التي تحمي بيانات طويلة العمر.', 'Start a hybrid key-exchange pilot on systems protecting long-lived data.')}</li>`;
+    if (c.review) h += `<li>${T('راجع يدويًا العناصر المعلَّمة "مراجعة".', 'Manually review the items marked "Review".')}</li>`;
+    h += `<li>${T('أكمل الجرد: الماسحات لا تجد كل شيء، والأداة لا تكتشف الأصول بنفسها.', 'Complete the inventory: scanners miss things and this tool does not discover assets itself.')}</li><li>${T('كرّر التحليل بعد كل تغيير كبير وقارن النتائج في السجل المحلي.', 'Re-run after every major change and compare in the local history.')}</li></ol></section>`;
     // plan
     const saudi = st.juris.includes('SA');
     const ph = [
@@ -641,43 +1002,320 @@ summary,a{color:var(--acc2)}
       T('تصنيف آلي بقواعد على أسماء الخوارزميات. ليس تدقيقًا ولا استشارة قانونية أو امتثال، ولا يثبت الامتثال لأي جهة رقابية.', 'Rule-based classification on algorithm names. Not an audit, not legal or compliance advice, and it does not prove compliance with any regulator.'),
       T('لا يكتشف الأصول بنفسه: جودة النتيجة من جودة مخرجات الماسحات المدخلة. الأصول التي فاتت الماسح غير موجودة هنا.', 'It does not discover assets. Quality depends on the scanner output provided. Assets the scanner missed are not here.'),
       T('الخوارزميات غير المعروفة تُعلَّم "للمراجعة" وليست "آمنة". دور الخوارزمية (توقيع أم تبادل مفاتيح) يُستنتج من الاسم وقد يخطئ.', 'Unknown algorithms are marked "review", not "safe". The role of an algorithm (signature vs key exchange) is inferred from its name and can be wrong.'),
-      T('نسبة الجاهزية هي حصة الأصول التي لا تحتاج انتقالًا (الهجين بنصف وزن). ليست درجة معتمدة.', 'Readiness % is the share of assets needing no migration (hybrid counts half). It is not a certified score.'),
-      T('جميع البيانات تُعالج داخل متصفحك ولا تُرسل إلى أي خادم.', 'All data is processed in your browser and sent to no server.')].map(x => `<li>${x}</li>`).join('')}</ul></section></article>`;
+      T('نسبة التقدم = (أصول PQC + نصف الهجين) ÷ الأصول التي تحتاج انتقالًا أو أنجزته. أصول AES-256 وSHA-256 وإصدار TLS 1.3 لا تُحتسب "جاهزة كمّيًا" تلقائيًا (تُعرض كـ"كلاسيكي")، لأن جاهزيتها تتوقف على التنفيذ وإدارة المفاتيح وتبادل المفاتيح داخل البروتوكول. ليست درجة معتمدة.', 'Progress = (PQC assets + half of hybrid) / assets that need migration or already migrated. AES-256, SHA-256 and the TLS 1.3 version are not counted as "quantum-ready" automatically (shown as "classical"): that depends on implementation, key management and the key exchange inside the protocol. Not a certified score.'),
+      T('جميع البيانات تُعالج داخل متصفحك ولا تُرسل إلى أي خادم.', 'All data is processed in your browser and sent to no server.')].map(x => `<li>${x}</li>`).join('')}</ul><p class="muted">${T('تاريخ التقرير', 'Report date')}: ${esc(date)} · ${T('إصدار المحرك', 'Engine version')} ${esc(a.version.engine)} · ${T('قواعد بتاريخ', 'rules dated')} ${esc(a.version.rules)}</p></section></article>`;
     return h;
   }
 
-  const api = { analyze, defaults, report, REG, parseSource, textScan, role, CHECKED };
-  if (typeof module !== 'undefined') module.exports = api; else root.PQCE = api;
-})(this);
+  M.report = { report, ST, SRCT, PRN, ISSUE, issueText, CLS };
+})(typeof window !== 'undefined' ? window : globalThis);
 
-const S1="{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.6\",\"components\":[\n{\"type\":\"cryptographic-asset\",\"name\":\"RSA-2048\",\"bom-ref\":\"k1\",\"cryptoProperties\":{\"assetType\":\"algorithm\",\"algorithmProperties\":{\"primitive\":\"pke\",\"parameterSetIdentifier\":\"2048\"}},\"evidence\":{\"occurrences\":[{\"location\":\"core-banking/auth/jwt.java\"}]}},\n{\"type\":\"cryptographic-asset\",\"name\":\"RSA-1024\",\"cryptoProperties\":{\"assetType\":\"algorithm\"},\"evidence\":{\"occurrences\":[{\"location\":\"legacy/vpn.conf\"}]}},\n{\"type\":\"cryptographic-asset\",\"name\":\"ECDSA-P256\",\"cryptoProperties\":{\"assetType\":\"algorithm\"},\"evidence\":{\"occurrences\":[{\"location\":\"mobile-app/signing.kt\"}]}},\n{\"type\":\"cryptographic-asset\",\"name\":\"SHA-1\",\"cryptoProperties\":{\"assetType\":\"algorithm\"},\"evidence\":{\"occurrences\":[{\"location\":\"legacy/hash.py\"}]}},\n{\"type\":\"cryptographic-asset\",\"name\":\"AES-128-GCM\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"AES-256-GCM\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"SHA-256\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"SHA-256\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"X25519MLKEM768\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"ML-DSA-65\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"TLS\",\"cryptoProperties\":{\"assetType\":\"protocol\",\"protocolProperties\":{\"type\":\"tls\",\"version\":\"1.2\",\"cipherSuites\":[{\"name\":\"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256\"},{\"name\":\"TLS_RSA_WITH_3DES_EDE_CBC_SHA\"}]}}},\n{\"type\":\"cryptographic-asset\",\"name\":\"Frobnicate-9\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}}\n]}\n",S2="# testssl / openssl style output (sample)\nProtocols offered: TLSv1.0, TLSv1.2, TLSv1.3\nCipher: TLS_AES_256_GCM_SHA384\nCipher: ECDHE-RSA-AES128-GCM-SHA256\nCipher: DES-CBC3-SHA\nSignature Algorithm: sha256WithRSAEncryption\nPublic Key Algorithm: rsaEncryption\nPublic-Key: (2048 bit)\nKey exchange group: X25519MLKEM768\n";
-const $=i=>document.getElementById(i);let lang='ar',rlang='ar',res=null,srcN=0;
-const J=[['SA','السعودية','Saudi Arabia'],['AE','الإمارات','UAE'],['KW','الكويت','Kuwait'],['QA','قطر','Qatar'],['BH','البحرين','Bahrain'],['OM','عُمان','Oman'],['EG','مصر','Egypt']];
-$('juris').innerHTML=J.map(j=>'<label><input type="checkbox" value="'+j[0]+'"'+(j[0]==='SA'||j[0]==='AE'?' checked':'')+'><span class="ar">'+j[1]+'</span><span class="en">'+j[2]+'</span></label>').join('');
-function addSrc(label,text,life,sens,longSig){srcN++;const d=document.createElement('div');d.className='src';
- d.innerHTML='<div class="row"><label class="f grow"><span class="ar">اسم المصدر</span><span class="en">Source name</span><input class="lb" value=""></label>'+
- '<label class="f"><span class="ar">عمر البيانات (سنوات)</span><span class="en">Data lifetime (yrs)</span><input class="lf" type="number" min="0" max="100" value="10"></label>'+
- '<label class="f"><span class="ar">الحساسية</span><span class="en">Sensitivity</span><select class="sn"><option value="high">High / عالية</option><option value="medium">Medium / متوسطة</option><option value="low">Low / منخفضة</option></select></label>'+
- '<label class="chk"><input type="checkbox" class="ls"><span class="ar">يحوي توقيعات طويلة الأمد (برمجيات، شهادات جذر)</span><span class="en">Long-lived signatures (firmware, root CA)</span></label>'+
- '<label class="btn s" style="padding:8px 14px"><span class="ar">رفع ملف</span><span class="en">Upload file</span><input type="file" class="fl" hidden></label><button class="rm" type="button"><span class="ar">حذف</span><span class="en">Remove</span></button></div>'+
- '<textarea class="tx" placeholder="CycloneDX CBOM JSON / openssl, testssl output / RSA-2048, vpn-gateway"></textarea>';
- d.querySelector('.lb').value=label||('Source '+srcN);d.querySelector('.tx').value=text||'';if(life!=null)d.querySelector('.lf').value=life;if(sens)d.querySelector('.sn').value=sens;d.querySelector('.ls').checked=!!longSig;
- d.querySelector('.rm').onclick=()=>d.remove();
- d.querySelector('.fl').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{d.querySelector('.tx').value=r.result;if(!d.querySelector('.lb').value||/^Source/.test(d.querySelector('.lb').value))d.querySelector('.lb').value=f.name};r.readAsText(f)};
- $('srcs').appendChild(d)}
-function collect(){return{org:$('org').value,Y:+$('Y').value,Z:+$('Z').value,team:+$('team').value,units:{tls:+$('u_tls').value,cert:+$('u_cert').value,code:+$('u_code').value,other:+$('u_other').value,weak:+$('u_weak').value},
- juris:[...document.querySelectorAll('#juris input:checked')].map(x=>x.value),
- sources:[...document.querySelectorAll('.src')].map(d=>({label:d.querySelector('.lb').value,text:d.querySelector('.tx').value,life:d.querySelector('.lf').value,sens:d.querySelector('.sn').value,longSig:d.querySelector('.ls').checked})).filter(s=>s.text.trim())}}
-function lab(){document.querySelectorAll('#out table').forEach(t=>{t.classList.add('rt');const hs=[...t.querySelectorAll('thead th')].map(x=>x.textContent);t.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((c,i)=>c.setAttribute('data-l',hs[i]||'')))})}
-function render(){if(!res)return;const d=new Date().toISOString().slice(0,10);$('out').innerHTML=(rlang==='both'?['ar','en']:[rlang]).map(l=>PQCE.report(res,l,d)).join('');$('results').style.display='block';lab()}
-function run(){res=PQCE.analyze(collect());rlang=lang;render();$('results').scrollIntoView({behavior:'smooth'})}
-function setLang(l){lang=l;document.body.dataset.lang=l;document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';if(res){rlang=l;render()}}
-function sample(){$('srcs').innerHTML='';srcN=0;addSrc('Core banking CBOM',S1,15,'high',false);addSrc('Web servers (testssl/openssl)',S2,5,'medium',true);$('Y').value=5;$('Z').value=15}
-$('add').onclick=()=>addSrc();$('run').onclick=run;$('smp').onclick=sample;$('demo').onclick=()=>{sample();run()};$('pr').onclick=()=>window.print();
-$('lar').onclick=()=>setLang('ar');$('len').onclick=()=>setLang('en');
-document.querySelectorAll('.r1').forEach(b=>b.onclick=()=>{rlang=b.dataset.v;render()});
-addSrc();
-const SN={verified:['موثّق من النص الرسمي','Verified from official text','#2e7d32'],partial:['موثّق جزئيًا','Partly verified','#a68a00'],unverified:['غير موثّق','Unverified','#b3261e']};
-if(location.hash==='#sample')setTimeout(()=>{$('demo').click();window.scrollTo(0,0)},60);
-$('regboard').innerHTML=PQCE.REG.map(r=>'<div class="mini"><div class="top"><h3><span class="ar">'+r.name[0]+'</span><span class="en">'+r.name[1]+'</span></h3></div><span class="pill" style="background:'+SN[r.st][2]+'"><span class="ar">'+SN[r.st][0]+'</span><span class="en">'+SN[r.st][1]+'</span></span><p><span class="ar">'+r.facts[0][0]+'</span><span class="en">'+r.facts[0][1]+'</span></p></div>').join('');
+// Remediation guides: steps, config examples and sources. Only guides relevant to the findings are shown.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const NGX_CLASSIC = 'ssl_protocols TLSv1.2 TLSv1.3;\nssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;\nssl_prefer_server_ciphers off;';
+  const G = [
+    { id: 'tls-hardening', rules: ['des', 'tlsold', 'md5'], title: ['إصلاح البروتوكولات وحزم التشفير المكسورة (TLS)', 'Fix broken protocols and cipher suites (TLS)'],
+      steps: [['عطّل SSLv3 وTLS 1.0 وTLS 1.1 والحزم التي تستخدم DES/3DES/RC4/MD5.', 'Disable SSLv3, TLS 1.0, TLS 1.1 and suites using DES/3DES/RC4/MD5.'], ['استخدم قائمة حزم حديثة (مثال أدناه، أعد توليدها لإصدارات خوادمك من مولّد Mozilla).', 'Use a modern suite list (example below; regenerate it for your server versions from the Mozilla generator).'], ['أعد الفحص بـ testssl.sh أو sslscan وتأكد أن P0 اختفت.', 'Re-scan with testssl.sh or sslscan and confirm P0 is gone.']],
+      code: [['nginx', NGX_CLASSIC], ['apache', 'SSLProtocol -all +TLSv1.2 +TLSv1.3\nSSLHonorCipherOrder off'], ['verify', 'openssl s_client -connect example.com:443 -tls1_1   # should fail\ntestssl.sh --protocols --ciphers example.com:443']],
+      sources: ['https://ssl-config.mozilla.org/', 'https://www.rfc-editor.org/rfc/rfc8996'], caveat: ['القائمة مثال بصيغة ملف Mozilla المتوسط وقد لا تناسب عملاءك القدامى. اختبر قبل النشر.', 'The list is an example in the style of the Mozilla intermediate profile and may not suit your oldest clients. Test before deploying.'] },
+    { id: 'weak-keys', rules: ['sha1', 'rsa'], when: it => it.weakRsa || /sha-?1/i.test(it.text), title: ['إعادة إصدار الشهادات والمفاتيح الضعيفة (RSA أقل من 2048 أو توقيع SHA-1)', 'Re-issue weak keys and certificates (RSA below 2048 or SHA-1 signature)'],
+      steps: [['ولّد مفتاحًا جديدًا (RSA 3072 كحل مؤقت، أو ECDSA P-256) وأصدر طلب شهادة بـ SHA-256.', 'Generate a new key (RSA 3072 as an interim, or ECDSA P-256) and a CSR signed with SHA-256.'], ['ما زال RSA وECDSA ضعيفين أمام الكمّي: هذه خطوة لإصلاح الضعف الحالي فقط.', 'RSA and ECDSA are still quantum-vulnerable: this only fixes the weakness that exists today.'], ['احمِ المفتاح الخاص ولا تُدخله في ملفات الجرد أو هذه الأداة.', 'Protect the private key and never put it in inventory files or this tool.']],
+      code: [['openssl', 'openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out key.pem\nopenssl req -new -key key.pem -sha256 -out request.csr']], sources: ['https://www.openssl.org/docs/manmaster/man1/openssl-genpkey.html', 'https://csrc.nist.gov/pubs/sp/800/131/a/r2/final'], caveat: ['تحقق من توثيق إصدار OpenSSL لديك.', 'Check the documentation for your OpenSSL version.'] },
+    { id: 'hybrid-tls', rules: ['rsa', 'ecc', 'dh', 'dsa'], when: it => it.role !== 'sig', title: ['تجربة تبادل مفاتيح هجين في TLS (للبيانات طويلة العمر)', 'Pilot hybrid key exchange in TLS (for long-lived data)'],
+      steps: [['تأكد أن الخادم مبني على OpenSSL 3.5 أو أحدث: مجموعات KEM الهجينة تظهر افتراضيًا فيه.', 'Make sure the server is built with OpenSSL 3.5 or newer: hybrid KEM groups are in its default list.'], ['فعّل TLS 1.3 (الهجين لا يعمل مع TLS 1.2) وحدّد المجموعات إن أردت.', 'Enable TLS 1.3 (hybrid does not apply to TLS 1.2) and set the groups if you want to.'], ['اختبر بعملاء حقيقيين: بعض العملاء والأجهزة الوسيطة قد تفشل مع ClientHello أكبر.', 'Test with real clients: some clients and middleboxes may fail with the larger ClientHello.']],
+      code: [['nginx', 'ssl_protocols TLSv1.3;\nssl_ecdh_curve X25519MLKEM768:X25519;'], ['verify', 'openssl s_client -groups X25519MLKEM768 -tls1_3 -connect example.com:443\n# look for: Negotiated TLS1.3 group: X25519MLKEM768']],
+      sources: ['https://docs.nginx.com/app-delivery/google/quickstart/pqc/', 'https://blog.nginx.org/blog/pqc-nginx', 'https://openssl-library.org/news/openssl-3.5-notes/'], caveat: ['الهجين يحمي سرّية الجلسة من الجمع ثم الفك لاحقًا، لكنه لا يغيّر شهادات الخادم أو توقيعاتها. تقييد nginx على TLS 1.3 فقط يُسقط عملاء TLS 1.2.', 'Hybrid protects session confidentiality against harvest-now-decrypt-later; it does not change server certificates or signatures. Restricting nginx to TLS 1.3 drops TLS 1.2-only clients.'] },
+    { id: 'ssh', rules: ['rsa', 'ecc', 'dh'], when: it => it.role !== 'sig', title: ['SSH: تبادل مفاتيح مقاوم للكمّي', 'SSH: post-quantum key exchange'],
+      steps: [['OpenSSH 10.0 فما فوق يستخدم mlkem768x25519-sha256 افتراضيًا. في الإصدارات الأقدم (9.9 فما فوق) يمكن تفعيله.', 'OpenSSH 10.0 and later uses mlkem768x25519-sha256 by default. Older releases (9.9 and later) can enable it.'], ['حدّث OpenSSH على الخوادم والعملاء.', 'Update OpenSSH on servers and clients.']],
+      code: [['sshd_config', 'KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256']], sources: ['https://www.openssh.org/pq.html'], caveat: ['هذا يخص تبادل المفاتيح فقط، أما مفاتيح الهوية (توقيعات المضيف والمستخدم) فما زالت كلاسيكية.', 'This covers key exchange only; host and user identity keys (signatures) are still classical.'] },
+    { id: 'signatures', rules: ['rsa', 'ecc', 'dsa'], when: it => it.role === 'sig', title: ['التوقيعات والشهادات: خطة لا إصلاح فوري', 'Signatures and certificates: plan, not an immediate fix'],
+      steps: [['حدّد التوقيعات التي يجب أن تبقى صالحة سنوات (برمجيات، شهادات جذر، مستندات).', 'Identify signatures that must stay valid for years (firmware, root CAs, documents).'], ['اسأل مزوّد الشهادات والـHSM ومورّد البرمجيات عن دعم ML-DSA (FIPS 204) وSLH-DSA (FIPS 205) وموعده.', 'Ask your CA, HSM and software vendors about ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) support and timing.'], ['اجعل أنظمتك مرنة تشفيريًا: خوارزمية قابلة للتبديل دون إعادة بناء.', 'Make systems crypto-agile: an algorithm you can swap without a rebuild.']],
+      code: [], sources: ['https://csrc.nist.gov/pubs/fips/204/final', 'https://csrc.nist.gov/pubs/fips/205/final'], caveat: ['لم أتحقق من توفّر شهادات PQC موثوقة علنًا لدى مزودي الشهادات.', 'I did not verify whether publicly trusted PQC certificates are available from CAs.'] }
+  ];
+  function relevant(a) {
+    const out = [];
+    G.forEach(g => {
+      const hit = a.list.some(x => x.rules && x.rules.some(r => g.rules.includes(r.id)) && (x.status === 'weak' || x.status === 'vulnerable') && (!g.when || g.when(x)));
+      if (hit) out.push(g);
+    });
+    return out;
+  }
+  const CONSULT = 'farloko19@gmail.com';
+  function mailto(a, lang, date) {
+    const ar = lang === 'ar', c = a.counts;
+    const subject = ar ? 'طلب استشارة: تقرير تحصين' : 'Consultation request: Tahsin report';
+    const body = ar
+      ? `مرحبًا،\n\nأرغب في استشارة بخصوص جاهزية التشفير المقاوم للكمّي.\nملخص التقرير (${date}): ${c.total} أصل، ${c.atRisk} معرّض أو مكسور، P0=${c.P0}، P1=${c.P1}، مستوى الخطر: ${a.level}.\n\nالجهة:\nأفضل وقت للتواصل:\nتفاصيل إضافية:\n`
+      : `Hello,\n\nI would like to ask for a consultation about post-quantum cryptography readiness.\nReport summary (${date}): ${c.total} assets, ${c.atRisk} at-risk or broken, P0=${c.P0}, P1=${c.P1}, risk level: ${a.level}.\n\nOrganisation:\nBest time to reach me:\nAdditional details:\n`;
+    return 'mailto:' + CONSULT + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  }
+  M.solutions = { GUIDES: G, relevant, mailto, CONSULT };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// Scan history kept in the browser (localStorage) only. Nothing leaves the device. Stores aggregate numbers, never asset names.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const KEY = 'tahsin.history.v1', MAX = 20;
+  function store(s) { return s || (typeof localStorage !== 'undefined' ? localStorage : null); }
+  function load(s) { try { const v = JSON.parse((store(s) || { getItem() { return null; } }).getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function entry(a, date) { const c = a.counts; return { t: date, org: String(a.st.org || '').slice(0, 60), total: c.total, atRisk: c.atRisk, vulnerable: c.vulnerable, weak: c.weak, review: c.review, pqc: c.pqc + c.hybrid, P0: c.P0, P1: c.P1, progress: a.progress, level: a.level, days: a.days, Z: a.st.Z, Y: a.st.Y }; }
+  function save(a, date, s) { const h = load(s); h.unshift(entry(a, date)); h.length = Math.min(h.length, MAX); try { store(s).setItem(KEY, JSON.stringify(h)); return true; } catch (e) { return false; } }
+  function clear(s) { try { store(s).removeItem(KEY); } catch (e) {} }
+  function remove(i, s) { const h = load(s); h.splice(i, 1); try { store(s).setItem(KEY, JSON.stringify(h)); } catch (e) {} }
+  M.history = { KEY, MAX, load, save, clear, remove, entry };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// CSV / JSON export of an analysis. CSV cells are guarded against spreadsheet formula injection.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const { csvCell } = M.util;
+  const COLS = ['asset', 'type', 'class', 'family', 'status', 'usage_role', 'role_source', 'source', 'count', 'priority', 'data_lifetime_years', 'sensitivity', 'effort_person_days', 'locations'];
+  function toCSV(a) {
+    const rows = [COLS.join(',')];
+    a.list.forEach(g => rows.push([g.text, g.type, g.cls, g.family, g.status, g.role, g.roleSrc, g.src, g.count, g.pr, g.life, g.sens, g.days, g.wheres.join(' | ')].map(csvCell).join(',')));
+    return '\ufeff' + rows.join('\r\n');
+  }
+  function toJSON(a, date) {
+    return JSON.stringify({
+      tool: 'Tahsin PQC readiness', engine: a.version.engine, rules_date: a.version.rules, generated: date,
+      organisation: a.st.org, assumptions: { Y: a.st.Y, Z_central: a.st.Z, Z_optimistic: a.st.Zopt, Z_conservative: a.st.Zcons, team: a.st.team, units: a.st.units },
+      summary: a.counts, progress_percent: a.progress, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
+      mosca: a.mosca.scenarios, plan: a.plan, notices: a.issues,
+      assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, data_lifetime_years: g.life, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres }))
+    }, null, 2);
+  }
+  M.exporter = { toCSV, toJSON, COLS };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="app">// Browser UI: stepper, files, tabs, dashboard, assets, solutions, history, regulation board, i18n.
+(function () {
+  const M = window.PQCM, $ = id => document.getElementById(id), esc = M.util.esc;
+  const TITLE = ['تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر', 'Tahsin | تحصين: post-quantum cryptography readiness for the Gulf and Egypt'];
+  let lang = 'ar', rlang = 'ar', step = 1, last = null, S = [], sort = { k: 'pr', d: 1 }, sortInit = false;
+  try { const v = localStorage.getItem('tahsin.lang'); if (v === 'ar' || v === 'en') lang = v; else lang = /^ar/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'ar' : 'en'; } catch (e) { lang = /^ar/i.test(navigator.language || '') ? 'ar' : 'en'; }
+  rlang = lang;
+  const T = (a, e) => lang === 'ar' ? a : e;
+  const today = () => new Date().toISOString().slice(0, 10);
+  const J = [['SA', 'السعودية', 'Saudi Arabia'], ['AE', 'الإمارات', 'UAE'], ['KW', 'الكويت', 'Kuwait'], ['QA', 'قطر', 'Qatar'], ['BH', 'البحرين', 'Bahrain'], ['OM', 'عُمان', 'Oman'], ['EG', 'مصر', 'Egypt']];
+  const ERR = {
+    'too-large': ['الملف أكبر من 2 ميغابايت.', 'File is larger than 2 MB.'], 'bad-type': ['نوع الملف غير مدعوم. استخدم JSON أو نصًا.', 'Unsupported file type. Use JSON or text.'], 'no-file': ['لا يوجد ملف.', 'No file.'],
+    'read-fail': ['تعذرت قراءة الملف.', 'Could not read the file.'], 'too-many': ['وصلت الحد الأقصى: 10 مصادر.', 'Limit reached: 10 sources.']
+  };
+  const errText = c => (ERR[c] ? ERR[c][lang === 'ar' ? 0 : 1] : M.report.issueText(c, lang));
+
+  // ---------- language ----------
+  function setLang(l, keep) {
+    lang = l; rlang = l; if (!keep) try { localStorage.setItem('tahsin.lang', l); } catch (e) {}
+    const d = document.documentElement; d.lang = l; d.dir = l === 'ar' ? 'rtl' : 'ltr'; document.body.dataset.lang = l;
+    document.title = TITLE[l === 'ar' ? 0 : 1];
+    document.querySelectorAll('[data-ph-ar]').forEach(e => e.placeholder = e.getAttribute(l === 'ar' ? 'data-ph-ar' : 'data-ph-en'));
+    document.querySelectorAll('.tip').forEach(e => e.setAttribute('aria-label', e.getAttribute(l === 'ar' ? 'data-ar' : 'data-en')));
+    $('lar').classList.toggle('on', l === 'ar'); $('len').classList.toggle('on', l === 'en');
+    renderJuris(); renderSources(); renderReg(); renderHist(); if (last) renderAll(); if (!last) syncRep();
+    setStatus(statusKey);
+  }
+  let statusKey = '';
+  function setStatus(k, extra) { statusKey = k; const m = { '': '', ready: ['اكتمل التحليل.', 'Analysis complete.'], busy: ['جارٍ التحليل...', 'Analysing...'], none: ['أضف مصدرًا واحدًا على الأقل فيه نص.', 'Add at least one source with content.'] }[k]; $('status').textContent = m ? m[lang === 'ar' ? 0 : 1] : ''; }
+
+  // ---------- tooltips ----------
+  const tb = document.createElement('div'); tb.className = 'tipbox'; tb.setAttribute('role', 'tooltip'); document.body.appendChild(tb);
+  function showTip(el) { tb.textContent = el.getAttribute(lang === 'ar' ? 'data-ar' : 'data-en'); tb.style.display = 'block'; const r = el.getBoundingClientRect(), w = tb.offsetWidth; let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8); tb.style.left = x + 'px'; tb.style.top = Math.min(r.bottom + 8, innerHeight - tb.offsetHeight - 8) + 'px'; el.classList.add('open'); }
+  function hideTip() { tb.style.display = 'none'; document.querySelectorAll('.tip.open').forEach(e => e.classList.remove('open')); }
+  document.addEventListener('mouseover', e => { const t = e.target.closest && e.target.closest('.tip'); if (t) showTip(t); });
+  document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('.tip')) hideTip(); });
+  document.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('tip')) showTip(e.target); });
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.tip'); if (t) { e.preventDefault(); tb.style.display === 'block' && t.classList.contains('open') && e.detail ? 0 : showTip(t); } else hideTip(); });
+  function tip(ar, en) { return `<button type="button" class="tip" data-ar="${esc(ar)}" data-en="${esc(en)}" aria-label="${esc(T(ar, en))}">?</button>`; }
+
+  // ---------- steps ----------
+  function goStep(n) {
+    step = n; document.querySelectorAll('.stepp').forEach((e, i) => e.classList.toggle('on', i + 1 === n));
+    document.querySelectorAll('#stepper button').forEach(b => { const s = +b.dataset.s; b.classList.toggle('on', s === n); b.classList.toggle('done', s < n); });
+    $('pg').firstElementChild.style.width = (n * 33.34) + '%';
+  }
+  document.querySelectorAll('#stepper button').forEach(b => b.onclick = () => { const s = +b.dataset.s; if (s === 3 && !last) { runAnalysis(); return; } goStep(s); });
+  $('to2').onclick = () => goStep(2); $('to1').onclick = () => goStep(1);
+
+  // ---------- sources ----------
+  function newSrc(label, text) { return { label: label || (T('مصدر ', 'Source ') + (S.length + 1)), text: text || '', life: 10, sens: 'high', impact: 'medium', longSig: false, note: '' }; }
+  function renderSources() {
+    const opt = (v, ar, en, cur) => `<option value="${v}"${cur === v ? ' selected' : ''}>${T(ar, en)}</option>`;
+    $('srcs').innerHTML = S.map((s, i) => `<div class="src" data-i="${i}">
+<div class="row"><label class="f grow">${T('اسم المصدر', 'Source name')}<input data-k="label" maxlength="120" value="${esc(s.label)}"></label><button type="button" class="btn s sm rm" aria-label="${T('حذف', 'Remove')}">✕</button></div>
+${s.note ? `<div class="alert ok small">${esc(s.note)}</div>` : ''}
+<label class="f">${T('المحتوى (CBOM JSON أو مخرجات ماسح أو قائمة)', 'Content (CBOM JSON, scanner output or a list)')}<textarea data-k="text" rows="5" placeholder="${T('الصق هنا...', 'Paste here...')}" spellcheck="false">${esc(s.text)}</textarea></label>
+<div class="row"><label class="f">${T('عمر البيانات (سنوات)', 'Data lifetime (years)')}${tip('كم سنة يجب أن تبقى البيانات التي يحميها هذا المصدر سرّية. هذا هو X في معادلة موسكا.', 'How many years the data protected by this source must stay secret. This is X in the Mosca inequality.')}<input data-k="life" type="number" min="0" max="100" value="${esc(s.life)}"></label>
+<label class="f">${T('حساسية البيانات', 'Data sensitivity')}<select data-k="sens">${opt('high', 'عالية', 'High', s.sens)}${opt('medium', 'متوسطة', 'Medium', s.sens)}${opt('low', 'منخفضة', 'Low', s.sens)}</select></label>
+<label class="f">${T('الأثر على الأعمال', 'Business impact')}${tip('الأثر إذا انكشفت هذه البيانات. الأثر العالي يرفع أولوية تبادل المفاتيح درجة واحدة.', 'Impact if this data were exposed. High impact raises key-exchange priority one level.')}<select data-k="impact">${opt('high', 'عالٍ', 'High', s.impact)}${opt('medium', 'متوسط', 'Medium', s.impact)}${opt('low', 'منخفض', 'Low', s.impact)}</select></label></div>
+<label class="chk"><input type="checkbox" data-k="longSig"${s.longSig ? ' checked' : ''}> ${T('توقيعات طويلة العمر (برمجيات أو وثائق أو شهادات جذر)', 'Long-lived signatures (firmware, documents, root certificates)')}</label></div>`).join('');
+    document.querySelectorAll('#srcs .src').forEach(el => {
+      const i = +el.dataset.i;
+      el.querySelector('.rm').onclick = () => { S.splice(i, 1); renderSources(); };
+      el.querySelectorAll('[data-k]').forEach(c => c.oninput = c.onchange = () => { S[i][c.dataset.k] = c.type === 'checkbox' ? c.checked : c.value; });
+    });
+  }
+  $('add').onclick = () => { if (S.length >= 10) return showErr(['too-many']); S.push(newSrc()); renderSources(); };
+  function showErr(codes, name) { $('errs').innerHTML = codes.map(c => `<div class="alert err">${name ? '<b>' + esc(name) + ':</b> ' : ''}${esc(errText(c))}</div>`).join(''); }
+  function readFile(f) {
+    const c = M.parsers.checkFile(f); if (c) return Promise.resolve({ err: c });
+    return new Promise(res => { const r = new FileReader(); r.onload = () => res({ text: String(r.result) }); r.onerror = () => res({ err: 'read-fail' }); r.readAsText(f); });
+  }
+  async function addFiles(files) {
+    $('errs').innerHTML = ''; const bad = [];
+    for (const f of Array.from(files)) {
+      if (S.length >= 10) { bad.push(['too-many', '']); break; }
+      const r = await readFile(f); if (r.err) { bad.push([r.err, f.name]); continue; }
+      const p = M.parsers.parseSource(r.text);
+      if (p.errors.length) { p.errors.forEach(e => bad.push([e, f.name])); continue; }
+      const s = newSrc(f.name.slice(0, 120), r.text); s.note = T('تمت قراءة ', 'Read ') + p.items.length + T(' أصل (' + p.mode + ')', ' assets (' + p.mode + ')') ; S.push(s);
+      p.warnings.forEach(w => bad.push([w, f.name, 'warn']));
+    }
+    renderSources();
+    $('errs').innerHTML = bad.map(b => `<div class="alert ${b[2] === 'warn' ? 'warn' : 'err'}"><b>${esc(b[1])}${b[1] ? ':' : ''}</b> ${esc(errText(b[0]))}</div>`).join('');
+  }
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+  $('pick').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+  window.addEventListener('dragover', e => e.preventDefault()); window.addEventListener('drop', e => e.preventDefault());
+
+  function renderJuris() {
+    const cur = new Set(Array.from(document.querySelectorAll('#juris input:checked')).map(x => x.value)); if (!document.querySelector('#juris input')) { cur.add('SA'); cur.add('AE'); }
+    $('juris').innerHTML = J.map(j => `<label><input type="checkbox" value="${j[0]}"${cur.has(j[0]) ? ' checked' : ''}><span>${T(j[1], j[2])}</span></label>`).join('');
+  }
+
+  // ---------- analysis ----------
+  function settings() {
+    const v = id => $(id).value;
+    return { org: v('org'), Y: v('Y'), Z: v('Z'), Zopt: v('Zo'), Zcons: v('Zc'), team: v('team'), rate: v('rate'),
+      units: { tls: v('u_tls'), cert: v('u_cert'), code: v('u_code'), other: v('u_other'), weak: v('u_weak') },
+      juris: Array.from(document.querySelectorAll('#juris input:checked')).map(x => x.value),
+      sources: S.filter(s => s.text.trim()).map(s => ({ label: s.label, text: s.text, life: s.life, sens: s.sens, impact: s.impact, longSig: s.longSig })) };
+  }
+  function runAnalysis() {
+    const st = settings(); if (!st.sources.length) { setStatus('none'); goStep(1); return; }
+    $('pg').classList.add('busy'); setStatus('busy');
+    setTimeout(() => {
+      try { last = M.analyze.analyze(st); M.history.save(last, today()); }
+      catch (e) { $('errs').innerHTML = `<div class="alert err">${esc(String(e && e.message || e))}</div>`; $('pg').classList.remove('busy'); goStep(1); return; }
+      $('pg').classList.remove('busy'); setStatus('ready'); renderAll(); goStep(3); renderHist();
+      document.getElementById('tool').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 30);
+  }
+  $('run').onclick = runAnalysis;
+  $('smp').onclick = loadSample;
+  function loadSample() { S = [newSrc('sample-cbom.json', window.SAMPLES.cbom), newSrc('sample-scan.txt', window.SAMPLES.scan)]; S[0].life = 15; S[1].life = 10; S[0].note = ''; renderSources(); }
+  $('demo').onclick = () => { loadSample(); runAnalysis(); };
+
+  // ---------- results ----------
+  const LV = { none: ['لا بيانات', 'No data'], low: ['منخفض', 'Low'], medium: ['متوسط', 'Medium'], high: ['مرتفع', 'High'], critical: ['حرج', 'Critical'] };
+  const LVC = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' };
+  const I = () => lang === 'ar' ? 0 : 1;
+  function renderAll() { renderDash(); renderAssets(); syncRep(); renderFix(); renderHist(); }
+  function bar(label, n, tot, col) { const w = tot ? Math.round(100 * n / tot) : 0; return `<div class="hb"><span>${label}</span><div class="tr"><i style="width:${w}%;background:${col}"></i></div><b>${n}</b></div>`; }
+  function renderDash() {
+    const a = last, c = a.counts, R = M.report, H = M.history.load().slice(0, 5);
+    const k = (v, l, col, tp) => `<div class="kpi"><b${col ? ` style="color:${col}"` : ''}>${v}</b><span>${l}${tp || ''}</span></div>`;
+    let h = `<div class="kpis">${k(c.total, T('إجمالي الأصول', 'Total assets'))}${k(c.atRisk, T('معرّض أو مكسور', 'At risk or broken'), '#c2570c')}${k(c.P0, T('P0: مكسور اليوم', 'P0: broken today'), '#b3261e')}${k(c.P1, T('P1: عاجل', 'P1: urgent'), '#c2570c')}${k(a.progress == null ? '—' : a.progress + '%', T('التقدم نحو PQC', 'Progress toward PQC'), '', tip('(مقاوم + نصف الهجين) ÷ (ضعيف + مكسور + مقاوم + هجين). التشفير المتناظر وإصدار TLS 1.3 لا يُحتسبان جاهزية كمّية.', '(PQC + half of hybrid) ÷ (vulnerable + broken + PQC + hybrid). Symmetric crypto and the TLS 1.3 version are not counted as quantum-ready.'))}${k(LV[a.level][I()], T('مستوى الخطر', 'Risk level'), LVC[a.level])}${k(a.days + T(' يوم', ' d'), T('جهد تقديري (أيام-فرد)', 'Estimated effort (person-days)'))}</div>`;
+    h += `<div class="two"><div class="box"><h3>${T('توزيع الأولويات', 'Priority distribution')}</h3>${bar(T('P0 الآن', 'P0 now'), c.P0, c.total, '#b3261e')}${bar(T('P1 عاجل', 'P1 urgent'), c.P1, c.total, '#c2570c')}${bar(T('P2 مخطط', 'P2 planned'), c.P2, c.total, '#a68a00')}${bar(T('P3 لاحقًا', 'P3 later'), c.P3, c.total, '#6b7685')}${bar(T('للمراجعة', 'Review'), c.R, c.total, '#8e6bbf')}${bar(T('PQC/هجين', 'PQC / hybrid'), c.pqc + c.hybrid, c.total, '#2e7d32')}</div>`;
+    h += `<div class="box"><h3>${T('موسكا: ثلاثة سيناريوهات', 'Mosca: three scenarios')}${tip('X+Y>Z يعني أن البيانات قد تُسجَّل اليوم وتُفك لاحقًا. Z افتراض قابل للتعديل في الخطوة 2.', 'X+Y>Z means data could be recorded today and decrypted later. Z is an editable assumption in step 2.')}</h3>
+<table class="mt"><thead><tr><th>${T('السيناريو', 'Scenario')}</th><th>Z</th><th>X+Y</th><th>${T('الحالة', 'Status')}</th></tr></thead><tbody>${a.mosca.scenarios.map(s => `<tr><td>${{ optimistic: T('متفائل', 'Optimistic'), central: T('مركزي', 'Central'), conservative: T('متحفظ', 'Conservative') }[s.id]}</td><td>${s.Z}</td><td>${s.maxX + a.mosca.Y}</td><td><b style="color:${s.flag ? '#b3261e' : '#2e7d32'}">${s.flag ? T('معرّض', 'Exposed') : T('ضمن الهامش', 'Within margin')}</b> <span class="small">(${s.exposed}/${s.total})</span></td></tr>`).join('')}</tbody></table><p class="muted small">${T('افتراضات وليست تنبؤات.', 'Assumptions, not forecasts.')}</p></div></div>`;
+    h += `<div class="box"><h3>${T('خطة الهجرة المختصرة', 'Migration plan summary')}</h3>${a.plan.length ? a.plan.map(p => bar(`${p.pr} · ${p.assets} ${T('أصل', 'assets')}`, p.days, a.days || 1, '#F26A1B')).join('') + `<p class="muted small">${T('الأعمدة بأيام-فرد. المدة التقريبية: ', 'Bars in person-days. Rough duration: ')}${a.months} ${T('شهر بفريق من ', 'month(s) with a team of ')}${a.st.team}.</p>` : `<p class="muted">${T('لا أصول تحتاج هجرة.', 'No assets need migration.')}</p>`}</div>`;
+    h += a.issues.length ? `<div class="box"><h3>${T('ملاحظات على المدخلات', 'Input notices')}</h3>${a.issues.map(i => `<div class="alert ${i.level === 'error' ? 'err' : 'warn'} small"><b>${esc(i.src)}:</b> ${esc(errText(i.code))}</div>`).join('')}</div>` : '';
+    h += `<div class="box"><h3>${T('آخر عمليات التحليل على هذا الجهاز', 'Recent scans on this device')}</h3>${H.length ? H.map(x => `<div class="small">${esc(x.t)} · ${x.total} ${T('أصل', 'assets')} · P0 ${x.P0} · P1 ${x.P1} · ${x.progress == null ? '—' : x.progress + '%'}</div>`).join('') : '—'}</div>`;
+    $('tp-dash').innerHTML = h;
+  }
+
+  const COLS = [['text', 'الأصل', 'Asset'], ['type', 'النوع', 'Type'], ['cls', 'الفئة', 'Class'], ['src', 'المصدر', 'Source'], ['status', 'الخطورة', 'Severity'], ['life', 'عمر البيانات', 'Data lifetime'], ['pr', 'الأولوية', 'Priority'], ['mig', 'حالة الهجرة', 'Migration status']];
+  const STORD = { weak: 0, vulnerable: 1, review: 2, ok: 3, hybrid: 4, pqc: 5 };
+  function migStatus(g) { return { weak: ['مطلوب: استبدال فوري', 'Needed: replace now'], vulnerable: ['مطلوب: ترحيل لاحق', 'Needed: migrate'], review: ['مراجعة يدوية', 'Manual review'], ok: ['لا إجراء كمّي', 'No PQC action'], hybrid: ['جارٍ (هجين)', 'In progress (hybrid)'], pqc: ['منجز', 'Done'] }[g.status] || ['—', '—']; }
+  function renderAssets() {
+    const a = last, R = M.report;
+    const opts = (arr, f) => arr.map(x => `<option value="${esc(x[0])}">${esc(x[I() + 1])}</option>`).join('');
+    const srcs = Array.from(new Set(a.list.map(g => g.src)));
+    $('tp-assets').innerHTML = `<div class="filters"><label class="f grow">${T('بحث', 'Search')}<input id="fq" type="search" placeholder="${T('اسم الأصل...', 'Asset name...')}"></label>
+<label class="f">${T('الأولوية', 'Priority')}<select id="fp"><option value="">${T('الكل', 'All')}</option>${['P0', 'P1', 'P2', 'P3', 'R', 'M', 'none'].map(p => `<option value="${p}">${esc(R.PRN[p][I()])}</option>`).join('')}</select></label>
+<label class="f">${T('الفئة', 'Class')}<select id="fc"><option value="">${T('الكل', 'All')}</option>${Object.keys(R.CLS).map(c => `<option value="${c}">${esc(R.CLS[c][I()])}</option>`).join('')}</select></label>
+<label class="f">${T('المصدر', 'Source')}<select id="fs"><option value="">${T('الكل', 'All')}</option>${srcs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select></label></div>
+<div class="muted small" id="fcount"></div><div class="tw"><table class="at"><thead><tr>${COLS.map(c => `<th data-k="${c[0]}" tabindex="0">${c[I() + 1]}</th>`).join('')}</tr></thead><tbody id="atb"></tbody></table></div>`;
+    ['fq', 'fp', 'fc', 'fs'].forEach(id => $(id).oninput = drawRows);
+    document.querySelectorAll('#tp-assets th').forEach(th => { const f = () => { sort = { k: th.dataset.k, d: sort.k === th.dataset.k ? -sort.d : 1 }; drawRows(); }; th.onclick = f; th.onkeydown = e => { if (e.key === 'Enter') f(); }; });
+    drawRows();
+  }
+  function drawRows() {
+    const a = last, R = M.report, q = $('fq').value.toLowerCase(), fp = $('fp').value, fc = $('fc').value, fs = $('fs').value;
+    let rows = a.list.filter(g => (!q || g.text.toLowerCase().includes(q)) && (!fp || g.pr === fp) && (!fc || g.cls === fc) && (!fs || g.src === fs));
+    const key = g => sort.k === 'pr' ? ['P0', 'P1', 'P2', 'P3', 'R', 'M', 'none'].indexOf(g.pr) : sort.k === 'status' ? STORD[g.status] : sort.k === 'mig' ? STORD[g.status] : sort.k === 'life' ? +g.life : String(g[sort.k] || '').toLowerCase();
+    rows = rows.slice().sort((x, y) => { const p = key(x), q2 = key(y); return (p < q2 ? -1 : p > q2 ? 1 : 0) * sort.d; });
+    $('fcount').textContent = rows.length + ' / ' + a.list.length;
+    const lbl = i => esc(COLS[i][I() + 1]);
+    $('atb').innerHTML = rows.map(g => {
+      const pill = arr => `<span class="pill" style="background:${arr[2]}">${esc(arr[I()])}</span>`;
+      return `<tr><td data-l="${lbl(0)}" dir="ltr" class="mono">${esc(g.text)}${g.count > 1 ? ' ×' + g.count : ''}</td><td data-l="${lbl(1)}">${esc(g.type)}</td><td data-l="${lbl(2)}">${esc((R.CLS[g.cls] || [g.cls, g.cls])[I()])}</td><td data-l="${lbl(3)}">${esc(g.src)}</td><td data-l="${lbl(4)}">${pill(R.SRCT[g.status] || ['—', '—', '#666'])}</td><td data-l="${lbl(5)}">${esc(g.life)} ${T('سنة', 'y')}</td><td data-l="${lbl(6)}">${pill(R.PRN[g.pr] || R.PRN.none)}</td><td data-l="${lbl(7)}">${esc(migStatus(g)[I()])}</td></tr>`;
+    }).join('') || `<tr><td>${T('لا نتائج.', 'No results.')}</td></tr>`;
+  }
+
+  // ---------- report ----------
+  function syncRep() {
+    document.querySelectorAll('.r1').forEach(b => b.classList.toggle('on', b.dataset.v === rlang));
+    if (!last) { $('out').innerHTML = `<p class="muted">${T('شغّل التحليل لعرض التقرير.', 'Run the analysis to see the report.')}</p>`; return; }
+    const d = today(), R = M.report.report;
+    $('out').innerHTML = rlang === 'both' ? R(last, 'ar', d) + R(last, 'en', d) : R(last, rlang, d);
+  }
+  document.querySelectorAll('.r1').forEach(b => b.onclick = () => { rlang = b.dataset.v; syncRep(); });
+  $('pr').onclick = () => { document.body.classList.add('printing'); window.print(); setTimeout(() => document.body.classList.remove('printing'), 500); };
+  function dl(name, text, mime) { const b = new Blob([text], { type: mime }), u = URL.createObjectURL(b), x = document.createElement('a'); x.href = u; x.download = name; document.body.appendChild(x); x.click(); setTimeout(() => { URL.revokeObjectURL(u); x.remove(); }, 500); }
+  $('xcsv').onclick = () => last && dl('tahsin-assets.csv', M.exporter.toCSV(last), 'text/csv;charset=utf-8');
+  $('xjson').onclick = () => last && dl('tahsin-report.json', M.exporter.toJSON(last, today()), 'application/json');
+
+  // ---------- solutions ----------
+  function renderFix() {
+    const a = last, g = M.solutions.relevant(a), ix = I();
+    let h = `<p class="muted">${T('خطوات وأمثلة إعدادات للنتائج الموجودة في تحليلك فقط. جرّبها في بيئة اختبار قبل الإنتاج. الأمثلة نقاط بداية وليست إعدادًا مضمونًا لبيئتك.', 'Steps and config examples for the findings in your analysis only. Test in a staging environment first. Examples are starting points, not a guaranteed configuration for your environment.')}</p>`;
+    h += g.length ? g.map((x, i) => `<details class="gd"${i === 0 ? ' open' : ''}><summary>${esc(x.title[ix])}</summary><ol>${x.steps.map(s => `<li>${esc(s[ix])}</li>`).join('')}</ol>${x.code.map(c => `<div class="codeh">${esc(c[0])}</div><pre class="code">${esc(c[1])}</pre>`).join('')}<div class="alert warn small">${esc(x.caveat[ix])}</div><p class="small"><b>${T('المصادر', 'Sources')}:</b> ${x.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(u)}</a>`).join(' · ')}</p></details>`).join('') : `<div class="alert ok">${T('لا نتائج تحتاج دليل معالجة.', 'No findings need a remediation guide.')}</div>`;
+    h += `<div class="cta2"><div><h3 style="margin:0 0 6px;color:#fff">${T('طلب استشارة', 'Request a consultation')}</h3><p>${T('يفتح تطبيق البريد لديك برسالة جاهزة تحوي أرقامًا مجمّعة فقط (بلا أسماء أصول). لا يُرسل شيء حتى تضغط إرسال. لا أدّعي هنا وجود خبراء أو شهادات.', 'Opens your email app with a ready message holding aggregate numbers only (no asset names). Nothing is sent until you press send. No claim of experts or certifications is made here.')}</p></div><a class="btn p" id="consult" href="${esc(M.solutions.mailto(a, lang, today()))}">${T('طلب استشارة', 'Request a consultation')}</a></div>`;
+    $('tp-fix').innerHTML = h;
+  }
+
+  // ---------- history ----------
+  function renderHist() {
+    const H = M.history.load();
+    $('tp-hist').innerHTML = `<div class="alert ok small">${T('يُحفظ السجل في متصفحك فقط (أرقام مجمّعة، بلا أسماء أصول). لا يُرسل إلى أي خادم.', 'History is stored in this browser only (aggregate numbers, no asset names). It is never sent to a server.')}</div>` +
+      (H.length ? `<div class="hist">${H.map((x, i) => { const p = H[i + 1], dl2 = p ? x.atRisk - p.atRisk : null; return `<div class="hrow"><div><b>${esc(x.t)}</b>${x.org ? ' · ' + esc(x.org) : ''}<div class="small muted">${x.total} ${T('أصل', 'assets')} · P0 ${x.P0} · P1 ${x.P1} · ${T('تقدم', 'progress')} ${x.progress == null ? '—' : x.progress + '%'}</div></div><div>${dl2 == null ? '' : `<span class="delta ${dl2 > 0 ? 'up' : 'dn'}">${dl2 > 0 ? '+' : ''}${dl2} ${T('معرّض عن السابق', 'at-risk vs previous')}</span>`} <button type="button" class="btn s sm hd" data-i="${i}">${T('حذف', 'Delete')}</button></div></div>`; }).join('')}</div><p><button type="button" class="btn s sm" id="hclr">${T('مسح السجل كله', 'Clear all history')}</button></p>` : `<p class="muted">${T('لا سجل بعد.', 'No history yet.')}</p>`);
+    document.querySelectorAll('.hd').forEach(b => b.onclick = () => { M.history.remove(+b.dataset.i); renderHist(); if (last) renderDash(); });
+    const c = $('hclr'); if (c) c.onclick = () => { M.history.clear(); renderHist(); if (last) renderDash(); };
+  }
+
+  // ---------- tabs ----------
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.tp').forEach(p => p.classList.toggle('on', p.id === 'tp-' + b.dataset.t));
+  });
+
+  // ---------- regulation board ----------
+  function renderReg() {
+    const ix = I(), R = M.report.ST, row = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`, pick = v => Array.isArray(v) ? v[ix] : (v || '—');
+    const card = r => { const m = r.meta || {}, st = R[r.st];
+      return `<details class="reg2"><summary><span><span class="pill" style="background:${st[2]}">${esc(st[ix])}</span></span><h3>${esc(r.name[ix])}</h3><span class="more">${T('التفاصيل والمصدر', 'Details and source')}</span></summary><div class="inner">
+<p>${esc((r.scope || [''])[ix] || '')}</p>
+<table class="meta"><tbody>${row(T('الجهة', 'Official body'), esc(pick(m.body)))}${row(T('الوثيقة', 'Document'), esc(pick(m.doc)))}${row(T('تاريخ النشر', 'Published'), esc(pick(m.published)))}${row(T('تاريخ السريان', 'Effective'), esc(pick(m.effective)))}${row(T('البند', 'Clause'), esc(pick(m.clause)))}${row(T('آخر تحقق', 'Last checked'), esc(m.verified || M.regs.CHECKED))}${row(T('وظيفة الأداة', 'What the tool does'), esc(pick(m.fn)))}</tbody></table>
+${(r.facts || []).length ? `<b>${T('ما يقوله المصدر', 'What the source says')}</b><ul>${r.facts.map(f => `<li>${esc(f[ix])}</li>`).join('')}</ul>` : ''}
+<b>${T('غير موثّق', 'Unverified')}</b><p><span class="unv">${T('تنبيه', 'Note')}</span>${esc((r.note || [''])[ix] || '')}</p>
+${(r.tool || []).length ? `<b>${T('ماذا تغطي الأداة', 'Tool coverage')}</b><ul>${r.tool.map(f => `<li>${esc(f[ix])}</li>`).join('')}</ul>` : ''}
+<p class="small"><b>${T('المصادر', 'Sources')}:</b> ${(r.urls || []).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(u.length > 70 ? u.slice(0, 70) + '…' : u)}</a>`).join('<br>') || '—'}</p></div></details>`; };
+    $('regboard').innerHTML = M.regs.REG.concat([M.regs.NIST]).map(card).join('');
+  }
+
+  // ---------- init ----------
+  $('lar').onclick = () => setLang('ar'); $('len').onclick = () => setLang('en');
+  document.querySelectorAll('#go1').forEach(x => x.addEventListener('click', () => goStep(1)));
+  S.push(newSrc()); renderJuris();
+  setLang(lang, true); goStep(1);
+  if (location.hash === '#sample') { loadSample(); runAnalysis(); }
+  window.PQCUI = { setLang, runAnalysis, loadSample, get last() { return last; } };
+})();
+
 </script></body></html>
