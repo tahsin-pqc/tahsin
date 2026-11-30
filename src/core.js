@@ -78,13 +78,13 @@
     ecc: ['quantum-vulnerable', 'public-key', 'NIST IR 8547 (final, Oct 2026; https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf): NIST-approved use deprecated after 2030 and disallowed after 2035. These are NIST dates, not legal deadlines for Gulf or Egyptian firms'],
     dh: ['quantum-vulnerable', 'public-key', 'NIST IR 8547 (final, Oct 2026; https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf): NIST-approved use deprecated after 2030 and disallowed after 2035. These are NIST dates, not legal deadlines for Gulf or Egyptian firms'],
     dsa: ['quantum-vulnerable', 'public-key', 'FIPS 186-5 (https://csrc.nist.gov/pubs/fips/186-5/final) no longer approves DSA for new signatures; see also NIST IR 8547'],
-    md5: ['broken', 'hash', 'Collisions practical; do not use'],
-    sha1: ['deprecated', 'hash', 'NIST: SHA-1 retired (2030 at the latest); collisions demonstrated'],
+    md5: ['broken', 'hash', 'Collisions practical; do not use. RFC 6151 (https://www.rfc-editor.org/rfc/rfc6151)'],
+    sha1: ['deprecated', 'hash', 'Collisions demonstrated. NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final) disallows SHA-1 for digital signatures; HMAC-SHA1 is a different use (NIST SP 800-107 Rev.1)'],
     des: ['broken', 'symmetric', 'DES and RC4 are broken. 3DES is deprecated and Blowfish has a 64-bit block (Sweet32); see NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final)'],
     tlsold: ['deprecated', 'protocol', 'RFC 8996 (https://www.rfc-editor.org/rfc/rfc8996) deprecates TLS 1.0 and 1.1; SSL 2.0 and 3.0 are older and also prohibited'],
     aes128: ['classical', 'symmetric', 'Grover\'s algorithm reduces the generic key-search margin of AES-128. NIST still accepts AES-128; NSA CNSA 2.0 requires AES-256 for national security systems'],
     aes: ['classical', 'symmetric', 'Symmetric/hash at 256-bit class: no known quantum break; still needs correct implementation and key management'],
-    tls: ['classical', 'protocol', 'TLS 1.2/1.3 protocol version only; key exchange and certificates are assessed separately'],
+    tls: ['classical', 'protocol', 'RFC 8446 (https://www.rfc-editor.org/rfc/rfc8446). TLS 1.2/1.3 protocol version only; key exchange and certificates are assessed separately'],
     pqc: ['pqc', 'public-key', 'NIST FIPS 203 (ML-KEM), 204 (ML-DSA), 205 (SLH-DSA), Aug 2024 (https://csrc.nist.gov/pubs/fips/203/final). A name match does not show the asset was migrated correctly; XMSS/LMS/HSS are NIST SP 800-208 stateful signatures (key-state risk)']
   };
   function family(t) {
@@ -134,7 +134,7 @@
         return [t.name, ap.parameterSetIdentifier, ap.curve].filter(Boolean).join(' ');
       };
       const isNamedKey = t => { const kp = ((t.cryptoProperties || {}).relatedCryptoMaterialProperties) || {}; return !/secret/.test(String(kp.type || '')) && !/@|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(t.name || '')); };
-      let skipped = 0;
+      let skipped = 0, nonCrypto = 0; const unparsed = [];
       const walk = (c, d) => {
         if (!isObj(c)) return;
         if (d > MAXD) { tooDeep = true; return; }
@@ -156,7 +156,7 @@
             const rn = refName(kp.algorithmRef);
             if (rn) items.push({ text: [c.name, kp.type].filter(Boolean).join(' ') + ' (' + rn + (kp.size ? ' ' + kp.size : '') + ')', cname: rn + (kp.size ? ' ' + kp.size : ''), type: 'key', where: loc });
             else if (isNamedKey(c)) items.push({ text: [c.name, kp.type].filter(Boolean).join(' '), cname: [c.name, kp.size].filter(Boolean).join(' '), type: 'key', where: loc });
-            else skipped++;
+            else { skipped++; if (unparsed.length < 200) unparsed.push({ name: String(c.name || c['bom-ref'] || '').slice(0, 80), type: 'key material', reason: 'no-algorithm' }); }
           } else {
             const prim = String(ap.primitive || '').toLowerCase(), fns = [].concat(ap.cryptoFunctions || []).map(x => String(x).toLowerCase());
             let roleHint = '';
@@ -166,10 +166,11 @@
             items.push({ text: [c.name, ap.primitive, ap.parameterSetIdentifier, ap.curve].filter(Boolean).join(' '), cname, type: cp.assetType || 'algorithm', where: loc, roleHint });
           }
         }
+        else nonCrypto++;
         arr(c.components).forEach(x => walk(x, d + 1));
       };
       comps.forEach(x => walk(x, 0));
-      items.skipped = skipped; if (tooDeep) items.tooDeep = true;
+      items.skipped = skipped; items.unparsed = unparsed; items.nonCrypto = nonCrypto; if (tooDeep) items.tooDeep = true;
       if (items.length || data.bomFormat) return items;
     }
     String(input).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).forEach(l => {
