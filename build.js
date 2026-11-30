@@ -26,7 +26,7 @@ const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
 </div></header>
 
 ${fs.readFileSync('tpl-main.html','utf8')}
-<footer><div class="wrap"><div class="logo" style="color:#fff;margin-bottom:12px">${MARK}<span class="wm"><b>Tahsin · تحصين</b></span></div><span class="ar">مفتوح المصدر: <a href="https://github.com/zoneapp-ar/tahsin">github.com/zoneapp-ar/tahsin</a> · جميع المعالجة داخل متصفحك.</span><span class="en">Open source: <a href="https://github.com/zoneapp-ar/tahsin">github.com/zoneapp-ar/tahsin</a> · All processing happens in your browser.</span></div></footer>
+<footer><div class="wrap"><div class="logo" style="color:#fff;margin-bottom:12px">${MARK}<span class="wm"><b>Tahsin · تحصين</b></span></div><span class="ar">مفتوح المصدر: <a href="https://github.com/tahsin-pqc/tahsin">github.com/tahsin-pqc/tahsin</a> · جميع المعالجة داخل متصفحك.</span><span class="en">Open source: <a href="https://github.com/tahsin-pqc/tahsin">github.com/tahsin-pqc/tahsin</a> · All processing happens in your browser.</span></div></footer>
 
 <script>window.SAMPLES=${JSON.stringify({cbom:s1,scan:s2}).replace(/</g,"\\u003c")};</script>
 <script id="mods">${MODS}</script>
