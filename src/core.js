@@ -96,7 +96,7 @@
   }
   function classify(text) {
     // OpenSSL names without ECDHE/DHE (AES128-SHA, AES256-GCM-SHA384, CAMELLIA128-SHA) are static-RSA key exchange suites.
-    if (/^\s*(aes|camellia|aria|seed)[0-9]*(-gcm)?-sha[0-9]*\s*$/i.test(String(text))) text = 'RSA key exchange ' + text;
+    if (/^[ \t\r\n\f\v]*(aes|camellia|aria|seed)[0-9]*(-gcm)?-sha[0-9]*[ \t\r\n\f\v]*$/i.test(String(text))) text = 'RSA key exchange ' + text;
     const c = classify0(text), t = norm(text), r = c.rules && c.rules[0];
     const m = r && META[r.id];
     let cls = ({ vulnerable: 'quantum-vulnerable', pqc: 'pqc', hybrid: 'hybrid', review: 'unknown', ok: 'classical', weak: 'broken' })[c.status];
