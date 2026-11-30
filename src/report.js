@@ -18,6 +18,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'no-components': ['لا توجد components أو services في الملف.', 'No components or services in the file.'],
     'cbom-without-crypto': ['ملف CycloneDX لا يحوي أصولًا تشفيرية (cryptoProperties). تحتاج CycloneDX 1.6 أو أحدث مع CBOM.', 'The CycloneDX file has no cryptographic assets (cryptoProperties). A CBOM needs CycloneDX 1.6 or newer.'],
     'key-material-skipped': ['تم تخطي مواد مفاتيح لا تحدد خوارزمية (مثل مفاتيح سرية بمعرّفات عشوائية). لا تُصنَّف بدون خوارزمية.', 'Skipped key-material entries that name no algorithm (for example secret keys with random IDs). They cannot be classified without an algorithm.'],
+    'plain-lines-merged': ['دُمجت أسطر قائمة عادية (مثل RSA-1024) مع نتائج الماسح حتى لا يضيع أي أصل.', 'Plain-list lines (such as RSA-1024) were merged with the scanner-output reading so no asset is dropped.'],
     'no-assets': ['لم يُعثر على أصول تشفيرية في هذا المصدر.', 'No cryptographic assets found in this source.'],
     truncated: ['تم اقتطاع المصدر عند الحد الأقصى (20,000 عنصر).', 'Source truncated at the 20,000-item limit.'],
     'bad-type': ['نوع الملف غير مدعوم. المسموح: JSON أو نص (txt, log, csv).', 'Unsupported file type. Allowed: JSON or text (txt, log, csv).'],
@@ -28,6 +29,14 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     const k = String(code).split(':')[0], t = ISSUE[k];
     if (k === 'spec-version') return lang === 'ar' ? `إصدار CycloneDX ${String(code).split(':')[1]} غير مُختبَر (المدعوم: 1.6 و1.7). تمت المحاولة بأفضل جهد.` : `CycloneDX version ${String(code).split(':')[1]} is untested (supported: 1.6, 1.7). Parsed on a best-effort basis.`;
     return t ? t[lang === 'ar' ? 0 : 1] : String(code);
+  }
+  // Mobile layout: give every report table with a header the class "rt" and a data-l label on each cell (see style.css).
+  function labelTables(html) {
+    return html.replace(/<table>(<thead>[\s\S]*?<\/thead>)([\s\S]*?)<\/table>/g, (all, head, body) => {
+      const labels = (head.match(/<th[^>]*>([\s\S]*?)<\/th>/g) || []).map(x => x.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;'));
+      const b = body.replace(/<tr>([\s\S]*?)<\/tr>/g, (m, row) => { let i = 0; return '<tr>' + row.replace(/<td(?=[ >])/g, () => '<td data-l="' + (labels[i++] || '') + '"') + '</tr>'; });
+      return '<table class="rt">' + head + b + '</table>';
+    });
   }
   function report(a, lang, date) {
     const ar = lang === 'ar', T = (x, y) => ar ? x : y, I = k => ar ? 0 : 1; const st = a.st, c = a.counts, m = a.mosca;
@@ -129,7 +138,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
       T('الخوارزميات غير المعروفة تُعلَّم "للمراجعة" وليست "آمنة". دور الخوارزمية (توقيع أم تبادل مفاتيح) يُستنتج من الاسم وقد يخطئ.', 'Unknown algorithms are marked "review", not "safe". The role of an algorithm (signature vs key exchange) is inferred from its name and can be wrong.'),
       T('نسبة التقدم = (أصول PQC + نصف الهجين) ÷ الأصول التي تحتاج انتقالًا أو أنجزته. أصول AES-256 وSHA-256 وإصدار TLS 1.3 لا تُحتسب "جاهزة كمّيًا" تلقائيًا (تُعرض كـ"كلاسيكي")، لأن جاهزيتها تتوقف على التنفيذ وإدارة المفاتيح وتبادل المفاتيح داخل البروتوكول. ليست درجة معتمدة.', 'Progress = (PQC assets + half of hybrid) / assets that need migration or already migrated. AES-256, SHA-256 and the TLS 1.3 version are not counted as "quantum-ready" automatically (shown as "classical"): that depends on implementation, key management and the key exchange inside the protocol. Not a certified score.'),
       T('جميع البيانات تُعالج داخل متصفحك ولا تُرسل إلى أي خادم.', 'All data is processed in your browser and sent to no server.')].map(x => `<li>${x}</li>`).join('')}</ul><p class="muted">${T('تاريخ التقرير', 'Report date')}: ${esc(date)} · ${T('إصدار المحرك', 'Engine version')} ${esc(a.version.engine)} · ${T('قواعد بتاريخ', 'rules dated')} ${esc(a.version.rules)}</p></section></article>`;
-    return h;
+    return labelTables(h);
   }
 
   M.report = { report, ST, SRCT, PRN, ISSUE, issueText, CLS };
