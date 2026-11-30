@@ -360,10 +360,10 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     { id: 'tlsold', re: /(ssl-?v?[23]|tls-?v?1\.?[01]([^0-9]|$))/, kind: 'weak', sev: 4, name: 'SSL/TLS 1.0-1.1',
       why: ['Obsolete protocol version.', 'إصدار بروتوكول قديم ومتقادم.'],
       fix: ['TLS 1.3 (with hybrid PQC groups when your stack supports them).', 'TLS 1.3 (مع المجموعات الهجينة PQC عندما يدعمها نظامك).'] },
-    { id: 'aes128', re: /aes-?128/, kind: 'ok', sev: 1, name: 'AES-128',
+    { id: 'aes128', re: /aes[- ]?128/, kind: 'ok', sev: 1, name: 'AES-128',
       why: ['Grover\'s algorithm halves the effective strength. Still accepted by NIST today; consider AES-256 for long-lived data.', 'خوارزمية جروفر تُنصّف القوة الفعلية. ما زالت مقبولة لدى NIST؛ فكّر في AES-256 للبيانات طويلة الأمد.'],
       fix: ['AES-256 for data that must stay secret 15+ years.', 'AES-256 للبيانات التي يجب أن تبقى سرّية أكثر من 15 سنة.'] },
-    { id: 'aes', re: /(aes-?(192|256)|chacha20|sha-?(256|384|512)|sha-?3|sha3|hmac|hkdf|argon2|pbkdf2|shake)/, kind: 'ok', sev: 0, name: 'Symmetric/hash',
+    { id: 'aes', re: /(aes[- ]?(192|256)|chacha20|mgf1|[a-z0-9]kdf|kdf[0-9-]|sha-?(256|384|512)|sha-?3|sha3|hmac|hkdf|argon2|pbkdf2|shake)/, kind: 'ok', sev: 0, name: 'Symmetric/hash',
       why: ['Considered quantum-resistant at this size.', 'تُعتبر مقاومة للكمّي بهذا الحجم.'], fix: ['No action.', 'لا إجراء.'] },
     { id: 'tls', re: /tls[- ]?v?1\.[23]/, kind: 'ok', sev: 0, name: 'TLS 1.2/1.3',
       why: ['Modern protocol version. Key exchange inside it is assessed separately.', 'إصدار بروتوكول حديث. تبادل المفاتيح بداخله يُقيَّم بشكل منفصل.'], fix: ['No action.', 'لا إجراء.'] },
@@ -425,6 +425,8 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     return 'unknown';
   }
   function classify(text) {
+    // OpenSSL names without ECDHE/DHE (AES128-SHA, AES256-GCM-SHA384, CAMELLIA128-SHA) are static-RSA key exchange suites.
+    if (/^\s*(aes|camellia|aria|seed)[0-9]*(-gcm)?-sha[0-9]*\s*$/i.test(String(text))) text = 'RSA key exchange ' + text;
     const c = classify0(text), t = norm(text), r = c.rules && c.rules[0];
     const m = r && META[r.id];
     let cls = ({ vulnerable: 'quantum-vulnerable', pqc: 'pqc', hybrid: 'hybrid', review: 'unknown', ok: 'classical', weak: 'broken' })[c.status];
@@ -440,32 +442,50 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     try { data = JSON.parse(input); } catch (e) {}
     if (data && typeof data === 'object') {
       const comps = [].concat(data.components || [], (data.services || []));
+      // bom-ref index so certificates and keys can resolve the algorithm they point to
+      const refs = {};
+      const index = c => { if (c && c['bom-ref']) refs[c['bom-ref']] = c; (c.components || []).forEach(index); };
+      comps.forEach(index);
+      const refName = (r, depth) => {
+        const t = r && refs[r]; if (!t) return ''; const cp = t.cryptoProperties || {}, ap = cp.algorithmProperties || {}, kp = cp.relatedCryptoMaterialProperties || {};
+        if (cp.assetType === 'related-crypto-material') { const inner = (depth || 0) < 2 ? refName(kp.algorithmRef, (depth || 0) + 1) : ''; return inner ? inner + (kp.size ? ' ' + kp.size : '') : (isNamedKey(t) ? [t.name, kp.size].filter(Boolean).join(' ') : ''); }
+        return [t.name, ap.parameterSetIdentifier, ap.curve].filter(Boolean).join(' ');
+      };
+      const isNamedKey = t => { const kp = ((t.cryptoProperties || {}).relatedCryptoMaterialProperties) || {}; return !/secret/.test(String(kp.type || '')) && !/@|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(t.name || '')); };
+      let skipped = 0;
       const walk = c => {
         const cp = c.cryptoProperties;
         if (cp) {
           const ap = cp.algorithmProperties || {}, pp = cp.protocolProperties || {}, cert = cp.certificateProperties || {}, kp = cp.relatedCryptoMaterialProperties || {};
-          const parts = [c.name, ap.primitive, ap.parameterSetIdentifier, ap.curve, cp.oid].filter(Boolean);
           const loc = (c.evidence && c.evidence.occurrences && c.evidence.occurrences[0] && (c.evidence.occurrences[0].location)) || c['bom-ref'] || '';
           if (cp.assetType === 'protocol') {
-            const suites = [].concat(...(pp.cryptoRefArray ? [] : []), ...(pp.cipherSuites || []).map(s => s.name ? [s.name] : []));
+            const suites = (pp.cipherSuites || []).map(s => s && s.name).filter(Boolean);
             const ver = [pp.type, pp.version].filter(Boolean).join(' ');
             items.push({ text: [c.name, ver].filter(Boolean).join(' '), type: 'protocol', where: loc });
             suites.forEach(s => items.push({ text: s, type: 'cipher suite', where: loc }));
           } else if (cp.assetType === 'certificate') {
-            items.push({ text: [c.name, cert.signatureAlgorithmRef, cert.subjectPublicKeyRef].filter(Boolean).join(' '), type: 'certificate', where: loc, roleHint: 'sig' });
+            const rel = (cert.relatedCryptographicAssets || []).map(x => refName(x && x.ref)).filter(Boolean);
+            const cname = [refName(cert.signatureAlgorithmRef), refName(cert.subjectPublicKeyRef)].concat(rel).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' ');
+            if (cname) items.push({ text: [c.name, cname].filter(Boolean).join(' '), cname, type: 'certificate', where: loc, roleHint: 'sig' });
+            else items.push({ text: c.name || 'certificate', type: 'certificate', where: loc, roleHint: 'sig' });
           } else if (cp.assetType === 'related-crypto-material') {
-            items.push({ text: [c.name, kp.type, kp.size ? kp.size : ''].filter(Boolean).join(' '), type: 'key', where: loc });
+            const rn = refName(kp.algorithmRef);
+            if (rn) items.push({ text: [c.name, kp.type].filter(Boolean).join(' ') + ' (' + rn + (kp.size ? ' ' + kp.size : '') + ')', cname: rn + (kp.size ? ' ' + kp.size : ''), type: 'key', where: loc });
+            else if (isNamedKey(c)) items.push({ text: [c.name, kp.type].filter(Boolean).join(' '), cname: [c.name, kp.size].filter(Boolean).join(' '), type: 'key', where: loc });
+            else skipped++;
           } else {
             const prim = String(ap.primitive || '').toLowerCase(), fns = [].concat(ap.cryptoFunctions || []).map(x => String(x).toLowerCase());
             let roleHint = '';
             if (prim === 'signature' || fns.some(f => /sign|verify/.test(f))) roleHint = 'sig';
             else if (/^(kem|key-agree|key-exchange|pke)$/.test(prim) || fns.some(f => /encapsulate|decapsulate|encrypt|decrypt|keyagree/.test(f))) roleHint = 'conf';
-            items.push({ text: parts.join(' '), type: cp.assetType || 'algorithm', where: loc, roleHint });
+            const cname = [c.name, ap.parameterSetIdentifier, ap.curve].filter(Boolean).join(' ');
+            items.push({ text: [c.name, ap.primitive, ap.parameterSetIdentifier, ap.curve].filter(Boolean).join(' '), cname, type: cp.assetType || 'algorithm', where: loc, roleHint });
           }
         }
         (c.components || []).forEach(walk);
       };
       comps.forEach(walk);
+      items.skipped = skipped;
       if (items.length || data.bomFormat) return items;
     }
     String(input).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).forEach(l => {
@@ -612,16 +632,26 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
   const LIMITS = { maxBytes: 2 * 1024 * 1024, maxItems: 20000, exts: ['json', 'txt', 'log', 'csv', 'cbom', 'out', 'md', 'text', ''] };
   const SUPPORTED_CDX = ['1.6', '1.7'];
   const TOK = /TLS_[A-Z0-9_]+|(?:ECDHE|DHE|ECDH|DH)-[A-Z0-9-]+|DES-CBC3-SHA|[A-Za-z0-9]+WithRSA\w*|ecdsa-with-SHA\d+|rsaEncryption|id-ecPublicKey|TLSv?1\.\d|SSLv\d|X25519\w*|secp\d+r1|prime256v1|ML-?KEM-?\d*|Kyber\d*|ML-?DSA-?\d*|Dilithium\d*|SLH-?DSA\S*|AES-?(?:128|192|256)-?[A-Z0-9-]*|CHACHA20-POLY1305|SHA-?(?:1|224|256|384|512)\b|MD5/gi;
+  // Lines that say something is absent or safe must not create findings ("SSLv2 not offered (OK)", sslscan "disabled").
+  const NEG = /(not offered|\bno [a-z ]{0,20}offered|\bdisabled\b|not vulnerable|not supported|not present|\bno support|\bno (?:ssl|tls)v?\d)/i;
+  const PROTO_ID = { SSLv2: 'SSLv2', SSLv3: 'SSLv3', TLS1: 'TLSv1.0', TLS1_1: 'TLSv1.1', TLS1_2: 'TLSv1.2', TLS1_3: 'TLSv1.3' };
   const SECRET = /-----BEGIN [A-Z ]*PRIVATE KEY-----|"(?:private[_-]?key|password|passwd|secret|api[_-]?key)"\s*:\s*"[^"]{4,}"/i;
 
   function textScan(input) {
     const out = []; let lastRsa = null;
-    String(input).split(/\r?\n/).forEach(line => {
+    const all = String(input).split(/\r?\n/);
+    all.forEach((line, li) => {
+      // testssl lists a protocol heading with " - " beneath it when nothing is offered
+      if (/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(line) && String(all[li + 1] || '').trim() === '-') return;
+      if (/make sure you don't use|enabled services/i.test(line)) return;
       const pk = line.match(/Public-Key:\s*\((\d+)\s*bit\)/i) || line.match(/RSA Key Strength:\s*(\d+)/i) || line.match(/Server key size\s+RSA\s+(\d+)\s*bits/i);
+      if (NEG.test(line)) return;
+      const pm = line.match(/^\s*(SSLv2|SSLv3|TLS 1(?:\.[123])?)\s+offered/i);
+      if (pm) { const n = pm[1].replace(/^TLS 1$/i, 'TLSv1.0').replace(/^TLS (1\.[123])$/i, 'TLSv$1'); out.push({ text: n, type: 'protocol', where: '' }); return; }
       if (pk && lastRsa) { lastRsa.text += ' ' + pk[1]; lastRsa = null; return; }
       if (pk && /Server key size|RSA Key Strength/i.test(line) && !lastRsa) { out.push({ text: 'rsaEncryption ' + pk[1], type: 'certificate', where: '' }); return; }
       (line.match(TOK) || []).forEach(m => {
-        const it = { text: m, type: /^tls_|-/i.test(m) && /cbc|gcm|sha|chacha/i.test(m) ? 'cipher suite' : /^(tls|ssl)v?\d/i.test(m) ? 'protocol' : /with|encryption|publickey/i.test(m) ? 'certificate' : 'algorithm', where: '' };
+        const it = { text: m, type: /with/i.test(m) ? 'certificate' : /^tls_|-/i.test(m) && /cbc|gcm|sha|chacha/i.test(m) ? 'cipher suite' : /^(tls|ssl)v?\d/i.test(m) ? 'protocol' : /with|encryption|publickey/i.test(m) ? 'certificate' : 'algorithm', where: '' };
         out.push(it); lastRsa = /^rsaencryption$/i.test(m) ? it : null;
       });
     });
@@ -655,7 +685,13 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     if (data && Array.isArray(data) && data.length && data.every(x => x && typeof x === 'object')) {
       if (data.some(x => 'finding' in x && 'id' in x)) { // testssl --jsonfile
         res.mode = 'testssl-json';
-        res.items = textScan(data.map(x => String(x.id || '') + ' ' + String(x.finding || '')).join('\n'));
+        const lines = data.map(x => {
+          const id = String(x.id || ''), f = String(x.finding || '');
+          if (PROTO_ID[id]) return /^offered/i.test(f) ? PROTO_ID[id] + ' offered' : '';
+          if (/^(DROWN_hint|TLS_extensions|TLS_session_ticket|TLS_timestamp|TLS_misses|TLS_FALLBACK|scanTime|engine_problem|banner|HSTS|HPKP|cookie)/i.test(id) || /^(sim_|rating|DNS|security_headers)/i.test(id)) return '';
+          return f;
+        }).filter(Boolean);
+        res.items = textScan(lines.join('\n'));
         if (!res.items.length) res.warnings.push('no-assets');
         return finish(res);
       }
@@ -663,7 +699,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       const v = validateCbom(data); res.warnings.push(...v.warnings);
       if (v.errors.length) { res.mode = 'error'; res.errors.push(...v.errors); return res; }
-      res.mode = 'cbom'; res.items = P.parse(t);
+      res.mode = 'cbom'; res.items = P.parse(t); if (res.items.skipped) res.warnings.push('key-material-skipped');
       if (!res.items.length) res.warnings.push(countAssets(data) ? 'no-assets' : 'cbom-without-crypto');
       return finish(res);
     }
@@ -707,12 +743,13 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
         ['يغطي: ملخص تنفيذي قابل للطباعة يصلح مدخلًا للجان.', 'Supports: a printable executive summary usable as committee input.']],
       urls: ['https://www.rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks'],
       note: ['تم التحقق من النص الرسمي بتاريخ 30 نوفمبر 2026. النص يقول "بنهاية الربع" وليس تاريخًا محددًا.', 'Verified against the official text on 30 Nov 2026. The text says "by the end of the quarter", not a specific day.'] },
-    { id: 'SA2', flag: 'SA', st: 'partial', name: ['السعودية: المعايير الوطنية للتشفير NCS-1:2020 (الهيئة الوطنية للأمن السيبراني)', 'Saudi Arabia: National Cryptographic Standards NCS (NCA)'],
+    { id: 'SA2', flag: 'SA', st: 'partial', name: ['السعودية: المعايير الوطنية للتشفير NCS (الهيئة الوطنية للأمن السيبراني)', 'Saudi Arabia: National Cryptographic Standards NCS (NCA)'],
       scope: ['الجهات الوطنية، للاستخدامات المدنية والتجارية. مستويان: متوسط ومتقدم.', 'National entities, civilian and commercial use. Two levels: MODERATE and ADVANCED.'],
-      facts: [['صفحة الهيئة تذكر أن الوثيقة تتضمن ملحقًا عن التشفير ما بعد الكمّي، وتتطلب من كل جهة اختيار المستوى المناسب لحساسية بياناتها.', 'The NCA page says the document includes an appendix on post-quantum cryptography and that each entity must pick the level suited to its data sensitivity.']],
-      tool: [['لا يربط الأداة بنصوص الوثيقة. لم أقرأ نص الوثيقة نفسه.', 'The tool does not map to the document\'s clauses. I did not read the document text itself.']],
-      urls: ['https://nca.gov.sa/en/regulatory-documents/frameworks-and-standard-list/ncs/'],
-      note: ['تحقق جزئي: صفحة رسمية فقط.', 'Partly verified: official landing page only.'] },
+      facts: [['NCS-1:2020 (الإصدار 1.0، يوليو 2020): قرأت النص الرسمي. البند 7.2 يقول إن معايير ما بعد الكمّي غير متاحة بعد وستُدرس في إصدارات لاحقة. لا يوجد فيه متطلب ما بعد كمّي. البند 2.2: RSA لا يقل عن 3072 بت للمستوى المتوسط ولا يُقبل للمتقدم.', 'NCS-1:2020 (v1.0, July 2020): official text read. Section 7.2 says PQC standards are not yet available and will be considered in later versions. It has no PQC requirement. Section 2.2: RSA at least 3072 bits for MODERATE, not accepted for ADVANCED.'],
+        ['NCS-2:2025 (ملف عربي رسمي من cdn.nca.gov.sa): قرأت البنود 2-5. يقبل ML-KEM وML-DSA وSLH-DSA وClassic McEliece، ويشترط استخدام ما بعد الكمّي مع الأنظمة التقليدية (2-5-5-1) ودعم كل الأنظمة له (2-5-5-2). لكن الملف يحمل علامة مائية تبدو كمسودة استشارة، ومرصد السياسات الرقمية يسجله "قيد الاستشارة" في 25 ديسمبر 2025. لا أعرف إن صدر نهائيًا وسرى.', 'NCS-2:2025 (official Arabic PDF on cdn.nca.gov.sa): I read section 2-5. It accepts ML-KEM, ML-DSA, SLH-DSA and Classic McEliece, requires PQC alongside classical systems (2-5-5-1) and support for PQC in all systems (2-5-5-2). But the PDF carries a watermark that looks like a draft/consultation mark, and Digital Policy Alert lists it as under consultation on 25 Dec 2025. I do not know whether a final version is in force.']],
+      tool: [['لا يربط الأداة بالبنود. يصنّف الأداة الخوارزميات الكلاسيكية والهجينة بشكل مستقل عن الوثيقة.', 'The tool does not map to clauses. It classifies classical and hybrid algorithms independently of the document.']],
+      urls: ['https://cdn.nca.gov.sa/ar/ncs_en.pdf', 'https://cdn.nca.gov.sa/api/files/public/upload/22ec7618-3d9a-4f04-994e-9ff77f5d1146_NCS-2-ar---Copy.pdf', 'https://digitalpolicyalert.org/change/17806-updated-national-cryptography-standards-ncs-22025', 'https://nca.gov.sa/en/regulatory-documents/frameworks-and-standard-list/ncs/'],
+      note: ['تحقق جزئي: NCS-1 نص رسمي نهائي مقروء. NCS-2 نص رسمي مقروء لكنه يبدو مسودة، وحالة السريان غير موثقة.', 'Partly verified: NCS-1 official final text read. NCS-2 official text read but it looks like a consultation draft; in-force status unverified.'] },
     { id: 'AE', flag: 'AE', st: 'partial', name: ['الإمارات: سياسة التشفير الوطنية (مجلس الأمن السيبراني)', 'UAE: National Encryption Policy (Cyber Security Council)'],
       scope: ['الجهات داخل الدولة التي تتعامل مع بيانات حرجة وشخصية. حسب الصفحة الرسمية.', 'Organisations in the UAE dealing with critical and personal data, per the official page.'],
       facts: [['الصفحة الرسمية (تاريخ 2 يوليو 2026) تقول إن السياسة تحدد متطلبات إدارة المفاتيح والتشفير ما بعد الكمّي والتنفيذ والمراقبة.', 'The official page (dated 2 Jul 2026) says the policy defines requirements for key management, post-quantum cryptography, implementation and monitoring.'],
@@ -720,13 +757,14 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
       tool: [['الأداة تعطي مسودة خطة هجرة وجردًا مصنّفًا يصلح كمدخل. لا تثبت الامتثال لأي بند.', 'The tool gives a draft migration plan and a classified inventory as input. It does not prove compliance with any clause.']],
       urls: ['https://u.ae/en/about-the-uae/strategies-initiatives-and-awards/policies/cyber-activities/National-Encryption-Policy', 'https://www.agbi.com/cybersecurity/2026/11/companies-move-to-defend-data-from-quantum-threat/'],
       note: ['تحقق جزئي: لم أقرأ ملف السياسة (PDF). تواريخ البنوك غير موثقة.', 'Partly verified: I did not read the policy PDF. Bank dates are unverified.'] },
-    { id: 'KW', flag: 'KW', st: 'unverified', name: ['الكويت: إطار المرونة السيبرانية والتشغيلية (بنك الكويت المركزي)', 'Kuwait: Cyber & Operational Resilience Framework, CORF (Central Bank of Kuwait)'],
-      scope: ['البنوك والمؤسسات المالية المحلية الخاضعة لبنك الكويت المركزي.', 'Local banks and financial institutions supervised by CBK.'],
-      facts: [['الإطار موجود على موقع البنك المركزي وتذكر نسخته الإنجليزية الحوسبة الكمّية ضمن محركات التحول التقني.', 'The framework is published on the CBK site and its English text mentions quantum computing among technology drivers.'],
-        ['غير موثّق: مصدر ثانوي يقول إن البند 7.1.4 يلزم المؤسسات بوضع استراتيجية جاهزية كمّية دون موعد محدد. لم أتمكن من قراءة هذا البند في الملف الرسمي (القراءة اقتطعت الملف).', 'UNVERIFIED: a secondary source says clause 7.1.4 requires a quantum readiness strategy with no deadline. I could not read that clause in the official PDF (my fetch truncated the file).']],
-      tool: [['إن صح البند، تفيد الأداة في جرد الأصول وتحديد الأولويات كمدخل للاستراتيجية.', 'If the clause is as described, the tool helps as inventory and prioritisation input to the strategy.']],
-      urls: ['https://www.cbk.gov.kw/en/supervision/cyber_operational_resilience_framework', 'https://pqc-security.org/articles/kuwait-corf-quantum-readiness-mandate'],
-      note: ['غير موثّق من النص الرسمي. راجع البند 7.1.4 بنفسك.', 'Unverified from official text. Check clause 7.1.4 yourself.'] },
+    { id: 'KW', flag: 'KW', st: 'verified', name: ['الكويت: إطار المرونة السيبرانية والتشغيلية CORF (بنك الكويت المركزي)', 'Kuwait: Cyber & Operational Resilience Framework, CORF (Central Bank of Kuwait)'],
+      scope: ['البنوك والمؤسسات المالية المحلية الخاضعة لبنك الكويت المركزي (الجهات الخاضعة).', 'Local banks and financial institutions supervised by CBK ("Regulated Entities").'],
+      facts: [['البند 7.1.4.1: على الجهات أن تبدأ بالنظر في تبعات تهديد الحوسبة الكمّية بالبدء في اعتماد خوارزميات مقاومة للكمّي.', 'Clause 7.1.4.1: Regulated Entities shall start considering the implications of quantum computing threats by starting to adopt quantum-resistant cryptographic algorithms.'],
+        ['7.1.4.2: تقييم دوري للممارسات التشفيرية. 7.1.4.3: وضع استراتيجية جاهزية كمّية تشمل جداول زمنية ومراحل للهجرة التشفيرية وتقييم الأنظمة والبيانات المعرضة والأطراف الثالثة والجاهزية التشغيلية. 7.1.4.4: اختبار الخوارزميات في بيئات اختبار قبل النشر.', '7.1.4.2: periodically assess cryptographic practices. 7.1.4.3: develop a quantum readiness strategy with timelines and milestones for cryptographic migration, assessment of critical systems and data at risk, third-party dependencies and operational preparedness. 7.1.4.4: test and validate quantum-resistant algorithms in test environments before deployment.'],
+        ['النص لا يحدد تاريخًا نهائيًا في هذه البنود.', 'These clauses set no fixed deadline.']],
+      tool: [['يغطي جزئيًا 7.1.4.2 و7.1.4.3: جرد وتصنيف الأصول وأولوياتها ومسودة خطة هجرة. لا يختبر الخوارزميات (7.1.4.4).', 'Partial for 7.1.4.2 and 7.1.4.3: asset inventory, classification, priorities and a draft migration plan. It does not test algorithms (7.1.4.4).']],
+      urls: ['https://www.cbk.gov.kw/en/images/corf-170113_v10_tcm10-170113.pdf'],
+      note: ['تم التحقق من النص الرسمي (الإصدار 1.0، 3 ديسمبر 2025، الصفحة 269 من 389) بتاريخ 30 نوفمبر 2026. لم أتحقق من تاريخ سريان أو مهلة امتثال.', 'Verified against the official text (v1.0, 3 Dec 2025, page 269 of 389) on 30 Nov 2026. I did not verify an effective date or compliance deadline.'] },
     { id: 'QA', flag: 'QA', st: 'unverified', name: ['قطر: معيار ضمان المعلومات الوطني (NIA) والوكالة الوطنية للأمن السيبراني', 'Qatar: National Information Assurance standard (NIA) and NCSA'],
       scope: ['الجهات الخاضعة للمعيار القطري.', 'Entities under the Qatari standard.'],
       facts: [['مصدر ثانوي يذكر أن معيار NIA الإصدار 2.1 (كُتب 2019) لا يذكر التشفير ما بعد الكمّي. لم أقرأ المعيار.', 'A secondary source says NIA v2.1 (written 2019) does not mention post-quantum cryptography. I did not read the standard.'],
@@ -735,26 +773,27 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
       tool: [['لا يوجد بند لربط الأداة به. استخدمها كممارسة جيدة.', 'No clause to map to. Use as good practice.']],
       urls: ['https://thepeninsulaqatar.com/article/06/10/2026/ncsa-unveils-new-initiatives-to-strengthen-qatars-cybersecurity', 'https://quantumsentinel.uk/qatar-nia-standard-post-quantum-cryptography/'],
       note: ['غير موثّق: لا نص رسمي تمت قراءته.', 'Unverified: no official text read.'] },
-    { id: 'BH', flag: 'BH', st: 'unverified', name: ['البحرين: المركز الوطني للأمن السيبراني ومصرف البحرين المركزي', 'Bahrain: National Cyber Security Center and Central Bank of Bahrain'],
+    { id: 'BH', flag: 'BH', st: 'partial', name: ['البحرين: المركز الوطني للأمن السيبراني ومصرف البحرين المركزي', 'Bahrain: National Cyber Security Center and Central Bank of Bahrain'],
       scope: ['—', '—'],
-      facts: [['المركز الوطني للأمن السيبراني أعلن في يناير 2026 شراكة مع SandboxAQ لتحديث الأمن السيبراني نحو اقتصاد آمن كمّيًا. هذه مبادرة وليست التزامًا على المؤسسات.', 'The NCSC announced a partnership with SandboxAQ in Jan 2026 toward a quantum-safe economy. A government initiative, not an obligation on firms.'],
-        ['لم أجد لائحة ملزمة من مصرف البحرين المركزي حول الكمّي (مصدر ثانوي، أكتوبر 2026).', 'No binding CBB quantum rule found (secondary source, Oct 2026).']],
+      facts: [['صفحة رسمية للمركز الوطني (15 يناير 2026) تعلن شراكة مع SandboxAQ لتحول تدريجي إلى التشفير ما بعد الكمّي في الحكومة. هذه مبادرة وليست التزامًا على المؤسسات.', 'An official NCSC page (15 Jan 2026) announces a partnership with SandboxAQ for a phased move to PQC across government. An initiative, not an obligation on firms.'],
+        ['قرأت وثيقة "ضوابط الأمن السيبراني المالي" المنشورة على موقع مصرف البحرين المركزي (مسودة 0.1، أكتوبر 2022): لا تذكر الكمّي. الضابط 2.1.1 يطلب تشفيرًا قويًا فقط.', 'I read the Financial Cybersecurity Controls document on the CBB site (draft v0.1, Oct 2022): it does not mention quantum. Control 2.1.1 only asks for strong cryptography.']],
       tool: [['لا يوجد بند لربط الأداة به.', 'No clause to map to.']],
-      urls: ['https://www.ncsc.gov.bh/en/media-center/news/179.html', 'https://cipherstance.com/knowledge/regulations-by-region/qatar-bahrain-oman-and-kuwait/'],
-      note: ['غير موثّق من لائحة رسمية.', 'No official rule verified.'] },
+      urls: ['https://www.ncsc.gov.bh/en/media-center/news/179.html', 'https://www.cbb.gov.bh/wp-content/uploads/2022/11/Financial-Cybersecurity-Controls-Document.pdf'],
+      note: ['تحقق جزئي: نصوص رسمية قُرئت ولا تتضمن التزامًا كمّيًا. وثيقة المصرف مسودة 2022 وقد توجد نسخ أحدث لم أجدها.', 'Partly verified: official texts read, no quantum obligation in them. The CBB document is a 2022 draft; newer versions may exist that I did not find.'] },
     { id: 'OM', flag: 'OM', st: 'unverified', name: ['عُمان: البنك المركزي العُماني ووزارة النقل والاتصالات', 'Oman: Central Bank of Oman and MTCIT'],
       scope: ['—', '—'],
       facts: [['لم أجد تعميمًا أو سياسة عُمانية عن الكمّي (مصدر ثانوي، أكتوبر 2026). غياب النتيجة ليس دليلًا على عدم الوجود.', 'No Omani quantum circular or policy found (secondary source, Oct 2026). Absence of a result is not proof none exists.']],
       tool: [['لا يوجد بند لربط الأداة به.', 'No clause to map to.']],
       urls: ['https://cipherstance.com/knowledge/regulations-by-region/qatar-bahrain-oman-and-kuwait/'],
       note: ['غير موثّق.', 'Unverified.'] },
-    { id: 'EG', flag: 'EG', st: 'unverified', name: ['مصر: الإطار المصري للأمن السيبراني بالقطاع المالي EG-FinCSF الإصدار 2', 'Egypt: EG-FinCSF v2.0 (Central Bank of Egypt)'],
+    { id: 'EG', flag: 'EG', st: 'partial', name: ['مصر: الإطار المصري للأمن السيبراني بالقطاع المالي EG-FinCSF الإصدار 2', 'Egypt: EG-FinCSF v2.0 (Central Bank of Egypt)'],
       scope: ['البنوك والمؤسسات المالية الخاضعة للبنك المركزي المصري.', 'Banks and financial institutions supervised by CBE.'],
-      facts: [['خبر صحفي (9 نوفمبر 2026) يقول إن الإصدار الثاني فيه 38 معيارًا و8 نماذج إرشادية لتقنيات حديثة منها الذكاء الاصطناعي والحوسبة الكمّية.', 'A press report (9 Nov 2026) says v2.0 has 38 standards and 8 guidance models for new technologies including AI and quantum computing.'],
-        ['لم أقرأ نص الإطار ولا أعرف إن كان يحدد مواعيد أو متطلبات تشفير ما بعد الكمّي.', 'I did not read the framework text and do not know whether it sets PQC dates or requirements.']],
-      tool: [['لا يمكن الربط ببنود قبل قراءة النص.', 'Cannot map to clauses before reading the text.']],
-      urls: ['https://www.cbe.org.eg/en/cybersecurity', 'https://www.egyin.com/article/159452/%D8%A7%D9%84%D8%A8%D9%86%D9%83-%D8%A7%D9%84%D9%85%D8%B1%D9%83%D8%B2%D9%8A-%D9%8A%D8%B7%D9%84%D9%82-38-%D9%85%D8%B9%D9%8A%D8%A7%D8%B1%D9%8B%D8%A7-%D8%A3%D9%85%D9%86%D9%8A%D9%8B%D8%A7-%D9%88%D8%A8'],
-      note: ['غير موثّق من النص الرسمي.', 'Unverified from official text.'] }
+      facts: [['قرأت جزءًا من النص الرسمي (PDF على cbe.org.eg، يوليو 2026): المقدمة تذكر الحوسبة الكمّية ضمن التقنيات الناشئة التي تزيد التهديد. القراءة اقتطعت الملف عند بداية قسم الحوكمة.', 'I read part of the official PDF on cbe.org.eg (July 2026): the foreword names quantum computing among emerging technologies raising the threat. My read was truncated at the start of the governance section.'],
+        ['لم أجد في الجزء المقروء متطلب ما بعد كمّي أو موعدًا. هذا لا يثبت عدم وجوده في بقية الملف. ملاحظة: أحد نتائج البحث من الموقع نفسه (إرشادات GRC v1.0) يذكر التشفير ما بعد الكمّي ضمن تقنيات ناشئة، ولم أقرأ بقيتها.', 'I found no PQC requirement or date in the part read. That does not prove none exists in the rest. A search excerpt from the same site (GRC guidelines v1.0) lists post-quantum cryptography among emerging technologies; I did not read the rest of it.'],
+        ['تنبيه: الملف الكامل تعذّر تنزيله بسبب جدار حماية الموقع.', 'Note: downloading the full file was blocked by the site firewall.']],
+      tool: [['لا يمكن الربط ببنود قبل قراءة النص كاملًا.', 'Cannot map to clauses until the full text is read.']],
+      urls: ['https://www.cbe.org.eg/-/media/project/cbe/page-content/rich-text/cybersecurity/cbe_eg-fincsf-v2%2C-d-%2C0_-2026.pdf', 'https://www.cbe.org.eg/en/cybersecurity'],
+      note: ['تحقق جزئي: نص رسمي مقروء جزئيًا فقط.', 'Partly verified: official text read only in part.'] }
   ];
   const NIST = { st: 'partial', name: ['مرجع دولي: NIST IR 8547 ومعايير FIPS 203/204/205', 'International reference: NIST IR 8547 and FIPS 203/204/205'],
     facts: [['NIST IR 8547 (نسخة نهائية 27 أكتوبر 2026 حسب مصدر ثانوي): الخوارزميات العامة الضعيفة أمام الكمّي يُوقف استحسانها بعد 2030 وتُمنع بعد 2035 في معايير NIST. التقرير إرشادي ولا يفرض التزامات بنفسه. مواعيد الأمر التنفيذي الأمريكي (2030/2031) تخص الجهات الاتحادية الأمريكية فقط وليست ملزمة في الخليج.', 'NIST IR 8547 (final 27 Oct 2026 per a secondary source): quantum-vulnerable public-key algorithms deprecated after 2030 and disallowed after 2035 in NIST standards. Informative; it imposes no requirements itself. US executive-order dates (2030/2031) apply to US federal systems only, not to Gulf entities.'],
@@ -766,13 +805,13 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
   const nr = ['لم أتحقق', 'Not verified'];
   const META = {
     SA: { body: ['البنك المركزي السعودي (ساما)', 'Saudi Central Bank (SAMA)'], country: 'SA', doc: ['تعميم 482021280', 'Circular 482021280'], published: '2026-08-27', effective: ['ساري حسب صفحة قواعد ساما؛ لا يوجد تاريخ سريان منفصل في الصفحة', 'In-Force per the SAMA rulebook page; no separate effective date on the page'], clause: ['البنود 1-4 في نص التعميم', 'Items 1-4 of the circular text'], verified: '2026-11-30', fn: ['الجرد والتصنيف، الأولويات، خطة الهجرة، ملخص للجان', 'Inventory and classification, priorities, migration plan, committee summary'] },
-    SA2: { body: ['الهيئة الوطنية للأمن السيبراني', 'National Cybersecurity Authority (NCA)'], country: 'SA', doc: ['NCS-1:2020', 'NCS-1:2020'], published: nr, effective: nr, clause: ['الملحق الخاص بما بعد الكمّي: لم أقرأه', 'PQC appendix: not read'], verified: '2026-11-30', fn: ['لا ربط ببنود', 'No clause mapping'] },
+    SA2: { body: ['الهيئة الوطنية للأمن السيبراني', 'National Cybersecurity Authority (NCA)'], country: 'SA', doc: ['NCS-1:2020 وNCS-2:2025 (مسودة؟)', 'NCS-1:2020 and NCS-2:2025 (draft?)'], published: ['NCS-1: يوليو 2020', 'NCS-1: July 2020'], effective: nr, clause: ['NCS-1 البند 7.2؛ NCS-2 البنود 2-5', 'NCS-1 s7.2; NCS-2 s2-5'], verified: '2026-11-30', fn: ['لا ربط ببنود', 'No clause mapping'] },
     AE: { body: ['مجلس الأمن السيبراني (الإمارات)', 'UAE Cyber Security Council'], country: 'AE', doc: ['سياسة التشفير الوطنية', 'National Encryption Policy'], published: ['2026-07-02 (حسب الصفحة الرسمية)', '2026-07-02 (per official page)'], effective: nr, clause: ['لم أقرأ ملف PDF', 'PDF not read'], verified: '2026-11-30', fn: ['جرد مصنّف كمدخل', 'Classified inventory as input'] },
-    KW: { body: ['بنك الكويت المركزي', 'Central Bank of Kuwait (CBK)'], country: 'KW', doc: ['إطار المرونة السيبرانية والتشغيلية (CORF)', 'Cyber & Operational Resilience Framework (CORF)'], published: nr, effective: nr, clause: ['البند 7.1.4: غير موثّق (مصدر ثانوي)', 'Clause 7.1.4: unverified (secondary source)'], verified: '2026-11-30', fn: ['جرد وأولويات كمدخل', 'Inventory and priorities as input'] },
+    KW: { body: ['بنك الكويت المركزي', 'Central Bank of Kuwait (CBK)'], country: 'KW', doc: ['إطار المرونة السيبرانية والتشغيلية (CORF)', 'Cyber & Operational Resilience Framework (CORF)'], published: ['2025-12-03 (النص الرسمي)', '2025-12-03 (official text)'], effective: nr, clause: ['البنود 7.1.4.1 إلى 7.1.4.4', 'Clauses 7.1.4.1 to 7.1.4.4'], verified: '2026-11-30', fn: ['جرد وأولويات كمدخل', 'Inventory and priorities as input'] },
     QA: { body: ['الوكالة الوطنية للأمن السيبراني (قطر)', 'Qatar National Cyber Security Agency (NCSA)'], country: 'QA', doc: ['معيار NIA', 'NIA standard'], published: nr, effective: nr, clause: nr, verified: '2026-11-30', fn: ['لا بند للربط', 'No clause to map'] },
-    BH: { body: ['المركز الوطني للأمن السيبراني / مصرف البحرين المركزي', 'NCSC Bahrain / Central Bank of Bahrain'], country: 'BH', doc: nr, published: nr, effective: nr, clause: nr, verified: '2026-11-30', fn: ['لا بند للربط', 'No clause to map'] },
+    BH: { body: ['المركز الوطني للأمن السيبراني / مصرف البحرين المركزي', 'NCSC Bahrain / Central Bank of Bahrain'], country: 'BH', doc: nr, published: ['2026-01-15 (إعلان المركز)', '2026-01-15 (NCSC announcement)'], effective: nr, clause: nr, verified: '2026-11-30', fn: ['لا بند للربط', 'No clause to map'] },
     OM: { body: ['البنك المركزي العُماني / وزارة النقل والاتصالات', 'Central Bank of Oman / MTCIT'], country: 'OM', doc: nr, published: nr, effective: nr, clause: nr, verified: '2026-11-30', fn: ['لا بند للربط', 'No clause to map'] },
-    EG: { body: ['البنك المركزي المصري', 'Central Bank of Egypt (CBE)'], country: 'EG', doc: ['EG-FinCSF الإصدار 2', 'EG-FinCSF v2.0'], published: ['خبر صحفي 2026-11-09 (ليس النص الرسمي)', 'Press report 2026-11-09 (not the official text)'], effective: nr, clause: nr, verified: '2026-11-30', fn: ['لا يمكن الربط قبل قراءة النص', 'Cannot map before reading the text'] },
+    EG: { body: ['البنك المركزي المصري', 'Central Bank of Egypt (CBE)'], country: 'EG', doc: ['EG-FinCSF الإصدار 2', 'EG-FinCSF v2.0'], published: ['2026-07 (غلاف النص الرسمي)', '2026-07 (official text cover)'], effective: nr, clause: ['لم أجد بندًا كمّيًا في الجزء المقروء', 'No quantum clause in the part read'], verified: '2026-11-30', fn: ['لا يمكن الربط قبل قراءة النص', 'Cannot map before reading the text'] },
     NIST: { body: ['NIST', 'NIST'], country: 'INT', doc: ['NIST IR 8547، FIPS 203/204/205', 'NIST IR 8547, FIPS 203/204/205'], published: ['FIPS: 2024-08-13 (صفحة NIST)', 'FIPS: 2024-08-13 (NIST page)'], effective: nr, clause: ['الجدول الزمني 2030/2035: مصدر ثانوي + خبر NIST', 'Timeline 2030/2035: secondary source plus NIST news'], verified: '2026-11-30', fn: ['قواعد التصنيف وخطة الهجرة', 'Classification rules and migration plan'] }
   };
   REG.forEach(r => { r.meta = META[r.id]; }); NIST.meta = META.NIST; NIST.id = 'NIST';
@@ -821,7 +860,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
       ps.warnings.forEach(c => issues.push({ src: label, code: c, level: 'warning' }));
       const life = num(s.life, 0, 100, 10), sens = ['high', 'medium', 'low'].includes(s.sens) ? s.sens : 'high', impact = ['high', 'medium', 'low'].includes(s.impact) ? s.impact : 'medium';
       const items = ps.items.map(i => {
-        const c = P.classify(i.text);
+        const c = P.classify(i.cname || i.text);
         const role = i.roleHint || roleFromName(i.text);
         const it = Object.assign({}, i, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
         it.atRisk = life + st.Y > st.Z;
@@ -893,6 +932,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'no-spec-version': ['لا يوجد specVersion في ملف CycloneDX.', 'No specVersion in the CycloneDX file.'],
     'no-components': ['لا توجد components أو services في الملف.', 'No components or services in the file.'],
     'cbom-without-crypto': ['ملف CycloneDX لا يحوي أصولًا تشفيرية (cryptoProperties). تحتاج CycloneDX 1.6 أو أحدث مع CBOM.', 'The CycloneDX file has no cryptographic assets (cryptoProperties). A CBOM needs CycloneDX 1.6 or newer.'],
+    'key-material-skipped': ['تم تخطي مواد مفاتيح لا تحدد خوارزمية (مثل مفاتيح سرية بمعرّفات عشوائية). لا تُصنَّف بدون خوارزمية.', 'Skipped key-material entries that name no algorithm (for example secret keys with random IDs). They cannot be classified without an algorithm.'],
     'no-assets': ['لم يُعثر على أصول تشفيرية في هذا المصدر.', 'No cryptographic assets found in this source.'],
     truncated: ['تم اقتطاع المصدر عند الحد الأقصى (20,000 عنصر).', 'Source truncated at the 20,000-item limit.'],
     'bad-type': ['نوع الملف غير مدعوم. المسموح: JSON أو نص (txt, log, csv).', 'Unsupported file type. Allowed: JSON or text (txt, log, csv).'],
