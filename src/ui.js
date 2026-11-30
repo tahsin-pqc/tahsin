@@ -110,7 +110,7 @@ ${s.note ? `<div class="alert ok small">${esc(s.note)}</div>` : ''}
     $('pg').classList.add('busy'); setStatus('busy');
     setTimeout(() => {
       try { last = M.analyze.analyze(st); M.history.save(last, today()); }
-      catch (e) { $('errs').innerHTML = `<div class="alert err">${esc(String(e && e.message || e))}</div>`; $('pg').classList.remove('busy'); goStep(1); return; }
+      catch (e) { $('errs').innerHTML = `<div class="alert err">${T('تعذّر التحليل بسبب مدخلات غير متوقعة. لم يُرسل أي شيء خارج المتصفح.', 'Analysis failed because of unexpected input. Nothing left your browser.')}</div>`; $('pg').classList.remove('busy'); goStep(1); return; }
       $('pg').classList.remove('busy'); setStatus('ready'); renderAll(); goStep(3); renderHist();
       document.getElementById('tool').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 30);
