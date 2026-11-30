@@ -1,0 +1,226 @@
+// Multi-source analysis, priority, effort, regulatory mapping, bilingual report. Depends on core.js (PQC).
+(function (root) {
+  const P = typeof module !== 'undefined' ? require('./core.js') : root.PQC;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------- input parsing ----------
+  const TOK = /TLS_[A-Z0-9_]+|(?:ECDHE|DHE|ECDH|DH)-[A-Z0-9-]+|DES-CBC3-SHA|[A-Za-z0-9]+WithRSA\w*|ecdsa-with-SHA\d+|rsaEncryption|id-ecPublicKey|TLSv?1\.\d|SSLv\d|X25519\w*|secp\d+r1|prime256v1|ML-?KEM-?\d*|Kyber\d*|ML-?DSA-?\d*|Dilithium\d*|Ed25519|AES[-_]?\d{3}[-_A-Z0-9]*|3DES|RC4|MD5|SHA-?1\b|RSA[- ]?\d{3,5}/gi;
+  function textScan(input) {
+    const out = []; let lastRsa = null;
+    String(input).split(/\r?\n/).forEach(line => {
+      const pk = line.match(/Public-Key:\s*\((\d+)\s*bit\)/i);
+      if (pk && lastRsa) { lastRsa.text += ' ' + pk[1]; lastRsa = null; return; }
+      (line.match(TOK) || []).forEach(m => {
+        const it = { text: m, type: /^tls_|-/i.test(m) && /cbc|gcm|sha|chacha/i.test(m) ? 'cipher suite' : /^(tls|ssl)v?\d/i.test(m) ? 'protocol' : /with|encryption|publickey/i.test(m) ? 'certificate' : 'algorithm', where: '' };
+        out.push(it); lastRsa = /^rsaencryption$/i.test(m) ? it : null;
+      });
+    });
+    return out;
+  }
+  function parseSource(input) {
+    let data = null; try { data = JSON.parse(input); } catch (e) {}
+    if (data && typeof data === 'object') return { mode: 'cbom', items: P.parse(input) };
+    if (/(Signature Algorithm|Public Key Algorithm|Public-Key|Accepted|Preferred|Cipher|TLSv|SSLv|Protocol|testssl|sslscan|Certificate)/i.test(input)) return { mode: 'scan', items: textScan(input) };
+    return { mode: 'list', items: P.parse(input) };
+  }
+
+  // ---------- roles, priority ----------
+  function role(text) {
+    const t = String(text).toLowerCase().replace(/_/g, '-');
+    if (/(ecdh|ffdh|(^|[^a-z])dhe?([^a-z]|$)|kem|kex|exchange|ecies|oaep)/.test(t)) return 'conf';
+    if (/(with-?(rsa|ecdsa)|sig|dsa|eddsa|ed25519|ed448|pss|cert)/.test(t)) return 'sig';
+    if (/(encrypt|pke|rsaes)/.test(t)) return 'conf';
+    return 'unknown';
+  }
+  const defaults = () => ({ Z: 15, Y: 5, team: 2, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
+  function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
+
+  function analyze(settings) {
+    const st = Object.assign(defaults(), settings); st.units = Object.assign(defaults().units, settings.units || {});
+    const all = [];
+    const srcInfo = st.sources.map((s, si) => {
+      const ps = parseSource(s.text || '');
+      const life = +s.life || 0, sens = s.sens || 'high';
+      const items = ps.items.map(i => {
+        const c = P.classify(i.text); const it = Object.assign({}, i, c, { src: s.label || ('#' + (si + 1)), life, sens, longSig: !!s.longSig, role: role(i.text) });
+        const atRisk = life + st.Y > st.Z; it.atRisk = atRisk;
+        let pr = 'none';
+        if (it.status === 'weak') pr = 'P0';
+        else if (it.status === 'vulnerable') {
+          if (it.role === 'sig') pr = it.longSig ? 'P2' : 'P3';
+          else pr = atRisk ? 'P1' : 'P2';
+          if (sens === 'low' && pr !== 'P3') pr = 'P' + (+pr[1] + 1);
+        } else if (it.status === 'review') pr = 'R';
+        it.pr = pr; it.days = (it.status === 'weak' || it.status === 'vulnerable') ? st.units[unitKey(it)] : 0;
+        return it;
+      });
+      all.push(...items);
+      return { label: s.label || ('#' + (si + 1)), mode: ps.mode, n: items.length, life, sens };
+    });
+    const groups = {};
+    all.forEach(i => { const k = (i.text + '|' + i.src).toLowerCase(); const g = groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [], days: 0 }); g.count++; g.days += i.days; if (i.where && g.wheres.length < 3 && !g.wheres.includes(i.where)) g.wheres.push(i.where); });
+    const order = { P0: 0, P1: 1, P2: 2, P3: 3, R: 4, none: 5 };
+    const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || b.count - a.count);
+    const c = s => all.filter(i => i.status === s).length, p = s => all.filter(i => i.pr === s).length;
+    const n = all.length;
+    const counts = { total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid'), P0: p('P0'), P1: p('P1'), P2: p('P2'), P3: p('P3') };
+    const ready = n ? Math.round(100 * (counts.ok + counts.pqc + 0.5 * counts.hybrid) / n) : 0;
+    const level = !n ? 'none' : counts.P0 ? 'critical' : counts.P1 ? 'high' : (counts.P2 || counts.P3 || counts.review) ? 'medium' : 'low';
+    const days = all.reduce((a, i) => a + i.days, 0);
+    const byType = {}; all.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
+    const months = days ? Math.ceil(2 * days / (Math.max(1, st.team) * 18)) / 2 : 0;
+    const confLives = all.filter(i => i.status === 'vulnerable' && i.role !== 'sig').map(i => i.life);
+    const maxX = confLives.length ? Math.max(...confLives) : 0;
+    const mosca = { X: maxX, Y: st.Y, Z: st.Z, exposed: maxX + st.Y > st.Z, threshold: st.Z - st.Y };
+    return { st, srcInfo, items: all, list, counts, ready, level, days, months, byType, mosca };
+  }
+
+  // ---------- regulation data (checked 2026-11-30) ----------
+  const CHECKED = '2026-11-30';
+  const REG = [
+    { id: 'SA', flag: 'SA', st: 'verified', name: ['السعودية: تعميم ساما رقم 482021280 (27 أغسطس 2026)', 'Saudi Arabia: SAMA circular 482021280 (27 Aug 2026)'],
+      scope: ['المؤسسات المالية الخاضعة لرقابة البنك المركزي السعودي. حالة التعميم: ساري.', 'Financial institutions supervised by SAMA. Circular status: In-Force.'],
+      facts: [['أولًا: تقييم مؤسسي لمخاطر الحوسبة الكمّية (تشغيلية وقانونية وتنظيمية واستراتيجية وبشرية) وخطط معالجة، بنهاية الربع الأول 2027.', 'First: enterprise-level quantum risk assessment (operational, legal, regulatory, strategic, HR) with action plans, by end of Q1 2027.'],
+        ['ثانيًا: ضمان دقة وشمولية إجراءات تحديد وتصنيف كل الأصول التشفيرية، بنهاية الربع الرابع 2026، مع ربط البيانات والأنظمة بالأصول وتصنيفها بحسب الحساسية وأولوية الانتقال، وتقييم مرونة الأصول ذات الأولوية والاعتماد على أطراف ثالثة.', 'Second: accurate and comprehensive procedures to identify and classify all cryptographic assets by end of Q4 2026: link data/systems/services to assets, classify by sensitivity and migration priority, assess resilience of priority assets and third-party dependencies.'],
+        ['ثالثًا: خطط ومبادرات للوصول إلى المرونة التشفيرية المطلوبة أو حلول بديلة لكل الأصول ذات الأولوية.', 'Third: plans and initiatives to reach the required cryptographic resilience, or alternatives, for all priority assets.'],
+        ['رابعًا: إدراج مخاطر الكمّي بندًا دائمًا في لجنة أمن المعلومات ولجنة المخاطر، ورفع التحديات والتوصيات لمجلس الإدارة.', 'Fourth: make quantum risk a standing item for the information security and risk committees and report to the Board.']],
+      tool: [['يغطي جزئيًا: يجمع مدخلات الماسحات ويصنّف حساسية الأصول وأولويتها (P0-P3) لكنه لا يكتشف الأصول بنفسه ولا يقيّم المخاطر القانونية والبشرية.', 'Partial: merges scanner inputs and classifies priority (P0-P3). It does not discover assets itself and does not assess legal or HR risk.'],
+        ['يغطي جزئيًا: يعطي مسودة خطة هجرة وتقدير جهد، ولا يحل محل خطة المؤسسة.', 'Partial: gives a draft migration plan and effort estimate, not a substitute for the institution\'s plan.'],
+        ['يغطي: ملخص تنفيذي قابل للطباعة يصلح مدخلًا للجان.', 'Supports: a printable executive summary usable as committee input.']],
+      urls: ['https://www.rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks'],
+      note: ['تم التحقق من النص الرسمي بتاريخ 30 نوفمبر 2026. النص يقول "بنهاية الربع" وليس تاريخًا محددًا.', 'Verified against the official text on 30 Nov 2026. The text says "by the end of the quarter", not a specific day.'] },
+    { id: 'SA2', flag: 'SA', st: 'partial', name: ['السعودية: المعايير الوطنية للتشفير NCS-1:2020 (الهيئة الوطنية للأمن السيبراني)', 'Saudi Arabia: National Cryptographic Standards NCS (NCA)'],
+      scope: ['الجهات الوطنية، للاستخدامات المدنية والتجارية. مستويان: متوسط ومتقدم.', 'National entities, civilian and commercial use. Two levels: MODERATE and ADVANCED.'],
+      facts: [['صفحة الهيئة تذكر أن الوثيقة تتضمن ملحقًا عن التشفير ما بعد الكمّي، وتتطلب من كل جهة اختيار المستوى المناسب لحساسية بياناتها.', 'The NCA page says the document includes an appendix on post-quantum cryptography and that each entity must pick the level suited to its data sensitivity.']],
+      tool: [['لا يربط الأداة بنصوص الوثيقة. لم أقرأ نص الوثيقة نفسه.', 'The tool does not map to the document\'s clauses. I did not read the document text itself.']],
+      urls: ['https://nca.gov.sa/en/regulatory-documents/frameworks-and-standard-list/ncs/'],
+      note: ['تحقق جزئي: صفحة رسمية فقط.', 'Partly verified: official landing page only.'] },
+    { id: 'AE', flag: 'AE', st: 'partial', name: ['الإمارات: سياسة التشفير الوطنية (مجلس الأمن السيبراني)', 'UAE: National Encryption Policy (Cyber Security Council)'],
+      scope: ['الجهات داخل الدولة التي تتعامل مع بيانات حرجة وشخصية. حسب الصفحة الرسمية.', 'Organisations in the UAE dealing with critical and personal data, per the official page.'],
+      facts: [['الصفحة الرسمية (تاريخ 2 يوليو 2026) تقول إن السياسة تحدد متطلبات إدارة المفاتيح والتشفير ما بعد الكمّي والتنفيذ والمراقبة.', 'The official page (dated 2 Jul 2026) says the policy defines requirements for key management, post-quantum cryptography, implementation and monitoring.'],
+        ['غير موثّق: مقالات تقول إن البنوك الإماراتية يجب أن تقدم خطة هجرة معتمدة من مجلس الإدارة خلال 180 يومًا، أو تكون لها خرائط طريق بحلول مطلع 2027. لم أجد نصًا رسميًا من مصرف الإمارات المركزي يؤكد ذلك.', 'UNVERIFIED: articles say UAE banks must file a board-approved migration plan within 180 days or have roadmaps by early 2027. I found no official CBUAE text confirming it.']],
+      tool: [['الأداة تعطي مسودة خطة هجرة وجردًا مصنّفًا يصلح كمدخل. لا تثبت الامتثال لأي بند.', 'The tool gives a draft migration plan and a classified inventory as input. It does not prove compliance with any clause.']],
+      urls: ['https://u.ae/en/about-the-uae/strategies-initiatives-and-awards/policies/cyber-activities/National-Encryption-Policy', 'https://www.agbi.com/cybersecurity/2026/11/companies-move-to-defend-data-from-quantum-threat/'],
+      note: ['تحقق جزئي: لم أقرأ ملف السياسة (PDF). تواريخ البنوك غير موثقة.', 'Partly verified: I did not read the policy PDF. Bank dates are unverified.'] },
+    { id: 'KW', flag: 'KW', st: 'unverified', name: ['الكويت: إطار المرونة السيبرانية والتشغيلية (بنك الكويت المركزي)', 'Kuwait: Cyber & Operational Resilience Framework, CORF (Central Bank of Kuwait)'],
+      scope: ['البنوك والمؤسسات المالية المحلية الخاضعة لبنك الكويت المركزي.', 'Local banks and financial institutions supervised by CBK.'],
+      facts: [['الإطار موجود على موقع البنك المركزي وتذكر نسخته الإنجليزية الحوسبة الكمّية ضمن محركات التحول التقني.', 'The framework is published on the CBK site and its English text mentions quantum computing among technology drivers.'],
+        ['غير موثّق: مصدر ثانوي يقول إن البند 7.1.4 يلزم المؤسسات بوضع استراتيجية جاهزية كمّية دون موعد محدد. لم أتمكن من قراءة هذا البند في الملف الرسمي (القراءة اقتطعت الملف).', 'UNVERIFIED: a secondary source says clause 7.1.4 requires a quantum readiness strategy with no deadline. I could not read that clause in the official PDF (my fetch truncated the file).']],
+      tool: [['إن صح البند، تفيد الأداة في جرد الأصول وتحديد الأولويات كمدخل للاستراتيجية.', 'If the clause is as described, the tool helps as inventory and prioritisation input to the strategy.']],
+      urls: ['https://www.cbk.gov.kw/en/supervision/cyber_operational_resilience_framework', 'https://pqc-security.org/articles/kuwait-corf-quantum-readiness-mandate'],
+      note: ['غير موثّق من النص الرسمي. راجع البند 7.1.4 بنفسك.', 'Unverified from official text. Check clause 7.1.4 yourself.'] },
+    { id: 'QA', flag: 'QA', st: 'unverified', name: ['قطر: معيار ضمان المعلومات الوطني (NIA) والوكالة الوطنية للأمن السيبراني', 'Qatar: National Information Assurance standard (NIA) and NCSA'],
+      scope: ['الجهات الخاضعة للمعيار القطري.', 'Entities under the Qatari standard.'],
+      facts: [['مصدر ثانوي يذكر أن معيار NIA الإصدار 2.1 (كُتب 2019) لا يذكر التشفير ما بعد الكمّي. لم أقرأ المعيار.', 'A secondary source says NIA v2.1 (written 2019) does not mention post-quantum cryptography. I did not read the standard.'],
+        ['إعلان: الوكالة الوطنية للأمن السيبراني ذكرت في مؤتمر (5 أكتوبر 2026) مبادرات تشمل التخطيط لحقبة ما بعد الكمّي. هذا إعلان وليس لائحة.', 'Announcement: NCSA mentioned initiatives including planning for the post-quantum era at a conference (5 Oct 2026). An announcement, not a rule.'],
+        ['لم أجد تعميمًا من مصرف قطر المركزي حول الكمّي (بحث، وليس دليلًا على عدم وجوده).', 'I found no QCB circular on quantum (a search result, not proof none exists).']],
+      tool: [['لا يوجد بند لربط الأداة به. استخدمها كممارسة جيدة.', 'No clause to map to. Use as good practice.']],
+      urls: ['https://thepeninsulaqatar.com/article/06/10/2026/ncsa-unveils-new-initiatives-to-strengthen-qatars-cybersecurity', 'https://quantumsentinel.uk/qatar-nia-standard-post-quantum-cryptography/'],
+      note: ['غير موثّق: لا نص رسمي تمت قراءته.', 'Unverified: no official text read.'] },
+    { id: 'BH', flag: 'BH', st: 'unverified', name: ['البحرين: المركز الوطني للأمن السيبراني ومصرف البحرين المركزي', 'Bahrain: National Cyber Security Center and Central Bank of Bahrain'],
+      scope: ['—', '—'],
+      facts: [['المركز الوطني للأمن السيبراني أعلن في يناير 2026 شراكة مع SandboxAQ لتحديث الأمن السيبراني نحو اقتصاد آمن كمّيًا. هذه مبادرة وليست التزامًا على المؤسسات.', 'The NCSC announced a partnership with SandboxAQ in Jan 2026 toward a quantum-safe economy. A government initiative, not an obligation on firms.'],
+        ['لم أجد لائحة ملزمة من مصرف البحرين المركزي حول الكمّي (مصدر ثانوي، أكتوبر 2026).', 'No binding CBB quantum rule found (secondary source, Oct 2026).']],
+      tool: [['لا يوجد بند لربط الأداة به.', 'No clause to map to.']],
+      urls: ['https://www.ncsc.gov.bh/en/media-center/news/179.html', 'https://cipherstance.com/knowledge/regulations-by-region/qatar-bahrain-oman-and-kuwait/'],
+      note: ['غير موثّق من لائحة رسمية.', 'No official rule verified.'] },
+    { id: 'OM', flag: 'OM', st: 'unverified', name: ['عُمان: البنك المركزي العُماني ووزارة النقل والاتصالات', 'Oman: Central Bank of Oman and MTCIT'],
+      scope: ['—', '—'],
+      facts: [['لم أجد تعميمًا أو سياسة عُمانية عن الكمّي (مصدر ثانوي، أكتوبر 2026). غياب النتيجة ليس دليلًا على عدم الوجود.', 'No Omani quantum circular or policy found (secondary source, Oct 2026). Absence of a result is not proof none exists.']],
+      tool: [['لا يوجد بند لربط الأداة به.', 'No clause to map to.']],
+      urls: ['https://cipherstance.com/knowledge/regulations-by-region/qatar-bahrain-oman-and-kuwait/'],
+      note: ['غير موثّق.', 'Unverified.'] },
+    { id: 'EG', flag: 'EG', st: 'unverified', name: ['مصر: الإطار المصري للأمن السيبراني بالقطاع المالي EG-FinCSF الإصدار 2', 'Egypt: EG-FinCSF v2.0 (Central Bank of Egypt)'],
+      scope: ['البنوك والمؤسسات المالية الخاضعة للبنك المركزي المصري.', 'Banks and financial institutions supervised by CBE.'],
+      facts: [['خبر صحفي (9 نوفمبر 2026) يقول إن الإصدار الثاني فيه 38 معيارًا و8 نماذج إرشادية لتقنيات حديثة منها الذكاء الاصطناعي والحوسبة الكمّية.', 'A press report (9 Nov 2026) says v2.0 has 38 standards and 8 guidance models for new technologies including AI and quantum computing.'],
+        ['لم أقرأ نص الإطار ولا أعرف إن كان يحدد مواعيد أو متطلبات تشفير ما بعد الكمّي.', 'I did not read the framework text and do not know whether it sets PQC dates or requirements.']],
+      tool: [['لا يمكن الربط ببنود قبل قراءة النص.', 'Cannot map to clauses before reading the text.']],
+      urls: ['https://www.cbe.org.eg/en/cybersecurity', 'https://www.egyin.com/article/159452/%D8%A7%D9%84%D8%A8%D9%86%D9%83-%D8%A7%D9%84%D9%85%D8%B1%D9%83%D8%B2%D9%8A-%D9%8A%D8%B7%D9%84%D9%82-38-%D9%85%D8%B9%D9%8A%D8%A7%D8%B1%D9%8B%D8%A7-%D8%A3%D9%85%D9%86%D9%8A%D9%8B%D8%A7-%D9%88%D8%A8'],
+      note: ['غير موثّق من النص الرسمي.', 'Unverified from official text.'] }
+  ];
+  const NIST = { st: 'partial', name: ['مرجع دولي: NIST IR 8547 ومعايير FIPS 203/204/205', 'International reference: NIST IR 8547 and FIPS 203/204/205'],
+    facts: [['NIST IR 8547 (نسخة نهائية 27 أكتوبر 2026 حسب مصدر ثانوي): الخوارزميات العامة الضعيفة أمام الكمّي يُوقف استحسانها بعد 2030 وتُمنع بعد 2035 في معايير NIST. التقرير إرشادي ولا يفرض التزامات بنفسه. مواعيد الأمر التنفيذي الأمريكي (2030/2031) تخص الجهات الاتحادية الأمريكية فقط وليست ملزمة في الخليج.', 'NIST IR 8547 (final 27 Oct 2026 per a secondary source): quantum-vulnerable public-key algorithms deprecated after 2030 and disallowed after 2035 in NIST standards. Informative; it imposes no requirements itself. US executive-order dates (2030/2031) apply to US federal systems only, not to Gulf entities.'],
+      ['FIPS 203 (ML-KEM) و204 (ML-DSA) و205 (SLH-DSA): معايير نهائية منشورة أغسطس 2024 (من معرفتي العامة، تحقق من csrc.nist.gov).', 'FIPS 203 (ML-KEM), 204 (ML-DSA), 205 (SLH-DSA): final standards published August 2024 (from background knowledge, verify at csrc.nist.gov).']],
+    urls: ['https://www.nist.gov/news-events/news/2026/10/nist-report-provides-guidelines-transition-post-quantum-cryptography', 'https://pqchandbook.com/news/2026/nist-ir-8547-final/'],
+    note: ['تحقق جزئي: التواريخ من مصدر ثانوي وصفحة NIST الإخبارية، ولم أقرأ التقرير نفسه.', 'Partly verified: dates from a secondary source plus NIST news page; I did not read the report itself.'] };
+
+  // ---------- report ----------
+  const ST = { verified: ['موثّق من النص الرسمي', 'Verified from official text', '#2e7d32'], partial: ['موثّق جزئيًا', 'Partly verified', '#a68a00'], unverified: ['غير موثّق', 'Unverified', '#b3261e'] };
+  const SRCT = { vulnerable: ['ضعيف أمام الكمّي', 'Quantum-vulnerable', '#c2570c'], weak: ['مكسور/متقادم اليوم', 'Broken/obsolete today', '#b3261e'], review: ['للمراجعة', 'Needs review', '#a68a00'], ok: ['سليم', 'OK', '#2e7d32'], pqc: ['مقاوم للكمّي', 'Post-quantum', '#1b6ec2'], hybrid: ['هجين', 'Hybrid', '#1b6ec2'] };
+  const PRN = { P0: ['P0 الآن', 'P0 Now', '#b3261e'], P1: ['P1 عاجل', 'P1 Urgent', '#c2570c'], P2: ['P2 مخطط', 'P2 Planned', '#a68a00'], P3: ['P3 لاحقًا', 'P3 Later', '#6b6b6b'], R: ['مراجعة', 'Review', '#a68a00'], none: ['—', '—', '#999'] };
+
+  function report(a, lang, date) {
+    const ar = lang === 'ar', T = (x, y) => ar ? x : y, I = k => ar ? 0 : 1; const st = a.st, c = a.counts, m = a.mosca;
+    const col = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' }[a.level];
+    const lv = { none: T('لا بيانات', 'No data'), low: T('منخفض', 'Low'), medium: T('متوسط', 'Medium'), high: T('مرتفع', 'High'), critical: T('حرج', 'Critical') }[a.level];
+    const pill = (arr) => `<span class="pill" style="background:${arr[2]}">${arr[I()]}</span>`;
+    let h = `<article class="rep" dir="${ar ? 'rtl' : 'ltr'}" lang="${lang}">`;
+    h += `<header class="rh"><h1>${T('تقرير جاهزية التشفير المقاوم للكمّي (PQC)', 'Post-Quantum Cryptography Readiness Report')}</h1><p class="muted">${st.org ? esc(st.org) + ' · ' : ''}${T('تاريخ الإنشاء', 'Generated')}: ${esc(date)} · ${T('أداة مساعدة للتخطيط وليست تدقيقًا', 'Planning aid, not an audit')}</p></header>`;
+    h += `<div class="cards"><div class="card"><b style="color:${col}">${a.ready}%</b><span>${T('الجاهزية الكمّية', 'Quantum readiness')}</span></div><div class="card"><b>${c.total}</b><span>${T('أصول تشفيرية', 'Crypto assets')}</span></div><div class="card"><b style="color:${col}">${lv}</b><span>${T('مستوى الخطر', 'Overall risk')}</span></div><div class="card"><b>${c.P0} / ${c.P1}</b><span>${T('P0 الآن / P1 عاجل', 'P0 now / P1 urgent')}</span></div><div class="card"><b>${a.days}</b><span>${T('أيام-فرد تقديرية', 'Est. person-days')} (≈${a.months} ${T('شهر', 'months')})</span></div></div>`;
+    // HNDL
+    h += `<section><h2>${T('خطر "الجمع الآن وفك التشفير لاحقًا"', 'Harvest-now-decrypt-later exposure')}</h2>`;
+    h += `<p>${T('القاعدة (معادلة موسكا): إذا كان عمر سرّية البيانات X + زمن الانتقال Y أكبر من الزمن Z حتى يظهر حاسوب كمّي قادر على كسر RSA/ECC، فالبيانات معرّضة الآن.', 'Rule (Mosca inequality): if the years data must stay secret (X) plus your migration time (Y) exceed the years until a quantum computer can break RSA/ECC (Z), the data is exposed today.')}</p>`;
+    h += `<p dir="ltr" class="mono" style="text-align:center;font-size:1.05rem;background:#f3f7fa;border-radius:10px;padding:10px">X + Y = ${m.X} + ${m.Y} = ${m.X + m.Y} ${m.exposed ? '&gt;' : '&le;'} Z = ${m.Z}</p><p><b style="color:${m.exposed ? '#b3261e' : '#2e7d32'}">${m.X ? (m.exposed ? T('معرّض', 'EXPOSED') : T('غير معرّض ضمن هذه الفرضيات', 'Not exposed under these assumptions')) : T('لا أصول ضعيفة لتبادل المفاتيح', 'No vulnerable key-exchange assets')}</b> · X ${T('= أطول عمر بيانات لأصول التبادل/التشفير الضعيفة', '= longest data lifetime among vulnerable key-exchange/encryption assets')}, Y ${T('= زمن الانتقال', '= migration time')}, Z ${T('= السنوات حتى كسر RSA/ECC (افتراض)', '= years until RSA/ECC is breakable (assumption)')}</p>`;
+    h += `<p class="muted">${T(`أي بيانات يجب أن تبقى سرّية أكثر من ${m.threshold} سنة تحتاج انتقالًا عاجلًا. Z افتراض يحدده المستخدم وليس توقعًا علميًا: لا أحد يعرف موعد ظهور هذا الحاسوب. جرّب قيمًا مختلفة.`, `Data that must stay secret longer than ${m.threshold} years needs urgent migration. Z is a user assumption, not a prediction: nobody knows when such a computer will exist. Try several values.`)}</p></section>`;
+    // sources
+    h += `<section><h2>${T('المصادر', 'Input sources')}</h2><div class="tw"><table><thead><tr><th>${T('المصدر', 'Source')}</th><th>${T('النوع المُكتشف', 'Detected format')}</th><th>${T('الأصول', 'Assets')}</th><th>${T('عمر البيانات (سنة)', 'Data lifetime (yrs)')}</th><th>${T('الحساسية', 'Sensitivity')}</th></tr></thead><tbody>`;
+    const modeN = { cbom: 'CycloneDX CBOM', scan: T('مخرجات ماسح نصية (openssl/testssl/sslscan)', 'Text scan output (openssl/testssl/sslscan)'), list: T('قائمة نصية', 'Plain list') }, sensN = { high: T('عالية', 'High'), medium: T('متوسطة', 'Medium'), low: T('منخفضة', 'Low') };
+    a.srcInfo.forEach(s => h += `<tr><td>${esc(s.label)}</td><td>${modeN[s.mode]}</td><td>${s.n}</td><td>${s.life}</td><td>${sensN[s.sens]}</td></tr>`);
+    h += `</tbody></table></div></section>`;
+    // findings
+    h += `<section><h2>${T('النتائج حسب الأولوية', 'Findings by priority')}</h2>`;
+    if (!a.list.length) h += `<p>${T('لم يتم العثور على أصول تشفيرية في المدخلات.', 'No cryptographic assets found in the inputs.')}</p>`;
+    else {
+      h += `<div class="tw"><table><thead><tr><th>${T('الأولوية', 'Priority')}</th><th>${T('الأصل', 'Asset')}</th><th>${T('المصدر', 'Source')}</th><th>${T('العدد', 'Count')}</th><th>${T('الحالة', 'Status')}</th><th>${T('السبب', 'Why')}</th><th>${T('البديل', 'Replacement')}</th><th>${T('أيام', 'Days')}</th></tr></thead><tbody>`;
+      a.list.forEach(g => {
+        const r = g.rules[0]; let why = r ? r.why[ar ? 1 : 0] : T('خوارزمية خارج قواعد الأداة. راجعها يدويًا.', 'Not in this tool\'s rules. Check manually.'), fix = r ? r.fix[ar ? 1 : 0] : T('استشر خبير تشفير.', 'Ask a cryptography expert.');
+        if (g.weakRsa) why = T(`مفتاح RSA بحجم ${g.weakRsa} بت ضعيف اليوم. `, `RSA key of ${g.weakRsa} bits is weak today. `) + why;
+        if (g.status === 'hybrid') why = T('يجمع خوارزمية كلاسيكية مع PQC. جيد للانتقال.', 'Classical plus PQC. Good for transition.');
+        if (g.status === 'vulnerable') why += g.role === 'sig' ? T(' (توقيع: الخطر عند تزوير مستقبلي، وأهم للتوقيعات طويلة الأمد.)', ' (Signature: risk is future forgery; matters most for long-lived signatures.)') : (g.role === 'unknown' ? T(' (الدور غير واضح: عُوملت كتبادل مفاتيح/تشفير احتياطًا.)', ' (Role unclear: treated as key exchange/encryption to be safe.)') : '');
+        h += `<tr><td>${pill(PRN[g.pr])}</td><td dir="ltr" class="mono">${esc(g.text)}${g.wheres.length ? `<br><small>${esc(g.wheres.join(' | '))}</small>` : ''}</td><td>${esc(g.src)}</td><td>${g.count}</td><td>${pill(SRCT[g.status])}</td><td>${esc(why)}</td><td>${esc(fix)}</td><td>${g.days || '—'}</td></tr>`;
+      });
+      h += `</tbody></table></div>`;
+    }
+    h += `</section>`;
+    // effort
+    h += `<section><h2>${T('تقدير الجهد والمدة', 'Effort and timeline estimate')}</h2><div class="tw"><table><thead><tr><th>${T('الفئة', 'Category')}</th><th>${T('العدد', 'Count')}</th><th>${T('أيام/أصل (افتراض)', 'Days/asset (assumed)')}</th><th>${T('الإجمالي', 'Total')}</th></tr></thead><tbody>`;
+    const un = { tls: T('نقاط TLS وحزم التشفير', 'TLS endpoints / cipher suites'), cert: T('شهادات ومفاتيح', 'Certificates / keys'), code: T('خوارزميات في الشيفرة/المكتبات', 'Algorithms in code/libraries'), other: T('أخرى', 'Other'), weak: T('إصلاح المكسور اليوم', 'Fix broken-today items') };
+    Object.keys(un).forEach(k => { if (a.byType[k]) h += `<tr><td>${un[k]}</td><td>${a.byType[k].n}</td><td>${st.units[k]}</td><td>${a.byType[k].days}</td></tr>`; });
+    h += `<tr><td><b>${T('الإجمالي', 'Total')}</b></td><td></td><td></td><td><b>${a.days} ${T('يوم-فرد', 'person-days')}</b></td></tr></tbody></table></div>`;
+    h += `<p>${T(`بفريق من ${st.team} أشخاص وبمعدل 18 يوم إنتاجي في الشهر: حوالي ${a.months} شهر عمل هندسي.`, `With a team of ${st.team} at 18 productive days per month: about ${a.months} months of engineering work.`)}</p>`;
+    h += `<p class="muted">${T('أرقام الأيام افتراضات تخطيط قابلة للتعديل وليست مقاييس قياسية. لا تشمل الشراء وتحديثات الموردين واختبار القبول وأجهزة HSM وأنظمة الدفع، وهي غالبًا الأبطأ. زمن الانتقال الفعلي Y (المستخدم أعلاه) يجب أن يعكسها.', 'Day figures are editable planning assumptions, not benchmarks. They exclude procurement, vendor updates, acceptance testing, HSMs and payment systems, which are often the slowest. The real migration time Y used above should account for them.')}</p></section>`;
+    // regulation
+    const sel = REG.filter(r => st.juris.includes(r.flag));
+    h += `<section><h2>${T('الربط بالمتطلبات التنظيمية', 'Regulatory mapping')}</h2><p class="muted">${T(`تاريخ آخر تحقق: ${CHECKED}. كل بند يحمل حالة التحقق. ما لم أستطع قراءته من نص رسمي مُعلَّم "غير موثّق". راجع جهتك الرقابية قبل الاعتماد.`, `Last checked: ${CHECKED}. Each item carries a verification status. Anything I could not read in an official text is marked "Unverified". Confirm with your regulator before relying on it.`)}</p>`;
+    sel.concat([NIST]).forEach(r => {
+      h += `<div class="reg"><h3>${r.name[I()]} ${pill(ST[r.st])}</h3>`;
+      if (r.scope) h += `<p class="muted">${r.scope[I()]}</p>`;
+      h += `<ul>${r.facts.map(f => `<li>${esc(f[I()])}</li>`).join('')}</ul>`;
+      if (r.tool) h += `<p><b>${T('ما تقدمه الأداة:', 'What this tool gives:')}</b></p><ul>${r.tool.map(f => `<li>${esc(f[I()])}</li>`).join('')}</ul>`;
+      h += `<p class="muted">${esc(r.note[I()])}</p><p class="src">${r.urls.map(u => `<a href="${esc(u)}" dir="ltr">${esc(u)}</a>`).join('<br>')}</p></div>`;
+    });
+    const notSel = REG.filter(r => !st.juris.includes(r.flag)).map(r => r.flag);
+    if (notSel.length) h += `<p class="muted">${T('دول غير محددة في الإعدادات: ', 'Jurisdictions not selected in settings: ')}${notSel.join(', ')}</p>`;
+    h += `</section>`;
+    // plan
+    const saudi = st.juris.includes('SA');
+    const ph = [
+      [T('المرحلة 0: الجرد والتصنيف', 'Phase 0: Inventory and classification'), T('أكمل الجرد: كل نظام ومكتبة وشهادة ومفتاح وبروتوكول، مع مالك كل أصل وعمر بيانات كل نظام واعتماديات الأطراف الثالثة. هذا التقرير يغطي فقط ما ورد في المدخلات.', 'Complete the inventory: every system, library, certificate, key and protocol, with an owner for each, the data lifetime of each system and third-party dependencies. This report covers only what the inputs listed.') + (saudi ? T(' ساما: نهاية الربع الرابع 2026.', ' SAMA: by end of Q4 2026.') : '')],
+      [T('المرحلة 1: إصلاح المكسور اليوم (P0)', 'Phase 1: Fix what is broken today (P0)'), T('أزل MD5 وSHA-1 وDES/3DES وRC4 وSSL/TLS 1.0-1.1 ومفاتيح RSA أقل من 2048. مطلوب بغض النظر عن الكمّي.', 'Remove MD5, SHA-1, DES/3DES, RC4, SSL/TLS 1.0-1.1 and RSA keys under 2048 bits. Needed regardless of quantum.')],
+      [T('المرحلة 2: تقييم المخاطر وخطط الأولويات (P1)', 'Phase 2: Risk assessment and priority plans (P1)'), T('قيّم المخاطر على مستوى المؤسسة (تشغيلية وقانونية وتنظيمية واستراتيجية وبشرية)، واعتمد خطط أصول P1: تبادل المفاتيح والتشفير لبيانات طويلة العمر.', 'Run the enterprise risk assessment (operational, legal, regulatory, strategic, HR) and approve plans for P1 assets: key exchange and encryption for long-lived data.') + (saudi ? T(' ساما: نهاية الربع الأول 2027، وإدراج المخاطر بندًا دائمًا في لجنتي أمن المعلومات والمخاطر.', ' SAMA: by end of Q1 2027, plus a standing item in the InfoSec and Risk committees.') : '')],
+      [T('المرحلة 3: التجربة الهجينة', 'Phase 3: Hybrid pilot'), T('فعّل تبادل مفاتيح هجينًا (مثل X25519+ML-KEM-768) حيث تدعمه أنظمتك، وجرّبه على خدمة غير حرجة. اسأل الموردين عن خطط HSM وVPN وأنظمة الدفع.', 'Enable hybrid key exchange (for example X25519+ML-KEM-768) where supported and test on a non-critical service. Ask vendors about HSM, VPN and payment-system roadmaps.')],
+      [T('المرحلة 4: التعميم (P2/P3) والإيقاف', 'Phase 4: Roll out (P2/P3) and retire'), T('انتقل إلى ML-KEM (FIPS 203) وML-DSA (FIPS 204) وSLH-DSA (FIPS 205) وأوقف RSA/ECC وفق جدولك ومرجعية NIST IR 8547 (2030/2035).', 'Move to ML-KEM (FIPS 203), ML-DSA (FIPS 204), SLH-DSA (FIPS 205) and retire RSA/ECC on your schedule, using NIST IR 8547 (2030/2035) as reference.')]
+    ];
+    h += `<section><h2>${T('خطة الانتقال', 'Migration plan')}</h2><ol>${ph.map(p => `<li><b>${p[0]}</b><br>${p[1]}</li>`).join('')}</ol></section>`;
+    h += `<section><h2>${T('حدود هذا التقرير', 'Limits of this report')}</h2><ul>${[
+      T('تصنيف آلي بقواعد على أسماء الخوارزميات. ليس تدقيقًا ولا استشارة قانونية أو امتثال، ولا يثبت الامتثال لأي جهة رقابية.', 'Rule-based classification on algorithm names. Not an audit, not legal or compliance advice, and it does not prove compliance with any regulator.'),
+      T('لا يكتشف الأصول بنفسه: جودة النتيجة من جودة مخرجات الماسحات المدخلة. الأصول التي فاتت الماسح غير موجودة هنا.', 'It does not discover assets. Quality depends on the scanner output provided. Assets the scanner missed are not here.'),
+      T('الخوارزميات غير المعروفة تُعلَّم "للمراجعة" وليست "آمنة". دور الخوارزمية (توقيع أم تبادل مفاتيح) يُستنتج من الاسم وقد يخطئ.', 'Unknown algorithms are marked "review", not "safe". The role of an algorithm (signature vs key exchange) is inferred from its name and can be wrong.'),
+      T('نسبة الجاهزية هي حصة الأصول التي لا تحتاج انتقالًا (الهجين بنصف وزن). ليست درجة معتمدة.', 'Readiness % is the share of assets needing no migration (hybrid counts half). It is not a certified score.'),
+      T('جميع البيانات تُعالج داخل متصفحك ولا تُرسل إلى أي خادم.', 'All data is processed in your browser and sent to no server.')].map(x => `<li>${x}</li>`).join('')}</ul></section></article>`;
+    return h;
+  }
+
+  const api = { analyze, defaults, report, REG, parseSource, textScan, role, CHECKED };
+  if (typeof module !== 'undefined') module.exports = api; else root.PQCE = api;
+})(this);
