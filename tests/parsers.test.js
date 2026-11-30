@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const { M, read } = require('./helpers');
+const { M, read, run } = require('./helpers');
 const P = M.parsers;
 test('invalid JSON gives an error code', () => {
   const r = P.parseSource('{"bomFormat": "CycloneDX", '); assert.ok(r.errors.length || r.mode !== 'cbom');
@@ -22,4 +22,11 @@ test('file limits', () => {
 test('item cap truncates', () => {
   const t = Array.from({ length: P.LIMITS.maxItems + 50 }, () => 'RSA-2048').join('\n');
   const r = P.parseSource(t); assert.ok(r.items.length <= P.LIMITS.maxItems);
+});
+
+test('plain list with a TLS line keeps every asset (no silent drop)', () => {
+  const r = M.parsers.parseSource('RSA-1024\nAES-256\nECDSA P-256\nTLSv1.2');
+  const names = r.items.map(i => i.text);
+  for (const n of ['RSA-1024', 'AES-256', 'ECDSA P-256', 'TLSv1.2']) assert.ok(names.includes(n), n);
+  assert.equal(run('RSA-1024\nAES-256\nECDSA P-256\nTLSv1.2').counts.P0, 1);
 });
