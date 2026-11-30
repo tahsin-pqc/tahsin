@@ -1,0 +1,15 @@
+{
+  "note": "Recorded runs only. Added by hand from the Quantum Inspire result page. The site never calls a quantum service. No token is stored here.",
+  "runs": [
+    {
+      "date": "2026-11-30",
+      "platform": "Quantum Inspire (QuTech / TU Delft)",
+      "backend": "Tuna-17",
+      "circuit": "Bell state (H, CNOT, measure)",
+      "job_id": "1775008",
+      "shots": 8192,
+      "probabilities": { "00": 0.483, "01": 0.017, "10": 0.028, "11": 0.472 },
+      "source": "read by hand from the platform result page"
+    }
+  ]
+}
