@@ -12,9 +12,9 @@ test('CSV cells are protected against formula injection', () => {
 test('CSV export has BOM and guarded cells', () => {
   const a = M.analyze.analyze({ sources: [{ label: 'x', text: 'RSA-2048' }] }); const csv = M.exporter.toCSV(a); assert.equal(csv.charCodeAt(0), 0xfeff);
 });
-test('consultation link goes only to the configured address with aggregate data', () => {
+test('consultation link opens the public GitHub issue form with aggregate data', () => {
   const a = M.analyze.analyze({ sources: [{ label: 'secret-host.internal', text: 'RSA-2048' }] });
-  const u = M.solutions.mailto(a, 'en', '2026-01-01'); assert.ok(u.startsWith('mailto:farloko19@gmail.com?')); assert.ok(!decodeURIComponent(u).includes('secret-host'));
+  const u = M.solutions.mailto(a, 'en', '2026-01-01'); assert.ok(u.startsWith('https://github.com/tahsin-pqc/tahsin/issues/new?template=feedback.yml')); assert.ok(!/mailto|@gmail/.test(u)); assert.ok(!decodeURIComponent(u).includes('secret-host'));
 });
 test('built index.html loads all modules in a vm and runs the sample', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
