@@ -178,7 +178,9 @@
     const n = items.length;
     const c = s => items.filter(i => i.status === s).length;
     const counts = { total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid') };
-    const ready = n ? Math.round(100 * (counts.ok + counts.pqc + 0.5 * counts.hybrid) / n) : 0;
+    // Same formula as the web engine (src/analyze.js): progress only over assets that need migration; symmetric/hash/TLS-version assets are not counted.
+    const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
+    const ready = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
     const maxSev = items.reduce((m, i) => Math.max(m, i.sev), 0);
     const level = !n ? 'none' : (counts.weak || items.some(i => i.sev === 4)) ? 'critical' : counts.vulnerable ? 'high' : counts.review ? 'medium' : 'low';
     return { items, list, counts, ready, level, maxSev };
@@ -203,7 +205,7 @@
         'NIST IR 8547 (final, Oct 2026): transition timeline. NIST-approved use of RSA/ECC is deprecated after 2030 and disallowed after 2035 (federal key-establishment target 31 Dec 2030, signatures 31 Dec 2031). These are NIST and US-federal dates, not legal deadlines for Gulf or Egyptian firms. https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf',
         'SAMA circular 482021280 (27 Aug 2026): enterprise quantum-risk assessment by end of Q1 2027 and cryptographic asset identification and classification by end of Q4 2026 (quarter-end, not a specific day). Read from the SAMA rulebook English text, which is a translated document: https://www.rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks'
       ],
-      cav: ['Automated rule-based classification by algorithm name. It is not an audit and not legal or compliance advice.', 'Unknown algorithms are marked "review", not "safe".', 'It does not detect crypto that your scanner missed. Garbage in, garbage out.', 'Readiness % is a simple share of assets that need no migration (hybrid counts half). It is not a certified score.'],
+      cav: ['Automated rule-based classification by algorithm name. It is not an audit and not legal or compliance advice.', 'Unknown algorithms are marked "review", not "safe".', 'It does not detect crypto that your scanner missed. Garbage in, garbage out.', 'Readiness % is an internal indicator, not an official standard or certified score: (post-quantum + half of hybrid) divided by the public-key assets that need migration (vulnerable, broken, post-quantum, hybrid). AES, SHA and TLS-version lines are not counted. A post-quantum name match does not show the asset was migrated correctly.'],
       noitems: 'No cryptographic assets were found in the input.'
     },
     ar: {
@@ -224,7 +226,7 @@
         'NIST IR 8547 (نسخة نهائية، أكتوبر 2026): الجدول الزمني للانتقال. الاستخدام المعتمد من NIST لـ RSA/ECC يُوقف استحسانه بعد 2030 ويُمنع بعد 2035. هذه تواريخ NIST والحكومة الأمريكية وليست مواعيد قانونية على الجهات الخليجية أو المصرية. https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf',
         'تعميم ساما رقم 482021280 (27 أغسطس 2026): تقييم مؤسسي لمخاطر الحوسبة الكمّية بنهاية الربع الأول 2027، وتحديد وتصنيف الأصول التشفيرية بنهاية الربع الرابع 2026 (نهاية الربع وليس يومًا محددًا). مأخوذ من النص الإنجليزي في دليل ساما وهو نص مترجم: https://www.rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks'
       ],
-      cav: ['تصنيف آلي مبني على قواعد واسم الخوارزمية. ليس تدقيقًا وليس استشارة قانونية أو امتثال.', 'الخوارزميات غير المعروفة تُصنَّف "للمراجعة" وليست "آمنة".', 'لا يكتشف التشفير الذي فاته الماسح الأصلي. جودة النتيجة من جودة الإدخال.', 'نسبة الجاهزية هي حصة الأصول التي لا تحتاج انتقالًا (الهجين بنصف وزن). ليست درجة معتمدة.'],
+      cav: ['تصنيف آلي مبني على قواعد واسم الخوارزمية. ليس تدقيقًا وليس استشارة قانونية أو امتثال.', 'الخوارزميات غير المعروفة تُصنَّف "للمراجعة" وليست "آمنة".', 'لا يكتشف التشفير الذي فاته الماسح الأصلي. جودة النتيجة من جودة الإدخال.', 'نسبة الجاهزية مؤشر داخلي وليست معيارًا رسميًا ولا درجة معتمدة: (الأصول المقاومة للكمّي + نصف الهجين) مقسومة على أصول المفتاح العام التي تحتاج انتقالًا (المعرضة والمكسورة والمقاومة والهجينة). لا تُحتسب أسطر AES وSHA وإصدار TLS. وتطابق اسم خوارزمية مقاومة للكمّي لا يثبت أن الأصل انتُقل إليه بشكل صحيح.'],
       noitems: 'لم يتم العثور على أصول تشفيرية في الإدخال.'
     }
   };
@@ -245,7 +247,7 @@
     const col = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' }[a.level];
     const stc = { vulnerable: '#c2570c', weak: '#b3261e', review: '#a68a00', ok: '#2e7d32', pqc: '#1b6ec2', hybrid: '#1b6ec2' };
     let h = `<div class="rep" dir="${t.dir}" lang="${lang}"><h1>${t.title}</h1><p class="muted">${t.gen}: ${esc(date)}</p>`;
-    h += `<div class="cards"><div class="card"><b style="color:${col}">${a.ready}%</b><span>${t.score}</span></div><div class="card"><b>${c.total}</b><span>${t.assets}</span></div><div class="card"><b style="color:${col}">${t.levels[a.level]}</b><span>${t.level}</span></div></div>`;
+    h += `<div class="cards"><div class="card"><b style="color:${col}">${a.ready == null ? '—' : a.ready + '%'}</b><span>${t.score}</span></div><div class="card"><b>${c.total}</b><span>${t.assets}</span></div><div class="card"><b style="color:${col}">${t.levels[a.level]}</b><span>${t.level}</span></div></div>`;
     h += `<h2>${t.sum}</h2><ul>` + ['vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].map(s => `<li><span class="dot" style="background:${stc[s]}"></span>${t.st[s]}: <b>${c[s]}</b></li>`).join('') + '</ul>';
     h += `<h2>${t.find}</h2>`;
     if (!a.list.length) h += `<p>${t.noitems}</p>`;
@@ -263,7 +265,7 @@
   function reportMD(a, lang, date) {
     const t = T[lang], c = a.counts;
     let m = `# ${t.title}\n\n${t.gen}: ${date}\n\n`;
-    m += `- ${t.score}: **${a.ready}%**\n- ${t.assets}: **${c.total}**\n- ${t.level}: **${t.levels[a.level]}**\n\n## ${t.sum}\n\n`;
+    m += `- ${t.score}: **${a.ready == null ? '—' : a.ready + '%'}**\n- ${t.assets}: **${c.total}**\n- ${t.level}: **${t.levels[a.level]}**\n\n## ${t.sum}\n\n`;
     ['vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].forEach(s => m += `- ${t.st[s]}: ${c[s]}\n`);
     m += `\n## ${t.find}\n\n`;
     if (!a.list.length) m += t.noitems + '\n';
