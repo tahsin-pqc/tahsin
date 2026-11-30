@@ -1,0 +1,93 @@
+// Risk engine: roles, priority, Mosca scenarios, readiness, effort, migration plan.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const P = M.core, { parseSource } = M.parsers, { num } = M.util;
+  const VERSION = { engine: '0.4', rules: '2026-11-30' };
+
+  // Usage role: from CBOM fields when present (roleHint), else guessed from the name.
+  function roleFromName(text) {
+    const t = String(text).toLowerCase().replace(/_/g, '-');
+    if (/(ecdh|ffdh|(^|[^a-z])dhe?([^a-z]|$)|kem|kex|exchange|ecies|oaep)/.test(t)) return 'conf';
+    if (/(with-?(rsa|ecdsa)|sig|dsa|eddsa|ed25519|ed448|pss|cert)/.test(t)) return 'sig';
+    if (/(encrypt|pke|rsaes)/.test(t)) return 'conf';
+    return 'unknown';
+  }
+  const defaults = () => ({ Z: 15, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
+  function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
+  const bump = pr => (pr === 'P2' || pr === 'P3') ? 'P' + (+pr[1] - 1) : pr;
+  const lower = pr => (pr === 'P1' || pr === 'P2') ? 'P' + (+pr[1] + 1) : pr;
+
+  function sanitize(s) {
+    const d = defaults(), keys = Object.keys(d.units), u = Object.assign({}, d.units, (s && s.units) || {});
+    const st = Object.assign(d, s || {});
+    st.units = {}; keys.forEach(k => st.units[k] = num(u[k], 0, 365, 1));
+    st.Y = num(st.Y, 0, 50, 5); st.Z = num(st.Z, 1, 100, 15); st.Zopt = num(st.Zopt, 1, 100, 25); st.Zcons = num(st.Zcons, 1, 100, 10);
+    st.team = Math.round(num(st.team, 1, 1000, 2)); st.rate = num(st.rate, 0, 1e7, 0);
+    st.org = String(st.org || '').slice(0, 120);
+    st.juris = Array.isArray(st.juris) ? st.juris.map(String) : [];
+    st.sources = Array.isArray(st.sources) ? st.sources : [];
+    return st;
+  }
+
+  function analyze(settings) {
+    const st = sanitize(settings);
+    const all = [], issues = [];
+    const srcInfo = st.sources.map((s, si) => {
+      const label = String(s.label || ('#' + (si + 1))).slice(0, 120);
+      const ps = parseSource(s.text || '');
+      ps.errors.forEach(c => issues.push({ src: label, code: c, level: 'error' }));
+      ps.warnings.forEach(c => issues.push({ src: label, code: c, level: 'warning' }));
+      const life = num(s.life, 0, 100, 10), sens = ['high', 'medium', 'low'].includes(s.sens) ? s.sens : 'high', impact = ['high', 'medium', 'low'].includes(s.impact) ? s.impact : 'medium';
+      const items = ps.items.map(i => {
+        const c = P.classify(i.cname || i.text);
+        const role = i.roleHint || roleFromName(i.text);
+        const it = Object.assign({}, i, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
+        it.atRisk = life + st.Y > st.Z;
+        let pr = 'none';
+        if (it.status === 'weak') pr = 'P0';
+        else if (it.status === 'vulnerable') {
+          if (role === 'sig') pr = it.longSig ? 'P2' : 'P3';
+          else pr = it.atRisk ? 'P1' : 'P2';
+          if (sens === 'low') pr = lower(pr);
+          if (impact === 'high' && role !== 'sig') pr = bump(pr);
+        } else if (it.status === 'review') pr = 'R';
+        else if (it.status === 'pqc' || it.status === 'hybrid') pr = 'M';
+        it.pr = pr; it.days = (it.status === 'weak' || it.status === 'vulnerable') ? st.units[unitKey(it)] : 0;
+        return it;
+      });
+      all.push(...items);
+      return { label, mode: ps.mode, n: items.length, life, sens, impact, longSig: !!s.longSig };
+    });
+    const groups = {};
+    all.forEach(i => { const k = (i.text + '|' + i.src).toLowerCase(); const g = groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [], days: 0 }); g.count++; g.days += i.days; if (i.where && g.wheres.length < 3 && !g.wheres.includes(i.where)) g.wheres.push(i.where); });
+    const order = { P0: 0, P1: 1, P2: 2, P3: 3, R: 4, M: 5, none: 6 };
+    const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || b.count - a.count || a.text.localeCompare(b.text));
+    const c = s => all.filter(i => i.status === s).length, p = s => all.filter(i => i.pr === s).length;
+    const n = all.length;
+    const counts = { total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid'), P0: p('P0'), P1: p('P1'), P2: p('P2'), P3: p('P3'), R: p('R') };
+    counts.atRisk = counts.vulnerable + counts.weak;
+    // Readiness = progress on assets that need migration. Symmetric/hash/TLS-version assets rated OK by name are NOT counted as quantum-ready.
+    const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
+    const progress = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
+    const level = !n ? 'none' : counts.P0 ? 'critical' : counts.P1 ? 'high' : (counts.P2 || counts.P3 || counts.review) ? 'medium' : 'low';
+    const days = all.reduce((a, i) => a + i.days, 0);
+    const byType = {}; all.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
+    const months = days ? Math.ceil(2 * days / (st.team * 18)) / 2 : 0;
+    // Mosca scenarios. X = longest data lifetime among vulnerable key-exchange/encryption assets (unknown role counts as key exchange: conservative).
+    const conf = all.filter(i => (i.status === 'vulnerable' || (i.status === 'weak' && i.cls !== 'broken' && i.family === 'public-key')) && i.role !== 'sig');
+    const maxX = conf.length ? Math.max(...conf.map(i => i.life)) : 0;
+    const scen = (id, Z) => ({ id, Z, exposed: conf.filter(i => i.life + st.Y > Z).length, total: conf.length, maxX, flag: maxX + st.Y > Z });
+    const scenarios = [scen('optimistic', st.Zopt), scen('central', st.Z), scen('conservative', st.Zcons)];
+    const mosca = Object.assign({ X: maxX, Y: st.Y, Z: st.Z, exposed: maxX + st.Y > st.Z, threshold: st.Z - st.Y }, { scenarios });
+    // Migration plan by priority
+    const plan = ['P0', 'P1', 'P2', 'P3'].map(pr => {
+      const g = list.filter(x => x.pr === pr); if (!g.length) return null;
+      const d = g.reduce((a, x) => a + x.days, 0), fixes = [];
+      g.forEach(x => { const r = x.rules && x.rules[0]; if (r && !fixes.includes(r.id)) fixes.push(r.id); });
+      return { pr, groups: g.length, assets: g.reduce((a, x) => a + x.count, 0), days: d, weeks: d ? Math.ceil(d / st.team / 5) : 0, cost: st.rate ? d * st.rate : 0, rules: fixes };
+    }).filter(Boolean);
+    return { st, srcInfo, issues, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, version: VERSION };
+  }
+
+  M.analyze = { analyze, defaults, roleFromName, sanitize, VERSION };
+})(typeof window !== 'undefined' ? window : globalThis);
