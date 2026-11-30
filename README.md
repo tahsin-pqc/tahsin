@@ -4,6 +4,10 @@ A free planning aid for post-quantum cryptography (PQC) readiness. It runs entir
 
 Live: https://tahsin-pqc.github.io/tahsin/
 
+تحصين: أداة مجانية تعمل بالكامل داخل المتصفح. تقرأ مخرجات ماسحات التشفير وتقدّر مدى التقدم نحو التشفير المقاوم للكمّي وتصدر تقريرًا بالعربية والإنجليزية. لا يُرفع أي ملف، وهي أداة تخطيط وليست تدقيقًا أو استشارة امتثال.
+
+Version 1.0. See "Known limits" below before relying on any output.
+
 ## What it is not
 - Not a platform, an audit, or compliance advice. It does not discover assets itself; it reads the output of scanners you already run.
 - Not unique. Established tools exist in this space (for example IBM Quantum Safe, SandboxAQ, Open Quantum Safe). What this offers is an Arabic-first interface and regulation references with a verification status per item.
@@ -21,6 +25,21 @@ CycloneDX CBOM JSON (1.6 and 1.7; other versions give a warning), openssl / test
 
 ## Regulation items
 Each item shows body, document, dates, clause, last-checked date, sources and what is unverified. Marked verified from official text I read: SAMA circular 482021280 and Kuwait CORF clauses 7.1.4.1-7.1.4.4. Partial: NCA (NCS-1:2020 read; NCS-2:2025 read but it looks like a consultation draft, in-force status unknown), UAE (official page only, the policy PDF was unreachable), Bahrain and Egypt (official text read in part, no quantum requirement found in what was read), NIST. Unverified: Qatar and Oman. Last checked 2026-11-30.
+
+## Quantum pages
+- `quantum.html` has a Shor's algorithm demo. It is a small classical simulation for teaching, not a quantum computer and not a threat estimate.
+- It also shows one recorded Bell-circuit run on a real chip (Quantum Inspire Tuna-17, job 1775008, 8192 shots: 00 0.483, 01 0.017, 10 0.028, 11 0.472). It is a single recorded result, not a live call. The site cannot call quantum APIs from the browser.
+- `examples/` has local Python scripts to run the same kind of Bell circuit yourself (`ibm_quantum_bell.py`, `quantum_inspire_bell.py`). You need your own free accounts and tokens; never commit tokens.
+
+## Known limits
+- NCS-2:2025 (Saudi NCA) looks like a consultation draft; whether it is in force is unknown. Qatar and Oman references are unverified.
+- Tested only on the included samples, real openssl and testssl.sh output, CBOM fixtures from public repositories, and synthetic cases.
+- A WebAssembly build of the classifier exists in CI, but the page does not use it.
+- Effort figures and Mosca values are editable placeholders, not forecasts.
+- Not a platform, audit or compliance advice. Not unique in its field.
+
+## Feedback
+Open an issue using the feedback form: https://github.com/tahsin-pqc/tahsin/issues/new/choose . Do not paste secrets.
 
 ## Privacy
 Files are processed in the browser and never uploaded; there is no server. Scan history is kept in localStorage (aggregate numbers only) and can be deleted. Google Fonts are loaded from Google. The consultation button only opens your email app; nothing is sent until you press send. Do not put private keys or secrets in input files.
