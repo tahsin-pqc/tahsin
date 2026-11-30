@@ -31,3 +31,10 @@ Date: 2026-12-01. Every number below comes from a run on this repository, not fr
 - Falcon/FN-DSA and HQC are labelled "not final FIPS" because NIST had not published FIPS 206/207 as final when last checked.
 - The testssl.sh fixture run was cut off by a timeout, so it is partial.
 - Mobile header on sub-pages wraps to three rows.
+
+## v1.0.1 changes (after the v1.0 tag)
+- SHA-1/3DES/Blowfish priority now depends on usage context (P0 in signatures, certificates, TLS; P1 when unknown; HMAC-SHA1 P3). MD5, DES, RC4, SSL/TLS 1.0-1.1 and RSA below 2048 stay P0.
+- Report: "Findings" card shows unique asset/source rows next to the total, each result shows a Basis (standard or source), and a "Not interpreted by the tool" section lists CBOM key material with no named algorithm and counts ignored non-crypto components.
+- Upload note says the secret check is best effort, not a guarantee.
+- 85 JavaScript tests pass (new: context priority, unparsed listing, findings vs rows, localStorage holds no file contents).
+- Planned, not built: CycloneDX JSON-schema validation, dependency graph, scan comparison view.
