@@ -43,9 +43,13 @@
     }
     return { warnings: w, errors: e };
   }
-  function countAssets(d) { let n = 0; const walk = c => { if (c && c.cryptoProperties) n++; (c && c.components || []).forEach(walk); }; [].concat(d.components || [], d.services || []).forEach(walk); return n; }
+  function countAssets(d) { let n = 0; const arr = x => Array.isArray(x) ? x : []; const walk = (c, k) => { if (!c || typeof c !== 'object' || k > 50) return; if (c.cryptoProperties) n++; arr(c.components).forEach(x => walk(x, k + 1)); }; arr(d.components).concat(arr(d.services)).forEach(x => walk(x, 0)); return n; }
 
+  // Never throws: any unexpected input becomes the error code 'invalid-cbom'.
   function parseSource(input, opts) {
+    try { return parseSource0(input, opts); } catch (e) { return { mode: 'error', items: [], warnings: [], errors: ['invalid-cbom'] }; }
+  }
+  function parseSource0(input, opts) {
     opts = opts || {};
     const text = String(input == null ? '' : input);
     const res = { mode: 'list', items: [], warnings: [], errors: [] };
@@ -73,7 +77,7 @@
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       const v = validateCbom(data); res.warnings.push(...v.warnings);
       if (v.errors.length) { res.mode = 'error'; res.errors.push(...v.errors); return res; }
-      res.mode = 'cbom'; res.items = P.parse(t); if (res.items.skipped) res.warnings.push('key-material-skipped');
+      res.mode = 'cbom'; res.items = P.parse(t); if (res.items.skipped) res.warnings.push('key-material-skipped'); if (res.items.tooDeep) res.warnings.push('too-deep');
       if (!res.items.length) res.warnings.push(countAssets(data) ? 'no-assets' : 'cbom-without-crypto');
       return finish(res);
     }
