@@ -1,7 +1,7 @@
 // Runs Tahsin parsers over real public files in a directory. Usage: node tests/realfiles.js DIR
 const fs = require('fs'), path = require('path'); require('../src/index.js'); const M = globalThis.PQCM;
 const dir = process.argv[2] || '/downloads/real';
-for (const f of fs.readdirSync(dir).filter(x => !/^tree/.test(x)).sort()) {
+for (const f of fs.readdirSync(dir).filter(x => !/^tree/.test(x) && fs.statSync(path.join(dir, x)).isFile()).sort()) {
   const text = fs.readFileSync(path.join(dir, f), 'utf8');
   let r; try { r = M.parsers.parseSource(text); } catch (e) { console.log(f.padEnd(52), 'CRASH', e.message); continue; }
   const a = M.analyze.analyze({ sources: [{ label: f, text }] });
