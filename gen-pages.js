@@ -27,8 +27,8 @@ function bellChart() {
     g += `<text x="${cx + 21}" y="${y(HW[k]) - 4}" fill="#ffd2b3" font-size="11" text-anchor="middle">${HW[k].toFixed(3)}</text>`;
     g += `<text x="${cx}" y="${base + 18}" fill="#fff" font-size="13" text-anchor="middle">${k}</text>`;
   });
-  g += `<rect x="${x0}" y="${H - 14}" width="10" height="10" fill="#4aa3ff"/><text x="${x0 + 14}" y="${H - 5}" fill="#cfe0ff" font-size="11">ideal</text><rect x="${x0 + 70}" y="${H - 14}" width="10" height="10" fill="#F26A1B"/><text x="${x0 + 84}" y="${H - 5}" fill="#ffd2b3" font-size="11">Tuna-17 (recorded)</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bell state: ideal vs recorded Tuna-17 result" dir="ltr" style="width:100%;height:auto;background:#0b1220;border-radius:10px">${g}</svg>`;
+  g += `<rect x="${x0}" y="${H - 14}" width="10" height="10" fill="#4aa3ff"/><text x="${x0 + 14}" y="${H - 5}" fill="#cfe0ff" font-size="11" text-anchor="start">ideal</text><rect x="${x0 + 70}" y="${H - 14}" width="10" height="10" fill="#F26A1B"/><text x="${x0 + 84}" y="${H - 5}" fill="#ffd2b3" font-size="11" text-anchor="start">Tuna-17 (recorded)</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bell state: ideal vs recorded Tuna-17 result" dir="ltr" style="width:100%;height:auto;background:#0b1220;border-radius:10px;direction:ltr;unicode-bidi:isolate">${g}</svg>`;
 }
 const PAGES = {
   'quantum.html': {
