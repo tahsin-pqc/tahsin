@@ -2,7 +2,7 @@
 
 A free planning aid for post-quantum cryptography (PQC) readiness. It runs entirely in the browser, takes cryptography scanner output, scores quantum risk, and produces an Arabic and English report with a draft migration plan and Gulf/Egypt regulation references.
 
-Live: https://zoneapp-ar.github.io/tahsin/
+Live: https://tahsin-pqc.github.io/tahsin/
 
 ## What it is not
 - Not a platform, an audit, or compliance advice. It does not discover assets itself; it reads the output of scanners you already run.
