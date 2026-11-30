@@ -2,7 +2,7 @@
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   const P = M.core, { parseSource } = M.parsers, { num } = M.util;
-  const VERSION = { engine: '0.4', rules: '2026-11-30' };
+  const VERSION = { engine: '0.5', rules: '2026-11-30' };
 
   // Usage role: from CBOM fields when present (roleHint), else guessed from the name.
   function roleFromName(text) {
@@ -11,6 +11,20 @@
     if (/(with-?(rsa|ecdsa)|sig|dsa|eddsa|ed25519|ed448|pss|cert)/.test(t)) return 'sig';
     if (/(encrypt|pke|rsaes)/.test(t)) return 'conf';
     return 'unknown';
+  }
+  // Weak (broken or deprecated) assets are not all P0. SHA-1 and 3DES/Blowfish depend on where they are used.
+  // P0: MD5, DES, RC4, SSL/TLS 1.0-1.1, RSA below 2048, and SHA-1 or 3DES in signatures, certificates, TLS suites or protocols.
+  // P1: SHA-1 or 3DES where the use is unknown (confirm; it becomes P0 if it protects a signature or a TLS connection).
+  // P3: HMAC-SHA1 (not collision-dependent). Rules: NIST SP 800-131A Rev.2, NIST SP 800-107 Rev.1, RFC 8996, Sweet32.
+  function weakContext(it) {
+    const ids = (it.rules || []).map(r => r.id), t = String(it.text).toLowerCase().replace(/_/g, '-');
+    if (it.weakRsa || ids.includes('md5') || ids.includes('tlsold')) return null;
+    const soft3 = /(3des|tdea|triple|des-?ede|cbc3|blowfish)/.test(t), hard = ids.includes('des') && !soft3;
+    if (hard || (ids.length && !ids.every(i => i === 'sha1' || (i === 'des' && soft3)))) return null;
+    if (ids.includes('sha1') && /(hmac|hkdf|pbkdf|prf)/.test(t) && !/(with-?(rsa|ecdsa|dsa)|signature|tls-)/.test(t)) return { pr: 'P3', why: ['HMAC-SHA1 does not rely on collision resistance. It is not broken today, but move to HMAC-SHA-256 when convenient.', 'HMAC-SHA1 لا يعتمد على مقاومة التصادم وليس مكسورًا اليوم، لكن يُفضّل الانتقال إلى HMAC-SHA-256 عند الإمكان.'] };
+    const strong = it.role === 'sig' || /(protocol|cipher|certificate)/.test(it.type || '') || /(tls-|ssl|cipher|suite|with-?(rsa|ecdsa|dsa)|signature|cert|-sha1?$|-sha-)/.test(t);
+    if (strong) return { pr: 'P0', why: ['Used in a signature, certificate or TLS/cipher context where the weakness is exploitable today.', 'مستخدم في توقيع أو شهادة أو سياق TLS/تشفير حيث الضعف قابل للاستغلال اليوم.'] };
+    return { pr: 'P1', why: ['Usage context is not stated. Deprecated, not broken everywhere: confirm where it is used. It becomes P0 if it protects a signature or a TLS connection.', 'سياق الاستخدام غير محدد. متقادم وليس مكسورًا في كل حال: تحقّق من مكان استخدامه. يصبح P0 إذا كان يحمي توقيعًا أو اتصال TLS.'] };
   }
   const defaults = () => ({ Z: 15, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
   function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
@@ -32,10 +46,11 @@
   function analyze(settings) {
     const st = sanitize(settings);
     const MAX_TOTAL = 50000; // global cap across all sources (each source is also capped at 20,000)
-    const all = [], issues = [];
+    const all = [], issues = [], unparsed = []; let nonCrypto = 0;
     const srcInfo = st.sources.map((s, si) => {
       const label = String(s.label || ('#' + (si + 1))).slice(0, 120);
       const ps = parseSource(s.text || '');
+      (ps.unparsed || []).forEach(u => { if (unparsed.length < 200) unparsed.push(Object.assign({ src: label }, u)); }); nonCrypto += ps.nonCrypto || 0;
       ps.errors.forEach(c => issues.push({ src: label, code: c, level: 'error' }));
       ps.warnings.forEach(c => issues.push({ src: label, code: c, level: 'warning' }));
       const life = num(s.life, 0, 100, 10), sens = ['high', 'medium', 'low'].includes(s.sens) ? s.sens : 'high', impact = ['high', 'medium', 'low'].includes(s.impact) ? s.impact : 'medium';
@@ -45,7 +60,7 @@
         const it = Object.assign({}, i, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
         it.atRisk = life + st.Y > st.Z;
         let pr = 'none';
-        if (it.status === 'weak') pr = 'P0';
+        if (it.status === 'weak') { pr = 'P0'; const w = weakContext(it); if (w) { pr = w.pr; it.prWhy = w.why; } }
         else if (it.status === 'vulnerable') {
           if (role === 'sig') pr = it.longSig ? 'P2' : 'P3';
           else pr = it.atRisk ? 'P1' : 'P2';
@@ -89,7 +104,7 @@
       g.forEach(x => { const r = x.rules && x.rules[0]; if (r && !fixes.includes(r.id)) fixes.push(r.id); });
       return { pr, groups: g.length, assets: g.reduce((a, x) => a + x.count, 0), days: d, weeks: d ? Math.ceil(d / st.team / 5) : 0, cost: st.rate ? d * st.rate : 0, rules: fixes };
     }).filter(Boolean);
-    return { st, srcInfo, issues, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, version: VERSION };
+    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, version: VERSION };
   }
 
   M.analyze = { analyze, defaults, roleFromName, sanitize, VERSION };
