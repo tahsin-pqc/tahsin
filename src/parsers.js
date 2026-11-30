@@ -79,6 +79,14 @@
     }
     if (/(Signature Algorithm|Public Key Algorithm|Public-Key|Accepted|Preferred|Cipher|TLSv|SSLv|Protocol|testssl|sslscan|Certificate|Server key size)/i.test(text)) {
       res.mode = 'scan'; res.items = textScan(text);
+      // Keep the union with the plain-list reading: lines like "RSA-1024" or "ECDSA P-256" must not be lost
+      // just because another line (e.g. "TLSv1.2") made the input look like scanner output.
+      try {
+        const have = new Set(res.items.map(i => String(i.text).toLowerCase()));
+        const ls = String(text).split(/\r?\n/), keep = ls.filter((l, i) => !NEG.test(l) && !/make sure you don't use|enabled services/i.test(l) && !(/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(l) && String(ls[i + 1] || '').trim() === '-')).join('\n');
+        const extra = (P.parse(keep) || []).filter(i => !have.has(String(i.text).toLowerCase()) && P.classify(i.text).status !== 'review');
+        if (extra.length) { res.items = res.items.concat(extra); res.warnings.push('plain-lines-merged'); }
+      } catch (e) {}
       if (!res.items.length) res.warnings.push('no-assets');
       return finish(res);
     }
