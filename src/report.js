@@ -25,6 +25,10 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'no-assets': ['لم يُعثر على أصول تشفيرية في هذا المصدر.', 'No cryptographic assets found in this source.'],
     truncated: ['تم اقتطاع المصدر عند الحد الأقصى (20,000 عنصر).', 'Source truncated at the 20,000-item limit.'],
     'bad-type': ['نوع الملف غير مدعوم. المسموح: JSON أو نص (txt, log, csv).', 'Unsupported file type. Allowed: JSON or text (txt, log, csv).'],
+    'xml-doctype': ['ملف XML فيه DOCTYPE أو ENTITY أو CDATA، وقد رُفض لأسباب أمنية (XXE). أنشئ الملف من nmap بالخيار -oX.', 'The XML contains DOCTYPE, ENTITY or CDATA and was refused for safety (XXE). Create the file with nmap -oX.'],
+    'bad-xml': ['XML غير صالح أو غير مكتمل.', 'The XML is invalid or incomplete.'],
+    'not-nmap': ['هذا XML لكنه ليس تقرير nmap (الجذر ليس nmaprun).', 'This is XML but not an nmap report (root element is not nmaprun).'],
+    'nmap-no-tls-script': ['وُجدت منافذ TLS بلا مخرجات النصوص ssl-enum-ciphers أو ssl-cert. شغّل nmap بالخيار --script ssl-enum-ciphers,ssl-cert ليظهر ما يُعرض من الخوارزميات. الموقع يقرأ ما في الملف فقط.', 'TLS ports were found without ssl-enum-ciphers or ssl-cert script output. Run nmap with --script ssl-enum-ciphers,ssl-cert to list the algorithms offered. The site only reads what is in the file.'],
     'no-file': ['لم يتم اختيار ملف.', 'No file selected.'],
     'read-failed': ['تعذّرت قراءة الملف.', 'Could not read the file.']
   };
