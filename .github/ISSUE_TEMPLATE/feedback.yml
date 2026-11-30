@@ -1,0 +1,39 @@
+name: Feedback or bug report | ملاحظة أو خطأ
+description: Tell us what worked, what did not, or what is wrong. | أخبرنا بما نجح أو ما لم ينجح أو بما هو خاطئ.
+title: "[feedback] "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do NOT paste private keys, passwords, tokens or real internal hostnames. Use made-up or redacted values.
+        من فضلك لا تلصق مفاتيح خاصة ولا كلمات مرور ولا رموز ولا أسماء خوادم داخلية حقيقية. استخدم قيمًا وهمية أو محجوبة.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type | النوع
+      options:
+        - Bug (wrong result or broken page) | خطأ
+        - Wrong or outdated regulation reference | مرجع تنظيمي خاطئ أو قديم
+        - My scanner output was not read correctly | لم تُقرأ مخرجات الماسح بشكل صحيح
+        - Translation or wording | ترجمة أو صياغة
+        - Idea or request | فكرة أو طلب
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? | ماذا حدث؟
+      description: What did you do, what did you expect, what did you see? | ماذا فعلت، وماذا توقعت، وماذا رأيت؟
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser and device | المتصفح والجهاز
+      placeholder: e.g. Chrome 130 on Android
+  - type: input
+    id: source
+    attributes:
+      label: Source of the input file (if relevant) | مصدر ملف الإدخال (إن لزم)
+      placeholder: e.g. CycloneDX CBOM 1.6, testssl.sh JSON, openssl s_client
