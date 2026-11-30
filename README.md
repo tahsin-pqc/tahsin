@@ -42,7 +42,7 @@ Each item shows body, document, dates, clause, last-checked date, sources and wh
 Open an issue using the feedback form: https://github.com/tahsin-pqc/tahsin/issues/new/choose . Do not paste secrets.
 
 ## Privacy
-Files are processed in the browser and never uploaded; there is no server. Scan history is kept in localStorage (aggregate numbers only) and can be deleted. Google Fonts are loaded from Google. The consultation button only opens your email app; nothing is sent until you press send. Do not put private keys or secrets in input files.
+Files are processed in the browser and never uploaded; there is no server. Scan history is kept in localStorage (aggregate numbers only) and can be deleted. Google Fonts are loaded from Google. The consultation button only opens a public GitHub issue form with aggregate numbers; nothing is posted until you submit it. Do not put private keys or secrets in input files.
 
 ## Layout
 - `src/` modules: `core` (classifier), `util`, `parsers`, `regs`, `analyze`, `report`, `solutions`, `history`, `export`, `ui`.
