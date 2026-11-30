@@ -94,18 +94,18 @@ static bool inited = false;
 static void init() {
   if (inited) return; inited = true;
   R_RSA = compile("((^|[^a-z])rsa|withrsa)");
-  R_ECC = compile("(ecdsa|ecdh|ecdhe|eddsa|ed25519|ed448|x25519|x448|curve25519|secp\\d|prime256|nist-?p|(^|[^a-z])p-?(256|384|521)|brainpool|ecpublickey|(^|[^a-z])ec(-|$| ))");
+  R_ECC = compile("(ecdsa|ecdh|ecdhe|eddsa|ed25519|ed448|x25519|x448|curve25519|curve448|sm2|elgamal|ecies|secp\\d|prime256|nist-?p|(^|[^a-z])p-?(256|384|521)|brainpool|ecpublickey|(^|[^a-z])ec(-|$| ))");
   R_DH = compile("(^|[^a-z])(dhe?|ffdhe\\d*|diffie)([^a-z]|$)");
   R_DSA = compile("(^|[^a-z-])dsa([^a-z]|$)");
   R_MD5 = compile("(^|[^a-z])md-?[245]([^0-9]|$)");
   R_SHA1 = compile("(^|[^a-z])sha-?1([^0-9]|$)");
   R_DES = compile("(^|[^a-z])(3des|des|tdea|triple-?des|rc4|rc2|arcfour|blowfish)([^a-z]|$)");
-  R_TLSOLD = compile("(ssl-?v?[23]|tls-?v?1\\.?[01]([^0-9]|$))");
+  R_TLSOLD = compile("(ssl[- ]?v?[23]([^0-9]|$)|tls[- ]?v?1([^0-9.]|$|\\.[01]([^0-9.]|$)))");
   R_OK[0] = compile("aes[- ]?128");
   R_OK[1] = compile("(aes[- ]?(192|256)|chacha20|mgf1|[a-z0-9]kdf|kdf[0-9-]|sha-?(256|384|512)|sha-?3|sha3|hmac|hkdf|argon2|pbkdf2|shake)");
   R_OK[2] = compile("tls[- ]?v?1\\.[23]");
-  R_PQC = compile("(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|(^|[^a-z])(xmss|lms|hss)([^a-z]|$)|falcon|fn-?dsa|hqc)");
-  R_HYB = compile("(x25519|x448|secp\\d+r1|p-?256|p-?384|p-?521|curve25519|sntrup\\d*|ed25519|ecdsa|rsa)[-_ ]?(ml-?kem|mlkem|kyber|ml-?dsa|mldsa|dilithium)|(ml-?kem|mlkem|kyber)\\d*[-_ ]?(x25519|x448|secp\\d+r1|p-?256|p-?384|ecdh)|mlkem\\d+x25519|sntrup\\d+x25519");
+  R_PQC = compile("(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|(^|[^a-z])(xmss|lms|hss)([^a-z]|$)|falcon|fn-?dsa|hqc|sntrup)");
+  R_HYB = compile("((x25519|x448|secp\\d+r1|p-?256|p-?384|p-?521|curve25519|sntrup\\d*|ed25519|ecdsa|rsa)[-_ ]?(ml-?kem|mlkem|kyber|ml-?dsa|mldsa|dilithium)|(ml-?kem|mlkem|kyber)\\d*[-_ ]?(x25519|x448|secp\\d+r1|p-?256|p-?384|ecdh)|mlkem\\d+x25519|sntrup\\d+x25519)");
   R_STATIC = compile("^[ \t]*(aes|camellia|aria|seed)[0-9]*(-gcm)?-sha[0-9]*[ \t]*$");
 }
 static bool isd(u8 c) { return c >= '0' && c <= '9'; }
