@@ -34,8 +34,9 @@ function bellChart() {
 
 function runsTable() {
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const rows = RUNS.map(r => `<tr><td dir="ltr">${esc(r.date)}</td><td dir="ltr">${esc(r.backend)}</td><td dir="ltr">${esc(r.job_id)}</td><td dir="ltr">${esc(r.shots)}</td><td dir="ltr">${['00', '01', '10', '11'].map(k => k + ': ' + (r.probabilities[k] * 100).toFixed(1) + '%').join(' · ')}</td></tr>`).join('');
-  return `<div class="tw"><table><thead><tr><th>${B('التاريخ', 'Date')}</th><th>${B('الجهاز', 'Backend')}</th><th>${B('رقم المهمة', 'Job ID')}</th><th>${B('التشغيلات', 'Shots')}</th><th>${B('النتائج', 'Outcomes')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const L = ['Date / التاريخ', 'Backend / الجهاز', 'Job ID / رقم المهمة', 'Shots / التشغيلات', 'Outcomes / النتائج'];
+  const rows = RUNS.map(r => '<tr>' + [r.date, r.backend, r.job_id, r.shots, ['00', '01', '10', '11'].map(k => k + ': ' + (r.probabilities[k] * 100).toFixed(1) + '%').join(' · ')].map((v, i) => `<td data-l="${L[i]}" dir="ltr">${esc(v)}</td>`).join('') + '</tr>').join('');
+  return `<div class="tw"><table class="rt"><thead><tr><th>${B('التاريخ', 'Date')}</th><th>${B('الجهاز', 'Backend')}</th><th>${B('رقم المهمة', 'Job ID')}</th><th>${B('التشغيلات', 'Shots')}</th><th>${B('النتائج', 'Outcomes')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 const SITE = 'https://tahsin-pqc.github.io/tahsin/';
