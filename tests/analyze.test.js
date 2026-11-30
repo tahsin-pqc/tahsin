@@ -33,3 +33,11 @@ test('cost appears only when a rate is set', () => {
   const a = run('RSA-2048'); assert.equal(a.plan.every(p => p.cost === 0), true);
   const b = M.analyze.analyze({ rate: 100, sources: [{ label: 'x', text: 'RSA-2048' }] }); assert.ok(b.plan.some(p => p.cost > 0));
 });
+
+test('CLI engine (core.analyze) and web engine give the same readiness %', () => {
+  const core = require('../src/core.js'), { M, read } = require('./helpers');
+  for (const f of ['sample-scan.txt']) {
+    const txt = read(f); const web = M.analyze.analyze({ sources: [{ label: 't', text: txt }] });
+    assert.equal(core.analyze(txt).ready, web.progress, f);
+  }
+});
