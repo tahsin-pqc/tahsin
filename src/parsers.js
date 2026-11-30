@@ -84,7 +84,7 @@
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       const v = validateCbom(data); res.warnings.push(...v.warnings);
       if (v.errors.length) { res.mode = 'error'; res.errors.push(...v.errors); return res; }
-      res.mode = 'cbom'; res.items = P.parse(t); if (res.items.skipped) res.warnings.push('key-material-skipped'); if (res.items.tooDeep) res.warnings.push('too-deep');
+      res.mode = 'cbom'; res.items = P.parse(t); if (res.items.skipped) res.warnings.push('key-material-skipped'); if (res.items.tooDeep) res.warnings.push('too-deep'); res.unparsed = res.items.unparsed || []; res.nonCrypto = res.items.nonCrypto || 0;
       if (!res.items.length) res.warnings.push(countAssets(data) ? 'no-assets' : 'cbom-without-crypto');
       return finish(res);
     }
