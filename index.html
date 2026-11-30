@@ -150,8 +150,11 @@ summary,a{color:var(--acc2)}
 .brandrow{display:flex;gap:12px;align-items:center}
 @media print{
  @page{size:A4;margin:14mm}
- body{background:#fff;font-size:11pt}nav.top,.hero,#tool,#how,#reg,footer,.tool,.noprint{display:none!important}
- #results{display:block!important}.rep{border:0;padding:0;margin:0;box-shadow:none;page-break-after:always}.rep:last-child{page-break-after:auto}
+ body{background:#fff;font-size:11pt}nav.top,.hero,#how,#reg,footer,.tool,.noprint{display:none!important}
+ /* print only the report (#out): hide every element that is neither inside #out nor an ancestor of it */
+ body *:not(#out):not(#out *):not(:has(#out)){display:none!important}
+ #tool,#tool .wrap,#sp3,.tp,#tp-report{display:block!important;background:#fff!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}
+ #out{display:block!important}.rep{border:0;padding:0;margin:0;box-shadow:none;page-break-after:always}.rep:last-child{page-break-after:auto}
  .reg,.card,tr{break-inside:avoid}.pill,.card,.ring{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  table.rt,table.rt tbody,table.rt tr,table.rt td{display:revert!important}table.rt thead{display:table-header-group!important}table.rt td:before{display:none!important}
 }
@@ -513,7 +516,9 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     const n = items.length;
     const c = s => items.filter(i => i.status === s).length;
     const counts = { total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid') };
-    const ready = n ? Math.round(100 * (counts.ok + counts.pqc + 0.5 * counts.hybrid) / n) : 0;
+    // Same formula as the web engine (src/analyze.js): progress only over assets that need migration; symmetric/hash/TLS-version assets are not counted.
+    const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
+    const ready = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
     const maxSev = items.reduce((m, i) => Math.max(m, i.sev), 0);
     const level = !n ? 'none' : (counts.weak || items.some(i => i.sev === 4)) ? 'critical' : counts.vulnerable ? 'high' : counts.review ? 'medium' : 'low';
     return { items, list, counts, ready, level, maxSev };
@@ -538,7 +543,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
         'NIST IR 8547 (final, Oct 2026): transition timeline. NIST-approved use of RSA/ECC is deprecated after 2030 and disallowed after 2035 (federal key-establishment target 31 Dec 2030, signatures 31 Dec 2031). These are NIST and US-federal dates, not legal deadlines for Gulf or Egyptian firms. https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf',
         'SAMA circular 482021280 (27 Aug 2026): enterprise quantum-risk assessment by end of Q1 2027 and cryptographic asset identification and classification by end of Q4 2026 (quarter-end, not a specific day). Read from the SAMA rulebook English text, which is a translated document: https://www.rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks'
       ],
-      cav: ['Automated rule-based classification by algorithm name. It is not an audit and not legal or compliance advice.', 'Unknown algorithms are marked "review", not "safe".', 'It does not detect crypto that your scanner missed. Garbage in, garbage out.', 'Readiness % is a simple share of assets that need no migration (hybrid counts half). It is not a certified score.'],
+      cav: ['Automated rule-based classification by algorithm name. It is not an audit and not legal or compliance advice.', 'Unknown algorithms are marked "review", not "safe".', 'It does not detect crypto that your scanner missed. Garbage in, garbage out.', 'Readiness % is an internal indicator, not an official standard or certified score: (post-quantum + half of hybrid) divided by the public-key assets that need migration (vulnerable, broken, post-quantum, hybrid). AES, SHA and TLS-version lines are not counted. A post-quantum name match does not show the asset was migrated correctly.'],
       noitems: 'No cryptographic assets were found in the input.'
     },
     ar: {
@@ -559,7 +564,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
         'NIST IR 8547 (نسخة نهائية، أكتوبر 2026): الجدول الزمني للانتقال. الاستخدام المعتمد من NIST لـ RSA/ECC يُوقف استحسانه بعد 2030 ويُمنع بعد 2035. هذه تواريخ NIST والحكومة الأمريكية وليست مواعيد قانونية على الجهات الخليجية أو المصرية. https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf',
         'تعميم ساما رقم 482021280 (27 أغسطس 2026): تقييم مؤسسي لمخاطر الحوسبة الكمّية بنهاية الربع الأول 2027، وتحديد وتصنيف الأصول التشفيرية بنهاية الربع الرابع 2026 (نهاية الربع وليس يومًا محددًا). مأخوذ من النص الإنجليزي في دليل ساما وهو نص مترجم: https://www.rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks'
       ],
-      cav: ['تصنيف آلي مبني على قواعد واسم الخوارزمية. ليس تدقيقًا وليس استشارة قانونية أو امتثال.', 'الخوارزميات غير المعروفة تُصنَّف "للمراجعة" وليست "آمنة".', 'لا يكتشف التشفير الذي فاته الماسح الأصلي. جودة النتيجة من جودة الإدخال.', 'نسبة الجاهزية هي حصة الأصول التي لا تحتاج انتقالًا (الهجين بنصف وزن). ليست درجة معتمدة.'],
+      cav: ['تصنيف آلي مبني على قواعد واسم الخوارزمية. ليس تدقيقًا وليس استشارة قانونية أو امتثال.', 'الخوارزميات غير المعروفة تُصنَّف "للمراجعة" وليست "آمنة".', 'لا يكتشف التشفير الذي فاته الماسح الأصلي. جودة النتيجة من جودة الإدخال.', 'نسبة الجاهزية مؤشر داخلي وليست معيارًا رسميًا ولا درجة معتمدة: (الأصول المقاومة للكمّي + نصف الهجين) مقسومة على أصول المفتاح العام التي تحتاج انتقالًا (المعرضة والمكسورة والمقاومة والهجينة). لا تُحتسب أسطر AES وSHA وإصدار TLS. وتطابق اسم خوارزمية مقاومة للكمّي لا يثبت أن الأصل انتُقل إليه بشكل صحيح.'],
       noitems: 'لم يتم العثور على أصول تشفيرية في الإدخال.'
     }
   };
@@ -580,7 +585,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     const col = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' }[a.level];
     const stc = { vulnerable: '#c2570c', weak: '#b3261e', review: '#a68a00', ok: '#2e7d32', pqc: '#1b6ec2', hybrid: '#1b6ec2' };
     let h = `<div class="rep" dir="${t.dir}" lang="${lang}"><h1>${t.title}</h1><p class="muted">${t.gen}: ${esc(date)}</p>`;
-    h += `<div class="cards"><div class="card"><b style="color:${col}">${a.ready}%</b><span>${t.score}</span></div><div class="card"><b>${c.total}</b><span>${t.assets}</span></div><div class="card"><b style="color:${col}">${t.levels[a.level]}</b><span>${t.level}</span></div></div>`;
+    h += `<div class="cards"><div class="card"><b style="color:${col}">${a.ready == null ? '—' : a.ready + '%'}</b><span>${t.score}</span></div><div class="card"><b>${c.total}</b><span>${t.assets}</span></div><div class="card"><b style="color:${col}">${t.levels[a.level]}</b><span>${t.level}</span></div></div>`;
     h += `<h2>${t.sum}</h2><ul>` + ['vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].map(s => `<li><span class="dot" style="background:${stc[s]}"></span>${t.st[s]}: <b>${c[s]}</b></li>`).join('') + '</ul>';
     h += `<h2>${t.find}</h2>`;
     if (!a.list.length) h += `<p>${t.noitems}</p>`;
@@ -598,7 +603,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
   function reportMD(a, lang, date) {
     const t = T[lang], c = a.counts;
     let m = `# ${t.title}\n\n${t.gen}: ${date}\n\n`;
-    m += `- ${t.score}: **${a.ready}%**\n- ${t.assets}: **${c.total}**\n- ${t.level}: **${t.levels[a.level]}**\n\n## ${t.sum}\n\n`;
+    m += `- ${t.score}: **${a.ready == null ? '—' : a.ready + '%'}**\n- ${t.assets}: **${c.total}**\n- ${t.level}: **${t.levels[a.level]}**\n\n## ${t.sum}\n\n`;
     ['vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].forEach(s => m += `- ${t.st[s]}: ${c[s]}\n`);
     m += `\n## ${t.find}\n\n`;
     if (!a.list.length) m += t.noitems + '\n';
@@ -710,6 +715,14 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     }
     if (/(Signature Algorithm|Public Key Algorithm|Public-Key|Accepted|Preferred|Cipher|TLSv|SSLv|Protocol|testssl|sslscan|Certificate|Server key size)/i.test(text)) {
       res.mode = 'scan'; res.items = textScan(text);
+      // Keep the union with the plain-list reading: lines like "RSA-1024" or "ECDSA P-256" must not be lost
+      // just because another line (e.g. "TLSv1.2") made the input look like scanner output.
+      try {
+        const have = new Set(res.items.map(i => String(i.text).toLowerCase()));
+        const ls = String(text).split(/\r?\n/), keep = ls.filter((l, i) => !NEG.test(l) && !/make sure you don't use|enabled services/i.test(l) && !(/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(l) && String(ls[i + 1] || '').trim() === '-')).join('\n');
+        const extra = (P.parse(keep) || []).filter(i => !have.has(String(i.text).toLowerCase()) && P.classify(i.text).status !== 'review');
+        if (extra.length) { res.items = res.items.concat(extra); res.warnings.push('plain-lines-merged'); }
+      } catch (e) {}
       if (!res.items.length) res.warnings.push('no-assets');
       return finish(res);
     }
@@ -938,6 +951,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'no-components': ['لا توجد components أو services في الملف.', 'No components or services in the file.'],
     'cbom-without-crypto': ['ملف CycloneDX لا يحوي أصولًا تشفيرية (cryptoProperties). تحتاج CycloneDX 1.6 أو أحدث مع CBOM.', 'The CycloneDX file has no cryptographic assets (cryptoProperties). A CBOM needs CycloneDX 1.6 or newer.'],
     'key-material-skipped': ['تم تخطي مواد مفاتيح لا تحدد خوارزمية (مثل مفاتيح سرية بمعرّفات عشوائية). لا تُصنَّف بدون خوارزمية.', 'Skipped key-material entries that name no algorithm (for example secret keys with random IDs). They cannot be classified without an algorithm.'],
+    'plain-lines-merged': ['دُمجت أسطر قائمة عادية (مثل RSA-1024) مع نتائج الماسح حتى لا يضيع أي أصل.', 'Plain-list lines (such as RSA-1024) were merged with the scanner-output reading so no asset is dropped.'],
     'no-assets': ['لم يُعثر على أصول تشفيرية في هذا المصدر.', 'No cryptographic assets found in this source.'],
     truncated: ['تم اقتطاع المصدر عند الحد الأقصى (20,000 عنصر).', 'Source truncated at the 20,000-item limit.'],
     'bad-type': ['نوع الملف غير مدعوم. المسموح: JSON أو نص (txt, log, csv).', 'Unsupported file type. Allowed: JSON or text (txt, log, csv).'],
@@ -948,6 +962,14 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     const k = String(code).split(':')[0], t = ISSUE[k];
     if (k === 'spec-version') return lang === 'ar' ? `إصدار CycloneDX ${String(code).split(':')[1]} غير مُختبَر (المدعوم: 1.6 و1.7). تمت المحاولة بأفضل جهد.` : `CycloneDX version ${String(code).split(':')[1]} is untested (supported: 1.6, 1.7). Parsed on a best-effort basis.`;
     return t ? t[lang === 'ar' ? 0 : 1] : String(code);
+  }
+  // Mobile layout: give every report table with a header the class "rt" and a data-l label on each cell (see style.css).
+  function labelTables(html) {
+    return html.replace(/<table>(<thead>[\s\S]*?<\/thead>)([\s\S]*?)<\/table>/g, (all, head, body) => {
+      const labels = (head.match(/<th[^>]*>([\s\S]*?)<\/th>/g) || []).map(x => x.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;'));
+      const b = body.replace(/<tr>([\s\S]*?)<\/tr>/g, (m, row) => { let i = 0; return '<tr>' + row.replace(/<td(?=[ >])/g, () => '<td data-l="' + (labels[i++] || '') + '"') + '</tr>'; });
+      return '<table class="rt">' + head + b + '</table>';
+    });
   }
   function report(a, lang, date) {
     const ar = lang === 'ar', T = (x, y) => ar ? x : y, I = k => ar ? 0 : 1; const st = a.st, c = a.counts, m = a.mosca;
@@ -1049,7 +1071,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
       T('الخوارزميات غير المعروفة تُعلَّم "للمراجعة" وليست "آمنة". دور الخوارزمية (توقيع أم تبادل مفاتيح) يُستنتج من الاسم وقد يخطئ.', 'Unknown algorithms are marked "review", not "safe". The role of an algorithm (signature vs key exchange) is inferred from its name and can be wrong.'),
       T('نسبة التقدم = (أصول PQC + نصف الهجين) ÷ الأصول التي تحتاج انتقالًا أو أنجزته. أصول AES-256 وSHA-256 وإصدار TLS 1.3 لا تُحتسب "جاهزة كمّيًا" تلقائيًا (تُعرض كـ"كلاسيكي")، لأن جاهزيتها تتوقف على التنفيذ وإدارة المفاتيح وتبادل المفاتيح داخل البروتوكول. ليست درجة معتمدة.', 'Progress = (PQC assets + half of hybrid) / assets that need migration or already migrated. AES-256, SHA-256 and the TLS 1.3 version are not counted as "quantum-ready" automatically (shown as "classical"): that depends on implementation, key management and the key exchange inside the protocol. Not a certified score.'),
       T('جميع البيانات تُعالج داخل متصفحك ولا تُرسل إلى أي خادم.', 'All data is processed in your browser and sent to no server.')].map(x => `<li>${x}</li>`).join('')}</ul><p class="muted">${T('تاريخ التقرير', 'Report date')}: ${esc(date)} · ${T('إصدار المحرك', 'Engine version')} ${esc(a.version.engine)} · ${T('قواعد بتاريخ', 'rules dated')} ${esc(a.version.rules)}</p></section></article>`;
-    return h;
+    return labelTables(h);
   }
 
   M.report = { report, ST, SRCT, PRN, ISSUE, issueText, CLS };
