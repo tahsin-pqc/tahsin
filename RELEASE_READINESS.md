@@ -44,3 +44,7 @@ Date: 2026-12-01. Every number below comes from a run on this repository, not fr
 - nmap XML import (client-side): reads `nmap -oX` files. nmap runs on the user's machine; the site does not run nmap or scan anything. Reads ssl-enum-ciphers (TLS versions, cipher suites) and ssl-cert (signature algorithm, key size) from open ports. DOCTYPE/ENTITY/CDATA are refused (XXE defence); only the bare `<!DOCTYPE nmaprun>` line nmap writes is accepted.
 - nmap tests: real nmap 7.95 output with ssl-enum-ciphers and ssl-cert (one scan of a local OpenSSL 3.5 test server, made in the v2 crash-test sandbox; 23 assets read), a real nmap file without TLS scripts (0 assets, warning), a SYNTHETIC hand-written ssl-enum-ciphers file, and synthetic XXE, malformed, closed-port and injection cases. No production servers scanned.
 - Tests: 99 pass (was 85). The docs claim about nmap testing was corrected in v1.0.3 once the real nmap 7.95 fixture was added.
+
+## v1.0.3 changes (after v1.0.2)
+- Docs now say nmap parsing was tested on real nmap 7.95 output (one local scan), after the fixture was added. No parser change.
+- The recorded-runs table uses the stacked card layout on narrow screens so the Outcomes column is not cut off.
