@@ -1,0 +1,250 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PQC Readiness | جاهزية التشفير الكمّي</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;margin:0;background:#f6f4ef;color:#1d1d1b;line-height:1.55}
+.wrap{max-width:1000px;margin:0 auto;padding:20px}
+h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.15rem;margin:1.4em 0 .4em}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button,label.btn{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid #1d1d1b;background:#fff;cursor:pointer}
+button.p{background:#1d1d1b;color:#fff}
+textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:10px;border-radius:8px;border:1px solid #bbb;box-sizing:border-box}
+.rep{background:#fff;border-radius:12px;padding:18px;margin-top:16px;box-shadow:0 1px 3px #0002}
+.cards{display:flex;gap:10px;flex-wrap:wrap}.card{flex:1 1 140px;background:#f6f4ef;border-radius:10px;padding:12px;display:flex;flex-direction:column}
+.card b{font-size:1.6rem}.card span,.muted{color:#666;font-size:.85rem}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:8px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{border-bottom:1px solid #e5e2d9;padding:7px;vertical-align:top;text-align:start}th{background:#f6f4ef}
+.pill{color:#fff;border-radius:99px;padding:2px 9px;font-size:.75rem;white-space:nowrap}.mono{font-family:ui-monospace,monospace;word-break:break-all}
+.note{background:#fff7d6;border-radius:8px;padding:10px;font-size:.85rem}
+@media print{.noprint{display:none}body{background:#fff}.rep{box-shadow:none}}
+</style></head><body><div class="wrap">
+<div class="noprint">
+<h1>PQC Readiness Report | تقرير جاهزية التشفير المقاوم للكمّي</h1>
+<p class="note">Runs fully in your browser. Nothing is uploaded. Paste a CycloneDX CBOM JSON (from an open-source scanner such as IBM's Sonar Cryptography plugin or CBOMkit), or a plain list: one algorithm per line.<br>يعمل بالكامل داخل متصفحك ولا يرفع أي بيانات. الصق ملف CBOM بصيغة CycloneDX JSON أو قائمة نصية: خوارزمية في كل سطر.</p>
+<textarea id="in" placeholder="RSA-2048, vpn-gateway&#10;AES-128-GCM&#10;ECDSA-P256, mobile-app"></textarea>
+<div class="bar"><button class="p" id="go">Analyze | تحليل</button><button id="smp">Sample | مثال</button><label class="btn">File | ملف<input type="file" id="f" hidden></label>
+<button id="en">English</button><button id="ar">العربية</button><button id="both">Both | الاثنان</button><button id="pr">Print/PDF | طباعة</button><button id="md">Markdown</button></div></div>
+<div id="out"></div><pre id="mdout" class="noprint" style="white-space:pre-wrap;display:none"></pre></div>
+<script>// PQC Readiness core: classify cryptographic assets, score, build bilingual report.
+(function (root) {
+  const SEV = { 0: 'ok', 1: 'info', 2: 'medium', 3: 'high', 4: 'critical' };
+  // Each rule: id, re (on normalized text), kind, sev, uses(en/ar), fix(en/ar)
+  const R = [
+    { id: 'rsa', re: /(^|[^a-z])rsa/, kind: 'vuln', sev: 3, name: 'RSA',
+      why: ['Broken by Shor\'s algorithm on a large quantum computer. Data captured today can be decrypted later.', 'يمكن كسرها بخوارزمية شور على حاسوب كمّي كبير. والبيانات المُلتقطة اليوم قد تُفك لاحقًا.'],
+      fix: ['Key exchange/encryption: ML-KEM (FIPS 203). Signatures: ML-DSA (FIPS 204) or SLH-DSA (FIPS 205). Use hybrid during transition.', 'تبادل المفاتيح/التشفير: ML-KEM (FIPS 203). التوقيعات: ML-DSA (FIPS 204) أو SLH-DSA (FIPS 205). استخدم الوضع الهجين أثناء الانتقال.'] },
+    { id: 'ecc', re: /(ecdsa|ecdh|ecdhe|eddsa|ed25519|ed448|x25519|x448|curve25519|secp\d|prime256|nist-?p|(^|[^a-z])p-?(256|384|521)|brainpool|(^|[^a-z])ec(-|$| ))/, kind: 'vuln', sev: 3, name: 'ECC',
+      why: ['Elliptic-curve math is broken by Shor\'s algorithm. Same harvest-now-decrypt-later risk as RSA.', 'رياضيات المنحنيات الإهليلجية تُكسر بخوارزمية شور. نفس خطر "الجمع الآن وفك التشفير لاحقًا" مثل RSA.'],
+      fix: ['ML-KEM (FIPS 203) for key exchange, ML-DSA (FIPS 204) for signatures; hybrid (e.g. X25519+ML-KEM-768) first.', 'ML-KEM (FIPS 203) لتبادل المفاتيح وML-DSA (FIPS 204) للتوقيع؛ ابدأ بالوضع الهجين مثل X25519+ML-KEM-768.'] },
+    { id: 'dh', re: /(^|[^a-z])(dhe?|ffdhe\d*|diffie)([^a-z]|$)/, kind: 'vuln', sev: 3, name: 'Diffie-Hellman',
+      why: ['Finite-field Diffie-Hellman is broken by Shor\'s algorithm.', 'تبادل ديفي-هيلمان يُكسر بخوارزمية شور.'],
+      fix: ['Replace with ML-KEM (FIPS 203), hybrid first.', 'استبدله بـ ML-KEM (FIPS 203) مع البدء بالوضع الهجين.'] },
+    { id: 'dsa', re: /(^|[^a-z-])dsa([^a-z]|$)/, kind: 'vuln', sev: 3, name: 'DSA',
+      why: ['DSA is quantum-vulnerable and already deprecated for new signatures by NIST.', 'DSA ضعيفة أمام الكمّي وNIST أوقفت استخدامها لتوقيعات جديدة.'],
+      fix: ['ML-DSA (FIPS 204) or SLH-DSA (FIPS 205).', 'ML-DSA (FIPS 204) أو SLH-DSA (FIPS 205).'] },
+    { id: 'md5', re: /(^|[^a-z])md-?[245]([^0-9]|$)/, kind: 'weak', sev: 4, name: 'MD5/MD4/MD2',
+      why: ['Broken today, no quantum computer needed.', 'مكسورة اليوم دون حاجة لحاسوب كمّي.'],
+      fix: ['SHA-256 or SHA-3.', 'استخدم SHA-256 أو SHA-3.'] },
+    { id: 'sha1', re: /(^|[^a-z])sha-?1([^0-9]|$)/, kind: 'weak', sev: 4, name: 'SHA-1',
+      why: ['Collisions are practical today. Not safe for signatures.', 'التصادمات عملية اليوم. غير آمنة للتوقيعات.'],
+      fix: ['SHA-256/384 or SHA-3.', 'SHA-256/384 أو SHA-3.'] },
+    { id: 'des', re: /(^|[^a-z])(3des|des|tdea|triple-?des|rc4|rc2|arcfour|blowfish)([^a-z]|$)/, kind: 'weak', sev: 4, name: 'DES/3DES/RC4',
+      why: ['Weak or retired cipher, unsafe today.', 'خوارزمية ضعيفة أو متقاعدة وغير آمنة اليوم.'],
+      fix: ['AES-256-GCM or ChaCha20-Poly1305.', 'AES-256-GCM أو ChaCha20-Poly1305.'] },
+    { id: 'tlsold', re: /(ssl-?v?[23]|tls-?v?1\.?[01]([^0-9]|$))/, kind: 'weak', sev: 4, name: 'SSL/TLS 1.0-1.1',
+      why: ['Obsolete protocol version.', 'إصدار بروتوكول قديم ومتقادم.'],
+      fix: ['TLS 1.3 (with hybrid PQC groups when your stack supports them).', 'TLS 1.3 (مع المجموعات الهجينة PQC عندما يدعمها نظامك).'] },
+    { id: 'aes128', re: /aes-?128/, kind: 'ok', sev: 1, name: 'AES-128',
+      why: ['Grover\'s algorithm halves the effective strength. Still accepted by NIST today; consider AES-256 for long-lived data.', 'خوارزمية جروفر تُنصّف القوة الفعلية. ما زالت مقبولة لدى NIST؛ فكّر في AES-256 للبيانات طويلة الأمد.'],
+      fix: ['AES-256 for data that must stay secret 15+ years.', 'AES-256 للبيانات التي يجب أن تبقى سرّية أكثر من 15 سنة.'] },
+    { id: 'aes', re: /(aes-?(192|256)|chacha20|sha-?(256|384|512)|sha-?3|sha3|hmac|hkdf|argon2|pbkdf2|shake)/, kind: 'ok', sev: 0, name: 'Symmetric/hash',
+      why: ['Considered quantum-resistant at this size.', 'تُعتبر مقاومة للكمّي بهذا الحجم.'], fix: ['No action.', 'لا إجراء.'] },
+    { id: 'tls', re: /tls[- ]?v?1\.[23]/, kind: 'ok', sev: 0, name: 'TLS 1.2/1.3',
+      why: ['Modern protocol version. Key exchange inside it is assessed separately.', 'إصدار بروتوكول حديث. تبادل المفاتيح بداخله يُقيَّم بشكل منفصل.'], fix: ['No action.', 'لا إجراء.'] },
+    { id: 'pqc', re: /(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|(^|[^a-z])(xmss|lms|hss)([^a-z]|$)|falcon|fn-?dsa|hqc)/, kind: 'pqc', sev: 0, name: 'Post-quantum',
+      why: ['NIST post-quantum standard or hash-based signature.', 'معيار NIST للتشفير المقاوم للكمّي أو توقيع قائم على الهاش.'], fix: ['No action.', 'لا إجراء.'] }
+  ];
+  const norm = s => String(s || '').toLowerCase().replace(/_/g, '-');
+
+  function weakRsaSize(t) { const m = t.match(/rsa[^0-9]{0,6}(\d{3,5})/); return m && +m[1] < 2048 ? +m[1] : 0; }
+
+  function classify(text) {
+    const t = norm(text);
+    const hits = R.filter(r => r.re.test(t));
+    if (!hits.length) return { status: 'review', sev: 2, rules: [], name: text };
+    const hasPqc = hits.some(h => h.kind === 'pqc');
+    const vuln = hits.filter(h => h.kind === 'vuln'), weak = hits.filter(h => h.kind === 'weak');
+    if (hasPqc && vuln.length) return { status: 'hybrid', sev: 1, rules: hits, name: text };
+    if (weak.length) return { status: 'weak', sev: 4, rules: [...weak, ...vuln], name: text };
+    const ws = weakRsaSize(t);
+    if (vuln.length) return { status: 'vulnerable', sev: ws ? 4 : 3, rules: vuln, weakRsa: ws, name: text };
+    if (hasPqc) return { status: 'pqc', sev: 0, rules: hits.filter(h => h.kind === 'pqc'), name: text };
+    const info = hits.find(h => h.sev === 1);
+    if (info) return { status: 'ok', sev: 1, rules: [info], name: text };
+    return { status: 'ok', sev: 0, rules: hits, name: text };
+  }
+
+  // Parse CycloneDX CBOM JSON, or plain text (one asset per line: "name[, location]")
+  function parse(input) {
+    const items = [];
+    let data = null;
+    try { data = JSON.parse(input); } catch (e) {}
+    if (data && typeof data === 'object') {
+      const comps = [].concat(data.components || [], (data.services || []));
+      const walk = c => {
+        const cp = c.cryptoProperties;
+        if (cp) {
+          const ap = cp.algorithmProperties || {}, pp = cp.protocolProperties || {}, cert = cp.certificateProperties || {}, kp = cp.relatedCryptoMaterialProperties || {};
+          const parts = [c.name, ap.primitive, ap.parameterSetIdentifier, ap.curve, cp.oid].filter(Boolean);
+          const loc = (c.evidence && c.evidence.occurrences && c.evidence.occurrences[0] && (c.evidence.occurrences[0].location)) || c['bom-ref'] || '';
+          if (cp.assetType === 'protocol') {
+            const suites = [].concat(...(pp.cryptoRefArray ? [] : []), ...(pp.cipherSuites || []).map(s => s.name ? [s.name] : []));
+            const ver = [pp.type, pp.version].filter(Boolean).join(' ');
+            items.push({ text: [c.name, ver].filter(Boolean).join(' '), type: 'protocol', where: loc });
+            suites.forEach(s => items.push({ text: s, type: 'cipher suite', where: loc }));
+          } else if (cp.assetType === 'certificate') {
+            items.push({ text: [c.name, cert.signatureAlgorithmRef, cert.subjectPublicKeyRef].filter(Boolean).join(' '), type: 'certificate', where: loc });
+          } else if (cp.assetType === 'related-crypto-material') {
+            items.push({ text: [c.name, kp.type, kp.size ? kp.size : ''].filter(Boolean).join(' '), type: 'key', where: loc });
+          } else {
+            items.push({ text: parts.join(' '), type: cp.assetType || 'algorithm', where: loc });
+          }
+        }
+        (c.components || []).forEach(walk);
+      };
+      comps.forEach(walk);
+      if (items.length || data.bomFormat) return items;
+    }
+    String(input).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).forEach(l => {
+      const [a, ...rest] = l.split(/[,;\t]/);
+      items.push({ text: a.trim(), type: 'asset', where: rest.join(' ').trim() });
+    });
+    return items;
+  }
+
+  function analyze(input) {
+    const items = parse(input).map(i => Object.assign({}, i, classify(i.text)));
+    // group identical (name+status) for compact report
+    const groups = {};
+    items.forEach(i => {
+      const k = i.text.trim().toLowerCase();
+      (groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [] })).count++;
+      if (i.where && groups[k].wheres.length < 3) groups[k].wheres.push(i.where);
+    });
+    const list = Object.values(groups).sort((a, b) => b.sev - a.sev || b.count - a.count);
+    const n = items.length;
+    const c = s => items.filter(i => i.status === s).length;
+    const counts = { total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid') };
+    const ready = n ? Math.round(100 * (counts.ok + counts.pqc + 0.5 * counts.hybrid) / n) : 0;
+    const maxSev = items.reduce((m, i) => Math.max(m, i.sev), 0);
+    const level = !n ? 'none' : (counts.weak || items.some(i => i.sev === 4)) ? 'critical' : counts.vulnerable ? 'high' : counts.review ? 'medium' : 'low';
+    return { items, list, counts, ready, level, maxSev };
+  }
+
+  const T = {
+    en: {
+      dir: 'ltr', title: 'Post-Quantum Cryptography Readiness Report', gen: 'Generated', score: 'Quantum readiness', assets: 'Crypto assets found',
+      level: 'Overall risk', levels: { none: 'No data', low: 'Low', medium: 'Needs review', high: 'High', critical: 'Critical' },
+      st: { vulnerable: 'Quantum-vulnerable', weak: 'Broken/obsolete today', review: 'Unknown, review', ok: 'OK', pqc: 'Post-quantum', hybrid: 'Hybrid' },
+      sum: 'Summary', find: 'Findings', cols: ['Asset', 'Type', 'Count', 'Status', 'Why it matters', 'Recommended replacement'],
+      plan: 'Migration plan', ref: 'Regulatory and standards context', caveat: 'Limits of this report',
+      phases: [
+        ['Phase 0: Inventory (now)', 'Complete the cryptographic inventory: every system, library, certificate, key and protocol. This report covers only what the input file listed.'],
+        ['Phase 1: Fix what is broken today', 'Remove MD5, SHA-1, DES/3DES, RC4, SSL/TLS 1.0-1.1 and RSA keys under 2048 bits. This is needed regardless of quantum computers.'],
+        ['Phase 2: Prioritise by data lifetime', 'Start with key exchange and encryption that protects data which must stay secret for 10+ years (harvest-now-decrypt-later). Then long-lived signatures: root CAs, firmware signing, code signing.'],
+        ['Phase 3: Pilot hybrid', 'Enable hybrid key exchange (for example X25519+ML-KEM-768) on TLS endpoints that support it, then test on one non-critical service. Check vendor roadmaps for HSMs, VPNs and payment systems.'],
+        ['Phase 4: Roll out and retire', 'Move to ML-KEM (FIPS 203), ML-DSA (FIPS 204), SLH-DSA (FIPS 205). Plan to retire RSA/ECC following NIST IR 8547 (deprecated 2030, disallowed 2035).']
+      ],
+      refs: [
+        'NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA): final post-quantum standards, August 2024.',
+        'NIST IR 8547: transition timeline. RSA/ECC deprecated after 2030 and disallowed after 2035. The report itself sets no legal requirement.',
+        'SAMA (Saudi Central Bank) quantum-risk circular, August 2026. Secondary summaries say it asks for a cryptographic inventory by 31 Dec 2026 and a quantum risk assessment by 31 Mar 2027. VERIFY the dates and scope against the primary text before relying on them: rulebook.sama.gov.sa'
+      ],
+      cav: ['Automated rule-based classification by algorithm name. It is not an audit and not legal or compliance advice.', 'Unknown algorithms are marked "review", not "safe".', 'It does not detect crypto that your scanner missed. Garbage in, garbage out.', 'Readiness % is a simple share of assets that need no migration (hybrid counts half). It is not a certified score.'],
+      noitems: 'No cryptographic assets were found in the input.'
+    },
+    ar: {
+      dir: 'rtl', title: 'تقرير جاهزية التشفير المقاوم للكمّي (PQC)', gen: 'تاريخ الإنشاء', score: 'الجاهزية الكمّية', assets: 'عدد الأصول التشفيرية',
+      level: 'مستوى الخطر العام', levels: { none: 'لا بيانات', low: 'منخفض', medium: 'يحتاج مراجعة', high: 'مرتفع', critical: 'حرج' },
+      st: { vulnerable: 'ضعيف أمام الكمّي', weak: 'مكسور/متقادم اليوم', review: 'غير معروف، يُراجَع', ok: 'سليم', pqc: 'مقاوم للكمّي', hybrid: 'هجين' },
+      sum: 'الملخص', find: 'النتائج', cols: ['الأصل', 'النوع', 'العدد', 'الحالة', 'سبب الأهمية', 'البديل المقترح'],
+      plan: 'خطة الانتقال', ref: 'السياق التنظيمي والمعايير', caveat: 'حدود هذا التقرير',
+      phases: [
+        ['المرحلة 0: الجرد (الآن)', 'أكمل جرد التشفير: كل الأنظمة والمكتبات والشهادات والمفاتيح والبروتوكولات. هذا التقرير يغطي فقط ما ورد في ملف الإدخال.'],
+        ['المرحلة 1: إصلاح المكسور اليوم', 'أزل MD5 وSHA-1 وDES/3DES وRC4 وSSL/TLS 1.0-1.1 ومفاتيح RSA أقل من 2048 بت. هذا مطلوب بغض النظر عن الحواسيب الكمّية.'],
+        ['المرحلة 2: الأولوية حسب عمر البيانات', 'ابدأ بتبادل المفاتيح والتشفير الذي يحمي بيانات يجب أن تبقى سرّية 10 سنوات أو أكثر (خطر الجمع الآن وفك التشفير لاحقًا). ثم التوقيعات طويلة الأمد: الشهادات الجذرية وتوقيع البرمجيات.'],
+        ['المرحلة 3: تجربة الوضع الهجين', 'فعّل تبادل المفاتيح الهجين (مثل X25519+ML-KEM-768) على نقاط TLS التي تدعمه، وجرّبه على خدمة غير حرجة. راجع خطط الموردين لأجهزة HSM وشبكات VPN وأنظمة الدفع.'],
+        ['المرحلة 4: التعميم والإيقاف', 'انتقل إلى ML-KEM (FIPS 203) وML-DSA (FIPS 204) وSLH-DSA (FIPS 205). خطّط لإيقاف RSA/ECC وفق NIST IR 8547 (إيقاف الاستحسان 2030، والمنع 2035).']
+      ],
+      refs: [
+        'معايير NIST النهائية: FIPS 203 (ML-KEM) وFIPS 204 (ML-DSA) وFIPS 205 (SLH-DSA)، أغسطس 2024.',
+        'NIST IR 8547: الجدول الزمني للانتقال. RSA/ECC يُوقف استحسانها بعد 2030 وتُمنع بعد 2035. التقرير نفسه لا يفرض التزامًا قانونيًا.',
+        'تعميم البنك المركزي السعودي (ساما) عن مخاطر الحوسبة الكمّية، أغسطس 2026. الملخصات الثانوية تذكر أنه يطلب جرد التشفير قبل 31 ديسمبر 2026 وتقييم مخاطر كمّية قبل 31 مارس 2027. يجب التحقق من التواريخ والنطاق في النص الأصلي قبل الاعتماد عليها: rulebook.sama.gov.sa'
+      ],
+      cav: ['تصنيف آلي مبني على قواعد واسم الخوارزمية. ليس تدقيقًا وليس استشارة قانونية أو امتثال.', 'الخوارزميات غير المعروفة تُصنَّف "للمراجعة" وليست "آمنة".', 'لا يكتشف التشفير الذي فاته الماسح الأصلي. جودة النتيجة من جودة الإدخال.', 'نسبة الجاهزية هي حصة الأصول التي لا تحتاج انتقالًا (الهجين بنصف وزن). ليست درجة معتمدة.'],
+      noitems: 'لم يتم العثور على أصول تشفيرية في الإدخال.'
+    }
+  };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const li = lang => lang === 'ar' ? 1 : 0;
+
+  function reasonFix(g, lang) {
+    const r = g.rules[0];
+    if (!r) return [lang === 'ar' ? 'الخوارزمية غير موجودة في قواعد الأداة.' : 'Algorithm not in this tool\'s rules.', lang === 'ar' ? 'تحقق يدويًا من خبير تشفير.' : 'Check manually with a cryptography expert.'];
+    let why = r.why[li(lang)];
+    if (g.weakRsa) why = (lang === 'ar' ? `مفتاح RSA بحجم ${g.weakRsa} بت ضعيف حتى اليوم. ` : `RSA key of ${g.weakRsa} bits is weak even today. `) + why;
+    if (g.status === 'hybrid') why = lang === 'ar' ? 'يجمع خوارزمية كلاسيكية مع PQC. جيد للانتقال.' : 'Combines a classical and a PQC algorithm. Good for transition.';
+    return [why, r.fix[li(lang)]];
+  }
+
+  function reportHTML(a, lang, date) {
+    const t = T[lang], c = a.counts;
+    const col = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' }[a.level];
+    const stc = { vulnerable: '#c2570c', weak: '#b3261e', review: '#a68a00', ok: '#2e7d32', pqc: '#1b6ec2', hybrid: '#1b6ec2' };
+    let h = `<div class="rep" dir="${t.dir}" lang="${lang}"><h1>${t.title}</h1><p class="muted">${t.gen}: ${esc(date)}</p>`;
+    h += `<div class="cards"><div class="card"><b style="color:${col}">${a.ready}%</b><span>${t.score}</span></div><div class="card"><b>${c.total}</b><span>${t.assets}</span></div><div class="card"><b style="color:${col}">${t.levels[a.level]}</b><span>${t.level}</span></div></div>`;
+    h += `<h2>${t.sum}</h2><ul>` + ['vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].map(s => `<li><span class="dot" style="background:${stc[s]}"></span>${t.st[s]}: <b>${c[s]}</b></li>`).join('') + '</ul>';
+    h += `<h2>${t.find}</h2>`;
+    if (!a.list.length) h += `<p>${t.noitems}</p>`;
+    else {
+      h += `<div class="tw"><table><thead><tr>${t.cols.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>`;
+      a.list.forEach(g => { const [why, fix] = reasonFix(g, lang); h += `<tr><td dir="ltr" class="mono">${esc(g.text)}${g.wheres.length ? `<br><small>${esc(g.wheres.join(' | '))}</small>` : ''}</td><td>${esc(g.type)}</td><td>${g.count}</td><td><span class="pill" style="background:${stc[g.status]}">${t.st[g.status]}</span></td><td>${esc(why)}</td><td>${esc(fix)}</td></tr>`; });
+      h += '</tbody></table></div>';
+    }
+    h += `<h2>${t.plan}</h2><ol>` + t.phases.map(p => `<li><b>${p[0]}</b><br>${p[1]}</li>`).join('') + '</ol>';
+    h += `<h2>${t.ref}</h2><ul>` + t.refs.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+    h += `<h2>${t.caveat}</h2><ul>` + t.cav.map(x => `<li>${esc(x)}</li>`).join('') + '</ul></div>';
+    return h;
+  }
+
+  function reportMD(a, lang, date) {
+    const t = T[lang], c = a.counts;
+    let m = `# ${t.title}\n\n${t.gen}: ${date}\n\n`;
+    m += `- ${t.score}: **${a.ready}%**\n- ${t.assets}: **${c.total}**\n- ${t.level}: **${t.levels[a.level]}**\n\n## ${t.sum}\n\n`;
+    ['vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].forEach(s => m += `- ${t.st[s]}: ${c[s]}\n`);
+    m += `\n## ${t.find}\n\n`;
+    if (!a.list.length) m += t.noitems + '\n';
+    else {
+      m += `| ${t.cols.join(' | ')} |\n|${t.cols.map(() => '---').join('|')}|\n`;
+      a.list.forEach(g => { const [why, fix] = reasonFix(g, lang); m += `| ${g.text.replace(/\|/g, '/')} | ${g.type} | ${g.count} | ${t.st[g.status]} | ${why} | ${fix} |\n`; });
+    }
+    m += `\n## ${t.plan}\n\n` + t.phases.map((p, i) => `${i + 1}. **${p[0]}**: ${p[1]}`).join('\n');
+    m += `\n\n## ${t.ref}\n\n` + t.refs.map(x => `- ${x}`).join('\n');
+    m += `\n\n## ${t.caveat}\n\n` + t.cav.map(x => `- ${x}`).join('\n') + '\n';
+    return m;
+  }
+
+  const api = { analyze, classify, parse, reportHTML, reportMD, T };
+  if (typeof module !== 'undefined') module.exports = api; else root.PQC = api;
+})(this);
+
+const SAMPLE="{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.6\",\"components\":[\n{\"type\":\"cryptographic-asset\",\"name\":\"RSA-2048\",\"bom-ref\":\"k1\",\"cryptoProperties\":{\"assetType\":\"algorithm\",\"algorithmProperties\":{\"primitive\":\"pke\",\"parameterSetIdentifier\":\"2048\"}},\"evidence\":{\"occurrences\":[{\"location\":\"core-banking/auth/jwt.java\"}]}},\n{\"type\":\"cryptographic-asset\",\"name\":\"RSA-1024\",\"cryptoProperties\":{\"assetType\":\"algorithm\"},\"evidence\":{\"occurrences\":[{\"location\":\"legacy/vpn.conf\"}]}},\n{\"type\":\"cryptographic-asset\",\"name\":\"ECDSA-P256\",\"cryptoProperties\":{\"assetType\":\"algorithm\"},\"evidence\":{\"occurrences\":[{\"location\":\"mobile-app/signing.kt\"}]}},\n{\"type\":\"cryptographic-asset\",\"name\":\"SHA-1\",\"cryptoProperties\":{\"assetType\":\"algorithm\"},\"evidence\":{\"occurrences\":[{\"location\":\"legacy/hash.py\"}]}},\n{\"type\":\"cryptographic-asset\",\"name\":\"AES-128-GCM\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"AES-256-GCM\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"SHA-256\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"SHA-256\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"X25519MLKEM768\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"ML-DSA-65\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}},\n{\"type\":\"cryptographic-asset\",\"name\":\"TLS\",\"cryptoProperties\":{\"assetType\":\"protocol\",\"protocolProperties\":{\"type\":\"tls\",\"version\":\"1.2\",\"cipherSuites\":[{\"name\":\"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256\"},{\"name\":\"TLS_RSA_WITH_3DES_EDE_CBC_SHA\"}]}}},\n{\"type\":\"cryptographic-asset\",\"name\":\"Frobnicate-9\",\"cryptoProperties\":{\"assetType\":\"algorithm\"}}\n]}\n";
+let lang='both',res=null;const $=i=>document.getElementById(i);
+function render(){ if(!res)return; const d=new Date().toISOString().slice(0,10);
+ $('out').innerHTML=(lang==='both'?['en','ar']:[lang]).map(l=>PQC.reportHTML(res,l,d)).join('');$('mdout').style.display='none';}
+$('go').onclick=()=>{res=PQC.analyze($('in').value);render()};
+$('smp').onclick=()=>{$('in').value=SAMPLE;$('go').click()};
+$('f').onchange=e=>{const r=new FileReader();r.onload=()=>{$('in').value=r.result;$('go').click()};r.readAsText(e.target.files[0])};
+['en','ar','both'].forEach(l=>$(l).onclick=()=>{lang=l;render()});
+$('pr').onclick=()=>window.print();
+$('md').onclick=()=>{if(!res)return;const d=new Date().toISOString().slice(0,10);$('mdout').textContent=(lang==='both'?['en','ar']:[lang]).map(l=>PQC.reportMD(res,l,d)).join('\n\n---\n\n');$('mdout').style.display='block'};
+</script></body></html>
