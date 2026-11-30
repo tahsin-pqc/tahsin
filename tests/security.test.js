@@ -27,3 +27,38 @@ test('built page has no inline event handler attributes or external scripts', ()
   assert.ok(!/\son[a-z]+=/i.test(html.replace(/<script[\s\S]*?<\/script>/g, '')));
   assert.ok(!/<script[^>]+src=/i.test(html));
 });
+
+// Reviewer 2 (AppSec) fixes
+test('malformed CBOM structures never throw', () => {
+  const cases = [
+    { components: [null] },
+    { components: { a: 1 } },
+    { bomFormat: 'CycloneDX', specVersion: '1.6', components: [{ cryptoProperties: { assetType: 'protocol', protocolProperties: { cipherSuites: 'TLS_AES_128_GCM_SHA256' } } }] },
+    { bomFormat: 'CycloneDX', specVersion: '1.6', components: [null, 5, 'x', { components: 'no', cryptoProperties: { assetType: 'algorithm', algorithmProperties: 'zz' }, name: 'RSA-2048' }] }
+  ];
+  for (const c of cases) assert.doesNotThrow(() => M.analyze.analyze({ sources: [{ label: 't', text: JSON.stringify(c) }] }));
+});
+test('very deep CBOM nesting gives a warning, not a crash', () => {
+  let s = '{"name":"x"}'; for (let i = 0; i < 20000; i++) s = '{"name":"y","components":[' + s + ']}';
+  const r = M.parsers.parseSource('{"bomFormat":"CycloneDX","specVersion":"1.6","components":[' + s + ']}');
+  assert.ok(r.warnings.includes('too-deep') || r.errors.includes('invalid-cbom'));
+});
+test('many large sources do not overflow the stack and total items are capped', () => {
+  const line = Array.from({ length: 20000 }, () => 'RSA-2048').join('\n');
+  const a = M.analyze.analyze({ sources: Array.from({ length: 4 }, (_, i) => ({ label: 's' + i, text: line, life: 20 })) });
+  assert.ok(a.counts.total <= 50000);
+});
+test('tampered history rows are coerced and cannot carry markup', () => {
+  const store = { v: JSON.stringify([{ t: '<img src=x onerror=alert(1)>', org: 'x', total: '<b>9</b>', P0: {}, progress: 'abc' }, 'junk', null]), getItem() { return this.v; } };
+  const h = M.history.load(store);
+  assert.equal(h.length, 1); assert.ok(!/[<>]/.test(h[0].t)); assert.equal(h[0].total, 0); assert.equal(h[0].progress, null);
+});
+test('every built page carries a CSP whose script hashes match its inline scripts', () => {
+  const crypto = require('crypto');
+  for (const f of ['index.html', 'quantum.html', 'docs.html', 'api.html', 'privacy.html', 'terms.html', 'copyright.html', '404.html']) {
+    const h = read(f); const m = /Content-Security-Policy" content="([^"]*)"/.exec(h); assert.ok(m, f + ' has no CSP');
+    assert.ok(/connect-src 'none'/.test(m[1]) && /object-src 'none'/.test(m[1]) && /form-action 'none'/.test(m[1]), f);
+    assert.ok(/name="referrer" content="no-referrer"/.test(h), f);
+    for (const s of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) assert.ok(m[1].includes("'sha256-" + crypto.createHash('sha256').update(s[1], 'utf8').digest('base64') + "'"), f + ' script hash missing');
+  }
+});
