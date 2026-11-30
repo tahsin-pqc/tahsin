@@ -1,0 +1,6 @@
+<body><iframe id=f style="width:1200px;height:900px"></iframe><pre id=o>pending</pre><script>
+const f=document.getElementById('f');f.src='../index.html';f.onload=()=>setTimeout(()=>{const w=f.contentWindow,d=w.document;window.__x=0;w.alert=()=>{window.__x++};
+const ev='<img src=x onerror=alert(1)><script>alert(2)<\/script>';
+d.getElementById('org').value=ev;w.PQCUI.loadSample();const lab=d.querySelector('#srcs input[data-k=label]');lab.value=ev;lab.dispatchEvent(new Event('input'));
+w.PQCUI.runAnalysis();setTimeout(()=>{const bad=d.querySelectorAll('#tp-dash img,#tp-assets img,#out img,#tp-fix img,#tp-hist img,#tp-assets script,#out script').length;document.getElementById('o').textContent='XSS_RESULT bad='+bad+' alerts='+window.__x},800)},500)
+</script></body>
