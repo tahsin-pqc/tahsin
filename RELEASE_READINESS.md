@@ -38,3 +38,9 @@ Date: 2026-12-01. Every number below comes from a run on this repository, not fr
 - Upload note says the secret check is best effort, not a guarantee.
 - 85 JavaScript tests pass (new: context priority, unparsed listing, findings vs rows, localStorage holds no file contents).
 - Planned, not built: CycloneDX JSON-schema validation, dependency graph, scan comparison view.
+
+## v1.0.2 changes (after v1.0.1)
+- Quantum page: a "Recorded runs log" table read from data/quantum-runs.json at build time. It is a static file edited by hand after each run on our free Quantum Inspire account. There is no scheduled job, no token and no call from the page. Quantum Inspire's current platform only supports interactive `qi login`, with no documented static API token for automation, so a scheduled job was not built. Bell is not Shor.
+- nmap XML import (client-side): reads `nmap -oX` files. nmap runs on the user's machine; the site does not run nmap or scan anything. Reads ssl-enum-ciphers (TLS versions, cipher suites) and ssl-cert (signature algorithm, key size) from open ports. DOCTYPE/ENTITY/CDATA are refused (XXE defence); only the bare `<!DOCTYPE nmaprun>` line nmap writes is accepted.
+- nmap tests: a real nmap file without TLS scripts (0 assets, warning), a SYNTHETIC hand-written ssl-enum-ciphers file, and synthetic XXE, malformed, closed-port and injection cases. Not tested on real nmap output that includes ssl-enum-ciphers.
+- Tests: 98 pass (was 85).
