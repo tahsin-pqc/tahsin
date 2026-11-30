@@ -24,3 +24,15 @@ test('AES-256 and SHA-256 are not quantum-vulnerable', () => {
 test('broken algorithms are weak', () => {
   for (const n of ['MD5', 'RC4', '3DES']) assert.equal(cls(n).status, 'weak', n);
 });
+
+// Reviewer 1 fixes (v1.0 prep)
+test('old TLS/SSL names with spaces or no dot are weak; TLS 1.2/1.3 are not', () => {
+  for (const n of ['TLS 1.0', 'TLS 1.1', 'TLSv1', 'TLSv1.0', 'SSL 3.0', 'SSL 2.0', 'SSLv3']) assert.equal(cls(n).status, 'weak', n);
+  for (const n of ['TLS 1.2', 'TLSv1.2', 'TLS 1.3', 'TLSv1.3']) assert.notEqual(cls(n).status, 'weak', n);
+});
+test('Curve448, SM2, ElGamal and ECIES are quantum-vulnerable', () => {
+  for (const n of ['Curve448', 'SM2', 'ElGamal', 'ECIES']) assert.equal(cls(n).status, 'vulnerable', n);
+});
+test('sntrup761x25519 (OpenSSH hybrid) is hybrid, not vulnerable', () => {
+  assert.equal(cls('sntrup761x25519-sha512@openssh.com').status, 'hybrid');
+});
