@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-bhbmK3RVGkRY958o7FA1OjxFrFQ4Y3QLR09EgEs04rI=' 'sha256-SPEsbjt1L2XyLwiPFmnZfYtVVSvGh1sSentdOITueqM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر</title><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta property="og:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta name="twitter:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -449,11 +449,12 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     let data = null;
     try { data = JSON.parse(input); } catch (e) {}
     if (data && typeof data === 'object') {
-      const comps = [].concat(data.components || [], (data.services || []));
+      const arr = x => Array.isArray(x) ? x : [], isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x), MAXD = 50;
+      const comps = arr(data.components).concat(arr(data.services));
       // bom-ref index so certificates and keys can resolve the algorithm they point to
-      const refs = {};
-      const index = c => { if (c && c['bom-ref']) refs[c['bom-ref']] = c; (c.components || []).forEach(index); };
-      comps.forEach(index);
+      const refs = Object.create(null); let tooDeep = false;
+      const index = (c, d) => { if (!isObj(c)) return; if (d > MAXD) { tooDeep = true; return; } if (c['bom-ref']) refs[String(c['bom-ref'])] = c; arr(c.components).forEach(x => index(x, d + 1)); };
+      comps.forEach(x => index(x, 0));
       const refName = (r, depth) => {
         const t = r && refs[r]; if (!t) return ''; const cp = t.cryptoProperties || {}, ap = cp.algorithmProperties || {}, kp = cp.relatedCryptoMaterialProperties || {};
         if (cp.assetType === 'related-crypto-material') { const inner = (depth || 0) < 2 ? refName(kp.algorithmRef, (depth || 0) + 1) : ''; return inner ? inner + (kp.size ? ' ' + kp.size : '') : (isNamedKey(t) ? [t.name, kp.size].filter(Boolean).join(' ') : ''); }
@@ -461,18 +462,20 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
       };
       const isNamedKey = t => { const kp = ((t.cryptoProperties || {}).relatedCryptoMaterialProperties) || {}; return !/secret/.test(String(kp.type || '')) && !/@|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(t.name || '')); };
       let skipped = 0;
-      const walk = c => {
-        const cp = c.cryptoProperties;
+      const walk = (c, d) => {
+        if (!isObj(c)) return;
+        if (d > MAXD) { tooDeep = true; return; }
+        const cp = isObj(c.cryptoProperties) ? c.cryptoProperties : null;
         if (cp) {
-          const ap = cp.algorithmProperties || {}, pp = cp.protocolProperties || {}, cert = cp.certificateProperties || {}, kp = cp.relatedCryptoMaterialProperties || {};
+          const o = x => isObj(x) ? x : {}; const ap = o(cp.algorithmProperties), pp = o(cp.protocolProperties), cert = o(cp.certificateProperties), kp = o(cp.relatedCryptoMaterialProperties);
           const loc = (c.evidence && c.evidence.occurrences && c.evidence.occurrences[0] && (c.evidence.occurrences[0].location)) || c['bom-ref'] || '';
           if (cp.assetType === 'protocol') {
-            const suites = (pp.cipherSuites || []).map(s => s && s.name).filter(Boolean);
+            const suites = arr(pp.cipherSuites).map(s => s && typeof s.name === 'string' && s.name).filter(Boolean);
             const ver = [pp.type, pp.version].filter(Boolean).join(' ');
             items.push({ text: [c.name, ver].filter(Boolean).join(' '), type: 'protocol', where: loc });
             suites.forEach(s => items.push({ text: s, type: 'cipher suite', where: loc }));
           } else if (cp.assetType === 'certificate') {
-            const rel = (cert.relatedCryptographicAssets || []).map(x => refName(x && x.ref)).filter(Boolean);
+            const rel = arr(cert.relatedCryptographicAssets).map(x => refName(x && x.ref)).filter(Boolean);
             const cname = [refName(cert.signatureAlgorithmRef), refName(cert.subjectPublicKeyRef)].concat(rel).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' ');
             if (cname) items.push({ text: [c.name, cname].filter(Boolean).join(' '), cname, type: 'certificate', where: loc, roleHint: 'sig' });
             else items.push({ text: c.name || 'certificate', type: 'certificate', where: loc, roleHint: 'sig' });
@@ -490,10 +493,10 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
             items.push({ text: [c.name, ap.primitive, ap.parameterSetIdentifier, ap.curve].filter(Boolean).join(' '), cname, type: cp.assetType || 'algorithm', where: loc, roleHint });
           }
         }
-        (c.components || []).forEach(walk);
+        arr(c.components).forEach(x => walk(x, d + 1));
       };
-      comps.forEach(walk);
-      items.skipped = skipped;
+      comps.forEach(x => walk(x, 0));
+      items.skipped = skipped; if (tooDeep) items.tooDeep = true;
       if (items.length || data.bomFormat) return items;
     }
     String(input).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).forEach(l => {
@@ -679,9 +682,13 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     }
     return { warnings: w, errors: e };
   }
-  function countAssets(d) { let n = 0; const walk = c => { if (c && c.cryptoProperties) n++; (c && c.components || []).forEach(walk); }; [].concat(d.components || [], d.services || []).forEach(walk); return n; }
+  function countAssets(d) { let n = 0; const arr = x => Array.isArray(x) ? x : []; const walk = (c, k) => { if (!c || typeof c !== 'object' || k > 50) return; if (c.cryptoProperties) n++; arr(c.components).forEach(x => walk(x, k + 1)); }; arr(d.components).concat(arr(d.services)).forEach(x => walk(x, 0)); return n; }
 
+  // Never throws: any unexpected input becomes the error code 'invalid-cbom'.
   function parseSource(input, opts) {
+    try { return parseSource0(input, opts); } catch (e) { return { mode: 'error', items: [], warnings: [], errors: ['invalid-cbom'] }; }
+  }
+  function parseSource0(input, opts) {
     opts = opts || {};
     const text = String(input == null ? '' : input);
     const res = { mode: 'list', items: [], warnings: [], errors: [] };
@@ -709,7 +716,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       const v = validateCbom(data); res.warnings.push(...v.warnings);
       if (v.errors.length) { res.mode = 'error'; res.errors.push(...v.errors); return res; }
-      res.mode = 'cbom'; res.items = P.parse(t); if (res.items.skipped) res.warnings.push('key-material-skipped');
+      res.mode = 'cbom'; res.items = P.parse(t); if (res.items.skipped) res.warnings.push('key-material-skipped'); if (res.items.tooDeep) res.warnings.push('too-deep');
       if (!res.items.length) res.warnings.push(countAssets(data) ? 'no-assets' : 'cbom-without-crypto');
       return finish(res);
     }
@@ -870,6 +877,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
 
   function analyze(settings) {
     const st = sanitize(settings);
+    const MAX_TOTAL = 50000; // global cap across all sources (each source is also capped at 20,000)
     const all = [], issues = [];
     const srcInfo = st.sources.map((s, si) => {
       const label = String(s.label || ('#' + (si + 1))).slice(0, 120);
@@ -894,7 +902,9 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
         it.pr = pr; it.days = (it.status === 'weak' || it.status === 'vulnerable') ? st.units[unitKey(it)] : 0;
         return it;
       });
-      all.push(...items);
+      const room = MAX_TOTAL - all.length;
+      if (items.length > room) { issues.push({ src: label, code: 'total-truncated', level: 'warning' }); }
+      for (let k = 0; k < items.length && k < room; k++) all.push(items[k]);
       return { label, mode: ps.mode, n: items.length, life, sens, impact, longSig: !!s.longSig };
     });
     const groups = {};
@@ -914,7 +924,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     const months = days ? Math.ceil(2 * days / (st.team * 18)) / 2 : 0;
     // Mosca scenarios. X = longest data lifetime among vulnerable key-exchange/encryption assets (unknown role counts as key exchange: conservative).
     const conf = all.filter(i => (i.status === 'vulnerable' || (i.status === 'weak' && i.cls !== 'broken' && i.family === 'public-key')) && i.role !== 'sig');
-    const maxX = conf.length ? Math.max(...conf.map(i => i.life)) : 0;
+    const maxX = conf.reduce((m, i) => i.life > m ? i.life : m, 0);
     const scen = (id, Z) => ({ id, Z, exposed: conf.filter(i => i.life + st.Y > Z).length, total: conf.length, maxX, flag: maxX + st.Y > Z });
     const scenarios = [scen('optimistic', st.Zopt), scen('central', st.Z), scen('conservative', st.Zcons)];
     const mosca = Object.assign({ X: maxX, Y: st.Y, Z: st.Z, exposed: maxX + st.Y > st.Z, threshold: st.Z - st.Y }, { scenarios });
@@ -946,6 +956,9 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'too-large': ['الحجم أكبر من الحد المسموح (2 ميغابايت).', 'Larger than the 2 MB limit.'],
     secret: ['وُجد ما يشبه مفتاحًا خاصًا أو كلمة مرور أو سرًّا. لم تتم معالجة المصدر. أزل الأسرار وأعد المحاولة؛ الأداة لا تحتاجها أبدًا.', 'Something that looks like a private key, password or secret was found. The source was not processed. Remove secrets and retry; the tool never needs them.'],
     'invalid-json': ['JSON غير صالح (ملف تالف أو مقطوع).', 'Invalid JSON (corrupt or truncated file).'],
+    'invalid-cbom': ['تعذّرت قراءة الملف: بنية CycloneDX غير سليمة أو عميقة جدًا. لم يُحلَّل شيء من هذا المصدر.', 'Could not read this file: the CycloneDX structure is malformed or too deeply nested. Nothing from this source was analysed.'],
+    'total-truncated': ['بلغ مجموع الأصول عبر كل المصادر الحد الأقصى (50,000) وتم تجاهل الباقي.', 'Total assets across all sources reached the cap (50,000); the rest was ignored.'],
+    'too-deep': ['تجاوز الملف عمق التداخل المسموح (50 مستوى) وتم تجاهل ما تحته.', 'The file nests deeper than the allowed 50 levels; anything below that depth was ignored.'],
     'not-cyclonedx': ['JSON ليس بصيغة CycloneDX (لا يوجد bomFormat).', 'JSON is not CycloneDX (no bomFormat field).'],
     'no-spec-version': ['لا يوجد specVersion في ملف CycloneDX.', 'No specVersion in the CycloneDX file.'],
     'no-components': ['لا توجد components أو services في الملف.', 'No components or services in the file.'],
@@ -1125,7 +1138,16 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
   const M = root.PQCM = root.PQCM || {};
   const KEY = 'tahsin.history.v1', MAX = 20;
   function store(s) { return s || (typeof localStorage !== 'undefined' ? localStorage : null); }
-  function load(s) { try { const v = JSON.parse((store(s) || { getItem() { return null; } }).getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  const NUM = ['total', 'atRisk', 'vulnerable', 'weak', 'review', 'pqc', 'P0', 'P1'];
+  // Rows come from localStorage, which anything on this origin can edit: coerce numbers, bound strings, drop bad rows.
+  function clean(r) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+    const o = { t: String(r.t == null ? '' : r.t).replace(/[^0-9A-Za-z:._ -]/g, '').slice(0, 30), org: String(r.org == null ? '' : r.org).slice(0, 60) };
+    for (const k of NUM) { const n = Number(r[k]); o[k] = Number.isFinite(n) ? Math.max(0, Math.min(1e9, Math.round(n))) : 0; }
+    const p = r.progress == null ? null : Number(r.progress); o.progress = Number.isFinite(p) ? Math.max(0, Math.min(100, Math.round(p))) : null;
+    return o;
+  }
+  function load(s) { try { const v = JSON.parse((store(s) || { getItem() { return null; } }).getItem(KEY) || '[]'); return Array.isArray(v) ? v.map(clean).filter(Boolean).slice(0, MAX) : []; } catch (e) { return []; } }
   function entry(a, date) { const c = a.counts; return { t: date, org: String(a.st.org || '').slice(0, 60), total: c.total, atRisk: c.atRisk, vulnerable: c.vulnerable, weak: c.weak, review: c.review, pqc: c.pqc + c.hybrid, P0: c.P0, P1: c.P1, progress: a.progress, level: a.level, days: a.days, Z: a.st.Z, Y: a.st.Y }; }
   function save(a, date, s) { const h = load(s); h.unshift(entry(a, date)); h.length = Math.min(h.length, MAX); try { store(s).setItem(KEY, JSON.stringify(h)); return true; } catch (e) { return false; } }
   function clear(s) { try { store(s).removeItem(KEY); } catch (e) {} }
@@ -1267,7 +1289,7 @@ ${s.note ? `<div class="alert ok small">${esc(s.note)}</div>` : ''}
     $('pg').classList.add('busy'); setStatus('busy');
     setTimeout(() => {
       try { last = M.analyze.analyze(st); M.history.save(last, today()); }
-      catch (e) { $('errs').innerHTML = `<div class="alert err">${esc(String(e && e.message || e))}</div>`; $('pg').classList.remove('busy'); goStep(1); return; }
+      catch (e) { $('errs').innerHTML = `<div class="alert err">${T('تعذّر التحليل بسبب مدخلات غير متوقعة. لم يُرسل أي شيء خارج المتصفح.', 'Analysis failed because of unexpected input. Nothing left your browser.')}</div>`; $('pg').classList.remove('busy'); goStep(1); return; }
       $('pg').classList.remove('busy'); setStatus('ready'); renderAll(); goStep(3); renderHist();
       document.getElementById('tool').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 30);
