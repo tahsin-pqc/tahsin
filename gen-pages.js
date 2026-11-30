@@ -30,6 +30,15 @@ function bellChart() {
   g += `<rect x="${x0}" y="${H - 14}" width="10" height="10" fill="#4aa3ff"/><text x="${x0 + 14}" y="${H - 5}" fill="#cfe0ff" font-size="11" text-anchor="start">ideal</text><rect x="${x0 + 70}" y="${H - 14}" width="10" height="10" fill="#F26A1B"/><text x="${x0 + 84}" y="${H - 5}" fill="#ffd2b3" font-size="11" text-anchor="start">Tuna-17 (recorded)</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bell state: ideal vs recorded Tuna-17 result" dir="ltr" style="width:100%;height:auto;background:#0b1220;border-radius:10px;direction:ltr;unicode-bidi:isolate">${g}</svg>`;
 }
+
+const SITE = 'https://tahsin-pqc.github.io/tahsin/';
+function social(file, title, desc) {
+  const url = SITE + (file === 'index.html' ? '' : file), img = SITE + 'og.png';
+  const e = x => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  return `<link rel="canonical" href="${url}"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(title)}"><meta name="twitter:description" content="${e(desc)}"><meta name="twitter:image" content="${img}">`;
+}
 const PAGES = {
   'quantum.html': {
     t: ['محاكي Shor التعليمي', 'Shor simulator (educational)'], lead: ['شغّل خوارزمية Shor على أرقام صغيرة داخل متصفحك وشاهد كيف تكسر RSA الصغير، ولماذا تصنّف تحصين RSA كخطر كمّي.', 'Run Shor\'s algorithm on small numbers in your browser and see how it breaks tiny RSA, and why Tahsin classes RSA as quantum-vulnerable.'],
@@ -49,6 +58,17 @@ const PAGES = {
         ['الجزء الكمّي يجد r بسرعة عبر التراكب وتحويل فورييه الكمّي. الحاسوب العادي لا يملك طريقة سريعة معروفة لذلك.', 'The quantum part finds r quickly with superposition and the quantum Fourier transform. A classical computer has no known fast way to do that.'],
         ['بعدها حساب كلاسيكي بسيط: إذا كان r زوجيًا فإن gcd(a^(r/2) ± 1, N) يعطي عاملًا في الغالب.', 'Then a simple classical step: if r is even, gcd(a^(r/2) ± 1, N) usually gives a factor.'],
         ['لذلك تصنّف تحصين RSA وECDSA وDH كمعرّضة للكمّي: الهجوم يحلّ المسألة التي تقوم عليها هذه الخوارزميات، بشرط وجود حاسوب كمّي كبير بما يكفي. لا نقول متى سيوجد.', 'This is why Tahsin classes RSA, ECDSA and DH as quantum-vulnerable: the attack solves the problem they rest on, given a quantum computer large enough. We do not say when one will exist.']])),
+    ]
+  },
+  '404.html': {
+    t: ['الصفحة غير موجودة', 'Page not found'], lead: ['لم نجد هذه الصفحة. ربما تغيّر الرابط أو كُتب بشكل خاطئ.', 'We could not find this page. The link may have changed or been mistyped.'],
+    icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    body: [
+      sec('nf', 'ارجع إلى المكان الصحيح', 'Go back to the right place', UL([
+        ['<a href="index.html">الأداة الرئيسية</a>', '<a href="index.html">The main tool</a>'],
+        ['<a href="docs.html">التوثيق</a>', '<a href="docs.html">Documentation</a>'],
+        ['<a href="quantum.html">محاكي Shor</a>', '<a href="quantum.html">Shor demo</a>'],
+        ['<a href="' + REPO + '/issues">أبلغ عن رابط معطّل على GitHub</a>', '<a href="' + REPO + '/issues">Report a broken link on GitHub</a>']]))
     ]
   },
   'docs.html': {
@@ -114,7 +134,7 @@ const PAGES = {
       sec('summary', 'باختصار', 'In short', UL([['الملفات والنصوص التي تحللها لا تُرسل إلى أي خادم تابع لنا. لا يوجد خادم لنا.', 'The files and text you analyse are not sent to any server of ours. We run no server.'], ['لا حسابات ولا تسجيل دخول ولا ملفات تعريف ارتباط للتتبع ولا أدوات تحليلات.', 'No accounts, no sign-in, no tracking cookies and no analytics tools.']])),
       sec('local', 'ما يُحفظ على جهازك', 'What is stored on your device', P('يستخدم الموقع التخزين المحلي للمتصفح (localStorage) لمفتاحين فقط:', 'The site uses your browser local storage (localStorage) for two keys only:') + UL([['<code dir="ltr">tahsin.lang</code>: لغتك المفضلة.', '<code dir="ltr">tahsin.lang</code>: your language choice.'], ['<code dir="ltr">tahsin.history.v1</code>: سجل آخر 20 تحليلًا يحتوي على أرقام مجمعة (العدد الكلي والأولويات) واسم الجهة إن كتبته (حتى 60 حرفًا) والتاريخ. لا يحتوي على أسماء الأصول ولا على ملفاتك.', '<code dir="ltr">tahsin.history.v1</code>: a history of your last 20 analyses with aggregate numbers (totals and priorities), the organisation name if you typed one (up to 60 characters) and the date. It does not contain asset names or your files.']]) + P('يمكنك مسحه من الموقع أو من إعدادات المتصفح. لا يغادر جهازك.', 'You can clear it from the site or from your browser settings. It never leaves your device.')),
       sec('third', 'طلبات لجهات خارجية', 'Requests to third parties', P('الصفحات تحمّل الخطوط من Google Fonts (fonts.googleapis.com وfonts.gstatic.com). عند التحميل يرى Google عنوان IP ومعلومات المتصفح كما في أي طلب ويب. لا نرسل لهم بياناتك التحليلية. إن أردت تجنب ذلك فاستخدم نسخة محلية من المستودع بخطوط النظام، أو احجب هذه النطاقات: ستعمل الأداة بخطوط بديلة.', 'The pages load fonts from Google Fonts (fonts.googleapis.com and fonts.gstatic.com). When they load, Google sees your IP address and browser details, as with any web request. We do not send them your analysis data. To avoid this, use a local copy of the repository or block those domains: the tool works with fallback fonts.') + P('الموقع مستضاف على GitHub Pages، وقد يسجل GitHub سجلات الطلبات حسب سياساته.', 'The site is hosted on GitHub Pages. GitHub may log requests under its own policies.')),
-      sec('mail', 'زر الاستشارة', 'The consultation button', P('الزر يفتح تطبيق البريد لديك برسالة جاهزة (رابط mailto) فيها أرقام مجمعة فقط. لا يُرسل شيء حتى تضغط إرسال بنفسك، وتستطيع تعديل الرسالة أو حذفها قبل ذلك. الرسالة التي ترسلها تخضع لمزود بريدك.', 'The button opens your mail app with a prepared message (a mailto link) containing aggregate numbers only. Nothing is sent until you press send yourself, and you can edit or delete the message first. Once sent, the message is handled by your mail provider.')),
+      sec('mail', 'زر الاستشارة', 'The consultation button', P('الزر يفتح نموذج طلب جديدًا على GitHub برسالة جاهزة فيها أرقام مجمعة فقط. طلبات GitHub علنية، فراجع النص وعدّله قبل الإرسال. لا يُرسل شيء حتى تضغط إرسال بنفسك، ويلزم حساب GitHub.', 'The button opens a new GitHub issue form with a prepared message containing aggregate numbers only. GitHub issues are public, so review and edit the text first. Nothing is posted until you submit it yourself, and a GitHub account is required.')),
       sec('uploads', 'ملفاتك', 'Your files', P('الملفات تُقرأ داخل صفحتك بواسطة المتصفح ولا تُرفع. التقارير والتصدير تُنشأ على جهازك. أسماء الأصول وأسماء الخوادم في ملفاتك قد تكون حساسة: تحقق مما تشاركه من التقارير.', 'Files are read inside your page by the browser and are not uploaded. Reports and exports are created on your device. Asset names and hostnames in your files can be sensitive: check what you share from the reports.')),
       sec('kids', 'الأطفال وحقوقك', 'Children and your rights', P('لا نجمع بيانات شخصية، فلا يوجد ما نصل إليه أو نصححه أو نحذفه. بياناتك الوحيدة هي التخزين المحلي على جهازك وأنت تتحكم فيه.', 'We do not collect personal data, so there is nothing for us to access, correct or delete. The only data is local storage on your device, and you control it.')),
       sec('changes', 'التغييرات والتواصل', 'Changes and contact', P('قد نحدّث هذه الصفحة عند تغيير الأداة. آخر تحديث: ' + DATE + '. للأسئلة افتح بلاغًا: <a href="' + REPO + '/issues">GitHub Issues</a>.', 'We may update this page when the tool changes. Last updated: ' + DATE + '. For questions open an issue: <a href="' + REPO + '/issues">GitHub Issues</a>.') + P('هذه الصفحة وصف تقني لسلوك الأداة وليست استشارة قانونية.', 'This page is a technical description of how the tool behaves. It is not legal advice.'))
@@ -168,17 +188,17 @@ header.hero{background:radial-gradient(900px 380px at 80% -20%,rgba(242,106,27,.
 header.hero:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(180deg,#000,transparent 85%);pointer-events:none}
 .hero .wrap{position:relative;z-index:1}.ic{width:54px;height:54px;border-radius:16px;background:rgba(242,106,27,.18);border:1px solid rgba(242,106,27,.4);display:grid;place-items:center;font-size:1.5rem;margin-bottom:18px}
 .hero h1{font-size:clamp(2rem,5vw,3rem);line-height:1.25;margin-bottom:12px}.hero p{color:#b9c6dd;max-width:640px;margin:0;font-size:1.08rem}
-.layout{display:grid;grid-template-columns:210px 1fr;gap:28px;margin-top:-30px;position:relative;z-index:2;padding-bottom:60px}
+.layout>*{min-width:0}.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;margin-top:-30px;position:relative;z-index:2;padding-bottom:60px}
 .toc{position:sticky;top:78px;align-self:start;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:0 8px 24px -14px rgba(11,18,32,.25)}
 .toc b{display:block;font-size:.78rem;color:var(--mut);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}.toc a{display:block;color:var(--ink);text-decoration:none;font-size:.9rem;padding:5px 8px;border-radius:8px}.toc a:hover{background:#fff3ea;color:var(--acc2)}
-main{display:grid;gap:18px}.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:26px 28px;box-shadow:0 8px 24px -16px rgba(11,18,32,.25);scroll-margin-top:84px}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:26px 28px;box-shadow:0 8px 24px -16px rgba(11,18,32,.25);scroll-margin-top:84px}
 .card h2{font-size:1.4rem;margin-bottom:12px;display:flex;align-items:center;gap:10px}.card h2:before{content:"";width:6px;height:22px;border-radius:4px;background:var(--acc);flex:none}
 .card p{margin:0 0 12px;color:#2c3446}.card ul,.card ol{margin:0 0 12px;padding-inline-start:22px;color:#2c3446}.card li{margin:5px 0}
 code{background:#eef1f7;border-radius:6px;padding:1px 6px;font:.88em ui-monospace,Menlo,Consolas,monospace}
 pre{background:var(--navy);color:#dbe6ff;border-radius:14px;padding:16px 18px;overflow:auto;font-size:.85rem;line-height:1.6;margin:12px 0;direction:ltr;text-align:left}pre code{background:none;padding:0;color:inherit}
 .qctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 16px}.qctl label{font-weight:700}.qctl input{width:96px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;direction:ltr}.qb{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}.qb.ghost{background:#eef1f7;color:var(--ink);padding:9px 14px}.run{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.run h3{margin:0 0 6px;font-size:1rem}.res{font-size:1.2rem}.note{background:#fff4ec;border:1px solid #ffd2b3;border-radius:10px;padding:10px 14px}.tw{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:start;vertical-align:top}th{background:#f4f6fa;font-weight:600}
 footer{background:var(--navy);color:#9fb0cc;padding:28px 0;font-size:.9rem}footer a{color:#ffb98a}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}footer .sp{flex:1}
-@media(max-width:820px){.layout{grid-template-columns:1fr;margin-top:-24px}.toc{position:static;display:none}.card{padding:20px 18px}nav a.l{padding:6px 8px;font-size:.84rem}.logo small{display:none}}
+@media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr);margin-top:-24px}.toc{position:static;display:none}.card{padding:20px 18px}nav a.l{padding:6px 8px;font-size:.84rem}.logo small{display:none}}
 @media print{nav,.toc,footer{display:none}header.hero{background:none;color:#000;padding:10px 0}.hero p{color:#333}.layout{margin:0;display:block}.card{box-shadow:none;break-inside:avoid}}`;
 
 const JS = `(function(){var l='ar';try{var v=localStorage.getItem('tahsin.lang');l=(v==='ar'||v==='en')?v:(/^ar/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'')?'ar':'en')}catch(e){}
@@ -188,13 +208,13 @@ set(l,false);document.querySelectorAll('.lang button').forEach(function(b){b.onc
 function page(file, p) {
   const nav = NAV.map(n => `<a class="l${n[0] === file ? ' on' : ''}" href="${n[0]}">${B(n[1], n[2])}</a>`).join('');
   const toc = p.body.map(s => { const id = /id="([^"]+)"/.exec(s)[1], h = /<h2>(.*?)<\/h2>/.exec(s)[1]; return `<a href="#${id}">${h}</a>`; }).join('');
-  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${p.t[0]} | تحصين</title>
-<meta name="description" content="${p.lead[1]}"><link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z' fill='%23f26a1b'/%3E%3C/svg%3E">
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${file === '404.html' ? '<base href="/tahsin/"><meta name="robots" content="noindex">' : ''}<title>${p.t[0]} | تحصين</title>
+<meta name="description" content="${p.lead[1]}">${social(file, p.t[1] + ' | Tahsin · ' + p.t[0] + ' | تحصين', p.lead[1] + ' ' + p.lead[0])}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Inter:wght@400;500;600&family=Noto+Naskh+Arabic:wght@500;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
 <style>${CSS}</style></head><body data-lang="ar" data-t-ar="${p.t[0]} | تحصين" data-t-en="${p.t[1]} | Tahsin">
 <nav><div class="wrap"><a class="logo" href="index.html">${MARK}<span>Tahsin · تحصين<small>${B('جاهزية التشفير الكمّي', 'Quantum readiness')}</small></span></a>${nav}<span class="sp"></span><div class="lang"><button class="lba" data-l="ar">عربي</button><button class="lbe" data-l="en">English</button></div></div></nav>
 <header class="hero"><div class="wrap"><div class="ic" aria-hidden="true">${p.icon}</div><h1>${B(p.t[0], p.t[1])}</h1><p>${B(p.lead[0], p.lead[1])}</p></div></header>
-<div class="wrap layout"><aside class="toc"><b>${B('في هذه الصفحة', 'On this page')}</b>${toc}</aside><main>${p.body.join('')}</main></div>
+<div class="wrap layout">${file === '404.html' ? '' : `<aside class="toc"><b>${B('في هذه الصفحة', 'On this page')}</b>${toc}</aside>`}<main>${p.body.join('')}</main></div>
 <footer><div class="wrap"><span>Tahsin · تحصين</span><span>${B('أداة مجانية مفتوحة المصدر. كل المعالجة في متصفحك.', 'Free and open source. All processing in your browser.')}</span><span class="sp"></span><a href="${REPO}">GitHub</a></div></footer>
 <script>${JS}</script>${p.script ? '<script>' + p.script + '</script>' : ''}</body></html>`;
 }
