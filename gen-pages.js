@@ -12,6 +12,24 @@ const UL = items => `<ul>${items.map(i => `<li>${B(i[0], i[1])}</li>`).join('')}
 const DATE = '2026-11-30';
 
 const QSCRIPT = fs.readFileSync('src/shor.js', 'utf8') + '\n' + fs.readFileSync('src/quantum-ui.js', 'utf8');
+
+const HW = { '00': 0.483, '01': 0.017, '10': 0.028, '11': 0.472 }, IDEAL = { '00': 0.5, '01': 0, '10': 0, '11': 0.5 };
+function bellChart() {
+  const keys = ['00', '01', '10', '11'], W = 640, H = 220, x0 = 46, base = 170, top = 20, gw = (W - x0 - 10) / 4;
+  const y = v => base - v / 0.6 * (base - top);
+  let g = '';
+  for (const t of [0, 0.2, 0.4, 0.6]) g += `<line x1="${x0}" x2="${W - 8}" y1="${y(t)}" y2="${y(t)}" stroke="#2a3a5a" stroke-width="1"/><text x="${x0 - 6}" y="${y(t) + 4}" fill="#9fb0cc" font-size="11" text-anchor="end">${t.toFixed(1)}</text>`;
+  keys.forEach((k, i) => {
+    const cx = x0 + gw * i + gw / 2;
+    g += `<rect x="${cx - 36}" y="${y(IDEAL[k])}" width="30" height="${base - y(IDEAL[k])}" fill="#4aa3ff"/>`;
+    g += `<rect x="${cx + 6}" y="${y(HW[k])}" width="30" height="${base - y(HW[k])}" fill="#F26A1B"/>`;
+    g += `<text x="${cx - 21}" y="${y(IDEAL[k]) - 4}" fill="#cfe0ff" font-size="11" text-anchor="middle">${IDEAL[k].toFixed(3)}</text>`;
+    g += `<text x="${cx + 21}" y="${y(HW[k]) - 4}" fill="#ffd2b3" font-size="11" text-anchor="middle">${HW[k].toFixed(3)}</text>`;
+    g += `<text x="${cx}" y="${base + 18}" fill="#fff" font-size="13" text-anchor="middle">${k}</text>`;
+  });
+  g += `<rect x="${x0}" y="${H - 14}" width="10" height="10" fill="#4aa3ff"/><text x="${x0 + 14}" y="${H - 5}" fill="#cfe0ff" font-size="11">ideal</text><rect x="${x0 + 70}" y="${H - 14}" width="10" height="10" fill="#F26A1B"/><text x="${x0 + 84}" y="${H - 5}" fill="#ffd2b3" font-size="11">Tuna-17 (recorded)</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bell state: ideal vs recorded Tuna-17 result" dir="ltr" style="width:100%;height:auto;background:#0b1220;border-radius:10px">${g}</svg>`;
+}
 const PAGES = {
   'quantum.html': {
     t: ['محاكي Shor التعليمي', 'Shor simulator (educational)'], lead: ['شغّل خوارزمية Shor على أرقام صغيرة داخل متصفحك وشاهد كيف تكسر RSA الصغير، ولماذا تصنّف تحصين RSA كخطر كمّي.', 'Run Shor\'s algorithm on small numbers in your browser and see how it breaks tiny RSA, and why Tahsin classes RSA as quantum-vulnerable.'],
@@ -25,6 +43,7 @@ const PAGES = {
         ['تطبيق دالة الأسّ a^x mod N يتم كتبديل واحد على الحالات، وليس بدوائر بوابات. هذا تبسيط للتعليم.', 'The a^x mod N step is applied as one permutation of basis states, not as a gate circuit. That is a simplification for teaching.']])),
       sec('sim', 'المحاكي', 'The simulator', `<p>${B('اختر رقمًا فرديًا مركّبًا (حاصل ضرب عددين أوليين مثل 15 أو 21 أو 35) واضغط تشغيل.', 'Pick an odd composite number (a product of primes like 15, 21 or 35) and press run.')}</p>
 <div class="qctl"><label for="qN">N</label><input id="qN" type="number" min="4" max="91" value="15" inputmode="numeric"><button class="qb" id="qRun" type="button">${B('تشغيل', 'Run')}</button><button class="qb ghost" type="button" data-n="15">15</button><button class="qb ghost" type="button" data-n="21">21</button><button class="qb ghost" type="button" data-n="35">35</button><button class="qb ghost" type="button" data-n="77">77</button></div><div id="qOut" aria-live="polite"></div>`),
+      sec('hw', 'نتيجة على جهاز حقيقي (مسجّلة)', 'Real hardware result (recorded)', `<p>${B('<b>هذه نتيجة مسجّلة وليست تشغيلًا حيًا.</b> شغّلنا دائرة بيل (كيوبتان: بوابة H ثم CNOT ثم قياس) على الرقاقة الحقيقية Tuna-17 في منصة Quantum Inspire (QuTech / جامعة دلفت) بتاريخ 30 نوفمبر 2026، المهمة 1775008، 8192 تشغيلًا، بحساب مجاني. الصفحة لا تتصل بأي خدمة كمّية، ولا يوجد مفتاح أو رمز في الموقع.', '<b>This is a recorded result, not a live run.</b> We ran a Bell circuit (2 qubits: an H gate, a CNOT, then measurement) on the real chip Tuna-17 on the Quantum Inspire platform (QuTech / TU Delft) on 30 November 2026, job 1775008, 8192 shots, from a free account. This page does not connect to any quantum service, and the site holds no key or token.')}</p>` + bellChart() + `<p>${B('<b>القراءة:</b> في الحالة المثالية يظهر 00 و11 فقط، بنسبة 50% لكل منهما. الجهاز الحقيقي أعطى 00 بنسبة 48.3% و11 بنسبة 47.2%، وظهرت نتائج 01 بنسبة 1.7% و10 بنسبة 2.8%. مجموع هاتين النتيجتين نحو 4.5% من التشغيلات، وهذا ضجيج الجهاز (أخطاء البوابات والقياس). ما زال الارتباط واضحًا لكنه غير مثالي.', '<b>How to read it:</b> in the ideal case only 00 and 11 appear, 50% each. The real device gave 00 at 48.3% and 11 at 47.2%, plus 01 at 1.7% and 10 at 2.8%. Those two wrong outcomes add up to about 4.5% of shots. That is device noise (gate and readout errors). The correlation is clear but not perfect.')}</p><p>${B('<b>حدود:</b> تشغيل واحد في وقت واحد، لا يكفي للحكم على جودة الجهاز. هذه دائرة تعليمية صغيرة، وليست Shor، ولا تكسر أي مفتاح. أرقام الرسم قُرئت من صفحة النتيجة في المنصة.', '<b>Limits:</b> one run at one point in time, not enough to judge the device quality. This is a small teaching circuit, not Shor, and it breaks no key. The chart numbers were read from the platform result page.')}</p><p>${B('لتشغيلها بنفسك على جهازك: <a href="' + REPO + '/blob/main/examples/quantum_inspire_bell.py">examples/quantum_inspire_bell.py</a> (حساب مجاني ثم الأمر qi login على جهازك).', 'To run it yourself on your own computer: <a href="' + REPO + '/blob/main/examples/quantum_inspire_bell.py">examples/quantum_inspire_bell.py</a> (free account, then the qi login command on your machine).')}</p>`),
       sec('how', 'كيف تعمل الخوارزمية', 'How the algorithm works', UL([
         ['نريد تحليل N. نختار a عشوائيًا ونبحث عن الدورة r، أي أصغر r يحقق a^r mod N = 1.', 'To factor N, pick a random a and look for its period r, the smallest r with a^r mod N = 1.'],
         ['الجزء الكمّي يجد r بسرعة عبر التراكب وتحويل فورييه الكمّي. الحاسوب العادي لا يملك طريقة سريعة معروفة لذلك.', 'The quantum part finds r quickly with superposition and the quantum Fourier transform. A classical computer has no known fast way to do that.'],
