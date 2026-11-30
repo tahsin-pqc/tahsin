@@ -145,8 +145,11 @@ summary,a{color:var(--acc2)}
 .brandrow{display:flex;gap:12px;align-items:center}
 @media print{
  @page{size:A4;margin:14mm}
- body{background:#fff;font-size:11pt}nav.top,.hero,#tool,#how,#reg,footer,.tool,.noprint{display:none!important}
- #results{display:block!important}.rep{border:0;padding:0;margin:0;box-shadow:none;page-break-after:always}.rep:last-child{page-break-after:auto}
+ body{background:#fff;font-size:11pt}nav.top,.hero,#how,#reg,footer,.tool,.noprint{display:none!important}
+ /* print only the report (#out): hide every element that is neither inside #out nor an ancestor of it */
+ body *:not(#out):not(#out *):not(:has(#out)){display:none!important}
+ #tool,#tool .wrap,#sp3,.tp,#tp-report{display:block!important;background:#fff!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}
+ #out{display:block!important}.rep{border:0;padding:0;margin:0;box-shadow:none;page-break-after:always}.rep:last-child{page-break-after:auto}
  .reg,.card,tr{break-inside:avoid}.pill,.card,.ring{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  table.rt,table.rt tbody,table.rt tr,table.rt td{display:revert!important}table.rt thead{display:table-header-group!important}table.rt td:before{display:none!important}
 }
