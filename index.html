@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-/Q/4lg2PVSspFTUMnwDJtccNblmGj1ouA6ihZJCxdOc=' 'sha256-SPEsbjt1L2XyLwiPFmnZfYtVVSvGh1sSentdOITueqM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-G//HZwagke01BcB2AQOEN163dw2Yt3eulHWT0lztEj8=' 'sha256-SPEsbjt1L2XyLwiPFmnZfYtVVSvGh1sSentdOITueqM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر</title><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta property="og:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta name="twitter:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -279,8 +279,8 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
 
 <div class="stepp on" id="sp1"><div class="panel">
 <div class="stp"><b>1</b><h3><span class="ar">المصادر</span><span class="en">Sources</span></h3></div>
-<div class="drop" id="drop"><p><b><span class="ar">اسحب الملفات هنا</span><span class="en">Drag files here</span></b></p><p><span class="ar">CycloneDX CBOM (JSON)، مخرجات openssl وtestssl، أو قائمة نصية (sslscan غير مختبر). الحد الأقصى 2 ميغابايت للملف.</span><span class="en">CycloneDX CBOM (JSON), openssl or testssl output, or a text list (sslscan not tested). 2 MB maximum per file.</span></p>
-<label class="btn s sm"><span class="ar">اختر ملفات</span><span class="en">Choose files</span><input type="file" id="pick" multiple hidden accept=".json,.txt,.log,.csv,.cbom,.out,.md,text/*,application/json"></label></div>
+<div class="drop" id="drop"><p><b><span class="ar">اسحب الملفات هنا</span><span class="en">Drag files here</span></b></p><p><span class="ar">CycloneDX CBOM (JSON)، مخرجات openssl وtestssl، تقرير nmap بصيغة XML (الأمر nmap -oX)، أو قائمة نصية (sslscan غير مختبر). nmap يعمل على جهازك أنت، والموقع يقرأ ملف XML فقط. الحد الأقصى 2 ميغابايت للملف.</span><span class="en">CycloneDX CBOM (JSON), openssl or testssl output, an nmap XML report (nmap -oX), or a text list (sslscan not tested). nmap runs on your own machine; the site only reads its XML file. 2 MB maximum per file.</span></p>
+<label class="btn s sm"><span class="ar">اختر ملفات</span><span class="en">Choose files</span><input type="file" id="pick" multiple hidden accept=".xml,.json,.txt,.log,.csv,.cbom,.out,.md,text/*,application/json,application/xml"></label></div>
 <div id="errs"></div>
 <div id="srcs"></div>
 <button class="btn s sm" id="add" type="button">+ <span class="ar">إضافة مصدر يدويًا</span><span class="en">Add a source by hand</span></button>
@@ -653,7 +653,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   const P = M.core;
-  const LIMITS = { maxBytes: 2 * 1024 * 1024, maxItems: 20000, exts: ['json', 'txt', 'log', 'csv', 'cbom', 'out', 'md', 'text', ''] };
+  const LIMITS = { maxBytes: 2 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom', 'out', 'md', 'text', ''] };
   const SUPPORTED_CDX = ['1.6', '1.7'];
   const TOK = /TLS_[A-Z0-9_]+|(?:ECDHE|DHE|ECDH|DH)-[A-Z0-9-]+|DES-CBC3-SHA|[A-Za-z0-9]+WithRSA\w*|ecdsa-with-SHA\d+|rsaEncryption|id-ecPublicKey|TLSv?1\.\d|SSLv\d|X25519\w*|secp\d+r1|prime256v1|ML-?KEM-?\d*|Kyber\d*|ML-?DSA-?\d*|Dilithium\d*|SLH-?DSA\S*|AES-?(?:128|192|256)-?[A-Z0-9-]*|CHACHA20-POLY1305|SHA-?(?:1|224|256|384|512)\b|MD5/gi;
   // Lines that say something is absent or safe must not create findings ("SSLv2 not offered (OK)", sslscan "disabled").
@@ -689,6 +689,66 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     return out;
   }
 
+
+  // nmap -oX XML (client-side, no DOM parser, no network). nmap itself runs on the user's machine; this only reads its XML.
+  // DOCTYPE, ENTITY and CDATA are refused (XXE and entity-expansion defence). Only the five predefined entities are decoded.
+  function xmlTree(text) {
+    const src = text.replace(/<\?[\s\S]*?\?>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+    const root = { tag: '#root', attrs: {}, kids: [], text: '' }, stack = [root];
+    const dec = v => String(v).replace(/&(lt|gt|quot|apos|amp);/g, (m, n) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' }[n]));
+    const re = /<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g; let m, n = 0, pos = 0;
+    while ((m = re.exec(src))) {
+      if (m.index !== pos) throw new Error('junk'); pos = re.lastIndex;
+      if (++n > 400000) throw new Error('too-many-nodes');
+      if (m[5] !== undefined) { stack[stack.length - 1].text += dec(m[5]); continue; }
+      if (m[1]) { if (stack.length > 1 && stack[stack.length - 1].tag === m[2]) stack.pop(); else throw new Error('mismatch'); continue; }
+      const attrs = {}; (m[3] || '').replace(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g, (a, k, v1, v2) => { attrs[k] = dec(v1 !== undefined ? v1 : v2); return ''; });
+      const node = { tag: m[2], attrs, kids: [], text: '' }; stack[stack.length - 1].kids.push(node);
+      if (!m[4]) { stack.push(node); if (stack.length > 60) throw new Error('too-deep'); }
+    }
+    if (stack.length !== 1 || !root.kids.length) throw new Error('unclosed');
+    if (pos !== src.length) throw new Error('trailing');
+    return root.kids[0];
+  }
+  const kids = (n, tag) => n.kids.filter(k => k.tag === tag);
+  const TLSV = { SSLv3: 'SSLv3', 'TLSv1.0': 'TLSv1.0', 'TLSv1.1': 'TLSv1.1', 'TLSv1.2': 'TLSv1.2', 'TLSv1.3': 'TLSv1.3' };
+  function nmapScan(text) {
+    const res = { mode: 'nmap-xml', items: [], warnings: [], errors: [] };
+    // nmap itself writes the bare line <!DOCTYPE nmaprun> (no internal subset). That one line is allowed; any other DOCTYPE is refused.
+    text = text.replace(/<!DOCTYPE\s+nmaprun\s*>/, '');
+    if (/<!\s*(DOCTYPE|ENTITY)|<!\[CDATA\[/i.test(text)) { res.mode = 'error'; res.errors.push('xml-doctype'); return res; }
+    let root; try { root = xmlTree(text); } catch (e) { res.mode = 'error'; res.errors.push('bad-xml'); return res; }
+    if (root.tag !== 'nmaprun') { res.mode = 'error'; res.errors.push('not-nmap'); return res; }
+    let tlsNoScript = 0;
+    kids(root, 'host').forEach(h => {
+      const a = kids(h, 'address')[0], addr = (a && a.attrs.addr) || '?';
+      kids(kids(h, 'ports')[0] || { kids: [] }, 'port').forEach(pt => {
+        const st = kids(pt, 'state')[0]; if (!st || st.attrs.state !== 'open') return;
+        const where = addr + ':' + (pt.attrs.portid || '?'), sv = kids(pt, 'service')[0], scripts = kids(pt, 'script');
+        const enums = scripts.filter(x => x.attrs.id === 'ssl-enum-ciphers'), certs = scripts.filter(x => x.attrs.id === 'ssl-cert');
+        const isTls = (sv && (sv.attrs.tunnel === 'ssl' || /^(https|ssl)/.test(sv.attrs.name || ''))) || enums.length || certs.length;
+        if (isTls && !enums.length && !certs.length) tlsNoScript++;
+        enums.forEach(sc => kids(sc, 'table').forEach(vt => {
+          const v = TLSV[vt.attrs.key]; if (!v) return;
+          res.items.push({ text: v, type: 'protocol', where });
+          kids(vt, 'table').filter(t => t.attrs.key === 'ciphers').forEach(ct => kids(ct, 'table').forEach(c => {
+            const nm = kids(c, 'elem').find(e => e.attrs.key === 'name'); const name = nm && nm.text.trim();
+            if (name && /^[A-Za-z0-9_.-]{3,80}$/.test(name)) res.items.push({ text: name, type: 'cipher suite', where });
+          }));
+        }));
+        certs.forEach(sc => {
+          const pk = kids(sc, 'table').find(t => t.attrs.key === 'pubkey'), el = (n, k) => { const e = n && kids(n, 'elem').find(x => x.attrs.key === k); return e ? e.text.trim() : ''; };
+          const sig = el(sc, 'sig_algo') || el(kids(sc, 'table').find(t => t.attrs.key === 'sig_algo') , 'name'), bits = el(pk, 'bits'), ty = el(pk, 'type');
+          if (/^[A-Za-z0-9-]{3,60}$/.test(sig)) res.items.push({ text: sig, type: 'certificate', where, roleHint: 'sig' });
+          if (/^(rsa|ec|dsa)$/i.test(ty) && /^\d{2,5}$/.test(bits)) res.items.push({ text: (ty.toLowerCase() === 'rsa' ? 'rsaEncryption ' : ty.toLowerCase() === 'ec' ? 'id-ecPublicKey ' : 'DSA ') + bits, type: 'certificate', where });
+        });
+      });
+    });
+    if (tlsNoScript) res.warnings.push('nmap-no-tls-script');
+    if (!res.items.length) res.warnings.push('no-assets');
+    return res;
+  }
+
   // Validate a CycloneDX document. Returns warnings/errors; never throws.
   function validateCbom(d) {
     const w = [], e = [];
@@ -714,6 +774,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     if (text.length > LIMITS.maxBytes) { res.errors.push('too-large'); return res; }
     if (SECRET.test(text)) { res.errors.push('secret'); return res; }
     const t = text.trim();
+    if (/^(<\?xml|<!--|<!|<nmaprun|<)/i.test(t)) return finish(nmapScan(text));
     let data = null, jsonFailed = false;
     if (/^[\[{]/.test(t)) { try { data = JSON.parse(t); } catch (e) { jsonFailed = true; } }
     if (jsonFailed) { res.mode = 'error'; res.errors.push('invalid-json'); return res; }
@@ -768,7 +829,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
     if (f.type && !/^(text\/|application\/(json|xml|octet-stream)|$)/.test(f.type)) return 'bad-type';
     return '';
   }
-  M.parsers = { LIMITS, SUPPORTED_CDX, textScan, parseSource, validateCbom, checkFile };
+  M.parsers = { nmapScan, LIMITS, SUPPORTED_CDX, textScan, parseSource, validateCbom, checkFile };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 (function (root) {
@@ -1001,6 +1062,10 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'no-assets': ['لم يُعثر على أصول تشفيرية في هذا المصدر.', 'No cryptographic assets found in this source.'],
     truncated: ['تم اقتطاع المصدر عند الحد الأقصى (20,000 عنصر).', 'Source truncated at the 20,000-item limit.'],
     'bad-type': ['نوع الملف غير مدعوم. المسموح: JSON أو نص (txt, log, csv).', 'Unsupported file type. Allowed: JSON or text (txt, log, csv).'],
+    'xml-doctype': ['ملف XML فيه DOCTYPE أو ENTITY أو CDATA، وقد رُفض لأسباب أمنية (XXE). أنشئ الملف من nmap بالخيار -oX.', 'The XML contains DOCTYPE, ENTITY or CDATA and was refused for safety (XXE). Create the file with nmap -oX.'],
+    'bad-xml': ['XML غير صالح أو غير مكتمل.', 'The XML is invalid or incomplete.'],
+    'not-nmap': ['هذا XML لكنه ليس تقرير nmap (الجذر ليس nmaprun).', 'This is XML but not an nmap report (root element is not nmaprun).'],
+    'nmap-no-tls-script': ['وُجدت منافذ TLS بلا مخرجات النصوص ssl-enum-ciphers أو ssl-cert. شغّل nmap بالخيار --script ssl-enum-ciphers,ssl-cert ليظهر ما يُعرض من الخوارزميات. الموقع يقرأ ما في الملف فقط.', 'TLS ports were found without ssl-enum-ciphers or ssl-cert script output. Run nmap with --script ssl-enum-ciphers,ssl-cert to list the algorithms offered. The site only reads what is in the file.'],
     'no-file': ['لم يتم اختيار ملف.', 'No file selected.'],
     'read-failed': ['تعذّرت قراءة الملف.', 'Could not read the file.']
   };
