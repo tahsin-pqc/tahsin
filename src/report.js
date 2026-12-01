@@ -143,7 +143,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     h += `<p class="muted">${T('أرقام الأيام افتراضات تخطيط قابلة للتعديل وليست مقاييس قياسية. لا تشمل الشراء وتحديثات الموردين واختبار القبول وأجهزة HSM وأنظمة الدفع، وهي غالبًا الأبطأ. زمن الانتقال الفعلي Y (المستخدم أعلاه) يجب أن يعكسها.', 'Day figures are editable planning assumptions, not benchmarks. They exclude procurement, vendor updates, acceptance testing, HSMs and payment systems, which are often the slowest. The real migration time Y used above should account for them.')}</p></section>`;
     // regulation
     const sel = REG.filter(r => st.juris.includes(r.flag));
-    h += `<section><h2>${T('الربط بالمتطلبات التنظيمية', 'Regulatory mapping')}</h2><p class="muted">${T(`تاريخ آخر تحقق: ${CHECKED}. كل بند يحمل حالة التحقق. ما لم أستطع قراءته من نص رسمي مُعلَّم "غير موثّق". راجع جهتك الرقابية قبل الاعتماد.`, `Last checked: ${CHECKED}. Each item carries a verification status. Anything I could not read in an official text is marked "Unverified". Confirm with your regulator before relying on it.`)}</p>`;
+    h += `<section><h2>${T('الربط بالمتطلبات التنظيمية', 'Regulatory mapping')}</h2><p class="muted">${T(`تحديث المصفوفة: 2026-12-01، ولكل بند تاريخ تحققه الخاص. كل بند يحمل حالة التحقق. ما لم أستطع قراءته من نص رسمي مُعلَّم "غير موثّق". راجع جهتك الرقابية قبل الاعتماد.`, `Matrix updated 2026-12-01; each item carries its own verification date and status. Anything I could not read in an official text is marked "Unverified". Confirm with your regulator before relying on it.`)}</p>`;
     sel.concat([NIST]).forEach(r => {
       h += `<div class="reg"><h3>${r.name[I()]} ${pill(ST[r.st])}</h3>`;
       if (r.scope) h += `<p class="muted">${r.scope[I()]}</p>`;
