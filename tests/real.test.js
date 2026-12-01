@@ -5,7 +5,7 @@ const an = f => M.analyze.analyze({ sources: [{ label: f, text: fx(f) }] });
 const names = a => a.list.map(g => g.text);
 test('every real fixture parses without crash or error', () => {
   for (const f of fs.readdirSync(path.join(__dirname, 'fixtures')).filter(x => !x.endsWith('.md') && fs.statSync(path.join(__dirname, 'fixtures', x)).isFile())) {
-    const r = M.parsers.parseSource(fx(f)); if (/^apache-httpd-ssl/.test(f)) { assert.deepEqual(r.errors, ['secret'], f); continue; } /* refused on purpose, see confscan.test.js */ assert.deepEqual(r.errors, [], f); if (!/^(nmap-ullaakut|openssh-portable|nginx-default)/.test(f)) assert.ok(r.items.length > 0, f); // those files hold no live crypto settings, so 0 items is correct (see nmap.test.js, confscan.test.js)
+    const r = M.parsers.parseSource(fx(f)); if (/^apache-httpd-ssl/.test(f)) { assert.deepEqual(r.errors, ['secret'], f); continue; } /* refused on purpose, see confscan.test.js */ assert.deepEqual(r.errors, [], f); if (!/^(nmap-ullaakut|openssh-portable|nginx-default|haproxy-option)/.test(f)) assert.ok(r.items.length > 0, f); // those files hold no live crypto settings, so 0 items is correct (see nmap.test.js, confscan.test.js)
   }
 });
 test('testssl: protocols reported as "not offered" are not findings', () => {
