@@ -1,0 +1,5 @@
+Contact: https://github.com/tahsin-pqc/tahsin/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: ar, en
+Canonical: https://tahsin-pqc.github.io/tahsin/.well-known/security.txt
+Policy: https://github.com/tahsin-pqc/tahsin/blob/main/SECURITY.md
