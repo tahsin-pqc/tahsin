@@ -20,7 +20,7 @@ test('CBOM key material without an algorithm is listed as not interpreted', () =
 });
 test('report shows findings and unique rows separately, and a basis per result', () => {
   const html = M.report.report(run('RSA-2048\nRSA-2048\nMD5'), 'en', '2026-12-01');
-  assert.match(html, /Findings \(2 unique asset\/source rows\)/); assert.match(html, /Basis:/);
+  assert.match(html, /Unique assets \(from 3 raw findings, duplicates merged\)/); assert.match(html, /Basis:/);
   assert.match(M.report.report(run('RSA-2048'), 'ar', '2026-12-01'), /الأساس/);
 });
 test('a scan never writes file contents to localStorage (history keeps numbers only)', () => {
