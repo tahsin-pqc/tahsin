@@ -2,7 +2,7 @@
 
 ## Our commitment
 
-This project welcomes contributions from anyone. Participants are expected to keep discussion technical, patient and respectful, in Arabic or English.
+This project welcomes issue reports, corrections and discussion from anyone. Participants are expected to keep discussion technical, patient and respectful, in Arabic or English.
 
 ## Expected behaviour
 
@@ -14,7 +14,7 @@ This project welcomes contributions from anyone. Participants are expected to ke
 
 - Harassment, insults, personal or political attacks, and discriminatory comments.
 - Publishing someone's private information without permission.
-- Sustained disruption of issues, pull requests or discussions.
+- Sustained disruption of issues or discussions.
 - Posting real secrets, private keys or customer data in a public issue.
 
 ## Reporting
@@ -23,4 +23,4 @@ Report a problem to the maintainer through the repository: https://github.com/ta
 
 ## Attribution
 
-This code of conduct follows the spirit of the Contributor Covenant 2.1, shortened to fit a single-maintainer project.
+This code of conduct follows the spirit of the Contributor Covenant 2.1, shortened to fit a single-maintainer project that does not accept code contributions.
