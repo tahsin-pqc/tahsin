@@ -183,6 +183,14 @@
   function countAssets(d) { let n = 0; const arr = x => Array.isArray(x) ? x : []; const walk = (c, k) => { if (!c || typeof c !== 'object' || k > 50) return; if (c.cryptoProperties) n++; arr(c.components).forEach(x => walk(x, k + 1)); }; arr(d.components).concat(arr(d.services)).forEach(x => walk(x, 0)); return n; }
 
   // Never throws: any unexpected input becomes the error code 'invalid-cbom'.
+  // Scanner heading words ("Cipher:", "Public Key Algorithm:", "Protocols offered: A, B") are labels, not part of the asset name.
+  // A protocol list becomes one line per version so each version is its own asset.
+  function stripHeading(line) {
+    const pl = /^\s*(?:Protocols? offered|Protocols|Supported protocols)\s*:\s*(.+)$/i.exec(line);
+    if (pl) return pl[1].split(/[,\s]+/).filter(Boolean);
+    const m = /^\s*(?:Ciphers?|Preferred|Accepted|Public Key Algorithm|Signature Algorithm|Key exchange group|Key exchange|Certificate)\s*:\s*(\S.*)$/i.exec(line);
+    return [m && !/^\(/.test(m[1]) ? m[1].trim() : line];
+  }
   function parseSource(input, opts) {
     try { return parseSource0(input, opts); } catch (e) { return { mode: 'error', items: [], warnings: [], errors: ['invalid-cbom'] }; }
   }
@@ -256,9 +264,10 @@
       // Keep the union with the plain-list reading: lines like "RSA-1024" or "ECDSA P-256" must not be lost
       // just because another line (e.g. "TLSv1.2") made the input look like scanner output.
       try {
-        const have = new Set(res.items.map(i => String(i.text).toLowerCase()));
-        const ls = String(stripped).split(/\r?\n/), keep = ls.filter((l, i) => !NEG.test(l) && !/make sure you don't use|enabled services/i.test(l) && !(/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(l) && String(ls[i + 1] || '').trim() === '-')).join('\n');
-        const extra = (P.parse(keep) || []).filter(i => !have.has(String(i.text).toLowerCase()) && P.classify(i.text).status !== 'review');
+        const nk = x => String(x).toLowerCase().replace(/\s+\d{3,5}$/, ''); // "rsaEncryption 2048" and "rsaEncryption" are one asset
+        const have = new Set(res.items.map(i => nk(i.text)));
+        const ls = String(stripped).split(/\r?\n/), keep = ls.filter((l, i) => !NEG.test(l) && !/make sure you don't use|enabled services/i.test(l) && !(/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(l) && String(ls[i + 1] || '').trim() === '-')).flatMap(stripHeading).join('\n');
+        const extra = (P.parse(keep) || []).filter(i => !have.has(nk(i.text)) && P.classify(i.text).status !== 'review');
         if (extra.length) { res.items = res.items.concat(extra); res.warnings.push('plain-lines-merged'); }
       } catch (e) {}
       if (!res.items.length) res.warnings.push('no-assets');
