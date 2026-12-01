@@ -1,6 +1,8 @@
 name: regen
 on:
   workflow_dispatch:
+  push:
+    paths: ['.github/workflows/regen.yml']
 permissions:
   contents: write
 jobs:
