@@ -7,7 +7,7 @@
 
   // ---------- TLS server config ----------
   const TLS_DIR = /^\s*(ssl_protocols|ssl_ciphers|ssl_certificate|ssl_ecdh_curve|ssl_prefer_server_ciphers|ssl_session|SSLProtocol|SSLCipherSuite|SSLHonorCipherOrder|SSLOpenSSLConfCmd|MinProtocol|MaxProtocol|CipherString|Ciphersuites)\b/im;
-  const WEB_CONF = /^\s*(worker_processes|events\s*\{|http\s*\{|server\s*\{|<VirtualHost\b|LoadModule\s+ssl_module)/im; // a web server config with no live TLS line is still a config, not a text list
+  const WEB_CONF = /^\s*(worker_processes|events\s*\{|http\s*\{|server\s*\{|<VirtualHost\b|LoadModule\s+ssl_module|(?:frontend|backend|listen)[ \t]+\S+[ \t]*$)/im; // a web server config with no live TLS line is still a config, not a text list
   const isTlsConfig = text => TLS_DIR.test(text) || WEB_CONF.test(text);
 
   function protoOf(tok) {
