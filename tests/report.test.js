@@ -9,7 +9,7 @@ test('report states verification status and limits', () => {
 });
 test('every regulation item has a status and the unverified ones say so', () => {
   for (const r of M.regs.REG) { assert.ok(['verified', 'partial', 'unverified'].includes(r.st), r.id); assert.ok(r.meta, r.id); }
-  assert.deepEqual(M.regs.REG.filter(r => r.st === 'verified').map(r => r.id).sort(), ['KW', 'SA']);
+  assert.deepEqual(M.regs.REG.filter(r => r.st === 'verified').map(r => r.id).sort(), ['EG', 'KW', 'SA']); // EG upgraded 2026-12-01 after reading the full official EG-FinCSF v2.0 PDF (clauses 1.6.5.d, 4.2.5.i, 4.2.6.f)
 });
 test('solutions only include guides relevant to findings', () => {
   const clean = M.analyze.analyze({ sources: [{ label: 'x', text: 'ML-KEM-768' }] }); assert.equal(M.solutions.relevant(clean).length, 0);
