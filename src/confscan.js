@@ -6,8 +6,8 @@
   const M = root.PQCM = root.PQCM || {};
 
   // ---------- TLS server config ----------
-  const TLS_DIR = /^\s*(ssl_protocols|ssl_ciphers|ssl_certificate|ssl_ecdh_curve|ssl_prefer_server_ciphers|ssl_session|SSLProtocol|SSLCipherSuite|SSLHonorCipherOrder|SSLOpenSSLConfCmd|MinProtocol|MaxProtocol|CipherString|Ciphersuites)\b/im;
-  const WEB_CONF = /^\s*(worker_processes|events\s*\{|http\s*\{|server\s*\{|<VirtualHost\b|LoadModule\s+ssl_module|(?:frontend|backend|listen)[ \t]+\S+[ \t]*$)/im; // a web server config with no live TLS line is still a config, not a text list
+  const TLS_DIR = /^\s*(ssl_protocols|ssl_ciphers|ssl_certificate|ssl_ecdh_curve|ssl_prefer_server_ciphers|ssl_session|SSLProtocol|SSLCipherSuite|SSLHonorCipherOrder|SSLOpenSSLConfCmd|MinProtocol|MaxProtocol|CipherString|Ciphersuites|(?:smtpd|smtp|lmtp)_tls_(?:mandatory_)?protocols)\b/im;
+  const WEB_CONF = /^\s*(worker_processes|events\s*\{|http\s*\{|server\s*\{|<VirtualHost\b|LoadModule\s+ssl_module|(?:frontend|backend|listen)[ \t]+\S+[ \t]*$|ssl-default-(?:bind|server)-(?:ciphers|ciphersuites|options|curves)\b|ssl-(?:min|max)-ver\b)/im; // a web server config with no live TLS line is still a config, not a text list
   const isTlsConfig = text => TLS_DIR.test(text) || WEB_CONF.test(text);
 
   function protoOf(tok) {
@@ -26,8 +26,23 @@
   function scanTlsConfig(text) {
     const items = [], warnings = [];
     const protos = new Set(); let sawProto = false, sawTls13 = false, sawExpr = false;
-    String(text).split(/\r?\n/).forEach(raw => {
-      const line = raw.replace(/#.*$/, '').trim(); if (!line) return;
+    const handle = line => {
+      // HAProxy: rewrite its directives into the equivalent canonical forms handled below
+      const pf = /^(?:smtpd|smtp|lmtp)_tls_(?:mandatory_)?protocols\s*=\s*(.*)$/i.exec(line); // Postfix: "!SSLv2, !SSLv3, >=TLSv1.2"
+      if (pf) { line = 'ssl_protocols ' + pf[1].split(/[\s,:]+/).filter(Boolean).map(x => x.replace(/^!/, '-').replace(/^>=/, '')).join(' ') + ';'; }
+      let hp = /^ssl-default-(?:bind|server)-(?:ciphers|ciphersuites)\s+(\S+)/i.exec(line); if (hp) line = 'CipherString ' + hp[1];
+      hp = /^ssl-(?:min|max)-ver\s+(\S+)/i.exec(line); if (hp) line = 'MinProtocol ' + hp[1];
+      hp = /^ssl-default-(?:bind|server)-curves\s+(\S+)/i.exec(line); if (hp) line = 'ssl_ecdh_curve ' + hp[1].replace(/,/g, ':') + ';';
+      if (/^(bind|server|default-server|ssl-default-(?:bind|server)-options)\b/i.test(line)) {
+        const tk = line.split(/\s+/);
+        tk.forEach((t, i) => {
+          if (/^ssl-(?:min|max)-ver$/i.test(t) && tk[i + 1]) handle('MinProtocol ' + tk[i + 1]);
+          else if (/^ciphers(?:uites)?$/i.test(t) && tk[i + 1]) handle('CipherString ' + tk[i + 1]);
+          else if (/^curves$/i.test(t) && tk[i + 1]) handle('ssl_ecdh_curve ' + tk[i + 1].replace(/,/g, ':') + ';');
+          else { const fm = /^force-(sslv3|tlsv1[0-3])$/i.exec(t); if (fm) handle('MinProtocol ' + ({ sslv3: 'SSLv3', tlsv10: 'TLSv1.0', tlsv11: 'TLSv1.1', tlsv12: 'TLSv1.2', tlsv13: 'TLSv1.3' })[fm[1].toLowerCase()]); }
+        });
+        return;
+      }
       let m = /^(?:ssl_protocols|SSLProtocol)\s+(.+?);?$/i.exec(line);
       if (m) {
         m[1].split(/\s+/).forEach(tok => {
@@ -54,7 +69,8 @@
       if (m) {
         m[1].split(/[:\s]+/).forEach(g => { if (/^[A-Za-z0-9-]{3,30}$/.test(g)) items.push({ text: g, type: 'algorithm', where: 'TLS config curves' }); });
       }
-    });
+    };
+    String(text).split(/\r?\n/).forEach(raw => { const line = raw.replace(/#.*$/, '').trim(); if (line) handle(line); });
     protos.forEach(v => items.push({ text: v, type: 'protocol', where: 'TLS config' }));
     if (sawProto && !sawTls13) warnings.push('tls13-missing');
     if (sawExpr) warnings.push('tls-expr-not-expanded');
