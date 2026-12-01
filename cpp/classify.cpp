@@ -88,7 +88,7 @@ static bool m(int node, int pos, Cont* k) {
 }
 static bool search(Pat p, const u8* s, int len) { S = s; SL = len; for (int st = 0; st <= len; st++) if (m(p.root, st, 0)) return true; return false; }
 
-static Pat R_RSA, R_ECC, R_DH, R_DSA, R_MD5, R_SHA1, R_DES, R_TLSOLD, R_PQC, R_HYB, R_STATIC;
+static Pat R_RSA, R_ECC, R_DH, R_DSA, R_MD5, R_SHA1, R_DES, R_TLSOLD, R_PQC, R_HYB, R_STATIC, R_JWTNONE, R_SSHOLD;
 static Pat R_OK[4];
 static bool inited = false;
 static void init() {
@@ -100,6 +100,8 @@ static void init() {
   R_MD5 = compile("(^|[^a-z])md-?[245]([^0-9]|$)");
   R_SHA1 = compile("(^|[^a-z])sha-?1([^0-9]|$)");
   R_DES = compile("(^|[^a-z])(3des|des|tdea|triple-?des|rc4|rc2|arcfour|blowfish)([^a-z]|$)");
+  R_JWTNONE = compile("jwt[^a-z]none|(^|[^a-z])none[^a-z]jwt");
+  R_SSHOLD = compile("(^|[^a-z])ssh-(rsa|dss)([^a-z]|$)");
   R_TLSOLD = compile("(ssl[- ]?v?[23]([^0-9]|$)|tls[- ]?v?1([^0-9.]|$|\\.[01]([^0-9.]|$)))");
   R_OK[0] = compile("aes[- ]?128");
   R_OK[1] = compile("(aes[- ]?(192|256)|chacha20|mgf1|[a-z0-9]kdf|kdf[0-9-]|sha-?(256|384|512)|sha-?3|sha3|hmac|hkdf|argon2|pbkdf2|shake)");
@@ -148,11 +150,11 @@ extern "C" {
     // static-RSA OpenSSL suite names are prefixed before classification
     if (search(R_STATIC, low, len)) { const char* pre = "rsa key exchange "; int pl = 17; for (int i = 0; i < len && i + pl < 4000; i++) buf2[pl + i] = t[i]; for (int i = 0; i < pl; i++) buf2[i] = (u8)pre[i]; tl = len + pl; text = buf2; }
     bool rsa = search(R_RSA, text, tl), ecc = search(R_ECC, text, tl), dh = search(R_DH, text, tl), dsa = search(R_DSA, text, tl);
-    bool md5 = search(R_MD5, text, tl), sha1 = search(R_SHA1, text, tl), des = search(R_DES, text, tl), old = search(R_TLSOLD, text, tl);
+    bool md5 = search(R_MD5, text, tl), sha1 = search(R_SHA1, text, tl), des = search(R_DES, text, tl), old = search(R_TLSOLD, text, tl), jwtnone = search(R_JWTNONE, text, tl), sshold = search(R_SSHOLD, text, tl);
     bool ok = search(R_OK[0], text, tl) || search(R_OK[1], text, tl) || search(R_OK[2], text, tl);
     bool pqc = search(R_PQC, text, tl);
-    bool vuln = rsa || ecc || dh || dsa, weak = md5 || sha1 || des || old;
-    if (!(vuln || weak || ok || pqc)) return 0;
+    bool vuln = rsa || ecc || dh || dsa, weak = md5 || sha1 || des || old || jwtnone || sshold;
+    if (!(vuln || weak || ok || pqc)) return jwtnone ? 5 : 0;
     if (pqc && vuln) return search(R_HYB, text, tl) ? 3 : 0;
     if (weak) return 5;
     if (vuln) { int n = rsaSize(text, tl); return (n && n < 2048) ? 5 : 4; }
