@@ -13,6 +13,7 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install ziglang==0.17.1
       - run: npm run build
+      - run: node build-esm.js
       - run: node gen-pages.js
       - name: Published pages are reproducible from the generators
         run: node check-repro.js
