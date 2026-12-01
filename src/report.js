@@ -27,7 +27,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'plain-lines-merged': ['دُمجت أسطر قائمة عادية (مثل RSA-1024) مع نتائج الماسح حتى لا يضيع أي أصل.', 'Plain-list lines (such as RSA-1024) were merged with the scanner-output reading so no asset is dropped.'],
     'no-assets': ['لم يُعثر على أصول تشفيرية في هذا المصدر.', 'No cryptographic assets found in this source.'],
     truncated: ['تم اقتطاع المصدر عند الحد الأقصى (20,000 عنصر).', 'Source truncated at the 20,000-item limit.'],
-    'bad-type': ['نوع الملف غير مدعوم. المسموح: JSON أو نص (txt, log, csv).', 'Unsupported file type. Allowed: JSON or text (txt, log, csv).'],
+    'bad-type': ['نوع الملف غير مدعوم. المسموح: JSON أو XML أو نص (txt, log, csv, md, conf, cnf, cfg, yaml, yml, ini, pem, key).', 'Unsupported file type. Allowed: JSON or XML, or text (txt, log, csv, md, conf, cnf, cfg, yaml, yml, ini, pem, key).'],
     'xml-doctype': ['ملف XML فيه DOCTYPE أو ENTITY أو CDATA، وقد رُفض لأسباب أمنية (XXE). أنشئ الملف من nmap بالخيار -oX.', 'The XML contains DOCTYPE, ENTITY or CDATA and was refused for safety (XXE). Create the file with nmap -oX.'],
     'bad-xml': ['XML غير صالح أو غير مكتمل.', 'The XML is invalid or incomplete.'],
     'not-nmap': ['هذا XML لكنه ليس تقرير nmap (الجذر ليس nmaprun).', 'This is XML but not an nmap report (root element is not nmaprun).'],
