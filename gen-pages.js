@@ -1,8 +1,9 @@
 // Generates the static info pages: docs, api, privacy, terms, copyright. Run: node gen-pages.js
 const fs = require('fs');
+const cp = require('child_process');
 const REPO = 'https://github.com/tahsin-pqc/tahsin';
 const MARK = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg>';
-const NAV = [['index.html', 'الأداة', 'Tool'], ['quantum.html', 'محاكي Shor', 'Shor demo'], ['docs.html', 'التوثيق', 'Docs'], ['checklist.html', 'قائمة الإصلاح', 'Checklist'], ['api.html', 'واجهة البرمجة', 'API'], ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright']];
+const NAV = [['index.html', 'الأداة', 'Tool'], ['quantum.html', 'محاكي Shor', 'Shor demo'], ['docs.html', 'التوثيق', 'Docs'], ['checklist.html', 'قائمة الإصلاح', 'Checklist'], ['developers.html', 'للمطوّرين', 'Developers'], ['api.html', 'واجهة البرمجة', 'API'], ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright']];
 const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
 const code = s => `<pre dir="ltr"><code>${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>`;
 const c = s => `<code dir="ltr">${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
@@ -247,6 +248,7 @@ const PAGES = {
       ]) + P('راجع الوثائق الأصلية بنفسك قبل الاعتماد عليها: الحالة والتواريخ قد تتغير. هذه الصفحة ليست استشارة قانونية.', 'Read the original documents before relying on them: status and dates can change. This page is not legal advice.'))
     ]
   },
+  'developers.html': require('./dev-page.js')({ sec, P, UL, code, B, REPO, fs, cp }),
 };
 
 const CSS = `:root{--navy:#0b1220;--navy2:#111b30;--acc:#f26a1b;--acc2:#c9510c;--ink:#1c2230;--mut:#5d6677;--bg:#f4f6fa;--line:#e1e6ef;--r:18px}
