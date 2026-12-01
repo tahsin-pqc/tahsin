@@ -155,4 +155,26 @@ t('haproxy config with no TLS lines is a config, not a text list', () => {
   assert.strictEqual(r.items.length, 0);
 });
 
+t('haproxy ssl directives: global defaults and bind line', () => {
+  const r = P.parseSource(`global
+    ssl-default-bind-ciphers ECDHE-RSA-AES128-GCM-SHA256:AES128-SHA:RC4-SHA
+    ssl-default-bind-ciphersuites TLS_AES_128_GCM_SHA256
+    ssl-default-bind-options ssl-min-ver TLSv1.2 no-tlsv10
+frontend fe
+    bind :443 ssl crt /etc/ssl/site.pem ssl-min-ver TLSv1.0 force-tlsv11 curves X25519,P-256
+`);
+  assert.deepStrictEqual(r.errors, []);
+  const tx = r.items.map(i => i.text);
+  ['ECDHE-RSA-AES128-GCM-SHA256', 'AES128-SHA', 'RC4-SHA', 'TLS_AES_128_GCM_SHA256', 'TLSv1.2', 'TLSv1.0', 'TLSv1.1', 'X25519'].forEach(x => assert.ok(tx.includes(x), x));
+  assert.ok(!tx.includes('global') && !tx.includes('frontend fe'));
+});
+
+t('postfix tls protocol parameters', () => {
+  const r = P.parseSource('smtpd_tls_protocols = !SSLv2, !SSLv3, >=TLSv1.0\nsmtp_tls_mandatory_protocols = >=TLSv1.2\n');
+  assert.deepStrictEqual(r.errors, []);
+  const tx = r.items.map(i => i.text);
+  assert.ok(tx.includes('TLSv1.0') && tx.includes('TLSv1.2'));
+  assert.ok(!tx.includes('SSLv2') && !tx.includes('SSLv3'));
+});
+
 console.log(n + ' tls/ssh config tests passed');
