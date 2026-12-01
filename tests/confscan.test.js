@@ -118,4 +118,14 @@ t('private keys are still refused before any of this runs', () => {
   assert.ok(r.errors.includes('secret'));
 });
 
+t('real OpenSSH default sshd_config and ssh_config: commented-out examples are not findings', () => {
+  const fs = require('fs'), path = require('path');
+  for (const f of ['openssh-portable-sshd_config', 'openssh-portable-ssh_config']) {
+    const r = P.parseSource(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8'));
+    assert.strictEqual(r.mode, 'ssh-audit', f);
+    assert.deepStrictEqual(r.items, [], f);
+    assert.ok(r.warnings.includes('no-assets'), f);
+  }
+});
+
 console.log(n + ' tls/ssh config tests passed');
