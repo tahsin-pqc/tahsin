@@ -3,41 +3,111 @@
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   const P = M.core;
-  const LIMITS = { maxBytes: 2 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom', 'out', 'md', 'text', ''] };
+  const LIMITS = { maxBytes: 2 * 1024 * 1024, maxFileText: 32 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom', 'out', 'md', 'text', 'pem', 'crt', 'cer', ''] };
+  // maxBytes = pasted text. maxFileText = JSON/XML FILES (read fully, then parsed; the parse, not
+  // the read, is the memory cost). Line-oriented file formats stream with no size cap (src/stream.js).
+  const TEXT_EXT = ['txt', 'log', 'csv', 'out', 'md', 'text', 'pem', 'crt', 'cer', ''], STRUCT_EXT = ['json', 'xml', 'cbom'];
   const SUPPORTED_CDX = ['1.6', '1.7'];
   const TOK = /TLS_[A-Z0-9_]+|(?:ECDHE|DHE|ECDH|DH)-[A-Z0-9-]+|DES-CBC3-SHA|[A-Za-z0-9]+WithRSA\w*|ecdsa-with-SHA\d+|rsaEncryption|id-ecPublicKey|TLSv?1\.\d|SSLv\d|X25519\w*|secp\d+r1|prime256v1|ML-?KEM-?\d*|Kyber\d*|ML-?DSA-?\d*|Dilithium\d*|SLH-?DSA\S*|AES-?(?:128|192|256)-?[A-Z0-9-]*|CHACHA20-POLY1305|SHA-?(?:1|224|256|384|512)\b|MD5/gi;
   // Lines that say something is absent or safe must not create findings ("SSLv2 not offered (OK)", sslscan "disabled").
   const NEG = /(not offered|\bno [a-z ]{0,20}offered|\bdisabled\b|not vulnerable|not supported|not present|\bno support|\bno (?:ssl|tls)v?\d)/i;
   const PROTO_ID = { SSLv2: 'SSLv2', SSLv3: 'SSLv3', TLS1: 'TLSv1.0', TLS1_1: 'TLSv1.1', TLS1_2: 'TLSv1.2', TLS1_3: 'TLSv1.3' };
-  // Best-effort secret patterns (not a guarantee): PEM/OpenSSH private keys, JWTs, common provider tokens, secret-like JSON fields, key=value assignments.
+  // Best-effort secret patterns (not a guarantee): PEM/OpenSSH private keys, common provider tokens, secret-like JSON fields, key=value assignments.
+  // JWTs are NOT secrets here: they are audited by header algorithm and discarded (see jwtItems), never stored.
   const SECRET = new RegExp([
     '-----BEGIN [A-Z ]*PRIVATE KEY-----', '-----BEGIN PGP PRIVATE KEY BLOCK-----',
-    '\\beyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{4,}',
     '\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b', '\\bgh[pousr]_[A-Za-z0-9]{30,}', '\\bgithub_pat_[A-Za-z0-9_]{30,}', '\\bxox[abprs]-[A-Za-z0-9-]{10,}', '\\bAIza[0-9A-Za-z_-]{30,}', '\\bsk_(?:live|test)_[0-9A-Za-z]{16,}', '\\bsk-[A-Za-z0-9]{32,}',
     '"(?:private[_-]?key|password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret)"\\s*:\\s*"[^"]{4,}"',
     '(?:^|[\\s;,])(?:password|passwd|secret|api[_-]?key|access[_-]?token|client[_-]?secret)\\s*[=:]\\s*[^\\s"\']{6,}'
   ].join('|'), 'im');
 
-  function textScan(input) {
-    const out = []; let lastRsa = null;
-    const all = String(input).split(/\r?\n/);
-    all.forEach((line, li) => {
-      // testssl lists a protocol heading with " - " beneath it when nothing is offered
-      if (/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(line) && String(all[li + 1] || '').trim() === '-') return;
-      if (/make sure you don't use|enabled services/i.test(line)) return;
-      const pk = line.match(/Public-Key:\s*\((\d+)\s*bit\)/i) || line.match(/RSA Key Strength:\s*(\d+)/i) || line.match(/Server key size\s+RSA\s+(\d+)\s*bits/i);
-      if (NEG.test(line)) return;
-      const pm = line.match(/^\s*(SSLv2|SSLv3|TLS 1(?:\.[123])?)\s+offered/i);
-      if (pm) { const n = pm[1].replace(/^TLS 1$/i, 'TLSv1.0').replace(/^TLS (1\.[123])$/i, 'TLSv$1'); out.push({ text: n, type: 'protocol', where: '' }); return; }
-      if (pk && lastRsa) { lastRsa.text += ' ' + pk[1]; lastRsa = null; return; }
-      if (pk && /Server key size|RSA Key Strength/i.test(line) && !lastRsa) { out.push({ text: 'rsaEncryption ' + pk[1], type: 'certificate', where: '' }); return; }
-      (line.match(TOK) || []).forEach(m => {
-        const it = { text: m, type: /with/i.test(m) ? 'certificate' : /^tls_|-/i.test(m) && /cbc|gcm|sha|chacha/i.test(m) ? 'cipher suite' : /^(tls|ssl)v?\d/i.test(m) ? 'protocol' : /with|encryption|publickey/i.test(m) ? 'certificate' : 'algorithm', where: '' };
-        out.push(it); lastRsa = /^rsaencryption$/i.test(m) ? it : null;
-      });
-    });
+  // ---- JWT / JWK audit (never keeps tokens) ----
+  // A JWT is three base64url segments; the header alone is decoded for its "alg" and the token is
+  // then dropped. The payload and signature are never copied into items, wheres, notices or logs.
+  const JWTPAT = /\beyJ[A-Za-z0-9_-]{2,4000}\.[A-Za-z0-9_-]{0,4000}\.[A-Za-z0-9_-]{0,4000}/g;
+  function b64url(s) {
+    s = String(s).replace(/-/g, '+').replace(/_/g, '/'); const p = s.length % 4; if (p) s += '==='.slice(p);
+    try { return atob(s); } catch (e) { return null; }
+  }
+  // Returns the alg string, or null when the header cannot be decoded as JSON.
+  function jwtAlgOf(tok) {
+    const h = String(tok).split('.')[0];
+    if (!h || h.length > 4000) return null;
+    const raw = b64url(h); if (raw == null) return null;
+    let o; try { o = JSON.parse(raw); } catch (e) { return null; }
+    const a = o && typeof o.alg === 'string' ? o.alg : null;
+    return a && /^[A-Za-z0-9_-]{1,24}$/.test(a) ? a : null;
+  }
+  const JWS = { RS256: 'RSA-SHA256 signature', RS384: 'RSA-SHA384 signature', RS512: 'RSA-SHA512 signature', PS256: 'RSA-PSS-SHA256 signature', PS384: 'RSA-PSS-SHA384 signature', PS512: 'RSA-PSS-SHA512 signature', ES256: 'ECDSA P-256 signature', ES384: 'ECDSA P-384 signature', ES512: 'ECDSA P-521 signature', EdDSA: 'Ed25519 signature', HS256: 'HMAC-SHA-256 symmetric', HS384: 'HMAC-SHA-384 symmetric', HS512: 'HMAC-SHA-512 symmetric' };
+  function jwsText(alg) {
+    if (alg === 'none') return 'JWT none (unsigned JWT, alg "none")';
+    const m = JWS[alg];
+    return m ? 'JWT ' + alg + ' (' + m + ')' : 'JWT ' + String(alg).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+  }
+  // Aggregated items: one per distinct alg with the token count in `where`. No token material anywhere.
+  function jwtItems(map, bad) {
+    const out = [];
+    for (const [alg, n] of map) out.push({ text: jwsText(alg), type: 'key', where: 'JWT header alg · ' + n + ' token(s); tokens discarded after reading the header, never stored' });
+    if (bad) out.push({ text: 'JWT (unreadable header)', type: 'key', where: bad + ' token(s) with an undecodable header; discarded' });
     return out;
   }
+  function collectJwt(state, line) {
+    if (line.indexOf('eyJ') < 0) return line;
+    return line.replace(JWTPAT, m => { const a = jwtAlgOf(m); if (a === null) state.jwtBad++; else state.jwt.set(a, (state.jwt.get(a) || 0) + 1); return ' '; });
+  }
+  const cleanTok = (v, n) => String(v == null ? '' : v).replace(/[^A-Za-z0-9_.-]/g, '').slice(0, n || 24);
+  // JWK public metadata only: kty/crv/RSA bit length. n/e/x/y/k values are never copied out.
+  function jwkName(k) {
+    const kty = String(k.kty || '');
+    if (kty === 'RSA') {
+      const n = typeof k.n === 'string' ? k.n : '';
+      if (n.length >= 100) { const bits = Math.floor(n.length * 3 / 4) * 8; return 'JWK RSA ' + bits; }
+      return 'JWK RSA';
+    }
+    if (kty === 'EC') { const c = cleanTok(k.crv); return c ? 'JWK EC ' + c : 'JWK EC'; }
+    if (kty === 'OKP') { const c = cleanTok(k.crv); return c ? 'JWK ' + c : 'JWK OKP'; }
+    if (kty === 'oct') return 'JWK symmetric key (oct)';
+    return 'JWK kty ' + (cleanTok(kty, 16) || 'unknown');
+  }
+  function jwksItems(data) {
+    const keys = Array.isArray(data.keys) ? data.keys : (data && typeof data.kty === 'string' ? [data] : null);
+    if (!keys || !keys.some(k => k && typeof k.kty === 'string')) return null;
+    const seen = new Map();
+    keys.slice(0, 5000).forEach(k => { if (!k || typeof k.kty !== 'string') return; const nm = jwkName(k); seen.set(nm, (seen.get(nm) || 0) + 1); });
+    return [...seen].map(([nm, n]) => ({ text: nm, type: 'key', where: 'JWKS public metadata' + (n > 1 ? ' · ' + n + ' keys' : '') + '; key material never read' }));
+  }
+
+  // One line of the text scanner. state = { out, lastRsa, jwt, jwtBad }; nextLine is used for the
+  // testssl "heading then ' - ' beneath" rule. Kept separate so the streaming reader
+  // (src/stream.js) gets byte-for-byte identical results to the whole-text path.
+  function textScanLine(state, line, nextLine) {
+    line = collectJwt(state, line);
+    const out = state.out;
+    // testssl lists a protocol heading with " - " beneath it when nothing is offered
+    if (/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(line) && String(nextLine || '').trim() === '-') return;
+    if (/make sure you don't use|enabled services/i.test(line)) return;
+    const pk = line.match(/Public-Key:\s*\((\d+)\s*bit\)/i) || line.match(/RSA Key Strength:\s*(\d+)/i) || line.match(/Server key size\s+RSA\s+(\d+)\s*bits/i);
+    if (NEG.test(line)) return;
+    const pm = line.match(/^\s*(SSLv2|SSLv3|TLS 1(?:\.[123])?)\s+offered/i);
+    if (pm) { const n = pm[1].replace(/^TLS 1$/i, 'TLSv1.0').replace(/^TLS (1\.[123])$/i, 'TLSv$1'); out.push({ text: n, type: 'protocol', where: '' }); return; }
+    if (pk && state.lastRsa) { state.lastRsa.text += ' ' + pk[1]; state.lastRsa = null; return; }
+    if (pk && /Server key size|RSA Key Strength/i.test(line) && !state.lastRsa) { out.push({ text: 'rsaEncryption ' + pk[1], type: 'certificate', where: '' }); return; }
+    (line.match(TOK) || []).forEach(m => {
+      const it = { text: m, type: /with/i.test(m) ? 'certificate' : /^tls_|-/i.test(m) && /cbc|gcm|sha|chacha/i.test(m) ? 'cipher suite' : /^(tls|ssl)v?\d/i.test(m) ? 'protocol' : /with|encryption|publickey/i.test(m) ? 'certificate' : 'algorithm', where: '' };
+      out.push(it); state.lastRsa = /^rsaencryption$/i.test(m) ? it : null;
+    });
+  }
+  // Stateful streaming scanner: push lines, end() flushes and returns items.
+  function createTextScan() {
+    const state = { out: [], lastRsa: null, jwt: new Map(), jwtBad: 0 }; let prev = null;
+    return {
+      push(line) { if (prev !== null) textScanLine(state, prev, line); prev = line; },
+      count() { return state.out.length; },
+      end() { if (prev !== null) { textScanLine(state, prev, ''); prev = null; } state.out.push(...jwtItems(state.jwt, state.jwtBad)); return state.out; }
+    };
+  }
+  function textScanLines(iter) { const s = createTextScan(); for (const line of iter) s.push(line); return s.end(); }
+  function textScan(input) { return textScanLines(String(input).split(/\r?\n/)); }
 
 
   // nmap -oX XML (client-side, no DOM parser, no network). nmap itself runs on the user's machine; this only reads its XML.
@@ -121,13 +191,25 @@
     const text = String(input == null ? '' : input);
     const res = { mode: 'list', items: [], warnings: [], errors: [] };
     if (!text.trim()) { res.errors.push('empty'); return res; }
-    if (text.length > LIMITS.maxBytes) { res.errors.push('too-large'); return res; }
+    if (text.length > (opts.maxBytes || LIMITS.maxBytes)) { res.errors.push('too-large'); return res; }
     if (SECRET.test(text)) { res.errors.push('secret'); return res; }
     const t = text.trim();
-    if (/^(<\?xml|<!--|<!|<nmaprun|<)/i.test(t)) return finish(nmapScan(text));
+    // JWT audit: read each token's header alg, drop the token, keep only the aggregated result.
+    const jwtAcc = { jwt: new Map(), jwtBad: 0 };
+    const stripped = collectJwt(jwtAcc, text);
+    const jwtExtra = jwtItems(jwtAcc.jwt, jwtAcc.jwtBad);
+    if (/^(<\?xml|<!--|<!|<nmaprun|<)/i.test(t)) return finish(nmapScan(stripped), jwtExtra);
     let data = null, jsonFailed = false;
     if (/^[\[{]/.test(t)) { try { data = JSON.parse(t); } catch (e) { jsonFailed = true; } }
     if (jsonFailed) { res.mode = 'error'; res.errors.push('invalid-json'); return res; }
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      const jwks = jwksItems(data);
+      if (jwks) {
+        res.mode = 'jwks'; res.items = jwks;
+        if (!res.items.length) res.warnings.push('no-assets');
+        return finish(res, jwtExtra);
+      }
+    }
     if (data && Array.isArray(data) && data.length && data.every(x => x && typeof x === 'object')) {
       if (data.some(x => 'finding' in x && 'id' in x)) { // testssl --jsonfile
         res.mode = 'testssl-json';
@@ -139,45 +221,67 @@
         }).filter(Boolean);
         res.items = textScan(lines.join('\n'));
         if (!res.items.length) res.warnings.push('no-assets');
-        return finish(res);
+        return finish(res, jwtExtra);
       }
     }
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       const v = validateCbom(data); res.warnings.push(...v.warnings);
       if (v.errors.length) { res.mode = 'error'; res.errors.push(...v.errors); return res; }
-      res.mode = 'cbom'; res.items = P.parse(t); if (res.items.skipped) res.warnings.push('key-material-skipped'); if (res.items.tooDeep) res.warnings.push('too-deep'); res.unparsed = res.items.unparsed || []; res.nonCrypto = res.items.nonCrypto || 0;
+      res.mode = 'cbom'; res.items = P.parse(stripped); if (res.items.skipped) res.warnings.push('key-material-skipped'); if (res.items.tooDeep) res.warnings.push('too-deep'); res.unparsed = res.items.unparsed || []; res.nonCrypto = res.items.nonCrypto || 0;
       if (!res.items.length) res.warnings.push(countAssets(data) ? 'no-assets' : 'cbom-without-crypto');
-      return finish(res);
+      return finish(res, jwtExtra);
     }
-    if (/(Signature Algorithm|Public Key Algorithm|Public-Key|Accepted|Preferred|Cipher|TLSv|SSLv|Protocol|testssl|sslscan|Certificate|Server key size)/i.test(text)) {
-      res.mode = 'scan'; res.items = textScan(text);
+    if (/-----BEGIN CERTIFICATE-----/.test(stripped) && M.x509) {
+      const x = M.x509.parsePemAll(stripped, Date.now());
+      if (x) {
+        res.mode = 'x509-pem'; res.items = x.items; res.warnings.push(...x.warnings);
+        if (!res.items.length) res.warnings.push('no-assets');
+        return finish(res, jwtExtra);
+      }
+    }
+    if (M.confscan && M.confscan.isTlsConfig(stripped)) {
+      const r = M.confscan.scanTlsConfig(stripped);
+      res.mode = 'tls-config'; res.items = r.items; res.warnings.push(...r.warnings);
+      if (!res.items.length) res.warnings.push('no-assets');
+      return finish(res, jwtExtra);
+    }
+    if (M.confscan && M.confscan.isSshConfig(stripped)) {
+      const r = M.confscan.scanSsh(stripped);
+      res.mode = 'ssh-audit'; res.items = r.items; res.warnings.push(...r.warnings);
+      if (!res.items.length) res.warnings.push('no-assets');
+      return finish(res, jwtExtra);
+    }
+    if (/(Signature Algorithm|Public Key Algorithm|Public-Key|Accepted|Preferred|Cipher|TLSv|SSLv|Protocol|testssl|sslscan|Certificate|Server key size)/i.test(stripped)) {
+      res.mode = 'scan'; res.items = textScan(stripped);
       // Keep the union with the plain-list reading: lines like "RSA-1024" or "ECDSA P-256" must not be lost
       // just because another line (e.g. "TLSv1.2") made the input look like scanner output.
       try {
         const have = new Set(res.items.map(i => String(i.text).toLowerCase()));
-        const ls = String(text).split(/\r?\n/), keep = ls.filter((l, i) => !NEG.test(l) && !/make sure you don't use|enabled services/i.test(l) && !(/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(l) && String(ls[i + 1] || '').trim() === '-')).join('\n');
+        const ls = String(stripped).split(/\r?\n/), keep = ls.filter((l, i) => !NEG.test(l) && !/make sure you don't use|enabled services/i.test(l) && !(/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(l) && String(ls[i + 1] || '').trim() === '-')).join('\n');
         const extra = (P.parse(keep) || []).filter(i => !have.has(String(i.text).toLowerCase()) && P.classify(i.text).status !== 'review');
         if (extra.length) { res.items = res.items.concat(extra); res.warnings.push('plain-lines-merged'); }
       } catch (e) {}
       if (!res.items.length) res.warnings.push('no-assets');
-      return finish(res);
+      return finish(res, jwtExtra);
     }
-    res.items = P.parse(text);
+    res.items = P.parse(stripped);
     if (!res.items.length) res.warnings.push('no-assets');
-    return finish(res);
+    return finish(res, jwtExtra);
   }
-  function finish(res) {
+  function finish(res, extra) {
+    if (extra && extra.length) res.items = res.items.concat(extra);
     if (res.items.length > LIMITS.maxItems) { res.items = res.items.slice(0, LIMITS.maxItems); res.warnings.push('truncated'); }
     return res;
   }
   // Checks a File-like object before reading it. Returns an error code or ''.
+  // Line-oriented formats stream (no size cap); JSON/XML are read whole then parsed, so they keep a 32 MB cap.
   function checkFile(f) {
     if (!f) return 'no-file';
-    if (f.size > LIMITS.maxBytes) return 'too-large';
     const ext = (String(f.name || '').split('.').pop() || '').toLowerCase();
     if (f.name && f.name.indexOf('.') > -1 && !LIMITS.exts.includes(ext)) return 'bad-type';
     if (f.type && !/^(text\/|application\/(json|xml|octet-stream)|$)/.test(f.type)) return 'bad-type';
+    if (STRUCT_EXT.includes(ext) && f.size > LIMITS.maxFileText) return 'structured-too-large';
     return '';
   }
-  M.parsers = { nmapScan, LIMITS, SUPPORTED_CDX, textScan, parseSource, validateCbom, checkFile };
+  M.parsers = { nmapScan, LIMITS, TEXT_EXT, STRUCT_EXT, SUPPORTED_CDX, textScan, textScanLine, textScanLines, createTextScan, SECRET, JWTPAT, jwtAlgOf, jwsText, jwksItems, jwkName, parseSource, validateCbom, checkFile };
 })(typeof window !== 'undefined' ? window : globalThis);
