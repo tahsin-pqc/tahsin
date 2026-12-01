@@ -45,3 +45,44 @@ test('a config file that contains a private key is still refused by the secret s
   assert.ok(r.errors.length > 0);
   assert.equal(r.items.length, 0);
 });
+
+test('plain prose is not turned into an asset (L4)', () => {
+  const prose = 'The quick brown fox jumps over the lazy dog. This is ordinary English text about nothing in particular, repeated so it looks like a document body with no cryptography in it at all.';
+  const r = P.parseSource(prose);
+  assert.equal(r.items.length, 0);
+  assert.ok(r.warnings.includes('no-recognised-algorithm'), JSON.stringify(r.warnings));
+});
+test('JSON leftovers and numbers are not assets (L4)', () => {
+  for (const t of ['null', '[1,2,3]', 'true', '0.5', '{"a":1}']) {
+    const r = P.parseSource(t);
+    assert.equal(r.items.length, 0, t);
+    assert.ok(r.warnings.length || r.errors.length, t);
+  }
+});
+test('binary input is refused, not read as names (L4)', () => {
+  const bin = Array.from({ length: 400 }, (_, i) => String.fromCharCode(i % 256)).join('');
+  const r = P.parseSource(bin);
+  assert.equal(r.items.length, 0);
+  assert.ok(r.errors.includes('binary-input'), JSON.stringify(r.errors));
+});
+test('a list with some real names keeps them and says what it ignored (L4)', () => {
+  const r = P.parseSource('RSA-2048\nnull\n[1,2,3]\nAES-128');
+  assert.deepEqual(r.items.map(i => i.text), ['RSA-2048', 'AES-128']);
+  assert.ok(r.warnings.includes('unrecognised-lines-ignored'));
+});
+test('a JSON array of names is read as names, not as raw JSON text (L4)', () => {
+  const r = P.parseSource('["RSA-2048","ECDSA P-256"]');
+  assert.deepEqual(r.items.map(i => i.text), ['RSA-2048', 'ECDSA P-256']);
+});
+test('ANSI colour codes are stripped before parsing (L4)', () => {
+  const r = P.parseSource('\u001b[1;32m TLSv1.2 offered \u001b[0m\n\u001b[33mECDHE-RSA-AES256-GCM-SHA384\u001b[0m');
+  const names = r.items.map(i => i.text);
+  assert.ok(names.includes('TLSv1.2'), JSON.stringify(names));
+  assert.ok(names.includes('ECDHE-RSA-AES256-GCM-SHA384'), JSON.stringify(names));
+  assert.ok(!names.some(n => n.includes('\u001b')), JSON.stringify(names));
+});
+test('the new notice codes have both translations', () => {
+  for (const c of ['binary-input', 'no-recognised-algorithm', 'unrecognised-lines-ignored']) {
+    for (const l of ['ar', 'en']) assert.ok(M.report.issueText(c, l) && M.report.issueText(c, l) !== c, c + '/' + l);
+  }
+});
