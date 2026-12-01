@@ -1,14 +1,21 @@
 // The developers page (developers.html): kept in its own module because it is long
 // and mostly prose. gen-pages.js passes its helpers in and inserts the result into PAGES.
 module.exports = function ({ sec, P, UL, code, B, REPO, fs, cp }) {
+  const PIN = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
+  const HASH = require('crypto').createHash('sha384').update(fs.readFileSync('tahsin-' + PIN + '.mjs')).digest('base64');
   return {
     t: ['للمطوّرين: المحرّك كوحدة ES', 'Developers: the engine as an ES module'],
     lead: ['محرّك تحصين نفسه في ملف ES واحد: استورده، شغّله على مخرجاتك، واحصل على نتيجة أو تقرير أو JSON. الأمثلة أدناه ملفات حقيقية في المستودع ينفّذها الاختبار.', 'The same engine this site runs, in one ES module: import it, run it on your own scanner output, and get a result, an HTML report or JSON. The examples below are real files in the repository that the test suite executes.'],
     icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-4 5 4 5M16 7l4 5-4 5"/><path d="M13 5l-2 14"/></svg>',
     body: [
       sec('get', 'كيف تحصل على الوحدة', 'Getting the module',
-        P('ملف واحد اسمه <code dir="ltr">tahsin.mjs</code>، بلا أي اعتماديات وبلا أي طلب شبكة. استورده من الموقع مباشرة.', 'One file, <code dir="ltr">tahsin.mjs</code>, with no dependencies and no network calls. Import it straight from the site.') +
-        code("// in your own page or module\nimport { analyze } from 'https://tahsin-pqc.github.io/tahsin/tahsin.mjs';") +
+        P('ملف واحد اسمه <code dir="ltr">tahsin.mjs</code>، بلا أي اعتماديات وبلا أي طلب شبكة. استورده من الموقع مباشرة، من الرابط المثبّت على إصدار.', 'One file, <code dir="ltr">tahsin.mjs</code>, with no dependencies and no network calls. Import it straight from the site, from the version-pinned URL.') +
+        code("// in your own page or module: pin the exact version\nimport { analyze } from 'https://tahsin-pqc.github.io/tahsin/tahsin-" + PIN + ".mjs';") +
+        P('هذا الرابط مثبّت على إصدار بعينه ولن يتغير محتواه. أما <code dir="ltr">tahsin.mjs</code> فيتحرك مع كل إصدار جديد، ولهذا لا نوصي بالاستيراد منه في كود يعمل عند الآخرين: أي تغيير فيه يصل إلى موقعك فورًا بلا مراجعة منك، وإن أُفسد الملف أو استُبدل فسيعمل عندك كما هو.', 'That URL is pinned to one version and its content will not change. <code dir="ltr">tahsin.mjs</code> moves with every release, so we do not recommend importing it in code that runs on other people\'s pages: any change to it reaches your site at once, with no review by you, and if the file were ever broken or replaced it would run as is.') +
+        P('بصمة SHA-384 للملف المثبّت (محسوبة وقت توليد هذه الصفحة):', 'SHA-384 of the pinned file (computed when this page was generated):') +
+        code('sha384-' + HASH) +
+        P('تحقق منها بنفسك، وأضف سطر التحميل المسبق مع <code dir="ltr">integrity</code> قبل استيراد الوحدة. المتصفح يرفض الملف إن لم تطابق بصمته. نكتب هذا بحذر: <code dir="ltr">integrity</code> على <code dir="ltr">modulepreload</code> تدعمه المتصفحات الحديثة، والاستيراد نفسه بلا <code dir="ltr">integrity</code> في المتصفحات الأقدم.', 'Verify it yourself, and add a preload line with <code dir="ltr">integrity</code> before importing the module. The browser rejects the file if its hash does not match. We say this with care: <code dir="ltr">integrity</code> on <code dir="ltr">modulepreload</code> is supported by current browsers, and in older ones the import itself runs without an integrity check.') +
+        code('curl -s https://tahsin-pqc.github.io/tahsin/tahsin-' + PIN + '.mjs | openssl dgst -sha384 -binary | openssl base64 -A\n\n<link rel="modulepreload" href="https://tahsin-pqc.github.io/tahsin/tahsin-' + PIN + '.mjs" integrity="sha384-' + HASH + '">') +
         P('يعمل في المتصفح كما يعمل في Node 18 أو أحدث. لا خطوة بناء ولا حزم. الملف مولَّد من <code dir="ltr">src/*.js</code> بالسكربت <code dir="ltr">build-esm.js</code>، ورقم إصداره هو رقم إصدار الحزمة، ويُعاد توليده في كل بناء ويتحقق منه الاختبار.', 'It runs in the browser exactly as it does in Node 18 or later. No build step, no packages. The file is generated from <code dir="ltr">src/*.js</code> by <code dir="ltr">build-esm.js</code>, its version is the package version, and CI regenerates it and checks it on every build.') +
         P('أبقِ الاستيراد موجّهًا إلى رابط الموقع حتى تحصل على الإصدار الحالي؛ لا تنسخ الملف إلى مشروعك ولا تعِد توزيعه. لا ننشر على npm، ولا نطلب منك حسابًا.', 'Keep the import pointed at the site URL so you get the current version; do not copy the file into your project or redistribute it. There is no npm package, and no account is needed.')),
 
