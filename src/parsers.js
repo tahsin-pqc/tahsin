@@ -314,6 +314,9 @@
   }
   function finish(res, extra) {
     if (extra && extra.length) res.items = res.items.concat(extra);
+    // A JWT-only source has its text emptied before parsing, so the empty-source notice must not survive
+    // next to the JWT assets it does produce (L5: one asset and "no assets" shown at the same time).
+    if (res.items.length) res.warnings = res.warnings.filter(w => w !== 'no-assets');
     if (res.items.length > LIMITS.maxItems) { res.items = res.items.slice(0, LIMITS.maxItems); res.warnings.push('truncated'); }
     return res;
   }
