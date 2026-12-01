@@ -49,7 +49,9 @@
     const all = [], issues = [], unparsed = []; let nonCrypto = 0;
     const srcInfo = st.sources.map((s, si) => {
       const label = String(s.label || ('#' + (si + 1))).slice(0, 120);
-      const ps = parseSource(s.text || '');
+      // items-mode: a source already parsed by the streaming reader (src/stream.js) carries
+      // pre-parsed items instead of text, so huge line-oriented files never sit in memory.
+      const ps = s.items ? { mode: s.mode || 'scan', items: s.items, warnings: s.warnings || [], errors: [], unparsed: [], nonCrypto: 0 } : parseSource(s.text || '');
       (ps.unparsed || []).forEach(u => { if (unparsed.length < 200) unparsed.push(Object.assign({ src: label }, u)); }); nonCrypto += ps.nonCrypto || 0;
       ps.errors.forEach(c => issues.push({ src: label, code: c, level: 'error' }));
       ps.warnings.forEach(c => issues.push({ src: label, code: c, level: 'warning' }));
@@ -69,6 +71,14 @@
         } else if (it.status === 'review') pr = 'R';
         else if (it.status === 'pqc' || it.status === 'hybrid') pr = 'M';
         it.pr = pr; it.days = (it.status === 'weak' || it.status === 'vulnerable') ? st.units[unitKey(it)] : 0;
+        // Composite cipher suites and signature algorithms split into components (src/suites.js,
+        // ported from the reviewed tahsin-pro engine). Parts are display-only: scoring is unchanged.
+        // CBOM 'algorithm' assets are excluded: a bare 'AES256-GCM' there is an algorithm, not a suite.
+        if (it.type === 'cipher suite' || it.type === 'asset' || (it.type === 'certificate' && /with/i.test(it.text))) {
+          const ps = M.suites.expand(it.text);
+          if (ps.length > 1) it.parts = ps;
+          if (ps.some(p => p[0] === 'RSA' && p[1] === 'kex')) it.staticRsa = true; // no forward secrecy: HNDL risk
+        }
         return it;
       });
       const room = MAX_TOTAL - all.length;
