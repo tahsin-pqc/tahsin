@@ -61,7 +61,8 @@
 
   // ---------- SSH server config + public keys ----------
   const SSH_DIR = /^\s*(HostKeyAlgorithms|PubkeyAcceptedAlgorithms|PubkeyAcceptedKeyTypes|KexAlgorithms|Ciphers|MACs|CASignatureAlgorithms|HostKey|AuthorizedKeysFile|PermitRootLogin|PasswordAuthentication)\b/im;
-  const isSshConfig = text => SSH_DIR.test(text) || /^(ssh-rsa|ssh-dss|ssh-ed25519|ecdsa-sha2-|sk-)/m.test(text);
+  const SSH_HEADER = /^#.*\b(ssh_config|sshd_config)\b/m;
+  const isSshConfig = text => SSH_DIR.test(text) || SSH_HEADER.test(text) || /^(ssh-rsa|ssh-dss|ssh-ed25519|ecdsa-sha2-|sk-)/m.test(text);
   const SSH_LIST_DIRS = ['HostKeyAlgorithms', 'PubkeyAcceptedAlgorithms', 'PubkeyAcceptedKeyTypes', 'KexAlgorithms', 'Ciphers', 'MACs', 'CASignatureAlgorithms'];
   const KEYTYPE = /^(sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com|ssh-ed25519|ssh-dss|ssh-rsa|ecdsa-sha2-nistp(?:256|384|521))\s+([A-Za-z0-9+/=]{20,})/;
 
