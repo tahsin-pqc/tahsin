@@ -1,0 +1,66 @@
+name: Release supply chain
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach the SBOM and provenance to"
+        required: true
+        default: "v1.5.0"
+
+permissions:
+  contents: read
+
+jobs:
+  sbom-and-provenance:
+    name: SBOM and SLSA provenance
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # attach files to the release
+      id-token: write      # sign the provenance with Sigstore
+      attestations: write  # store the attestation
+    steps:
+      - name: Checkout the released tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build the site bundle from source
+        run: npm run build
+
+      - name: Collect release artifacts
+        run: |
+          mkdir -p release-artifacts
+          cp index.html release-artifacts/ 2>/dev/null || true
+          cp tahsin.mjs release-artifacts/ 2>/dev/null || true
+          cp classify.wasm release-artifacts/ 2>/dev/null || true
+          ls -l release-artifacts
+
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: release-artifacts/tahsin.cdx.json
+          artifact-name: tahsin.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Attest build provenance (SLSA)
+        uses: actions/attest-build-provenance@v1
+        with:
+          subject-path: "release-artifacts/*"
+
+      - name: Attach SBOM and artifacts to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          gh release upload "$TAG" release-artifacts/* --clobber
