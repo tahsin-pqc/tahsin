@@ -86,3 +86,13 @@ test('the new notice codes have both translations', () => {
     for (const l of ['ar', 'en']) assert.ok(M.report.issueText(c, l) && M.report.issueText(c, l) !== c, c + '/' + l);
   }
 });
+
+test('a JWT-only source reports its asset and no "no-assets" notice (L5)', () => {
+  const tok = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlLXNpZ25hdHVyZS1zaWduYXR1cmUteHl6';
+  const r = P.parseSource(tok);
+  assert.equal(r.items.length, 1, JSON.stringify(r.items.map(i => i.text)));
+  assert.ok(!r.warnings.includes('no-assets'), JSON.stringify(r.warnings));
+  const a = M.analyze.analyze({ sources: [{ label: 'jwt', text: tok, life: 5 }] });
+  assert.equal(a.issues.filter(i => i.code === 'no-assets').length, 0, JSON.stringify(a.issues));
+  assert.ok(a.counts.total >= 1);
+});
