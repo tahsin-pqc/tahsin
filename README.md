@@ -24,7 +24,7 @@ CycloneDX CBOM JSON (1.6 and 1.7; other versions give a warning), openssl / test
 - Priorities P0 (broken today) to P3, plus review items. Effort uses editable placeholder numbers.
 
 ## Regulation items
-Each item shows body, document, dates, clause, last-checked date, sources and what is unverified. Marked verified from official text I read: SAMA circular 482021280 and Kuwait CORF clauses 7.1.4.1-7.1.4.4. Partial: NCA (NCS-1:2020 read; NCS-2:2025 read but it looks like a consultation draft, in-force status unknown), UAE (official page only, the policy PDF was unreachable), Bahrain and Egypt (official text read in part, no quantum requirement found in what was read), NIST. Unverified: Qatar and Oman. Last checked 2026-11-30.
+Each item shows body, document, dates, clause, last-checked date, sources and what is unverified. Marked verified from official text I read: SAMA circular 482021280, Kuwait CORF clauses 7.1.4.1-7.1.4.4, and Egypt EG-FinCSF v2.0 clauses 1.6.5.d, 4.2.5.i and 4.2.6.f (full 262-page PDF searched on 2026-12-01). Partial: NCA (NCS-1:2020 read; NCS-2:2025 read but it looks like a consultation draft, in-force status unknown), UAE (official page only, the policy PDF was unreachable), Bahrain (official texts read, no quantum obligation found; a newer CBB rulebook entry could not be read), NIST. Unverified: Qatar and Oman. Last checked 2026-11-30.
 
 ## Quantum pages
 - `quantum.html` has a Shor's algorithm demo. It is a small classical simulation for teaching, not a quantum computer and not a threat estimate.
