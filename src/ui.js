@@ -80,11 +80,25 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     'caa-failed:network': ['تعذّر الوصول إلى مُحلّل DNS العام لقراءة سجلات CAA.', 'The public DNS resolver could not be reached for CAA records.'],
     'tlsa-failed:network': ['تعذّر الوصول إلى مُحلّل DNS العام لقراءة سجلات TLSA.', 'The public DNS resolver could not be reached for TLSA records.']
   };
+  // Notes that carry a number are written here so the number lands in the sentence, not as a raw code.
+  const NOTE_N = {
+    'cert-expiring-count': n => T(n === 1 ? 'شهادة منشورة واحدة تنتهي خلال 30 يومًا. جدّدها قبل أن تنتهي.' : n + ' شهادة منشورة تنتهي خلال 30 يومًا. جدّدها قبل أن تنتهي.', n === 1 ? 'One published certificate expires within 30 days. Renew it before then.' : n + ' published certificates expire within 30 days. Renew them before then.')
+  };
   const noteText = c => {
-    const k = String(c).split(':').slice(0, 2).join(':');
-    const m = NOTE[c] || NOTE[k];
+    const s = String(c);
+    const cut = s.indexOf(':');
+    const id = cut < 0 ? s : s.slice(0, cut);
+    const arg = cut < 0 ? '' : s.slice(cut + 1);
+    const m = NOTE[s] || NOTE[id];
     if (m) return m[lang === 'ar' ? 0 : 1];
-    return T('ملاحظة: ' + c, 'Notice: ' + c);
+    if (NOTE_N[id]) return NOTE_N[id](parseInt(arg, 10) || 0);
+    const code = (/^http-(\d{3})$/.exec(arg) || [])[1] || '';
+    const tail = code ? ' (' + code + ')' : '';
+    if (id === 'crt-failed') return T('crt.sh لم يردّ كما ينبغي' + tail + '. أعد المحاولة بعد قليل، أو استخدم ملفًا بدلًا من الاكتشاف.', 'crt.sh did not answer as expected' + tail + '. Try again in a little while, or use a file instead of discovery.');
+    if (id === 'ct-failed') return T('خدمة الشفافية لم تردّ كما ينبغي' + tail + '. أعد المحاولة بعد قليل، أو استخدم ملفًا بدلًا من الاكتشاف.', 'The transparency service did not answer as expected' + tail + '. Try again in a little while, or use a file instead of discovery.');
+    if (id === 'caa-failed') return T('تعذّرت قراءة سجلات CAA من مُحلّل DNS العام' + tail + '.', 'CAA records could not be read from the public DNS resolver' + tail + '.');
+    if (id === 'tlsa-failed') return T('تعذّرت قراءة سجلات TLSA من مُحلّل DNS العام' + tail + '.', 'TLSA records could not be read from the public DNS resolver' + tail + '.');
+    return T('ملاحظة من المصدر لم تُفسَّر في هذه النسخة.', 'A notice from the source that this version does not explain.');
   };
   async function runDiscovery() {
     const el = $('discOut'), btn = $('discGo'), inp = $('discDom');
