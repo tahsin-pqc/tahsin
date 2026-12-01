@@ -149,4 +149,10 @@ t('Apache "SSLProtocol all -SSLv3" gives no false "TLS 1.3 missing" notice', () 
   assert.ok(r.warnings.includes('tls-expr-not-expanded'));
 });
 
+t('haproxy config with no TLS lines is a config, not a text list', () => {
+  const r = P.parseSource(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'haproxy-option-http_proxy.cfg'), 'utf8'));
+  assert.deepStrictEqual(r.errors, []);
+  assert.strictEqual(r.items.length, 0);
+});
+
 console.log(n + ' tls/ssh config tests passed');
