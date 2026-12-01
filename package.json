@@ -1,8 +1,8 @@
 {
   "name": "tahsin-pqc-ready",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Free, browser-only post-quantum cryptography readiness planning aid (Arabic/English).",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "private": true,
   "scripts": { "build": "node build.js", "build:wasm": "python3 -m ziglang c++ -target wasm32-freestanding -O2 -nostdlib -fno-exceptions -fno-rtti -Wl,--no-entry -Wl,--export=classify -Wl,--export=input -Wl,-z,stack-size=262144 -o classify.wasm cpp/classify.cpp", "test:py": "python3 -m unittest discover -s scanner && cd python && python3 -m unittest discover -s tests", "test": "node --test tests/*.test.js" },
   "engines": { "node": ">=18" }
