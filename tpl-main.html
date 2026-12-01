@@ -10,7 +10,7 @@
 
 <div class="stepp on" id="sp1"><div class="panel">
 <div class="stp"><b>1</b><h3><span class="ar">المصادر</span><span class="en">Sources</span></h3></div>
-<div class="drop" id="drop"><p><b><span class="ar">اسحب الملفات هنا</span><span class="en">Drag files here</span></b></p><p><span class="ar">CycloneDX CBOM (JSON)، مخرجات openssl وtestssl، تقرير nmap بصيغة XML (الأمر nmap -oX)، أو قائمة نصية (sslscan غير مختبر). nmap يعمل على جهازك أنت، والموقع يقرأ ملف XML فقط. الحد الأقصى 2 ميغابايت للملف.</span><span class="en">CycloneDX CBOM (JSON), openssl or testssl output, an nmap XML report (nmap -oX), or a text list (sslscan not tested). nmap runs on your own machine; the site only reads its XML file. 2 MB maximum per file.</span></p>
+<div class="drop" id="drop"><p><b><span class="ar">اسحب الملفات هنا</span><span class="en">Drag files here</span></b></p><p><span class="ar">CycloneDX CBOM (JSON)، مخرجات openssl وtestssl، تقرير nmap بصيغة XML (الأمر nmap -oX)، شهادات X.509 بصيغة PEM، ملفات إعداد TLS (nginx وApache وOpenSSL)، إعداد SSH والمفاتيح العامة، رموز JWT وملفات JWKS، أو قائمة نصية (sslscan غير مختبر). nmap يعمل على جهازك أنت، والموقع يقرأ ملف XML فقط. الملفات النصية تُقرأ بتدفق بلا حد أقصى للحجم؛ JSON وXML حتى 32 ميغابايت؛ النص الملصوق حتى 2 ميغابايت.</span><span class="en">CycloneDX CBOM (JSON), openssl or testssl output, an nmap XML report (nmap -oX), X.509 certificates in PEM form, TLS config files (nginx, Apache, OpenSSL), SSH config and public keys, JWT tokens and JWKS files, or a text list (sslscan not tested). nmap runs on your own machine; the site only reads its XML file. Line-oriented files stream with no size limit; JSON/XML up to 32 MB; pasted text up to 2 MB.</span></p>
 <label class="btn s sm"><span class="ar">اختر ملفات</span><span class="en">Choose files</span><input type="file" id="pick" multiple hidden accept=".xml,.json,.txt,.log,.csv,.cbom,.out,.md,text/*,application/json,application/xml"></label></div>
 <div id="errs"></div>
 <div id="srcs"></div>
@@ -41,13 +41,15 @@
 <button type="button" data-t="assets"><span class="ar">الأصول</span><span class="en">Assets</span></button>
 <button type="button" data-t="report"><span class="ar">التقرير</span><span class="en">Report</span></button>
 <button type="button" data-t="fix"><span class="ar">الحلول</span><span class="en">Solutions</span></button>
+<button type="button" data-t="agil"><span class="ar">المرونة</span><span class="en">Agility</span></button>
 <button type="button" data-t="hist"><span class="ar">السجل</span><span class="en">History</span></button></div>
 <div class="tp on" id="tp-dash"></div>
 <div class="tp" id="tp-assets"></div>
-<div class="tp rp" id="tp-report"><div class="tool noprint"><button class="btn p sm" id="pr" type="button"><span class="ar">طباعة / حفظ PDF</span><span class="en">Print / Save PDF</span></button><button class="btn s sm" id="xcsv" type="button">CSV</button><button class="btn s sm" id="xjson" type="button">JSON</button>
+<div class="tp rp" id="tp-report"><div class="tool noprint"><button class="btn p sm" id="pr" type="button"><span class="ar">طباعة / حفظ PDF</span><span class="en">Print / Save PDF</span></button><button class="btn s sm" id="xcsv" type="button">CSV</button><button class="btn s sm" id="xjson" type="button">JSON</button><button class="btn s sm" id="xexec" type="button"><span class="ar">ملخص تنفيذي</span><span class="en">Exec summary</span></button><button class="btn s sm" id="xcbom" type="button">CBOM</button>
 <div class="lang" style="border-color:#d9d3c3"><button class="r1" data-v="ar" type="button">عربي</button><button class="r1" data-v="en" type="button">English</button><button class="r1" data-v="both" type="button"><span class="ar">الاثنان</span><span class="en">Both</span></button></div>
 <span class="muted"><span class="ar">اختر لغة التقرير. الطباعة تطبع التقرير فقط.</span><span class="en">Choose report language. Print outputs the report only.</span></span></div><div id="out"></div></div>
 <div class="tp" id="tp-fix"></div>
+<div class="tp" id="tp-agil"></div>
 <div class="tp" id="tp-hist"></div>
 </div>
 </div></section>
