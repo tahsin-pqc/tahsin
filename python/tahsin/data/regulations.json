@@ -140,13 +140,13 @@
       "title": "International reference: NIST IR 8547 and FIPS 203/204/205",
       "title_ar": "مرجع دولي: NIST IR 8547 ومعايير FIPS 203/204/205",
       "source_urls": [
-        "https://www.nist.gov/news-events/news/2026/10/nist-report-provides-guidelines-transition-post-quantum-cryptography",
-        "https://pqchandbook.com/news/2026/nist-ir-8547-final/"
+        "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf",
+        "https://www.nist.gov/news-events/news/2026/10/nist-report-provides-guidelines-transition-post-quantum-cryptography"
       ],
       "status": "partial",
-      "last_checked": "2026-11-30",
+      "last_checked": "2026-12-01",
       "facts_en": [
-        "NIST IR 8547 (final 27 Oct 2026 per a secondary source): quantum-vulnerable public-key algorithms deprecated after 2030 and disallowed after 2035 in NIST standards. Informative; it imposes no requirements itself. US executive-order dates (2030/2031) apply to US federal systems only, not to Gulf entities.",
+        "NIST IR 8547 (I read the official PDF on nist.gov on 1 Dec 2026: cover date October 2026, no draft marking; the NIST news page is dated 27 Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030 and disallowed after 2035 in NIST standards. Informative; it imposes no requirements itself. US executive-order dates (2030/2031) apply to US federal systems only, not to Gulf entities.",
         "FIPS 203 (ML-KEM), 204 (ML-DSA), 205 (SLH-DSA): final standards published August 2024 (from background knowledge, verify at csrc.nist.gov)."
       ]
     }
