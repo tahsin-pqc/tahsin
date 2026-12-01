@@ -128,4 +128,25 @@ t('real OpenSSH default sshd_config and ssh_config: commented-out examples are n
   }
 });
 
+t('real default nginx.conf: its commented ssl_ciphers example is not a finding', () => {
+  const fs = require('fs'), path = require('path');
+  const r = P.parseSource(fs.readFileSync(path.join(__dirname, 'fixtures', 'nginx-default-nginx.conf'), 'utf8'));
+  assert.strictEqual(r.mode, 'tls-config');
+  assert.deepStrictEqual(r.items, []);
+  assert.ok(r.warnings.includes('no-assets'));
+});
+
+t('real Apache httpd-ssl.conf sample is refused whole because a comment shows an example password', () => {
+  const fs = require('fs'), path = require('path');
+  const r = P.parseSource(fs.readFileSync(path.join(__dirname, 'fixtures', 'apache-httpd-ssl.conf.in'), 'utf8'));
+  assert.ok(r.errors.includes('secret'));
+  assert.deepStrictEqual(r.items, []);
+});
+
+t('Apache "SSLProtocol all -SSLv3" gives no false "TLS 1.3 missing" notice', () => {
+  const r = P.parseSource('SSLProtocol all -SSLv3\nSSLCipherSuite HIGH:!MD5');
+  assert.ok(!r.warnings.includes('tls13-missing'));
+  assert.ok(r.warnings.includes('tls-expr-not-expanded'));
+});
+
 console.log(n + ' tls/ssh config tests passed');
