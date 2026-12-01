@@ -88,3 +88,5 @@ input[type=checkbox]{min-height:0;width:18px;height:18px}
 .pv .bars span{overflow-wrap:anywhere}
 .lang button{min-height:0}
 table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.mt td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:start}
+.agq{display:flex;gap:14px;justify-content:space-between;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.agq-t{flex:1}.agq-a{display:flex;gap:10px;white-space:nowrap;padding-top:2px}.agscore{display:flex;gap:10px;align-items:center;margin:14px 0}.tr.big{flex:1;max-width:280px;height:10px;background:#e8edf2;border-radius:6px;overflow:hidden}.tr.big i{display:block;height:100%}
+@media(max-width:640px){.agq{flex-direction:column;gap:6px}}
