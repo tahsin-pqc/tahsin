@@ -28,4 +28,35 @@ class T(unittest.TestCase):
         d = tempfile.mkdtemp(); open(d + '/a.conf', 'w').write('MinProtocol = SSLv3\n')
         self.assertEqual(S.main([d, '-o', d + '/out.txt']), 0); self.assertIn('SSLv3', open(d + '/out.txt').read())
 
+    def test_missing_path_is_an_error_not_an_empty_success(self):
+        d = tempfile.mkdtemp()
+        with open(os.devnull, 'w') as null:
+            err = sys.stderr; sys.stderr = null
+            try: code = S.main([d + '/no-such-file.conf'])
+            finally: sys.stderr = err
+        self.assertEqual(code, 2)
+    def test_skipped_files_are_counted_and_named(self):
+        d = tempfile.mkdtemp()
+        with open(d + '/a.conf', 'w') as fh: fh.write('RSA-2048\n')
+        with open(d + '/pic.png', 'w') as fh: fh.write('not text')
+        with open(d + '/big.conf', 'w') as fh: fh.write('A' * (2_000_001))
+        stats = S.new_stats()
+        found = S.scan_path(d, stats=stats)
+        self.assertEqual({n for n, _ in found}, {'RSA-2048'})
+        self.assertEqual(stats['files'], 3); self.assertEqual(stats['read'], 1)
+        self.assertEqual(stats['skipped_ext'], 1); self.assertEqual(stats['skipped_size'], 1)
+        with open(os.devnull, 'w') as null:
+            err = sys.stderr; sys.stderr = null
+            try: code = S.main([d])
+            finally: sys.stderr = err
+        self.assertEqual(code, 0)
+    def test_unwritable_output_is_an_error(self):
+        d = tempfile.mkdtemp()
+        with open(d + '/a.conf', 'w') as fh: fh.write('RSA-2048\n')
+        with open(os.devnull, 'w') as null:
+            err = sys.stderr; sys.stderr = null
+            try: code = S.main([d + '/a.conf', '-o', d + '/missing-dir/out.txt'])
+            finally: sys.stderr = err
+        self.assertEqual(code, 2)
+
 if __name__ == '__main__': unittest.main()
