@@ -17,5 +17,25 @@
       assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, data_lifetime_years: g.life, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres }))
     }, null, 2);
   }
-  M.exporter = { toCSV, toJSON, COLS };
+  // CycloneDX 1.6 CBOM export (roadmap phase 4.3). Every finding becomes one cryptographic-asset
+  // component; the status/priority go into description, plainly marked as this tool's assessment.
+  function toCBOM(a, date) {
+    const AT = { protocol: 'protocol', certificate: 'certificate', 'cipher suite': 'algorithm', algorithm: 'algorithm', key: 'related-crypto-material', asset: 'algorithm' };
+    let uuid = '00000000-0000-4000-8000-000000000000';
+    try {
+      const b = new Uint8Array(16); globalThis.crypto.getRandomValues(b);
+      b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+      uuid = [...b].map(x => x.toString(16).padStart(2, '0')).join('').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, '$1-$2-$3-$4-$5');
+    } catch (e) {}
+    return JSON.stringify({
+      bomFormat: 'CycloneDX', specVersion: '1.6', serialNumber: 'urn:uuid:' + uuid, version: 1,
+      metadata: { timestamp: new Date(date + 'T00:00:00Z').toISOString(), tools: [{ vendor: 'Tahsin', name: 'tahsin-pqc-ready', version: a.version.engine }] },
+      components: a.list.map((g, i) => ({
+        type: 'cryptographic-asset', 'bom-ref': 'asset-' + (i + 1), name: g.text,
+        description: 'Tahsin readiness assessment (planning aid, not an audit): status=' + g.status + ', priority=' + g.pr + ', source=' + g.src,
+        cryptoProperties: { assetType: AT[g.type] || 'algorithm' }
+      }))
+    }, null, 2);
+  }
+  M.exporter = { toCSV, toJSON, toCBOM, COLS };
 })(typeof window !== 'undefined' ? window : globalThis);
