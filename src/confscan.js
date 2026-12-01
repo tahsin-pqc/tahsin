@@ -7,7 +7,8 @@
 
   // ---------- TLS server config ----------
   const TLS_DIR = /^\s*(ssl_protocols|ssl_ciphers|ssl_certificate|ssl_ecdh_curve|ssl_prefer_server_ciphers|ssl_session|SSLProtocol|SSLCipherSuite|SSLHonorCipherOrder|SSLOpenSSLConfCmd|MinProtocol|MaxProtocol|CipherString|Ciphersuites)\b/im;
-  const isTlsConfig = text => TLS_DIR.test(text);
+  const WEB_CONF = /^\s*(worker_processes|events\s*\{|http\s*\{|server\s*\{|<VirtualHost\b|LoadModule\s+ssl_module)/im; // a web server config with no live TLS line is still a config, not a text list
+  const isTlsConfig = text => TLS_DIR.test(text) || WEB_CONF.test(text);
 
   function protoOf(tok) {
     const neg = /^-/.test(tok); const name = tok.replace(/^[+-]/, '');
@@ -30,6 +31,7 @@
       let m = /^(?:ssl_protocols|SSLProtocol)\s+(.+?);?$/i.exec(line);
       if (m) {
         m[1].split(/\s+/).forEach(tok => {
+          if (/^all$/i.test(tok)) { sawProto = true; sawTls13 = true; return; } // "all" means whatever the library supports: no honest TLS 1.3 notice either way
           const p = protoOf(tok); if (!p) return;
           sawProto = true;
           if (p.neg) return; // Apache "-TLSv1" disables; only enabled versions are findings
