@@ -99,7 +99,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:.88rem;color:va
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
 @media(max-width:860px){.hg{grid-template-columns:1fr;gap:34px}.facts{grid-template-columns:repeat(2,1fr)}.pv{transform:none;animation:none}}
-@media(max-width:640px){.hero{padding:44px 0 36px}.wrap{padding:0 16px}nav.top a.l{display:none}.panel{padding:18px;border-radius:18px}.rep{padding:18px;border-radius:18px}section.blk{padding:44px 0}
+@media(max-width:640px){.hero{padding:34px 0 28px}.hero h1{font-size:1.85rem;line-height:1.28;margin-bottom:14px}.hero .sub{font-size:.95rem;line-height:1.6}.chips{margin-bottom:22px;gap:7px}.chip{font-size:.78rem;padding:3px 10px}.facts{margin-top:26px;gap:10px}.facts div{padding:12px 14px}.facts b{font-size:1.3rem}.facts span{font-size:.78rem}.hero{padding:44px 0 36px}.wrap{padding:0 16px}nav.top a.l{display:none}.panel{padding:18px;border-radius:18px}.rep{padding:18px;border-radius:18px}section.blk{padding:44px 0}
 .tw{overflow:visible}table.rt,table.rt tbody,table.rt tr,table.rt td{display:block;width:100%}table.rt thead{display:none}
 table.rt tr{border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin:0 0 12px;background:var(--bg)}
 table.rt td{border:0;border-bottom:1px dashed var(--line);padding:7px 0;display:flex;gap:12px;justify-content:space-between;text-align:start}
