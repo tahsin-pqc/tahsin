@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-no1olPauYY5F+ErM0a07uUY9XNu7f2wQcMVTKkz9JL8=' 'sha256-Eh96+BAHbM04rd/DGD7EZB/BLbd4VJhJdw66VPUEBRI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-a+Oj/8G7DqlmY9JErFHsO4BfZ+0K3f7wrU7fMYPcNHo=' 'sha256-Eh96+BAHbM04rd/DGD7EZB/BLbd4VJhJdw66VPUEBRI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر</title><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta property="og:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta name="twitter:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -859,6 +859,27 @@ footer a{display:inline-block;padding:4px 3px}
     const m = /^\s*(?:Ciphers?|Preferred|Accepted|Public Key Algorithm|Signature Algorithm|Key exchange group|Key exchange|Certificate)\s*:\s*(\S.*)$/i.exec(line);
     return [m && !/^\(/.test(m[1]) ? m[1].trim() : line];
   }
+  // Input hygiene (L4): ANSI colour codes (testssl without --color 0) are stripped before parsing, a source that is
+  // mostly non-printable bytes is refused instead of being read as a list of names, and a line only becomes an asset
+  // when it names something recognisable. Prose, "null" and "[1,2,3]" used to arrive as fake assets with no notice.
+  const ANSI = /\u001b\[[0-9;?]*[ -\/]*[@-~]/g;
+  const CTRL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ufffd]/g;
+  function nonPrintableRatio(s) { const m = String(s).match(CTRL); return m ? m.length / String(s).length : 0; }
+  const JSONLIT = /^(null|true|false|undefined|nan|none|n\/a|nil)$/i;
+  // Names are short, contain letters (Latin or Arabic), and are not bare JSON literals or punctuation/numbers.
+  function looksLikeName(s) {
+    const v = String(s == null ? '' : s).trim();
+    if (v.length < 2 || v.length > 200) return false;
+    if (JSONLIT.test(v)) return false;
+    if (!/[A-Za-z\u0600-\u06FF]/.test(v)) return false;
+    return P.classify(v).status !== 'review';
+  }
+  // Keep only real names; report how many lines named nothing recognised.
+  function nameItems(list) {
+    const keep = [], drop = [];
+    (list || []).forEach(i => (looksLikeName(i.text) ? keep : drop).push(i));
+    return { keep, dropped: drop.length };
+  }
   function parseSource(input, opts) {
     try { return parseSource0(input, opts); } catch (e) { return { mode: 'error', items: [], warnings: [], errors: ['invalid-cbom'] }; }
   }
@@ -869,10 +890,12 @@ footer a{display:inline-block;padding:4px 3px}
     if (!text.trim()) { res.errors.push('empty'); return res; }
     if (text.length > (opts.maxBytes || LIMITS.maxBytes)) { res.errors.push('too-large'); return res; }
     if (SECRET.test(text)) { res.errors.push('secret'); return res; }
-    const t = text.trim();
+    const clean = text.replace(ANSI, '');
+    if (clean.length >= 256 && nonPrintableRatio(clean) > 0.02) { res.mode = 'error'; res.errors.push('binary-input'); return res; }
+    const t = clean.trim();
     // JWT audit: read each token's header alg, drop the token, keep only the aggregated result.
     const jwtAcc = { jwt: new Map(), jwtBad: 0 };
-    const stripped = collectJwt(jwtAcc, text);
+    const stripped = collectJwt(jwtAcc, clean);
     const jwtExtra = jwtItems(jwtAcc.jwt, jwtAcc.jwtBad);
     if (/^(<\?xml|<!--|<!|<nmaprun|<)/i.test(t)) return finish(nmapScan(stripped), jwtExtra);
     let data = null, jsonFailed = false;
@@ -899,6 +922,14 @@ footer a{display:inline-block;padding:4px 3px}
         if (!res.items.length) res.warnings.push('no-assets');
         return finish(res, jwtExtra);
       }
+    }
+    if (data && Array.isArray(data) && data.length && data.every(x => typeof x === 'string' || typeof x === 'number')) {
+      // A JSON array of names (["RSA-2048","ECDSA P-256"]): each value is one name, not the raw JSON text.
+      const r = nameItems(data.slice(0, LIMITS.maxItems).map(x => ({ text: String(x).trim(), type: 'asset', where: '' })));
+      res.mode = 'list'; res.items = r.keep;
+      if (r.dropped && r.keep.length) res.warnings.push('unrecognised-lines-ignored');
+      if (!r.keep.length) res.warnings.push(r.dropped ? 'no-recognised-algorithm' : 'no-assets');
+      return finish(res, jwtExtra);
     }
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       const v = validateCbom(data); res.warnings.push(...v.warnings);
@@ -935,14 +966,18 @@ footer a{display:inline-block;padding:4px 3px}
         const nk = x => String(x).toLowerCase().replace(/\s+\d{3,5}$/, ''); // "rsaEncryption 2048" and "rsaEncryption" are one asset
         const have = new Set(res.items.map(i => nk(i.text)));
         const ls = String(stripped).split(/\r?\n/), keep = ls.filter((l, i) => !NEG.test(l) && !/make sure you don't use|enabled services/i.test(l) && !(/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(l) && String(ls[i + 1] || '').trim() === '-')).flatMap(stripHeading).join('\n');
-        const extra = (P.parse(keep) || []).filter(i => !have.has(nk(i.text)) && P.classify(i.text).status !== 'review');
+        const extra = (P.parse(keep) || []).filter(i => !have.has(nk(i.text)) && looksLikeName(i.text));
         if (extra.length) { res.items = res.items.concat(extra); res.warnings.push('plain-lines-merged'); }
       } catch (e) {}
       if (!res.items.length) res.warnings.push('no-assets');
       return finish(res, jwtExtra);
     }
-    res.items = P.parse(stripped);
-    if (!res.items.length) res.warnings.push('no-assets');
+    // Plain list: one name per line. A line that names nothing recognised is dropped and reported, never
+    // turned into an asset of its own (prose and JSON leftovers used to become fake assets).
+    const r = nameItems(P.parse(stripped));
+    res.items = r.keep;
+    if (r.dropped && r.keep.length) res.warnings.push('unrecognised-lines-ignored');
+    if (!r.keep.length) res.warnings.push(r.dropped ? 'no-recognised-algorithm' : 'no-assets');
     return finish(res, jwtExtra);
   }
   function finish(res, extra) {
@@ -1094,9 +1129,14 @@ footer a{display:inline-block;padding:4px 3px}
     opts = opts || {};
     const cap = opts.maxItems || (M.parsers.LIMITS && M.parsers.LIMITS.maxItems) || 20000;
     const scan = M.parsers.createTextScan();
-    let lineNo = 0, truncated = false;
+    let lineNo = 0, truncated = false, chars = 0, ctrl = 0;
     for await (const line of lines(blob, opts)) {
       lineNo++;
+      // Mostly non-printable bytes are not scanner output: refuse the file instead of reading it as asset names.
+      chars += line.length;
+      const m = line.match(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ufffd]/g);
+      if (m) ctrl += m.length;
+      if (chars >= 4096 && ctrl / chars > 0.02) throw err('binary-input');
       scan.push(line);
       if (scan.count() >= cap) { truncated = true; break; }
     }
@@ -1879,7 +1919,7 @@ footer a{display:inline-block;padding:4px 3px}
 
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
-  // Plural helpers: the report printed "1 months" and "1 need" in both languages.
+  // Plural helpers: '1 months' / '1 need' were wrong in both languages.
   const monthsAr = n => !Number.isInteger(n) ? 'شهر' : n === 1 ? 'شهر' : n === 2 ? 'شهرين' : (n >= 3 && n <= 10 ? 'أشهر' : 'شهرًا');
   const monthsEn = n => n === 1 ? 'month' : 'months';
   const needAr = n => n === 1 ? 'يحتاج' : 'تحتاج';
@@ -1908,6 +1948,9 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'no-components': ['لا توجد components أو services في الملف.', 'No components or services in the file.'],
     'cbom-without-crypto': ['ملف CycloneDX لا يحوي أصولًا تشفيرية (cryptoProperties). تحتاج CycloneDX 1.6 أو أحدث مع CBOM.', 'The CycloneDX file has no cryptographic assets (cryptoProperties). A CBOM needs CycloneDX 1.6 or newer.'],
     'key-material-skipped': ['تم تخطي مواد مفاتيح لا تحدد خوارزمية (مثل مفاتيح سرية بمعرّفات عشوائية). لا تُصنَّف بدون خوارزمية.', 'Skipped key-material entries that name no algorithm (for example secret keys with random IDs). They cannot be classified without an algorithm.'],
+    'binary-input': ['هذا الملف أو النص يبدو بيانات ثنائية لا نصًا مقروءًا (نسبة الأحرف غير القابلة للطباعة عالية). لم يُحلَّل شيء. مرّر مخرجات الماسح النصية (testssl, sslscan, nmap, OpenSSL) أو ملف CBOM.', 'This file or text looks like binary data, not readable text (too many non-printable bytes). Nothing was analysed. Pass text scanner output (testssl, sslscan, nmap, OpenSSL) or a CBOM file.'],
+    'no-recognised-algorithm': ['لم يُعثر في هذا النص على أي اسم خوارزمية معروف، فلا شيء يُحتسب أصلًا. الأسطر التي لا تسمّي خوارزمية ليست أصولًا: تأكد أنك لصقت مخرجات ماسح (testssl، sslscan، nmap -oX، إعداد OpenSSL أو SSH) أو ملف CycloneDX CBOM.', 'No recognised algorithm name was found in this text, so nothing was counted as an asset. Lines that name no algorithm are not assets: check that you pasted scanner output (testssl, sslscan, nmap -oX, OpenSSL or SSH config) or a CycloneDX CBOM.'],
+    'unrecognised-lines-ignored': ['تُجوهلت أسطر لا تسمّي خوارزمية معروفة بدلًا من احتسابها أصولًا. الأصول المذكورة أعلاه فقط هي ما حُلّل.', 'Lines that named no recognised algorithm were ignored instead of being counted as assets. Only the assets listed above were analysed.'],
     'plain-lines-merged': ['دُمجت أسطر قائمة عادية (مثل RSA-1024) مع نتائج الماسح حتى لا يضيع أي أصل.', 'Plain-list lines (such as RSA-1024) were merged with the scanner-output reading so no asset is dropped.'],
     'no-assets': ['لم يُعثر على أصول تشفيرية في هذا المصدر.', 'No cryptographic assets found in this source.'],
     truncated: ['تم اقتطاع المصدر عند الحد الأقصى (20,000 عنصر).', 'Source truncated at the 20,000-item limit.'],
@@ -1983,7 +2026,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     h += `<li>${T(`حُلّل ${c.total} أصلًا فريدًا (${c.raw} نتيجة خام قبل دمج المكرر) من ${a.srcInfo.length} مصدر.‏ منها ${c.weak} مكسورة أو متقادمة اليوم، و${c.vulnerable} ضعيفة أمام الحاسوب الكمّي، و${c.review} ${needAr(c.review)} مراجعة يدوية، و${c.pqc + c.hybrid} تستخدم تشفيرًا مقاومًا للكمّي أو هجينًا.`, `${c.total} unique cryptographic assets (${c.raw} raw findings before merging duplicates) were analysed from ${a.srcInfo.length} source(s). ${c.weak} are broken or deprecated today, ${c.vulnerable} are quantum-vulnerable, ${c.review} ${needEn(c.review)} manual review, and ${c.pqc + c.hybrid} use post-quantum or hybrid cryptography.`)}</li>`;
     h += `<li>${T(`مستوى الخطر الإجمالي: ${lv}. أولوية P0 (الآن): ${c.P0}. أولوية P1 (عاجل): ${c.P1}.`, `Overall risk: ${lv}. P0 (now): ${c.P0}. P1 (urgent): ${c.P1}.`)}</li>`;
     const sc = m.scenarios; h += `<li>${T(`التعرّض لخطر "الجمع الآن وفك التشفير لاحقًا": ${sc.map(x => x.exposed + ' من ' + x.total).join(' / ')} أصلًا لتبادل المفاتيح في السيناريوهات (متفائل / مركزي / متحفظ). هذه افتراضات وليست تنبؤات.`, `Harvest-now-decrypt-later exposure: ${sc.map(x => x.exposed + ' of ' + x.total).join(' / ')} key-exchange assets in the optimistic / central / conservative scenarios. These are assumptions, not forecasts.`)}</li>`;
-    h += `<li>${T(`تقدير الجهد: ${a.days} يوم-فرد (≈${a.months} ${monthsAr(a.months)}) بأرقام افتراضية قابلة للتعديل.${st.rate ? ' التكلفة التقريبية: ' + (a.days * st.rate).toLocaleString('en-US') + ' (بحسب سعر اليوم الذي أدخلته).' : ''}`, `Effort estimate: ${a.days} person-days (≈${a.months} mo.) using editable placeholder numbers.${st.rate ? ' Indicative cost: ' + (a.days * st.rate).toLocaleString('en-US') + ' (from the day rate you entered).' : ''}`)}</li></ul></section>`;
+    h += `<li>${T(`تقدير الجهد: ${a.days} يوم-فرد (≈${a.months} ${monthsAr(a.months)}) بأرقام افتراضية قابلة للتعديل.${st.rate ? ' التكلفة التقريبية: ' + (a.days * st.rate).toLocaleString('en-US') + ' (بحسب سعر اليوم الذي أدخلته).' : ''}`, `Effort estimate: ${a.days} person-days (≈${a.months} ${monthsEn(a.months) === 'month' ? 'mo.' : 'mo.'}) using editable placeholder numbers.${st.rate ? ' Indicative cost: ' + (a.days * st.rate).toLocaleString('en-US') + ' (from the day rate you entered).' : ''}`)}</li></ul></section>`;
     // HNDL
     h += `<section><h2>${T('خطر "الجمع الآن وفك التشفير لاحقًا"', 'Harvest-now-decrypt-later exposure')}</h2>`;
     h += `<p>${T('القاعدة (معادلة موسكا): إذا كان عمر سرّية البيانات X + زمن الانتقال Y أكبر من الزمن Z حتى يظهر حاسوب كمّي قادر على كسر RSA/ECC، فالبيانات معرّضة الآن.', 'Rule (Mosca inequality): if the years data must stay secret (X) plus your migration time (Y) exceed the years until a quantum computer can break RSA/ECC (Z), the data is exposed today.')}</p>`;
