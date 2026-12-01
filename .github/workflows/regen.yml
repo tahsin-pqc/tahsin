@@ -5,6 +5,7 @@ on:
       - '.github/workflows/regen.yml'
 permissions:
   contents: write
+  workflows: write
 jobs:
   regen:
     runs-on: ubuntu-latest
