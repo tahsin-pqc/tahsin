@@ -85,7 +85,7 @@ test('a discover run reports each source separately and never invents assets', a
   const pem = require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'certs', 'rsa2048.crt'), 'utf8');
   const f = fakeFetch([
     ['crt.sh', { json: [{ name_value: 'example.com', issuer_name: 'CA', not_before: '2026-01-01T00:00:00', not_after: '2027-01-01T00:00:00' }] }],
-    ['certspotter', { json: [{ cert: pem, dns_names: ['example.com'], not_before: '2026-01-01T00:00:00', not_after: '2027-01-01T00:00:00' }] }],
+    ['certspotter', { json: [{ cert: { type: 'cert', data: pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '') }, dns_names: ['example.com'], not_before: '2026-01-01T00:00:00', not_after: '2027-01-01T00:00:00' }] }],
     ['dns.google', { json: { Status: 0, Answer: [] } }]
   ]);
   const r = await D.discover('example.com', { fetch: f, now: Date.parse('2026-06-01T00:00:00Z') });
@@ -128,4 +128,24 @@ test('discovery only ever talks to the four allow-listed origins', () => {
   for (const url of Object.values(D.SRC)) assert.ok(allowed.some(a => url.startsWith(a)), url);
   const csp = /Content-Security-Policy" content="([^"]*)"/.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'));
   for (const a of allowed) assert.ok(csp[1].includes(a), 'CSP must allow ' + a);
+});
+
+test('pemOf accepts base64 DER in an object, a PEM string, and refuses junk', () => {
+  const b64 = 'MIIB' + 'A'.repeat(200);
+  assert.ok(D.pemOf({ type: 'cert', data: b64 }).startsWith('-----BEGIN CERTIFICATE-----'));
+  assert.equal(D.pemOf({ type: 'cert', data: 'not base64 !!' }), '');
+  assert.equal(D.pemOf('-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----').includes('BEGIN CERTIFICATE'), true);
+  assert.equal(D.pemOf({ type: 'spki', data: b64 }), '');
+  assert.equal(D.pemOf(null), '');
+});
+
+test('spotterCerts reads the object shape Cert Spotter actually returns', async () => {
+  const pem = require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'certs', 'rsa2048.crt'), 'utf8');
+  const b64 = pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const f = fakeFetch([['certspotter', { json: [{ cert: { type: 'cert', data: b64 }, dns_names: ['example.com'], not_before: '2026-01-01T00:00:00', not_after: '2027-01-01T00:00:00' }] }]]);
+  const r = await D.spotterCerts('example.com', { fetch: f });
+  assert.equal(r.ok, true);
+  assert.equal(r.certs.length, 1);
+  const a = D.assetsFromCerts(r.certs, Date.parse('2026-06-01T00:00:00Z'));
+  assert.ok(a.items.some(i => /sha256WithRSAEncryption/.test(i.text)), JSON.stringify(a.items.map(i => i.text)));
 });
