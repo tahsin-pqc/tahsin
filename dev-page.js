@@ -48,7 +48,7 @@ module.exports = function ({ sec, P, UL, code, B, REPO, fs, cp }) {
             + '<tr><td>' + B('بنود P0 (اليوم)', 'P0 items (now)') + '</td><td dir="ltr">' + w.p0 + '</td></tr>'
             + '<tr><td>' + B('بنود P1 (عاجل)', 'P1 items (urgent)') + '</td><td dir="ltr">' + w.p1 + '</td></tr>'
             + '<tr><td>' + B('مؤشر الجاهزية', 'Readiness indicator') + '</td><td dir="ltr">' + w.ready + '%</td></tr>'
-            + '<tr><td>' + B('مستوى الخطر', 'Risk level') + '</td><td dir="ltr">' + w.level + '</td></tr>'
+            + '<tr><td>' + B('مستوى الخطر', 'Risk level') + '</td><td>' + B({ none: 'لا بيانات', low: 'منخفض', medium: 'يحتاج مراجعة', high: 'مرتفع', critical: 'حرج' }[w.level] || w.level, { none: 'no data', low: 'low', medium: 'needs review', high: 'high', critical: 'critical' }[w.level] || w.level) + '</td></tr>'
             + '<tr><td>' + B('الجهد التقديري (يوم عمل)', 'Estimated effort (person-days)') + '</td><td dir="ltr">' + w.days + '</td></tr>'
             + '</tbody></table></div>';
         })() +
