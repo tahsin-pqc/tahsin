@@ -3,10 +3,10 @@
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   const P = M.core;
-  const LIMITS = { maxBytes: 2 * 1024 * 1024, maxFileText: 32 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom', 'out', 'md', 'text', 'pem', 'crt', 'cer', ''] };
+  const LIMITS = { maxBytes: 2 * 1024 * 1024, maxFileText: 32 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom', 'out', 'md', 'text', 'pem', 'crt', 'cer', 'conf', 'cnf', 'cfg', 'key', 'yaml', 'yml', 'ini', ''] };
   // maxBytes = pasted text. maxFileText = JSON/XML FILES (read fully, then parsed; the parse, not
   // the read, is the memory cost). Line-oriented file formats stream with no size cap (src/stream.js).
-  const TEXT_EXT = ['txt', 'log', 'csv', 'out', 'md', 'text', 'pem', 'crt', 'cer', ''], STRUCT_EXT = ['json', 'xml', 'cbom'];
+  const TEXT_EXT = ['txt', 'log', 'csv', 'out', 'md', 'text', 'pem', 'crt', 'cer', 'conf', 'cnf', 'cfg', 'key', 'yaml', 'yml', 'ini', ''], STRUCT_EXT = ['json', 'xml', 'cbom'];
   const SUPPORTED_CDX = ['1.6', '1.7'];
   const TOK = /TLS_[A-Z0-9_]+|(?:ECDHE|DHE|ECDH|DH)-[A-Z0-9-]+|DES-CBC3-SHA|[A-Za-z0-9]+WithRSA\w*|ecdsa-with-SHA\d+|rsaEncryption|id-ecPublicKey|TLSv?1\.\d|SSLv\d|X25519\w*|secp\d+r1|prime256v1|ML-?KEM-?\d*|Kyber\d*|ML-?DSA-?\d*|Dilithium\d*|SLH-?DSA\S*|AES-?(?:128|192|256)-?[A-Z0-9-]*|CHACHA20-POLY1305|SHA-?(?:1|224|256|384|512)\b|MD5/gi;
   // Lines that say something is absent or safe must not create findings ("SSLv2 not offered (OK)", sslscan "disabled").
