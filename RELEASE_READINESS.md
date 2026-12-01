@@ -25,7 +25,7 @@ Date: 2026-12-01. Every number below comes from a run on this repository, not fr
 - Planned, not built: crypto dependency graph, scan-to-scan comparison view (history stores only aggregates).
 
 ## Known issues
-- Regulation items: Saudi Arabia (SAMA) and Kuwait (CBK) verified against the official documents; UAE, Bahrain, Egypt and Saudi NCA are partial (NCA NCS-2:2025 is a consultation draft, in-force status unknown); Qatar and Oman are unverified.
+- Regulation items: Saudi Arabia (SAMA), Kuwait (CBK) and Egypt (CBE EG-FinCSF v2.0) verified against the official documents; UAE, Bahrain and Saudi NCA are partial (NCA NCS-2:2025 is a consultation draft, in-force status unknown); Qatar and Oman are unverified.
 - The risk engine separates broken, deprecated and quantum-vulnerable classes and pre-standard PQC names, but SHA-1/3DES usage-context priority and "findings vs unique assets" counts are only partly separated in reports. Some low-signal algorithms (SHA-224, bare AES-CBC, Camellia, BLAKE2) still land in "review".
 - The readiness percentage is an internal indicator, not a standard. Mosca values are assumptions, not forecasts. NIST IR 8547 dates are NIST/US-federal dates.
 - Falcon/FN-DSA and HQC are labelled "not final FIPS" because NIST had not published FIPS 206/207 as final when last checked.
