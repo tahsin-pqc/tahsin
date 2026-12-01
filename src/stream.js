@@ -70,9 +70,14 @@
     opts = opts || {};
     const cap = opts.maxItems || (M.parsers.LIMITS && M.parsers.LIMITS.maxItems) || 20000;
     const scan = M.parsers.createTextScan();
-    let lineNo = 0, truncated = false;
+    let lineNo = 0, truncated = false, chars = 0, ctrl = 0;
     for await (const line of lines(blob, opts)) {
       lineNo++;
+      // Mostly non-printable bytes are not scanner output: refuse the file instead of reading it as asset names.
+      chars += line.length;
+      const m = line.match(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ufffd]/g);
+      if (m) ctrl += m.length;
+      if (chars >= 4096 && ctrl / chars > 0.02) throw err('binary-input');
       scan.push(line);
       if (scan.count() >= cap) { truncated = true; break; }
     }
