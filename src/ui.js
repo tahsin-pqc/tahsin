@@ -30,7 +30,7 @@
 
   // ---------- tooltips ----------
   const tb = document.createElement('div'); tb.className = 'tipbox'; tb.setAttribute('role', 'tooltip'); document.body.appendChild(tb);
-  function showTip(el) { tb.textContent = el.getAttribute(lang === 'ar' ? 'data-ar' : 'data-en'); tb.style.display = 'block'; const r = el.getBoundingClientRect(), w = tb.offsetWidth; let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8); tb.style.left = x + 'px'; tb.style.top = Math.min(r.bottom + 8, innerHeight - tb.offsetHeight - 8) + 'px'; el.classList.add('open'); }
+  function showTip(el) { tb.textContent = el.getAttribute(lang === 'ar' ? 'data-ar' : 'data-en'); tb.style.display = 'block'; const r = el.getBoundingClientRect(), w = tb.offsetWidth; let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8); tb.style.left = x + 'px'; tb.style.top = Math.min(r.bottom + 8, window.innerHeight - tb.offsetHeight - 8) + 'px'; el.classList.add('open'); }
   function hideTip() { tb.style.display = 'none'; document.querySelectorAll('.tip.open').forEach(e => e.classList.remove('open')); }
   document.addEventListener('mouseover', e => { const t = e.target.closest && e.target.closest('.tip'); if (t) showTip(t); });
   document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('.tip')) hideTip(); });
