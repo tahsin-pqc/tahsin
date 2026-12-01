@@ -1,5 +1,11 @@
 # Tahsin | تحصين
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17361/badge)](https://www.bestpractices.dev/projects/17361)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/tahsin-pqc/tahsin/badge)](https://securityscorecards.dev/viewer/?uri=github.com/tahsin-pqc/tahsin)
+[![CodeQL](https://github.com/tahsin-pqc/tahsin/actions/workflows/codeql.yml/badge.svg)](https://github.com/tahsin-pqc/tahsin/actions/workflows/codeql.yml)
+[![tests](https://github.com/tahsin-pqc/tahsin/actions/workflows/test.yml/badge.svg)](https://github.com/tahsin-pqc/tahsin/actions/workflows/test.yml)
+[![MIT licence](https://img.shields.io/github/license/tahsin-pqc/tahsin)](LICENSE)
+
 A free planning aid for post-quantum cryptography (PQC) readiness. It runs entirely in the browser, takes cryptography scanner output, scores quantum risk, and produces an Arabic and English report with a draft migration plan and Gulf/Egypt regulation references.
 
 Live: https://tahsin-pqc.github.io/tahsin/
