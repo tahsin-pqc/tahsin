@@ -4,7 +4,7 @@ const fx = f => fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8');
 const an = f => M.analyze.analyze({ sources: [{ label: f, text: fx(f) }] });
 const names = a => a.list.map(g => g.text);
 test('every real fixture parses without crash or error', () => {
-  for (const f of fs.readdirSync(path.join(__dirname, 'fixtures')).filter(x => !x.endsWith('.md'))) {
+  for (const f of fs.readdirSync(path.join(__dirname, 'fixtures')).filter(x => !x.endsWith('.md') && fs.statSync(path.join(__dirname, 'fixtures', x)).isFile())) {
     const r = M.parsers.parseSource(fx(f)); assert.deepEqual(r.errors, [], f); if (!/^nmap-ullaakut/.test(f)) assert.ok(r.items.length > 0, f); // that real nmap file has no TLS scripts, so 0 items is correct (see nmap.test.js)
   }
 });
