@@ -153,3 +153,4 @@ summary,a{color:var(--acc2)}
  .reg,.card,tr{break-inside:avoid}.pill,.card,.ring{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  table.rt,table.rt tbody,table.rt tr,table.rt td{display:revert!important}table.rt thead{display:table-header-group!important}table.rt td:before{display:none!important}
 }
+details.whyx{margin-top:4px;font-size:.8rem}details.whyx summary{cursor:pointer;color:var(--acc);font-weight:600}.whyx .xb{margin:6px 0;padding:6px 8px;background:#f7f9fb;border-radius:8px}.whyx .xb .muted{word-break:break-word}
