@@ -125,12 +125,13 @@
         "https://www.cbe.org.eg/-/media/project/cbe/page-content/rich-text/cybersecurity/cbe_eg-fincsf-v2%2C-d-%2C0_-2026.pdf",
         "https://www.cbe.org.eg/en/cybersecurity"
       ],
-      "status": "partial",
-      "last_checked": "2026-11-30",
+      "status": "verified",
+      "last_checked": "2026-12-01",
       "facts_en": [
-        "I read part of the official PDF on cbe.org.eg (July 2026): the foreword names quantum computing among emerging technologies raising the threat. My read was truncated at the start of the governance section.",
-        "I found no PQC requirement or date in the part read. That does not prove none exists in the rest. A search excerpt from the same site (GRC guidelines v1.0) lists post-quantum cryptography among emerging technologies; I did not read the rest of it.",
-        "Note: downloading the full file was blocked by the site firewall."
+        "Verified against the full official EG-FinCSF v2.0 PDF (July 2026, 262 pages), read on 1 Dec 2026.",
+        "Clause 1.6.5.d (PDF p. 58): a governed process to identify cryptographic assets, assess quantum exposure and manage controlled adoption of post-quantum cryptography.",
+        "Clause 4.2.5.i (p. 136): inventory of cryptographic assets and a roadmap for migrating to post-quantum algorithms, with crypto-agility. Clause 4.2.6.f (p. 137): a solution that tracks algorithms and supports a controlled transition.",
+        "No compliance deadline for these clauses was found. Effective date not verified."
       ]
     },
     {
