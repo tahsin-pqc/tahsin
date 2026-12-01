@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-c8rp8/YrvMpHSnqhdMBfW7ytefThZfxLIbWjljYhT/Y=' 'sha256-Eh96+BAHbM04rd/DGD7EZB/BLbd4VJhJdw66VPUEBRI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-AbmxllrE677QrUPyTLbHBJrahM8emK6bT1G9xs0tFsg=' 'sha256-XY6L/ZLxwqIsgz0J+7Xh71ebPpiSzmwMzUPbp33d45o='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر</title><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta property="og:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta name="twitter:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -291,6 +291,12 @@ footer a{display:inline-block;padding:4px 3px}
 <div id="errs"></div>
 <div id="srcs"></div>
 <button class="btn s sm" id="add" type="button">+ <span class="ar">إضافة مصدر يدويًا</span><span class="en">Add a source by hand</span></button>
+<div class="disc" id="disc">
+<h4><span class="ar">اكتشاف من مصادر عامة — ليس فحصًا</span><span class="en">Discovery from public records — not a scan</span></h4>
+<p class="muted small"><span class="ar">اكتب نطاقًا فيُقرأ ما تنشره سجلات الشفافية (Certificate Transparency) وسجلات DNS العامة عنه: الشهادات المُصدَرة، وخوارزمية توقيعها ونوع مفتاحه وحجمه، وأسماء المضيفين، وسجلات CAA وTLSA. لا يتصل الموقع بخوادمك ولا يفحص أي منفذ ولا يقيس شيئًا؛ يرسل اسم النطاق فقط إلى خدمات عامة ويقرأ ردّها. النتائج تعتمد على ما نُشر علنًا، وقد تكون ناقصة أو قديمة.</span><span class="en">Enter a domain and read what public Certificate Transparency logs and public DNS say about it: issued certificates, their signature algorithm, key type and size, the hostnames they cover, and CAA and TLSA records. The site does not connect to your servers, probe any port or measure anything; it sends the domain name to public services and reads their answer. Results depend on what was published publicly and may be incomplete or old.</span></p>
+<div class="discrow"><input type="text" id="discDom" dir="ltr" spellcheck="false" maxlength="253" placeholder="example.com" aria-label="domain"><button class="btn s sm" id="discGo" type="button"><span class="ar">اكتشف</span><span class="en">Discover</span></button></div>
+<div id="discOut" class="muted small" role="status" aria-live="polite"></div>
+</div>
 <div class="alert warn" style="margin-top:16px"><span class="ar"><b>لا ترفع أسرارًا:</b> لا تُدخل مفاتيح خاصة أو كلمات مرور أو رموز API. الأداة لا تحتاجها، وترفض المصادر التي تبدو أنها تحويها. هذا الفحص بأفضل جهد وليس ضمانًا: أزل الأسرار بنفسك قبل الرفع. اختُبرت الأداة على ملفات أمثلة CycloneDX (1.6 و1.7) وأمثلة CBOMkit ومخرجات testssl.sh 3.3dev وOpenSSL 3.0.2 فقط. مخرجات الماسحات الأخرى لم تُختبر.</span><span class="en"><b>Do not upload secrets:</b> no private keys, passwords or API tokens. The tool never needs them and refuses sources that look like they contain them. This check is best effort, not a guarantee: remove secrets yourself before uploading. Tested only on CycloneDX 1.6/1.7 example files, CBOMkit examples, testssl.sh 3.3dev and OpenSSL 3.0.2 output. Output of other scanners is untested.</span></div>
 <div class="nav2"><span></span><button class="btn p" id="to2" type="button"><span class="ar">التالي: الافتراضات</span><span class="en">Next: assumptions</span></button></div></div></div>
 
@@ -1460,6 +1466,172 @@ footer a{display:inline-block;padding:4px 3px}
   M.x509 = { parsePemAll, parseCert, OID };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+// Public-source discovery: what public records say about a domain. This is not a scan.
+// Nothing is probed, connected to or measured: the domain name is sent to public APIs that already hold
+// the data, and their answer is read. Certificate Transparency (crt.sh, Cert Spotter) and DNS-over-HTTPS
+// (CAA, TLSA) are the only sources. Every function takes an injectable fetch so tests need no network.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const LIMITS = { names: 500, certs: 40, entries: 200, ms: 15000, caa: 20, tlsa: 20 };
+  const SRC = {
+    crt: 'https://crt.sh/?q=',
+    spotter: 'https://api.certspotter.com/v1/issuances',
+    google: 'https://dns.google/resolve',
+    cloudflare: 'https://cloudflare-dns.com/dns-query'
+  };
+
+  // A domain, not a URL. Anything else is refused rather than guessed at.
+  function cleanDomain(input) {
+    let s = String(input == null ? '' : input).trim().toLowerCase();
+    s = s.replace(/^https?:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '').replace(/\.$/, '');
+    if (!s || s.length > 253) return '';
+    const labels = s.split('.');
+    if (labels.length < 2) return '';
+    for (const l of labels) {
+      if (!l || l.length > 63) return '';
+      if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(l)) return '';
+    }
+    if (!/[a-z]/.test(labels[labels.length - 1])) return '';
+    return s;
+  }
+
+  async function getJson(url, opts) {
+    opts = opts || {};
+    const f = opts.fetch || (typeof fetch === 'function' ? fetch : null);
+    if (!f) return { ok: false, status: 0, error: 'no-fetch' };
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), opts.ms || LIMITS.ms) : null;
+    try {
+      const r = await f(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined, headers: opts.headers });
+      const text = await r.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch (e) {}
+      if (timer) clearTimeout(timer);
+      if (!r.ok) return { ok: false, status: r.status, error: 'http-' + r.status, body: text.slice(0, 200) };
+      if (data == null) return { ok: false, status: r.status, error: 'not-json', body: text.slice(0, 200) };
+      return { ok: true, status: r.status, data };
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      const aborted = e && (e.name === 'AbortError' || /abort/i.test(String(e.message || '')));
+      return { ok: false, status: 0, error: aborted ? 'timeout' : 'network' };
+    }
+  }
+
+  const nameOk = n => /^[a-z0-9*]([a-z0-9.*-]*[a-z0-9])?$/i.test(String(n || '')) && String(n).length <= 253;
+
+  // crt.sh: names, issuers and validity dates. It does not hand certificate bodies to a browser
+  // (the ?d= endpoint sends no CORS header), so algorithms cannot come from here.
+  async function crtNames(domain, opts) {
+    const url = SRC.crt + encodeURIComponent('%.' + domain) + '&output=json';
+    const r = await getJson(url, opts);
+    if (!r.ok) return { source: 'crt.sh', ok: false, error: r.error, status: r.status, names: [], entries: 0, issuers: [], earliest: null, latest: null };
+    const rows = Array.isArray(r.data) ? r.data : [];
+    const names = new Set(), issuers = new Set();
+    let earliest = null, latest = null;
+    rows.slice(0, LIMITS.entries).forEach(x => {
+      String(x.name_value || '').split(/\n/).forEach(n => { const v = n.trim().toLowerCase(); if (v && nameOk(v) && names.size < LIMITS.names) names.add(v); });
+      if (x.issuer_name) issuers.add(String(x.issuer_name).slice(0, 120));
+      const a = Date.parse(x.not_after || ''), b = Date.parse(x.not_before || '');
+      if (!isNaN(a) && (latest == null || a > latest)) latest = a;
+      if (!isNaN(b) && (earliest == null || b < earliest)) earliest = b;
+    });
+    return { source: 'crt.sh', ok: true, status: r.status, names: [...names].sort(), entries: rows.length, issuers: [...issuers].slice(0, 10), earliest, latest };
+  }
+
+  // Cert Spotter: the full PEM certificate per issuance, so the existing X.509 parser can read the
+  // signature algorithm, key type and size. Unauthenticated calls are rate limited by the service.
+  async function spotterCerts(domain, opts) {
+    const url = SRC.spotter + '?domain=' + encodeURIComponent(domain) + '&include_subdomains=true&expand=cert&expand=dns_names';
+    const r = await getJson(url, opts);
+    if (!r.ok) return { source: 'Cert Spotter', ok: false, error: r.error, status: r.status, certs: [] };
+    const rows = Array.isArray(r.data) ? r.data : [];
+    const certs = [];
+    rows.slice(0, LIMITS.certs).forEach(x => {
+      if (!x || typeof x.cert !== 'string' || !x.cert.includes('BEGIN CERTIFICATE')) return;
+      certs.push({ pem: x.cert, dns: Array.isArray(x.dns_names) ? x.dns_names.filter(nameOk).slice(0, 40) : [], notBefore: Date.parse(x.not_before || '') || null, notAfter: Date.parse(x.not_after || '') || null, revoked: !!x.revoked });
+    });
+    return { source: 'Cert Spotter', ok: true, status: r.status, certs, total: rows.length };
+  }
+
+  // DNS-over-HTTPS. Both resolvers answer a browser; a resolver that does not is reported, not hidden.
+  async function doh(name, type, opts) {
+    opts = opts || {};
+    const which = opts.resolver === 'cloudflare' ? 'cloudflare' : 'google';
+    const url = which === 'cloudflare'
+      ? SRC.cloudflare + '?name=' + encodeURIComponent(name) + '&type=' + encodeURIComponent(type)
+      : SRC.google + '?name=' + encodeURIComponent(name) + '&type=' + encodeURIComponent(type);
+    const r = await getJson(url, { fetch: opts.fetch, ms: opts.ms, headers: which === 'cloudflare' ? { accept: 'application/dns-json' } : undefined });
+    const label = which === 'cloudflare' ? 'Cloudflare DoH' : 'Google DoH';
+    if (!r.ok) return { resolver: label, ok: false, error: r.error, status: r.status, answers: [] };
+    const answers = (r.data.Answer || []).map(a => String(a.data == null ? '' : a.data).trim().slice(0, 300)).filter(Boolean);
+    return { resolver: label, ok: true, status: r.status, type, answers: answers.slice(0, type === 'CAA' ? LIMITS.caa : LIMITS.tlsa), status_code: r.data.Status };
+  }
+
+  // Turns certificate PEMs into Tahsin assets, grouped, using the same parser as the file input.
+  function assetsFromCerts(certs, now) {
+    const x = M.x509;
+    if (!x || !certs.length) return { items: [], groups: [], warnings: ['ct-no-certificates'] };
+    const all = x.parsePemAll(certs.map(c => c.pem).join('\n'), now);
+    if (!all) return { items: [], groups: [], warnings: ['ct-no-certificates'] };
+    const groups = new Map();
+    all.certs.forEach((c, i) => {
+      const key = c.sig + ' + ' + c.key;
+      const g = groups.get(key) || { sig: c.sig, key: c.key, count: 0, hosts: new Set(), notAfter: 0, ca: 0 };
+      g.count++;
+      (certs[i] && certs[i].dns || []).forEach(h => { if (g.hosts.size < 12) g.hosts.add(h); });
+      if (c.notAfter && c.notAfter > g.notAfter) g.notAfter = c.notAfter;
+      if (c.ca) g.ca++;
+      groups.set(key, g);
+    });
+    const items = [];
+    const out = [];
+    [...groups.values()].sort((a, b) => b.count - a.count).forEach(g => {
+      const hosts = [...g.hosts];
+      const where = 'CT · ' + g.count + ' certificate' + (g.count === 1 ? '' : 's') + (hosts.length ? ' · ' + hosts.slice(0, 3).join(', ') : '') + (g.notAfter ? ' · newest expires ' + new Date(g.notAfter).toISOString().slice(0, 10) : '');
+      items.push({ text: g.sig, type: 'certificate', where, roleHint: 'sig' });
+      items.push({ text: g.key, type: 'certificate', where });
+      out.push({ sig: g.sig, key: g.key, count: g.count, hosts: hosts.slice(0, 12), notAfter: g.notAfter || null });
+    });
+    return { items, groups: out, warnings: (all.warnings || []).filter(w => !/^cert-expired:/.test(w)) };
+  }
+
+  // One discovery run. Every source reports its own success or failure; nothing is invented to fill a gap.
+  async function discover(input, opts) {
+    opts = opts || {};
+    const domain = cleanDomain(input);
+    const res = { domain, startedAt: new Date().toISOString(), sources: [], notes: [], items: [], groups: [], names: [], caa: [], tlsa: [], ok: false };
+    if (!domain) { res.notes.push('bad-domain'); return res; }
+    const f = opts.fetch;
+    const crt = await crtNames(domain, { fetch: f, ms: opts.ms });
+    res.sources.push({ name: crt.source, ok: crt.ok, error: crt.error || '', count: crt.entries });
+    if (crt.ok) { res.names = crt.names; res.issuers = crt.issuers; }
+    else res.notes.push('crt-failed:' + crt.error);
+
+    const sp = await spotterCerts(domain, { fetch: f, ms: opts.ms });
+    res.sources.push({ name: sp.source, ok: sp.ok, error: sp.error || '', count: sp.certs.length });
+    if (sp.ok && sp.certs.length) {
+      const a = assetsFromCerts(sp.certs, opts.now);
+      res.items = a.items; res.groups = a.groups;
+      a.warnings.forEach(w => res.notes.push(w));
+      if (sp.certs.length > LIMITS.certs) res.notes.push('ct-truncated:' + LIMITS.certs);
+    } else if (sp.ok) res.notes.push('ct-no-certificates');
+    else res.notes.push('ct-failed:' + sp.error);
+
+    const caa = await doh(domain, 'CAA', { fetch: f, ms: opts.ms, resolver: opts.resolver });
+    res.sources.push({ name: caa.resolver + ' CAA', ok: caa.ok, error: caa.error || '', count: caa.answers.length });
+    if (caa.ok) res.caa = caa.answers; else res.notes.push('caa-failed:' + caa.error);
+
+    const tlsa = await doh('_443._tcp.' + domain, 'TLSA', { fetch: f, ms: opts.ms, resolver: opts.resolver });
+    res.sources.push({ name: tlsa.resolver + ' TLSA', ok: tlsa.ok, error: tlsa.error || '', count: tlsa.answers.length });
+    if (tlsa.ok) res.tlsa = tlsa.answers; else res.notes.push('tlsa-failed:' + tlsa.error);
+
+    res.ok = res.items.length > 0 || res.names.length > 0;
+    return res;
+  }
+
+  M.discovery = { cleanDomain, crtNames, spotterCerts, doh, assetsFromCerts, discover, LIMITS, SRC };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 // Crypto-agility self-assessment (roadmap phase 2.6). Questions + score + recommendations.
 // Honest label: a self-assessment checklist, not an audit and not a certification.
 (function (root) {
@@ -2392,6 +2564,59 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     });
   }
   $('add').onclick = () => { if (S.length >= 10) return showErr(['too-many']); S.push(newSrc()); renderSources(); };
+
+  // ---------- public-source discovery (CT + DoH). Not a scan: nothing is probed or measured. ----------
+  const NOTE = {
+    'bad-domain': ['هذا ليس نطاقًا صالحًا. اكتب اسمًا مثل example.com بلا https ولا مسار.', 'That is not a valid domain. Enter a name like example.com, with no https and no path.'],
+    'ct-no-certificates': ['لم تُرجِع سجلات الشفافية أي شهادة لهذا النطاق.', 'The Certificate Transparency source returned no certificate for this domain.'],
+    'ct-truncated': ['اقتُصرت القراءة على أول 40 شهادة.', 'Only the first 40 certificates were read.'],
+    'ct-failed:http-429': ['خدمة الشفافية رفضت الطلب لتجاوز حد الاستخدام (429). أعد المحاولة بعد قليل، أو استخدم ملفًا بدلًا من الاكتشاف.', 'The transparency service refused the request: rate limit (429). Try again in a little while, or use a file instead.'],
+    'ct-failed:timeout': ['انتهت مهلة خدمة الشفافية قبل أن تردّ.', 'The transparency service did not answer before the timeout.'],
+    'ct-failed:network': ['تعذّر الوصول إلى خدمة الشفافية من المتصفح (شبكة أو حجب).', 'The transparency service could not be reached from the browser (network or block).'],
+    'crt-failed:http-503': ['crt.sh لم يردّ (503). أعد المحاولة بعد قليل.', 'crt.sh did not answer (503). Try again in a little while.'],
+    'caa-failed:network': ['تعذّر الوصول إلى مُحلّل DNS العام لقراءة سجلات CAA.', 'The public DNS resolver could not be reached for CAA records.'],
+    'tlsa-failed:network': ['تعذّر الوصول إلى مُحلّل DNS العام لقراءة سجلات TLSA.', 'The public DNS resolver could not be reached for TLSA records.']
+  };
+  const noteText = c => {
+    const k = String(c).split(':').slice(0, 2).join(':');
+    const m = NOTE[c] || NOTE[k];
+    if (m) return m[lang === 'ar' ? 0 : 1];
+    return T('ملاحظة: ' + c, 'Notice: ' + c);
+  };
+  async function runDiscovery() {
+    const el = $('discOut'), btn = $('discGo'), inp = $('discDom');
+    if (!el || !btn || !inp || !M.discovery) return;
+    const domain = M.discovery.cleanDomain(inp.value);
+    el.textContent = T('جارٍ القراءة من المصادر العامة…', 'Reading public sources…');
+    btn.disabled = true;
+    try {
+      const r = await M.discovery.discover(inp.value);
+      const lines = [];
+      lines.push(`<b>${esc(r.domain || inp.value)}</b>`);
+      r.sources.forEach(s => lines.push(`${esc(s.name)}: ` + (s.ok ? T(s.count + ' نتيجة', s.count + ' result(s)') : T('فشل (' + s.error + ')', 'failed (' + s.error + ')')))
+      );
+      if (r.names.length) lines.push(T('أسماء المضيفين: ', 'Hostnames: ') + esc(r.names.slice(0, 12).join(', ')) + (r.names.length > 12 ? ' …' : ''));
+      if (r.caa.length) lines.push('CAA: ' + esc(r.caa.slice(0, 6).join(' · ')));
+      if (r.tlsa.length) lines.push('TLSA: ' + esc(r.tlsa.slice(0, 4).join(' · ')));
+      r.notes.forEach(n => lines.push('<span class="warn">' + esc(noteText(n)) + '</span>'));
+      if (r.items.length) {
+        if (S.length >= 10) { lines.push(esc(errText('too-many'))); }
+        else {
+          const s = newSrc('CT: ' + r.domain, '');
+          s.items = r.items; s.mode = 'ct'; s.streamed = true;
+          s.note = T('من سجلات عامة: ' + r.items.length + ' أصل مشتق من شهادات منشورة.', 'From public logs: ' + r.items.length + ' assets derived from published certificates.');
+          S.push(s); renderSources();
+          lines.push(T('<b>أُضيف مصدر.</b> تابع إلى الافتراضات.', '<b>Source added.</b> Continue to the assumptions step.'));
+        }
+      }
+      lines.push(T('هذه سجلات عامة عن النطاق، وليست فحصًا لشبكتك.', 'These are public records about the domain, not a scan of your network.'));
+      el.innerHTML = lines.join('<br>');
+    } catch (e) {
+      el.innerHTML = '<span class="warn">' + esc(T('فشل الاكتشاف: ', 'Discovery failed: ') + String(e && e.message || e)) + '</span>';
+    } finally { btn.disabled = false; }
+  }
+  const discGo = $('discGo'); if (discGo) discGo.onclick = runDiscovery;
+  const discInp = $('discDom'); if (discInp) discInp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); runDiscovery(); } };
   function showErr(codes, name) { $('errs').innerHTML = codes.map(c => `<div class="alert err">${name ? '<b>' + esc(name) + ':</b> ' : ''}${esc(errText(c))}</div>`).join(''); }
   function readFile(f) {
     return new Promise(res => { const r = new FileReader(); r.onload = () => res({ text: String(r.result) }); r.onerror = () => res({ err: 'read-fail' }); r.readAsText(f); });
