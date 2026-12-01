@@ -67,6 +67,59 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     });
   }
   $('add').onclick = () => { if (S.length >= 10) return showErr(['too-many']); S.push(newSrc()); renderSources(); };
+
+  // ---------- public-source discovery (CT + DoH). Not a scan: nothing is probed or measured. ----------
+  const NOTE = {
+    'bad-domain': ['هذا ليس نطاقًا صالحًا. اكتب اسمًا مثل example.com بلا https ولا مسار.', 'That is not a valid domain. Enter a name like example.com, with no https and no path.'],
+    'ct-no-certificates': ['لم تُرجِع سجلات الشفافية أي شهادة لهذا النطاق.', 'The Certificate Transparency source returned no certificate for this domain.'],
+    'ct-truncated': ['اقتُصرت القراءة على أول 40 شهادة.', 'Only the first 40 certificates were read.'],
+    'ct-failed:http-429': ['خدمة الشفافية رفضت الطلب لتجاوز حد الاستخدام (429). أعد المحاولة بعد قليل، أو استخدم ملفًا بدلًا من الاكتشاف.', 'The transparency service refused the request: rate limit (429). Try again in a little while, or use a file instead.'],
+    'ct-failed:timeout': ['انتهت مهلة خدمة الشفافية قبل أن تردّ.', 'The transparency service did not answer before the timeout.'],
+    'ct-failed:network': ['تعذّر الوصول إلى خدمة الشفافية من المتصفح (شبكة أو حجب).', 'The transparency service could not be reached from the browser (network or block).'],
+    'crt-failed:http-503': ['crt.sh لم يردّ (503). أعد المحاولة بعد قليل.', 'crt.sh did not answer (503). Try again in a little while.'],
+    'caa-failed:network': ['تعذّر الوصول إلى مُحلّل DNS العام لقراءة سجلات CAA.', 'The public DNS resolver could not be reached for CAA records.'],
+    'tlsa-failed:network': ['تعذّر الوصول إلى مُحلّل DNS العام لقراءة سجلات TLSA.', 'The public DNS resolver could not be reached for TLSA records.']
+  };
+  const noteText = c => {
+    const k = String(c).split(':').slice(0, 2).join(':');
+    const m = NOTE[c] || NOTE[k];
+    if (m) return m[lang === 'ar' ? 0 : 1];
+    return T('ملاحظة: ' + c, 'Notice: ' + c);
+  };
+  async function runDiscovery() {
+    const el = $('discOut'), btn = $('discGo'), inp = $('discDom');
+    if (!el || !btn || !inp || !M.discovery) return;
+    const domain = M.discovery.cleanDomain(inp.value);
+    el.textContent = T('جارٍ القراءة من المصادر العامة…', 'Reading public sources…');
+    btn.disabled = true;
+    try {
+      const r = await M.discovery.discover(inp.value);
+      const lines = [];
+      lines.push(`<b>${esc(r.domain || inp.value)}</b>`);
+      r.sources.forEach(s => lines.push(`${esc(s.name)}: ` + (s.ok ? T(s.count + ' نتيجة', s.count + ' result(s)') : T('فشل (' + s.error + ')', 'failed (' + s.error + ')')))
+      );
+      if (r.names.length) lines.push(T('أسماء المضيفين: ', 'Hostnames: ') + esc(r.names.slice(0, 12).join(', ')) + (r.names.length > 12 ? ' …' : ''));
+      if (r.caa.length) lines.push('CAA: ' + esc(r.caa.slice(0, 6).join(' · ')));
+      if (r.tlsa.length) lines.push('TLSA: ' + esc(r.tlsa.slice(0, 4).join(' · ')));
+      r.notes.forEach(n => lines.push('<span class="warn">' + esc(noteText(n)) + '</span>'));
+      if (r.items.length) {
+        if (S.length >= 10) { lines.push(esc(errText('too-many'))); }
+        else {
+          const s = newSrc('CT: ' + r.domain, '');
+          s.items = r.items; s.mode = 'ct'; s.streamed = true;
+          s.note = T('من سجلات عامة: ' + r.items.length + ' أصل مشتق من شهادات منشورة.', 'From public logs: ' + r.items.length + ' assets derived from published certificates.');
+          S.push(s); renderSources();
+          lines.push(T('<b>أُضيف مصدر.</b> تابع إلى الافتراضات.', '<b>Source added.</b> Continue to the assumptions step.'));
+        }
+      }
+      lines.push(T('هذه سجلات عامة عن النطاق، وليست فحصًا لشبكتك.', 'These are public records about the domain, not a scan of your network.'));
+      el.innerHTML = lines.join('<br>');
+    } catch (e) {
+      el.innerHTML = '<span class="warn">' + esc(T('فشل الاكتشاف: ', 'Discovery failed: ') + String(e && e.message || e)) + '</span>';
+    } finally { btn.disabled = false; }
+  }
+  const discGo = $('discGo'); if (discGo) discGo.onclick = runDiscovery;
+  const discInp = $('discDom'); if (discInp) discInp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); runDiscovery(); } };
   function showErr(codes, name) { $('errs').innerHTML = codes.map(c => `<div class="alert err">${name ? '<b>' + esc(name) + ':</b> ' : ''}${esc(errText(c))}</div>`).join(''); }
   function readFile(f) {
     return new Promise(res => { const r = new FileReader(); r.onload = () => res({ text: String(r.result) }); r.onerror = () => res({ err: 'read-fail' }); r.readAsText(f); });
