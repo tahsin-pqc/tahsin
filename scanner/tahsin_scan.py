@@ -2,6 +2,8 @@
 """Tahsin scanner: walks a folder or file and writes the plain-text asset list Tahsin reads.
 
 Output is one asset per line: "name, location". Paste or drop the result into the Tahsin tool.
+A count goes to stderr with how many files were read and how many were skipped (extension, size, unreadable),
+and a missing path or unwritable output file exits non-zero instead of printing an empty list.
 Standard library only. It reads certificates (PEM) with a small DER parser, and looks for
 algorithm names in config and source text. It is a finder of hints, not an audit:
 it can miss assets and it can report names that appear in comments.
@@ -101,16 +103,36 @@ def scan_text(text, loc):
             for m in HINTS[4][0].finditer(line): found.append((m.group(0), '%s:%d' % (loc, ln)))
     return found
 
-def scan_path(root, max_bytes=2_000_000):
+def new_stats():
+    return {'files': 0, 'read': 0, 'skipped_ext': 0, 'skipped_size': 0, 'skipped_error': 0}
+
+def scan_path(root, max_bytes=2_000_000, stats=None):
+    """Scan a file or a folder tree and return the (name, location) pairs found.
+
+    If `stats` (a dict from new_stats()) is passed, it is filled with what was read and what was skipped,
+    so a run never looks complete when it was not: files outside the extension list, files over the size
+    limit and unreadable files are all counted and named on stderr.
+    """
     out = []
+    stats = stats if stats is not None else new_stats()
     files = [root] if os.path.isfile(root) else [os.path.join(d, f) for d, ds, fs in os.walk(root) if not any(x in d for x in ('/.git', '/node_modules')) for f in sorted(fs)]
     for p in files:
-        if os.path.splitext(p)[1].lower() not in TEXT_EXT: continue
-        try:
-            if os.path.getsize(p) > max_bytes: continue
-            with open(p, 'r', encoding='utf-8', errors='replace') as fh: out += scan_text(fh.read(), p)
-        except OSError:
+        stats['files'] += 1
+        if os.path.splitext(p)[1].lower() not in TEXT_EXT:
+            stats['skipped_ext'] += 1
             continue
+        try:
+            if os.path.getsize(p) > max_bytes:
+                stats['skipped_size'] += 1
+                print('skipped (over %d bytes): %s' % (max_bytes, p), file=sys.stderr)
+                continue
+            with open(p, 'r', encoding='utf-8', errors='replace') as fh: text = fh.read()
+        except OSError as e:
+            stats['skipped_error'] += 1
+            print('skipped (unreadable: %s): %s' % (e.strerror or e, p), file=sys.stderr)
+            continue
+        stats['read'] += 1
+        out += scan_text(text, p)
     return out
 
 def dedupe(found):
@@ -122,12 +144,27 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description='Find cryptography hints and write a Tahsin input list.')
     ap.add_argument('path'); ap.add_argument('-o', '--out', help='output file (default: stdout)')
     a = ap.parse_args(argv)
-    seen = dedupe(scan_path(a.path))
+    if not os.path.exists(a.path):
+        print('error: no such file or folder: %s' % a.path, file=sys.stderr)
+        return 2
+    stats = new_stats()
+    found = scan_path(a.path, stats=stats)
+    seen = dedupe(found)
     lines = ['%s, %s' % (n, '; '.join(sorted(set(locs))[:3])) for n, locs in sorted(seen.items())]
     text = '\n'.join(lines) + ('\n' if lines else '')
-    if a.out: open(a.out, 'w', encoding='utf-8').write(text)
+    if a.out:
+        try:
+            with open(a.out, 'w', encoding='utf-8') as fh: fh.write(text)
+        except OSError as e:
+            print('error: could not write %s: %s' % (a.out, e.strerror or e), file=sys.stderr)
+            return 2
     else: sys.stdout.write(text)
-    print('%d distinct names' % len(lines), file=sys.stderr)
+    skipped = stats['skipped_ext'] + stats['skipped_size'] + stats['skipped_error']
+    print('%d distinct names from %d of %d files (%d skipped: %d extension, %d size, %d unreadable)'
+          % (len(lines), stats['read'], stats['files'], skipped, stats['skipped_ext'], stats['skipped_size'], stats['skipped_error']),
+          file=sys.stderr)
+    if stats['read'] == 0:
+        print('warning: no file was scanned, so the list is empty for that reason and not because nothing was found.', file=sys.stderr)
     return 0
 
 if __name__ == '__main__': sys.exit(main())
