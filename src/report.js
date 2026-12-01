@@ -3,7 +3,7 @@
   const { esc } = M.util, { REG, NIST, CHECKED } = M.regs, P = M.core;
   const ST = { verified: ['موثّق من النص الرسمي', 'Verified from official text', '#2e7d32'], partial: ['موثّق جزئيًا', 'Partly verified', '#a68a00'], unverified: ['غير موثّق', 'Unverified', '#b3261e'] };
   const SRCT = { vulnerable: ['ضعيف أمام الكمّي', 'Quantum-vulnerable', '#c2570c'], weak: ['مكسور/متقادم اليوم', 'Broken/obsolete today', '#b3261e'], review: ['للمراجعة', 'Needs review', '#a68a00'], ok: ['سليم', 'OK', '#2e7d32'], pqc: ['مقاوم للكمّي', 'Post-quantum', '#1b6ec2'], hybrid: ['هجين', 'Hybrid', '#1b6ec2'] };
-  const PRN = { P0: ['P0 الآن', 'P0 Now', '#b3261e'], P1: ['P1 عاجل', 'P1 Urgent', '#c2570c'], P2: ['P2 مخطط', 'P2 Planned', '#a68a00'], P3: ['P3 لاحقًا', 'P3 Later', '#6b6b6b'], R: ['مراجعة', 'Review', '#a68a00'], none: ['—', '—', '#999'] , M: ['مراجعة دورية', 'Periodic review', '#1b6ec2'], none: ['—', '—', '#7a7a7a'] };
+  const PRN = { P0: ['P0 الآن', 'P0 Now', '#b3261e'], P1: ['P1 عاجل', 'P1 Urgent', '#c2570c'], P2: ['P2 مخطط', 'P2 Planned', '#a68a00'], P3: ['P3 لاحقًا', 'P3 Later', '#6b6b6b'], R: ['مراجعة', 'Review', '#a68a00'], M: ['مراجعة دورية', 'Periodic review', '#1b6ec2'], none: ['—', '—', '#7a7a7a'] };
 
 const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-vulnerable'], broken: ['مكسور', 'broken'], deprecated: ['متقادم', 'deprecated'], classical: ['كلاسيكي (غير مقيَّم كمّيًا)', 'classical (not a PQC claim)'], pqc: ['مقاوم للكمّي', 'PQC'], hybrid: ['هجين', 'hybrid'], unknown: ['غير معروف', 'unknown'] };
   const ROLE = { sig: ['توقيع', 'signature'], conf: ['تبادل مفاتيح/تشفير', 'key exchange/encryption'], unknown: ['الدور غير معروف', 'role unknown'] };
