@@ -15,7 +15,9 @@ test('unsupported CycloneDX version warns', () => {
   assert.ok(r.warnings.length > 0);
 });
 test('file limits', () => {
-  assert.equal(P.checkFile({ name: 'a.json', size: 3 * 1024 * 1024 }), 'too-large');
+  assert.equal(P.checkFile({ name: 'a.json', size: 33 * 1024 * 1024 }), 'structured-too-large');
+  assert.equal(P.checkFile({ name: 'a.json', size: 3 * 1024 * 1024 }), '');
+  assert.equal(P.checkFile({ name: 'big.log', size: 5 * 1024 * 1024 * 1024 }), ''); // line-oriented files stream: no cap
   assert.equal(P.checkFile({ name: 'a.exe', size: 10 }), 'bad-type');
   assert.equal(P.checkFile({ name: 'a.json', size: 10, type: 'application/json' }), '');
 });
