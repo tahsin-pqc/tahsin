@@ -1,41 +1,24 @@
-# Contributing
+# Contributing and reporting problems
 
-Thanks for taking a look. This is a small project maintained by one person, so reviews may take a while.
+Tahsin is published so that people can read the code and use the hosted tool. It is **not** an open-source project: the licence (see [LICENSE](LICENSE)) is all rights reserved, with a narrow permission to use the hosted tool and to import the published module into your own pages.
 
-## Ways to contribute
+## What that means for code
 
-- Open an issue for a bug, a wrong regulation reference, or a scanner output the parser does not handle. Use the feedback form: https://github.com/tahsin-pqc/tahsin/issues/new/choose
-- Send a pull request for a fix, a parser, a translation or a documentation improvement.
-- Send sample scanner output that is safe to publish (no secrets, no customer data). Real CBOM files from tools other than the ones already covered are the most useful contribution right now.
+The project cannot accept code contributions. Pull requests that add or change code will be closed, because the licence grants no right to redistribute modified versions and the copyright holder would otherwise have to review the provenance of every line. Do not send patches expecting them to be merged.
 
-## Before you open a pull request
+## What is welcome
 
-1. Run the test suite and the build:
-   ```
-   npm test
-   npm run build
-   ```
-2. Add or update a test for any behaviour change. The suite runs on Node 18+ with no dependencies.
-3. Keep the diff focused. One concern per pull request.
-4. Describe what changed and why, and link the issue it addresses.
+- **Bug reports.** Something wrong, a page that breaks, a report that renders badly. Use the feedback form: https://github.com/tahsin-pqc/tahsin/issues/new/choose
+- **Wrong regulation references.** If a Gulf or Egyptian regulation item is out of date, misquoted, or marked with the wrong verification status, say so and, where you can, link the official text. Only the official text counts.
+- **Scanner output samples that are safe to publish.** Real CBOM files from tools other than the ones already covered are the most useful input right now. Remove secrets, hostnames and customer names first. Do not send private keys, passwords, tokens or real customer data.
+- **Security reports.** Follow [SECURITY.md](SECURITY.md) and report privately. Do not open a public issue for a vulnerability.
 
-## Code layout
+## How reports are handled
 
-- `src/` modules: `core` (classifier), `util`, `parsers`, `regs`, `analyze`, `report`, `solutions`, `history`, `export`, `ui`.
-- `build.js` inlines the modules into `index.html`. Do not edit `index.html` by hand; run `npm run build`.
-- `cli.js` is the command-line report generator. `python/` is the Python package, `scanner/` the inventory scanner, `cpp/` the WebAssembly classifier.
-- `tests/` holds the Node tests. `tests/fixtures/SOURCES.md` records where test fixtures came from.
+- Issues are read by the maintainer, usually within a few days.
+- A confirmed bug is fixed in the maintainer's own commits and listed in the release notes of the next tagged release.
+- Reports may be closed with a short explanation if they are out of scope, duplicate, or about a third-party service.
 
-## Style
+## Licence note
 
-- Plain modern JavaScript modules, no bundler and no new runtime dependencies unless there is no reasonable alternative.
-- Arabic and English strings live side by side; keep both in sync.
-- Do not commit secrets, tokens, private keys or real customer data. Input that looks like it contains secrets is refused by the tool and will fail the tests.
-
-## Security issues
-
-Do not open a public issue for a vulnerability. Follow [SECURITY.md](SECURITY.md).
-
-## Licence
-
-By contributing you agree that your contribution is licensed under the MIT Licence, the same as the rest of the repository.
+Releases up to and including v1.2.4 were published under the MIT licence. Anyone who obtained those versions keeps the terms they came with. Later versions are under the current all-rights-reserved licence.
