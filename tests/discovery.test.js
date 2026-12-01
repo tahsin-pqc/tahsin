@@ -149,3 +149,28 @@ test('spotterCerts reads the object shape Cert Spotter actually returns', async 
   const a = D.assetsFromCerts(r.certs, Date.parse('2026-06-01T00:00:00Z'));
   assert.ok(a.items.some(i => /sha256WithRSAEncryption/.test(i.text)), JSON.stringify(a.items.map(i => i.text)));
 });
+
+test('an expiring certificate becomes one count, never a raw code with a hostname', () => {
+  const pem = require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'certs', 'rsa2048.crt'), 'utf8');
+  const notAfter = M.x509.parsePemAll(pem, 0).certs[0].notAfter;
+  const soon = D.assetsFromCerts([{ pem, dns: ['a.example.com'] }], notAfter - 20 * 86400000);
+  assert.deepEqual(soon.warnings, ['cert-expiring-count:1']);
+  const far = D.assetsFromCerts([{ pem, dns: ['a.example.com'] }], notAfter - 200 * 86400000);
+  assert.deepEqual(far.warnings, []);
+  const expired = D.assetsFromCerts([{ pem, dns: ['a.example.com'] }], notAfter + 86400000);
+  assert.deepEqual(expired.warnings, []);
+});
+
+test('every discovery note is a bare id, so the UI never prints an internal payload', async () => {
+  const pem = require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'certs', 'rsa2048.crt'), 'utf8');
+  const notAfter = M.x509.parsePemAll(pem, 0).certs[0].notAfter;
+  const b64 = pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const f = fakeFetch([
+    ['crt.sh', { json: [{ name_value: 'example.com', issuer_name: 'CA', not_before: '2026-01-01T00:00:00', not_after: '2027-01-01T00:00:00' }] }],
+    ['certspotter', { json: [{ cert: { type: 'cert', data: b64 }, dns_names: ['example.com'], not_before: '2026-01-01T00:00:00', not_after: '2027-01-01T00:00:00' }] }],
+    ['dns.google', { json: { Status: 0, Answer: [] } }]
+  ]);
+  const r = await D.discover('example.com', { fetch: f, now: notAfter - 10 * 86400000 });
+  assert.ok(r.notes.includes('cert-expiring-count:1'), JSON.stringify(r.notes));
+  for (const n of r.notes) assert.match(n, /^[a-z-]+(:[a-z0-9-]+)?$/, JSON.stringify(r.notes));
+});
