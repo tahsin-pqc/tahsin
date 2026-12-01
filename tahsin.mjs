@@ -1256,7 +1256,13 @@
       items.push({ text: g.key, type: 'certificate', where });
       out.push({ sig: g.sig, key: g.key, count: g.count, hosts: hosts.slice(0, 12), notAfter: g.notAfter || null });
     });
-    return { items, groups: out, warnings: (all.warnings || []).filter(w => !/^cert-expired:/.test(w)) };
+    // Per-certificate warnings carry a payload (a CN, a day count). They are not shown one by one: an
+    // expiring certificate is summarised as a count, so no internal code or hostname list reaches the UI.
+    const at = now == null ? Date.now() : now;
+    const warns = (all.warnings || []).filter(w => !/^cert-(expired|expiring):/.test(w));
+    const expiring = all.certs.filter(c => c.notAfter != null && c.notAfter >= at && c.notAfter - at <= 30 * 86400000).length;
+    if (expiring) warns.push('cert-expiring-count:' + expiring);
+    return { items, groups: out, warnings: warns };
   }
 
   // One discovery run. Every source reports its own success or failure; nothing is invented to fill a gap.

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-v8x7XD6KPjZ06QyGaPu3X8nJzmhNNcZfqpoDZqlOUAU=' 'sha256-XY6L/ZLxwqIsgz0J+7Xh71ebPpiSzmwMzUPbp33d45o='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-WwcyFyNPdgJiNMg72X324jSmE1pnYjaa1CWKxeCuVZc=' 'sha256-oQTLNEh5Iure8yyatDhwx3qKDaMO39TVskuNuDu+lds='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر</title><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta property="og:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta name="twitter:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -1605,7 +1605,13 @@ footer a{display:inline-block;padding:4px 3px}
       items.push({ text: g.key, type: 'certificate', where });
       out.push({ sig: g.sig, key: g.key, count: g.count, hosts: hosts.slice(0, 12), notAfter: g.notAfter || null });
     });
-    return { items, groups: out, warnings: (all.warnings || []).filter(w => !/^cert-expired:/.test(w)) };
+    // Per-certificate warnings carry a payload (a CN, a day count). They are not shown one by one: an
+    // expiring certificate is summarised as a count, so no internal code or hostname list reaches the UI.
+    const at = now == null ? Date.now() : now;
+    const warns = (all.warnings || []).filter(w => !/^cert-(expired|expiring):/.test(w));
+    const expiring = all.certs.filter(c => c.notAfter != null && c.notAfter >= at && c.notAfter - at <= 30 * 86400000).length;
+    if (expiring) warns.push('cert-expiring-count:' + expiring);
+    return { items, groups: out, warnings: warns };
   }
 
   // One discovery run. Every source reports its own success or failure; nothing is invented to fill a gap.
@@ -2590,11 +2596,25 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     'caa-failed:network': ['تعذّر الوصول إلى مُحلّل DNS العام لقراءة سجلات CAA.', 'The public DNS resolver could not be reached for CAA records.'],
     'tlsa-failed:network': ['تعذّر الوصول إلى مُحلّل DNS العام لقراءة سجلات TLSA.', 'The public DNS resolver could not be reached for TLSA records.']
   };
+  // Notes that carry a number are written here so the number lands in the sentence, not as a raw code.
+  const NOTE_N = {
+    'cert-expiring-count': n => T(n === 1 ? 'شهادة منشورة واحدة تنتهي خلال 30 يومًا. جدّدها قبل أن تنتهي.' : n + ' شهادة منشورة تنتهي خلال 30 يومًا. جدّدها قبل أن تنتهي.', n === 1 ? 'One published certificate expires within 30 days. Renew it before then.' : n + ' published certificates expire within 30 days. Renew them before then.')
+  };
   const noteText = c => {
-    const k = String(c).split(':').slice(0, 2).join(':');
-    const m = NOTE[c] || NOTE[k];
+    const s = String(c);
+    const cut = s.indexOf(':');
+    const id = cut < 0 ? s : s.slice(0, cut);
+    const arg = cut < 0 ? '' : s.slice(cut + 1);
+    const m = NOTE[s] || NOTE[id];
     if (m) return m[lang === 'ar' ? 0 : 1];
-    return T('ملاحظة: ' + c, 'Notice: ' + c);
+    if (NOTE_N[id]) return NOTE_N[id](parseInt(arg, 10) || 0);
+    const code = (/^http-(\d{3})$/.exec(arg) || [])[1] || '';
+    const tail = code ? ' (' + code + ')' : '';
+    if (id === 'crt-failed') return T('crt.sh لم يردّ كما ينبغي' + tail + '. أعد المحاولة بعد قليل، أو استخدم ملفًا بدلًا من الاكتشاف.', 'crt.sh did not answer as expected' + tail + '. Try again in a little while, or use a file instead of discovery.');
+    if (id === 'ct-failed') return T('خدمة الشفافية لم تردّ كما ينبغي' + tail + '. أعد المحاولة بعد قليل، أو استخدم ملفًا بدلًا من الاكتشاف.', 'The transparency service did not answer as expected' + tail + '. Try again in a little while, or use a file instead of discovery.');
+    if (id === 'caa-failed') return T('تعذّرت قراءة سجلات CAA من مُحلّل DNS العام' + tail + '.', 'CAA records could not be read from the public DNS resolver' + tail + '.');
+    if (id === 'tlsa-failed') return T('تعذّرت قراءة سجلات TLSA من مُحلّل DNS العام' + tail + '.', 'TLSA records could not be read from the public DNS resolver' + tail + '.');
+    return T('ملاحظة من المصدر لم تُفسَّر في هذه النسخة.', 'A notice from the source that this version does not explain.');
   };
   async function runDiscovery() {
     const el = $('discOut'), btn = $('discGo'), inp = $('discDom');
