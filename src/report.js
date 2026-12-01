@@ -10,7 +10,10 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
   const SRCNAME = { cbom: ['من حقول CBOM', 'from CBOM fields'], name: ['مخمَّن من الاسم', 'guessed from name'], unknown: ['', ''] };
   const ISSUE = {
     empty: ['الملف أو النص فارغ.', 'The file or text is empty.'],
-    'too-large': ['الحجم أكبر من الحد المسموح (2 ميغابايت).', 'Larger than the 2 MB limit.'],
+    'too-large': ['النص الملصوق أكبر من الحد المسموح (2 ميغابايت). استخدم زر الملف بدلًا من اللصق: الملفات النصية تُقرأ بتدفق بلا حد للحجم.', 'Pasted text is over the 2 MB limit. Use the file button instead of pasting: text files stream with no size cap.'],
+    'structured-too-large': ['ملف JSON/XML أكبر من 32 ميغابايت. هذه الصيغ تحتاج تحليلًا كاملًا في الذاكرة فلها حد، بعكس الملفات النصية التي تُقرأ بتدفق بلا حد. قسّم الملف أو صدّر نتائج الماسح نصًا.', 'JSON/XML file over 32 MB. These formats need a full in-memory parse, so they keep a cap, unlike line-oriented files which stream with no cap. Split the file or export the scan as text.'],
+    'line-too-long': ['سطر واحد في الملف أطول من 16 ميغابايت؛ رُفض الملف حمايةً من مدخلات معطوبة أو خبيثة.', 'A single line in the file is longer than 16 MB; refused as protection against corrupt or hostile input.'],
+    'cancelled': ['أُلغيت القراءة بطلبك.', 'Reading cancelled at your request.'],
     secret: ['وُجد ما يشبه مفتاحًا خاصًا أو كلمة مرور أو سرًّا. لم تتم معالجة المصدر. أزل الأسرار وأعد المحاولة؛ الأداة لا تحتاجها أبدًا.', 'Something that looks like a private key, password or secret was found. The source was not processed. Remove secrets and retry; the tool never needs them.'],
     'invalid-json': ['JSON غير صالح (ملف تالف أو مقطوع).', 'Invalid JSON (corrupt or truncated file).'],
     'invalid-cbom': ['تعذّرت قراءة الملف: بنية CycloneDX غير سليمة أو عميقة جدًا. لم يُحلَّل شيء من هذا المصدر.', 'Could not read this file: the CycloneDX structure is malformed or too deeply nested. Nothing from this source was analysed.'],
@@ -30,8 +33,46 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'not-nmap': ['هذا XML لكنه ليس تقرير nmap (الجذر ليس nmaprun).', 'This is XML but not an nmap report (root element is not nmaprun).'],
     'nmap-no-tls-script': ['وُجدت منافذ TLS بلا مخرجات النصوص ssl-enum-ciphers أو ssl-cert. شغّل nmap بالخيار --script ssl-enum-ciphers,ssl-cert ليظهر ما يُعرض من الخوارزميات. الموقع يقرأ ما في الملف فقط.', 'TLS ports were found without ssl-enum-ciphers or ssl-cert script output. Run nmap with --script ssl-enum-ciphers,ssl-cert to list the algorithms offered. The site only reads what is in the file.'],
     'no-file': ['لم يتم اختيار ملف.', 'No file selected.'],
+    'cert-expired': ['شهادة منتهية الصلاحية. جدّدها؛ المدة في التفاصيل.', 'A certificate has expired. Renew it; details in the notice.'],
+    'cert-expiring': ['شهادة تنتهي خلال 30 يومًا. خطط للتجديد الآن.', 'A certificate expires within 30 days. Plan its renewal now.'],
+    'cert-bad-base64': ['كتلة شهادة PEM بترميز base64 غير صالح؛ تُركت.', 'A PEM certificate block has invalid base64; it was skipped.'],
+    'cert-parse-failed': ['تعذّر تحليل شهادة (بنية DER غير سليمة أو غير مدعومة). تُركت ولم تدخل النتائج.', 'A certificate could not be parsed (malformed or unsupported DER). It was skipped and is not in the results.'],
+    'cert-too-large': ['شهادة أكبر من المتوقع (أكثر من ~500 كيلوبايت)؛ تُركت.', 'A certificate larger than expected (over ~500 KB); it was skipped.'],
+    'too-many-certs': ['أكثر من 100 شهادة في الملف؛ حُلّلت أول 100 فقط.', 'More than 100 certificates in the file; only the first 100 were analysed.'],
+    'tls13-missing': ['لم يُفعَّل TLS 1.3 في هذا الإعداد. TLS 1.3 نفسه ليس مقاومًا للكمّي، لكنه أساس تبادل المفاتيح الهجين (مثل X25519MLKEM768) أثناء الانتقال. فعّله حيثما يدعمه الخادم.', 'TLS 1.3 is not enabled in this config. TLS 1.3 itself is not post-quantum, but it is the base for hybrid key exchange (e.g. X25519MLKEM768) during the transition. Enable it where the server supports it.'],
+    'tls-expr-not-expanded': ['قائمة التشفير تحوي تعبيرات OpenSSL (مثل HIGH أو !aNULL أو @STRENGTH) لا تُفكَّك هنا. حُلّلت الخوارزميات المكتوبة بالاسم فقط؛ نفّذ openssl ciphers -v على الخادم لمعرفة القائمة الفعلية وأعد تحليلها.', 'The cipher list contains OpenSSL expressions (like HIGH, !aNULL or @STRENGTH) that are not expanded here. Only suites written by name were analysed; run openssl ciphers -v on the server for the effective list and analyse that.'],
+    'ssh-relative-list': ['قائمة خوارزميات SSH بادئة نسبية (+ أو - أو ^): المجموعة الفعلية تعتمد على القائمة الافتراضية لإصدار OpenSSH. حُلّلت الأسماء المذكورة صراحة فقط.', 'An SSH algorithm list uses a relative prefix (+, - or ^): the effective set depends on your OpenSSH version defaults. Only the names listed explicitly were analysed.'],
     'read-failed': ['تعذّرت قراءة الملف.', 'Could not read the file.']
   };
+  // Explain-why support: pick the right equation family and key size from an asset name.
+  // Bits come from key-size tokens only (rsa2048, p-256, secp384r1...), never from cipher names (aes-128).
+  function bitsOf(t) {
+    t = String(t).toLowerCase();
+    if (/ed25519|curve25519|x25519/.test(t)) return 256;
+    if (/ed448|x448/.test(t)) return 448;
+    const m = /(?:p|secp|prime|rsa|dh|dsa|ec|aes|camellia)[-_ ]?(\d{3,5})r?1?/i.exec(String(t).toLowerCase().replace(/aes[-_ ]?\d{3}/, ''));
+    return m ? +m[1] : 0;
+  }
+  function explainKey(t) {
+    t = String(t).toLowerCase().replace(/_/g, '-');
+    if (/(ecdh|ecdsa|ed25519|ed448|secp|p-256|p-384|p-521|curve25519|prime256|ecies)/.test(t)) return { f: 'ecc', b: bitsOf(t) };
+    if (/(rsa|(^|[^a-z])dh|dsa|elgamal)/.test(t)) { const b = bitsOf(t); return { f: 'rsa', b: b || 2048, assumed: !b }; }
+    if (/aes/.test(t)) return { f: 'aes', b: bitsOf(t) || 128 };
+    if (/(md5|sha-?1(?!\d)|(^|[^a-z0-9])des([^a-z0-9]|$)|3des|cbc3|rc4|blowfish)/.test(t)) return { f: 'weak', b: 0 };
+    return null;
+  }
+  function explainHtml(g, T, I) {
+    if (g.status !== 'weak' && g.status !== 'vulnerable') return '';
+    const ek = explainKey(g.text);
+    if (!ek) return '';
+    const ex = M.equations.explain(ek.f, ek.b);
+    if (!ex.blocks.length) return '';
+    const esc2 = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    return `<details class="whyx"><summary>${T('لماذا: المعادلات والمصادر', 'Why: equations and sources')}</summary>` +
+      ex.blocks.map(b => `<div class="xb"><b>${esc2(b.title[I()])}</b><div>${esc2(b.formula[I()])}</div><div class="small muted">${esc2(b.inputs[I()])}</div><div class="small muted" dir="ltr">${esc2(b.src)}</div></div>`).join('') +
+      (ek.assumed ? `<div class="small muted">${T('حجم المفتاح غير مذكور في الاسم؛ عُرض تقدير 2048 بت كأكثر الأحجام شيوعًا.', 'Key size not stated in the name; the 2048-bit estimate is shown as the most common size.')}</div>` : '') +
+      `<div class="small muted">${esc2(ex.indicator[I()])}</div></details>`;
+  }
   function issueText(code, lang) {
     const k = String(code).split(':')[0], t = ISSUE[k];
     if (k === 'spec-version') return lang === 'ar' ? `إصدار CycloneDX ${String(code).split(':')[1]} غير مُختبَر (المدعوم: 1.6 و1.7). تمت المحاولة بأفضل جهد.` : `CycloneDX version ${String(code).split(':')[1]} is untested (supported: 1.6, 1.7). Parsed on a best-effort basis.`;
@@ -81,12 +122,14 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
       a.list.forEach(g => {
         const r = g.rules[0]; let why = r ? r.why[ar ? 1 : 0] : T('خوارزمية خارج قواعد الأداة. راجعها يدويًا.', 'Not in this tool\'s rules. Check manually.'), fix = r ? r.fix[ar ? 1 : 0] : T('استشر خبير تشفير.', 'Ask a cryptography expert.');
         if (g.weakRsa) why = T(`مفتاح RSA بحجم ${g.weakRsa} بت ضعيف اليوم. `, `RSA key of ${g.weakRsa} bits is weak today. `) + why;
+        if (g.staticRsa) why += T(' تبادل مفاتيح RSA ثابت (بلا سرية تقدمية): حركة مسجلة اليوم تُفك إذا كُسر مفتاح الموقع لاحقًا.', ' Static RSA key transport (no forward secrecy): traffic recorded today is decrypted if the server key is later broken.');
         if (g.mixed) { why = T('يحتوي النص على اسم كلاسيكي واسم PQC معًا، ولا يمكن تأكيد أنه بناء هجين حقيقي. راجعه يدويًا.', 'The text names both a classical and a PQC algorithm, and it cannot be confirmed as a real hybrid construct. Review manually.'); fix = T('تحقق من الإعداد الفعلي (هل يُستخدم الاثنان معًا في تبادل المفاتيح؟).', 'Check the actual configuration (are both used together in the key exchange?).'); }
         if (g.status === 'hybrid') why = T('يجمع خوارزمية كلاسيكية مع PQC. جيد للانتقال.', 'Classical plus PQC. Good for transition.');
         if (g.status === 'vulnerable') why += g.role === 'sig' ? T(' (توقيع: الخطر عند تزوير مستقبلي، وأهم للتوقيعات طويلة الأمد.)', ' (Signature: risk is future forgery; matters most for long-lived signatures.)') : (g.role === 'unknown' ? T(' (الدور غير واضح: عُوملت كتبادل مفاتيح/تشفير احتياطًا.)', ' (Role unclear: treated as key exchange/encryption to be safe.)') : '');
         if (g.prWhy) why = g.prWhy[ar ? 1 : 0] + ' ' + why;
         const basis = g.standard ? `<br><small class="muted">${T('الأساس', 'Basis')}: ${esc(g.standard)}</small>` : '';
-        h += `<tr><td>${pill(PRN[g.pr])}</td><td dir="ltr" class="mono">${esc(g.text)}${g.wheres.length ? `<br><small>${esc(g.wheres.join(' | '))}</small>` : ''}<br><small>${CLS[g.cls][I()]}${g.status === 'vulnerable' ? ' · ' + ROLE[g.role][I()] + (SRCNAME[g.roleSrc][I()] ? ' (' + SRCNAME[g.roleSrc][I()] + ')' : '') : ''}</small></td><td>${esc(g.src)}</td><td>${g.count}</td><td>${pill(SRCT[g.status])}</td><td>${esc(why)}${basis}</td><td>${esc(fix)}</td><td>${g.days || '—'}</td></tr>`;
+        const whyx = explainHtml(g, T, I);
+        h += `<tr><td>${pill(PRN[g.pr])}</td><td dir="ltr" class="mono">${esc(g.text)}${g.parts && g.parts.length > 1 ? `<br><small class="muted">${g.parts.map(p => { const pst = P.classify(p[0]).status; const rl = { kex: T('تبادل مفاتيح', 'key exchange'), signature: T('توقيع', 'signature'), encryption: T('تشفير', 'encryption'), hash: T('تجزئة', 'hash') }[p[1]] || ''; const sl = { weak: T('مكسور/متقادم', 'broken'), vulnerable: T('ضعيف كمّيًا', 'quantum-vulnerable'), ok: T('سليم', 'OK'), review: T('للمراجعة', 'review'), pqc: 'PQC', hybrid: T('هجين', 'hybrid') }[pst] || T('غير مصنَّف', 'unrated'); return esc(p[0]) + ' (' + esc(rl) + ') ' + esc(sl); }).join(' · ')}</small>` : ''}${g.wheres.length ? `<br><small>${esc(g.wheres.join(' | '))}</small>` : ''}<br><small>${CLS[g.cls][I()]}${g.status === 'vulnerable' ? ' · ' + ROLE[g.role][I()] + (SRCNAME[g.roleSrc][I()] ? ' (' + SRCNAME[g.roleSrc][I()] + ')' : '') : ''}</small></td><td>${esc(g.src)}</td><td>${g.count}</td><td>${pill(SRCT[g.status])}</td><td>${esc(why)}${basis}${whyx}</td><td>${esc(fix)}</td><td>${g.days || '—'}</td></tr>`;
       });
       h += `</tbody></table></div>`;
     }
@@ -151,5 +194,39 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     return labelTables(h);
   }
 
-  M.report = { report, ST, SRCT, PRN, ISSUE, issueText, CLS };
+  // Executive one-pager (roadmap phase 4.1): a standalone printable HTML file, bilingual,
+  // no external resources. Status, top risks, plan, cost, assumptions. Planning aid, not an audit.
+  function exec(a, lang, date) {
+    const one = (lg) => {
+      const ar = lg === 'ar', T = (x, y) => ar ? x : y, I = () => ar ? 0 : 1;
+      const c = a.counts, m = a.mosca;
+      const col = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' }[a.level];
+      const lv = { none: T('لا بيانات', 'No data'), low: T('منخفض', 'Low'), medium: T('متوسط', 'Medium'), high: T('مرتفع', 'High'), critical: T('حرج', 'Critical') }[a.level];
+      const kpi = (v, l) => `<div class="k"><b>${v}</b><span>${l}</span></div>`;
+      const top = a.list.slice(0, 5).map(g => `<tr><td>${esc(g.pr)}</td><td dir="ltr">${esc(g.text)}</td><td>${esc(g.src)}</td><td>${esc((SRCT[g.status] || [])[I()] || g.status)}</td><td>${esc(g.rules && g.rules[0] ? g.rules[0].fix[I()] : '')}</td></tr>`).join('');
+      const plan = a.plan.map(p => `<tr><td>${p.pr}</td><td>${p.assets}</td><td>${p.days}</td><td>${p.weeks}</td><td>${p.cost ? p.cost.toLocaleString('en-US') : '—'}</td></tr>`).join('');
+      return `<article dir="${ar ? 'rtl' : 'ltr'}" lang="${lg}">
+<h1>${T('ملخص تنفيذي: جاهزية التشفير المقاوم للكمّي', 'Executive summary: post-quantum cryptography readiness')}</h1>
+<p class="muted">${a.st.org ? esc(a.st.org) + ' · ' : ''}${T('تاريخ الإنشاء', 'Generated')}: ${esc(date)} · <b>${T('أداة مساعدة للتخطيط وليست تدقيقًا أو شهادة امتثال', 'Planning aid, not an audit or a compliance certification')}</b></p>
+<div class="kpis">${kpi(a.progress == null ? '—' : a.progress + '%', T('التقدم نحو PQC', 'Progress toward PQC'))}${kpi(`<span style="color:${col}">${lv}</span>`, T('مستوى الخطر', 'Risk level'))}${kpi(c.atRisk, T('أصول معرّضة أو مكسورة', 'At-risk or broken assets'))}${kpi(c.P0 + ' / ' + c.P1, 'P0 / P1')}${kpi(a.days, T('يوم-فرد تقديري', 'Est. person-days'))}${a.st.rate ? kpi((a.days * a.st.rate).toLocaleString('en-US'), T('تكلفة إرشادية', 'Indicative cost')) : ''}</div>
+<h2>${T('أكبر المخاطر', 'Top risks')}</h2>
+${a.list.length ? `<table><thead><tr><th>${T('الأولوية', 'Priority')}</th><th>${T('الأصل', 'Asset')}</th><th>${T('المصدر', 'Source')}</th><th>${T('الحالة', 'Status')}</th><th>${T('الإجراء', 'Action')}</th></tr></thead><tbody>${top}</tbody></table><p class="muted">${T(`أول 5 من ${a.list.length} نتيجة مرتبة بالأولوية. التفاصيل الكاملة في التقرير الرئيسي.`, `First 5 of ${a.list.length} findings by priority. Full detail in the main report.`)}</p>` : `<p>${T('لا نتائج.', 'No findings.')}</p>`}
+<h2>${T('الخطة والتكلفة', 'Plan and cost')}</h2>
+${a.plan.length ? `<table><thead><tr><th>${T('الأولوية', 'Priority')}</th><th>${T('الأصول', 'Assets')}</th><th>${T('أيام-فرد', 'Person-days')}</th><th>${T('أسابيع', 'Weeks')}</th><th>${T('التكلفة', 'Cost')}</th></tr></thead><tbody>${plan}</tbody></table><p>${T(`الإجمالي: ${a.days} يوم-فرد (≈${a.months} شهر بفريق من ${a.st.team}). أرقام الأيام افتراضات قابلة للتعديل وليست مقاييس قياسية.`, `Total: ${a.days} person-days (≈${a.months} months with a team of ${a.st.team}). Day figures are editable assumptions, not benchmarks.`)}</p>` : `<p>${T('لا أصول تحتاج انتقالًا الآن.', 'No assets need migration now.')}</p>`}
+<h2>${T('الافتراضات', 'Assumptions')}</h2>
+<p>${T(`موسكا (السيناريو المركزي): X=${m.X} + Y=${m.Y} ${m.exposed ? '>' : '≤'} Z=${m.Z} — ${m.X ? (m.exposed ? 'معرّض' : 'غير معرّض ضمن هذه الفرضيات') : 'لا أصول ضعيفة لتبادل المفاتيح'}. Z وY افتراضات يحددها المستخدم وليست تنبؤات.`, `Mosca (central scenario): X=${m.X} + Y=${m.Y} ${m.exposed ? '>' : '≤'} Z=${m.Z} — ${m.X ? (m.exposed ? 'EXPOSED' : 'not exposed under these assumptions') : 'no vulnerable key-exchange assets'}. Z and Y are user-set assumptions, not predictions.`)}</p>
+<p class="muted">${T('التصنيف آلي بقواعد على أسماء الخوارزميات من مخرجات ماسحات وفّرتها أنت؛ ما فات الماسح ليس هنا. كل الأرقام العلمية في التقرير الرئيسي معلّمة بمصدرها.', 'Rule-based classification of algorithm names from scanner outputs you provided; whatever the scanner missed is not here. Every scientific figure in the main report carries its source.')} · Tahsin ${esc(a.version.engine)} · ${esc(a.version.rules)} · tahsin-pqc.github.io/tahsin</p>
+</article>`;
+    };
+    const body = lang === 'both' ? one('ar') + '<hr>' + one('en') : one(lang === 'en' ? 'en' : 'ar');
+    return `<!doctype html><html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tahsin - ${lang === 'en' ? 'Executive summary' : 'ملخص تنفيذي'}</title><style>
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;color:#16202b;line-height:1.6}
+h1{font-size:1.35rem;margin:0 0 4px}h2{font-size:1.05rem;margin:18px 0 8px;border-bottom:2px solid #f26a1b;padding-bottom:4px}
+.muted{color:#66707a;font-size:.85rem}.kpis{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.k{border:1px solid #dfe5ea;border-radius:10px;padding:10px 14px;min-width:100px}.k b{display:block;font-size:1.2rem}.k span{font-size:.75rem;color:#66707a}
+table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px solid #dfe5ea;padding:6px 8px;text-align:start}th{background:#f3f6f9}hr{margin:32px 0;border:0;border-top:2px dashed #dfe5ea}
+@media print{body{margin:0}}
+</style></head><body>${body}</body></html>`;
+  }
+
+  M.report = { report, exec, ST, SRCT, PRN, ISSUE, issueText, CLS };
 })(typeof window !== 'undefined' ? window : globalThis);
