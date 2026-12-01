@@ -1,7 +1,7 @@
 // CI check: after running build.js and gen-pages.js, every generated page must equal the committed one
 // (ignoring a trailing newline, which the GitHub web editor adds).
 const fs = require('fs'), cp = require('child_process');
-const pages = ['index', 'quantum', 'docs', 'api', 'privacy', 'terms', 'copyright', 'checklist', 'developers', 'playbook', 'glossary', 'faq', '404'].map(x => x + '.html');
+const pages = ['index', 'quantum', 'docs', 'api', 'privacy', 'terms', 'copyright', 'checklist', 'developers', 'playbook', 'glossary', 'faq', 'trust', '404'].map(x => x + '.html');
 let bad = 0;
 for (const f of pages) {
   const committed = cp.execFileSync('git', ['show', 'HEAD:' + f], { encoding: 'utf8', maxBuffer: 1 << 26 });
