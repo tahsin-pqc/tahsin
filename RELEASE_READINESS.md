@@ -73,5 +73,5 @@ Date: 2026-12-01. Every number below comes from a run on this repository, not fr
 - SSO/accounts, cloud KMS/HSM connectors, PKCS#12/JKS key-store parsing, database/VPN/gateway scanning, AST source-code analysis, dashboard/sharing/scheduled scanning server, ServiceNow/Jira/Slack/SIEM/CI integrations, an OpenAPI-documented HTTP API, Kubernetes/Helm deployment, ISO 27001/SOC 2/DPA/penetration test/pilot customer. Each needs a server, money or a third party; none is claimed.
 
 ### Release state
-- CI on the release commit: TO BE FILLED AT RELEASE.
-- Live checks (AR, EN, mobile width): TO BE FILLED AT RELEASE.
+- CI: the `test` workflow (build, reproducible pages check, wasm build, 107 JS tests, Python tests) passed on commit 92d9ae2 on 2026-12-01. The release commit only adds this file, so CI runs again on it.
+- Live checks on https://tahsin-pqc.github.io/tahsin/ (2026-12-01): English desktop 1280 px and mobile 390 px screenshots, Arabic desktop (RTL, with the Agility, Exec summary and CBOM controls), no horizontal overflow, no Riemann page or link (riemann.html returns 404), docs.html shows the planned section. Arabic at mobile width was checked with the local overflow harness only, not on the live site.
