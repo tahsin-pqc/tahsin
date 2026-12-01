@@ -61,6 +61,12 @@
         const role = i.roleHint || roleFromName(i.text);
         const it = Object.assign({}, i, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
         it.atRisk = life + st.Y > st.Z;
+        // A cipher suite is one asset. Its status and priority come from its weakest component (e.g. 3DES inside a suite makes the suite weak).
+        if (it.type === 'cipher suite' || it.type === 'asset' || (it.type === 'certificate' && /with/i.test(it.text))) {
+          const sv = { weak: 4, vulnerable: 3, review: 2, hybrid: 1, ok: 0, pqc: 0 };
+          let worst = null; M.suites.expand(it.text).forEach(p => { const pc = P.classify(p[0]); if (pc.cls === 'broken' && (sv[pc.status] || 0) > (sv[it.status] || 0) && (!worst || sv[pc.status] > sv[worst.status])) worst = pc; });
+          if (worst && worst.status === 'weak' && worst.cls === 'broken') { it.status = 'weak'; it.cls = worst.cls; it.rules = worst.rules; it.weakFromPart = true; }
+        }
         let pr = 'none';
         if (it.status === 'weak') { pr = 'P0'; const w = weakContext(it); if (w) { pr = w.pr; it.prWhy = w.why; } }
         else if (it.status === 'vulnerable') {
@@ -87,22 +93,23 @@
       return { label, mode: ps.mode, n: items.length, life, sens, impact, longSig: !!s.longSig };
     });
     const groups = {};
-    all.forEach(i => { const k = (i.text + '|' + i.src).toLowerCase(); const g = groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [], days: 0 }); g.count++; g.days += i.days; if (i.where && g.wheres.length < 3 && !g.wheres.includes(i.where)) g.wheres.push(i.where); });
+    all.forEach(i => { const k = (i.text + '|' + i.src).toLowerCase(); const g = groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [] }); g.count++; if (i.where && g.wheres.length < 3 && !g.wheres.includes(i.where)) g.wheres.push(i.where); });
     const order = { P0: 0, P1: 1, P2: 2, P3: 3, R: 4, M: 5, none: 6 };
     const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || b.count - a.count || a.text.localeCompare(b.text));
-    const c = s => all.filter(i => i.status === s).length, p = s => all.filter(i => i.pr === s).length;
-    const n = all.length;
-    const counts = { total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid'), P0: p('P0'), P1: p('P1'), P2: p('P2'), P3: p('P3'), R: p('R') };
+    // Every total below counts UNIQUE assets (same name + same source merged into one row with a counter). counts.raw is the number of findings before merging.
+    const c = s => list.filter(i => i.status === s).length, p = s => list.filter(i => i.pr === s).length;
+    const n = list.length;
+    const counts = { raw: all.length, total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid'), P0: p('P0'), P1: p('P1'), P2: p('P2'), P3: p('P3'), R: p('R') };
     counts.atRisk = counts.vulnerable + counts.weak;
     // Readiness = progress on assets that need migration. Symmetric/hash/TLS-version assets rated OK by name are NOT counted as quantum-ready.
     const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
     const progress = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
     const level = !n ? 'none' : counts.P0 ? 'critical' : counts.P1 ? 'high' : (counts.P2 || counts.P3 || counts.review) ? 'medium' : 'low';
-    const days = all.reduce((a, i) => a + i.days, 0);
-    const byType = {}; all.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
+    const days = list.reduce((a, i) => a + i.days, 0);
+    const byType = {}; list.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
     const months = days ? Math.ceil(2 * days / (st.team * 18)) / 2 : 0;
     // Mosca scenarios. X = longest data lifetime among vulnerable key-exchange/encryption assets (unknown role counts as key exchange: conservative).
-    const conf = all.filter(i => (i.status === 'vulnerable' || (i.status === 'weak' && i.cls !== 'broken' && i.family === 'public-key')) && i.role !== 'sig');
+    const conf = list.filter(i => (i.status === 'vulnerable' || (i.status === 'weak' && i.cls !== 'broken' && i.family === 'public-key')) && i.role !== 'sig');
     const maxX = conf.reduce((m, i) => i.life > m ? i.life : m, 0);
     const scen = (id, Z) => ({ id, Z, exposed: conf.filter(i => i.life + st.Y > Z).length, total: conf.length, maxX, flag: maxX + st.Y > Z });
     const scenarios = [scen('optimistic', st.Zopt), scen('central', st.Z), scen('conservative', st.Zcons)];
@@ -112,7 +119,7 @@
       const g = list.filter(x => x.pr === pr); if (!g.length) return null;
       const d = g.reduce((a, x) => a + x.days, 0), fixes = [];
       g.forEach(x => { const r = x.rules && x.rules[0]; if (r && !fixes.includes(r.id)) fixes.push(r.id); });
-      return { pr, groups: g.length, assets: g.reduce((a, x) => a + x.count, 0), days: d, weeks: d ? Math.ceil(d / st.team / 5) : 0, cost: st.rate ? d * st.rate : 0, rules: fixes };
+      return { pr, groups: g.length, assets: g.length, occurrences: g.reduce((a, x) => a + x.count, 0), days: d, weeks: d ? Math.ceil(d / st.team / 5) : 0, cost: st.rate ? d * st.rate : 0, rules: fixes };
     }).filter(Boolean);
     return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, version: VERSION };
   }
