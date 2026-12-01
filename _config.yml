@@ -1,0 +1,5 @@
+# GitHub Pages (Jekyll) configuration.
+# The site itself is plain static HTML built by build.js; Jekyll only copies files.
+# Dot-directories are excluded by default, so .well-known must be listed to be published.
+include:
+  - ".well-known"
