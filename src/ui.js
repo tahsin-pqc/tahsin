@@ -9,7 +9,7 @@
   const today = () => new Date().toISOString().slice(0, 10);
   const J = [['SA', 'السعودية', 'Saudi Arabia'], ['AE', 'الإمارات', 'UAE'], ['KW', 'الكويت', 'Kuwait'], ['QA', 'قطر', 'Qatar'], ['BH', 'البحرين', 'Bahrain'], ['OM', 'عُمان', 'Oman'], ['EG', 'مصر', 'Egypt']];
   const ERR = {
-    'too-large': ['الملف أكبر من 2 ميغابايت.', 'File is larger than 2 MB.'], 'bad-type': ['نوع الملف غير مدعوم. استخدم JSON أو نصًا.', 'Unsupported file type. Use JSON or text.'], 'no-file': ['لا يوجد ملف.', 'No file.'],
+    'too-large': ['النص الملصوق أكبر من 2 ميغابايت. الملفات النصية تُقرأ بتدفق بلا حد للحجم: استخدم زر الملف.', 'Pasted text is over 2 MB. Text files stream with no size cap: use the file button.'], 'bad-type': ['نوع الملف غير مدعوم. استخدم JSON أو نصًا.', 'Unsupported file type. Use JSON or text.'], 'no-file': ['لا يوجد ملف.', 'No file.'],
     'read-fail': ['تعذرت قراءة الملف.', 'Could not read the file.'], 'too-many': ['وصلت الحد الأقصى: 10 مصادر.', 'Limit reached: 10 sources.']
   };
   const errText = c => (ERR[c] ? ERR[c][lang === 'ar' ? 0 : 1] : M.report.issueText(c, lang));
@@ -22,7 +22,7 @@
     document.querySelectorAll('[data-ph-ar]').forEach(e => e.placeholder = e.getAttribute(l === 'ar' ? 'data-ph-ar' : 'data-ph-en'));
     document.querySelectorAll('.tip').forEach(e => e.setAttribute('aria-label', e.getAttribute(l === 'ar' ? 'data-ar' : 'data-en')));
     $('lar').classList.toggle('on', l === 'ar'); $('len').classList.toggle('on', l === 'en');
-    renderJuris(); renderSources(); renderReg(); renderHist(); if (last) renderAll(); if (!last) syncRep();
+    renderJuris(); renderSources(); renderReg(); renderHist(); renderAgility(); if (last) renderAll(); if (!last) syncRep();
     setStatus(statusKey);
   }
   let statusKey = '';
@@ -55,7 +55,7 @@
     $('srcs').innerHTML = S.map((s, i) => `<div class="src" data-i="${i}">
 <div class="row"><label class="f grow">${T('اسم المصدر', 'Source name')}<input data-k="label" maxlength="120" value="${esc(s.label)}"></label><button type="button" class="btn s sm rm" aria-label="${T('حذف', 'Remove')}">✕</button></div>
 ${s.note ? `<div class="alert ok small">${esc(s.note)}</div>` : ''}
-<label class="f">${T('المحتوى (CBOM JSON أو مخرجات ماسح أو قائمة)', 'Content (CBOM JSON, scanner output or a list)')}<textarea data-k="text" rows="5" placeholder="${T('الصق هنا...', 'Paste here...')}" spellcheck="false">${esc(s.text)}</textarea></label>
+${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتدفق (' + s.items.length + ' أصل). لا يُحفظ محتواه في الصفحة ولا في التخزين المحلي.', 'Large file streamed (' + s.items.length + ' assets). Its content is not kept in the page or in local storage.')}</div>` : `<label class="f">${T('المحتوى (CBOM JSON أو مخرجات ماسح أو قائمة)', 'Content (CBOM JSON, scanner output or a list)')}<textarea data-k="text" rows="5" placeholder="${T('الصق هنا...', 'Paste here...')}" spellcheck="false">${esc(s.text)}</textarea></label>`}
 <div class="row"><label class="f">${T('عمر البيانات (سنوات)', 'Data lifetime (years)')}${tip('كم سنة يجب أن تبقى البيانات التي يحميها هذا المصدر سرّية. هذا هو X في معادلة موسكا.', 'How many years the data protected by this source must stay secret. This is X in the Mosca inequality.')}<input data-k="life" type="number" min="0" max="100" value="${esc(s.life)}"></label>
 <label class="f">${T('حساسية البيانات', 'Data sensitivity')}<select data-k="sens">${opt('high', 'عالية', 'High', s.sens)}${opt('medium', 'متوسطة', 'Medium', s.sens)}${opt('low', 'منخفضة', 'Low', s.sens)}</select></label>
 <label class="f">${T('الأثر على الأعمال', 'Business impact')}${tip('الأثر إذا انكشفت هذه البيانات. الأثر العالي يرفع أولوية تبادل المفاتيح درجة واحدة.', 'Impact if this data were exposed. High impact raises key-exchange priority one level.')}<select data-k="impact">${opt('high', 'عالٍ', 'High', s.impact)}${opt('medium', 'متوسط', 'Medium', s.impact)}${opt('low', 'منخفض', 'Low', s.impact)}</select></label></div>
@@ -69,18 +69,46 @@ ${s.note ? `<div class="alert ok small">${esc(s.note)}</div>` : ''}
   $('add').onclick = () => { if (S.length >= 10) return showErr(['too-many']); S.push(newSrc()); renderSources(); };
   function showErr(codes, name) { $('errs').innerHTML = codes.map(c => `<div class="alert err">${name ? '<b>' + esc(name) + ':</b> ' : ''}${esc(errText(c))}</div>`).join(''); }
   function readFile(f) {
-    const c = M.parsers.checkFile(f); if (c) return Promise.resolve({ err: c });
     return new Promise(res => { const r = new FileReader(); r.onload = () => res({ text: String(r.result) }); r.onerror = () => res({ err: 'read-fail' }); r.readAsText(f); });
+  }
+  const fileExt = f => (String(f.name || '').split('.').pop() || '').toLowerCase();
+  // Progress line + cancel button shown while a large file streams (bounded memory, src/stream.js).
+  function streamUI(name) {
+    const el = document.createElement('div'); el.className = 'alert ok small';
+    const sp = document.createElement('span'), btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn s sm'; btn.textContent = T('إلغاء', 'Cancel');
+    const sig = { cancelled: false }; btn.onclick = () => { sig.cancelled = true; };
+    el.appendChild(sp); el.appendChild(document.createTextNode(' ')); el.appendChild(btn); $('errs').appendChild(el);
+    const tick = () => new Promise(r => setTimeout(r, 0));
+    return { sig, tick, done() { el.remove(); }, update(d, s) { sp.textContent = name + ': ' + (s ? Math.round(100 * d / s) : 0) + '%'; } };
   }
   async function addFiles(files) {
     $('errs').innerHTML = ''; const bad = [];
     for (const f of Array.from(files)) {
       if (S.length >= 10) { bad.push(['too-many', '']); break; }
-      const r = await readFile(f); if (r.err) { bad.push([r.err, f.name]); continue; }
-      const p = M.parsers.parseSource(r.text);
-      if (p.errors.length) { p.errors.forEach(e => bad.push([e, f.name])); continue; }
-      const s = newSrc(f.name.slice(0, 120), r.text); s.note = T('تمت قراءة ', 'Read ') + p.items.length + T(' أصل (' + p.mode + ')', ' assets (' + p.mode + ')') ; S.push(s);
-      p.warnings.forEach(w => bad.push([w, f.name, 'warn']));
+      const c = M.parsers.checkFile(f); if (c) { bad.push([c, f.name]); continue; }
+      const small = f.size <= M.parsers.LIMITS.maxBytes;
+      if (small || M.parsers.STRUCT_EXT.includes(fileExt(f))) {
+        const r = await readFile(f); if (r.err) { bad.push([r.err, f.name]); continue; }
+        const p = M.parsers.parseSource(r.text, { maxBytes: M.parsers.LIMITS.maxFileText });
+        if (p.errors.length) { p.errors.forEach(e => bad.push([e, f.name])); continue; }
+        const s = newSrc(f.name.slice(0, 120), r.text); s.note = T('تمت قراءة ', 'Read ') + p.items.length + T(' أصل (' + p.mode + ')', ' assets (' + p.mode + ')') ; S.push(s);
+        p.warnings.forEach(w => bad.push([w, f.name, 'warn']));
+      } else {
+        // Large line-oriented file: stream with bounded memory; content is not kept in the page.
+        const ui = streamUI(f.name.slice(0, 120));
+        try {
+          const sec = await M.stream.scanSecrets(f, { signal: ui.sig, tick: ui.tick, onProgress: ui.update });
+          if (sec.secret) { bad.push(['secret', f.name]); continue; }
+          const r = await M.stream.streamTextScan(f, { signal: ui.sig, tick: ui.tick, onProgress: ui.update });
+          if (!r.items.length) { bad.push(['no-assets', f.name]); continue; }
+          const s = newSrc(f.name.slice(0, 120), ''); s.items = r.items; s.mode = 'scan'; s.streamed = true;
+          s.note = T('قُرئ بتدفق: ', 'Streamed: ') + r.items.length + T(' أصل', ' assets') + (r.truncated ? T(' (اقتُطع عند الحد الأقصى)', ' (truncated at the cap)') : '');
+          S.push(s);
+          if (r.truncated) bad.push(['truncated', f.name, 'warn']);
+        } catch (e) { bad.push([(e && e.code) || 'read-fail', f.name]); }
+        finally { ui.done(); }
+      }
     }
     renderSources();
     $('errs').innerHTML = bad.map(b => `<div class="alert ${b[2] === 'warn' ? 'warn' : 'err'}"><b>${esc(b[1])}${b[1] ? ':' : ''}</b> ${esc(errText(b[0]))}</div>`).join('');
@@ -103,7 +131,7 @@ ${s.note ? `<div class="alert ok small">${esc(s.note)}</div>` : ''}
     return { org: v('org'), Y: v('Y'), Z: v('Z'), Zopt: v('Zo'), Zcons: v('Zc'), team: v('team'), rate: v('rate'),
       units: { tls: v('u_tls'), cert: v('u_cert'), code: v('u_code'), other: v('u_other'), weak: v('u_weak') },
       juris: Array.from(document.querySelectorAll('#juris input:checked')).map(x => x.value),
-      sources: S.filter(s => s.text.trim()).map(s => ({ label: s.label, text: s.text, life: s.life, sens: s.sens, impact: s.impact, longSig: s.longSig })) };
+      sources: S.filter(s => s.text.trim() || (s.items && s.items.length)).map(s => ({ label: s.label, text: s.text, items: s.items, mode: s.mode, life: s.life, sens: s.sens, impact: s.impact, longSig: s.longSig })) };
   }
   function runAnalysis() {
     const st = settings(); if (!st.sources.length) { setStatus('none'); goStep(1); return; }
@@ -181,6 +209,8 @@ ${s.note ? `<div class="alert ok small">${esc(s.note)}</div>` : ''}
   function dl(name, text, mime) { const b = new Blob([text], { type: mime }), u = URL.createObjectURL(b), x = document.createElement('a'); x.href = u; x.download = name; document.body.appendChild(x); x.click(); setTimeout(() => { URL.revokeObjectURL(u); x.remove(); }, 500); }
   $('xcsv').onclick = () => last && dl('tahsin-assets.csv', M.exporter.toCSV(last), 'text/csv;charset=utf-8');
   $('xjson').onclick = () => last && dl('tahsin-report.json', M.exporter.toJSON(last, today()), 'application/json');
+  $('xexec').onclick = () => last && dl('tahsin-exec.html', M.report.exec(last, rlang === 'both' ? 'both' : rlang, today()), 'text/html;charset=utf-8');
+  $('xcbom').onclick = () => last && dl('tahsin-cbom.json', M.exporter.toCBOM(last, today()), 'application/json');
 
   // ---------- solutions ----------
   function renderFix() {
@@ -195,9 +225,48 @@ ${s.note ? `<div class="alert ok small">${esc(s.note)}</div>` : ''}
   function renderHist() {
     const H = M.history.load();
     $('tp-hist').innerHTML = `<div class="alert ok small">${T('يُحفظ السجل في متصفحك فقط (أرقام مجمّعة، بلا أسماء أصول). لا يُرسل إلى أي خادم.', 'History is stored in this browser only (aggregate numbers, no asset names). It is never sent to a server.')}</div>` +
-      (H.length ? `<div class="hist">${H.map((x, i) => { const p = H[i + 1], dl2 = p ? x.atRisk - p.atRisk : null; return `<div class="hrow"><div><b>${esc(x.t)}</b>${x.org ? ' · ' + esc(x.org) : ''}<div class="small muted">${x.total} ${T('أصل', 'assets')} · P0 ${x.P0} · P1 ${x.P1} · ${T('تقدم', 'progress')} ${x.progress == null ? '—' : x.progress + '%'}</div></div><div>${dl2 == null ? '' : `<span class="delta ${dl2 > 0 ? 'up' : 'dn'}">${dl2 > 0 ? '+' : ''}${dl2} ${T('معرّض عن السابق', 'at-risk vs previous')}</span>`} <button type="button" class="btn s sm hd" data-i="${i}">${T('حذف', 'Delete')}</button></div></div>`; }).join('')}</div><p><button type="button" class="btn s sm" id="hclr">${T('مسح السجل كله', 'Clear all history')}</button></p>` : `<p class="muted">${T('لا سجل بعد.', 'No history yet.')}</p>`);
+      (H.length ? `<div class="hist">${H.map((x, i) => { const p = H[i + 1], dl2 = p ? x.atRisk - p.atRisk : null; return `<div class="hrow"><div><b>${esc(x.t)}</b>${x.org ? ' · ' + esc(x.org) : ''}<div class="small muted">${x.total} ${T('أصل', 'assets')} · P0 ${x.P0} · P1 ${x.P1} · ${T('تقدم', 'progress')} ${x.progress == null ? '—' : x.progress + '%'}</div></div><div>${dl2 == null ? '' : `<span class="delta ${dl2 > 0 ? 'up' : 'dn'}">${dl2 > 0 ? '+' : ''}${dl2} ${T('معرّض عن السابق', 'at-risk vs previous')}</span>`} <button type="button" class="btn s sm hd" data-i="${i}">${T('حذف', 'Delete')}</button></div></div>`; }).join('')}</div><p><button type="button" class="btn s sm" id="hclr">${T('مسح السجل كله', 'Clear all history')}</button></p>` : `<p class="muted">${T('لا سجل بعد.', 'No history yet.')}</p>`) +
+      `<div class="box"><h3>${T('قارن بفحص سابق', 'Compare with a previous scan')}</h3><p class="small muted">${T('ارفع ملف JSON مصدَّرًا سابقًا من زر "تصدير JSON" لترى ما تغيّر بين الفحصين: أصول جديدة، أصول عولجت، وأولويات تغيّرت، مع تنبيه لأي P0/P1 جديد. المقارنة تتم هنا ولا يُرسل شيء.', 'Upload a JSON file previously exported with the "Export JSON" button to see what changed between scans: new assets, resolved assets and changed priorities, with an alert for any new P0/P1. The comparison happens here; nothing is sent.')}</p><input type="file" id="cmpf" accept="application/json,.json" aria-label="${T('ملف فحص سابق', 'Previous scan file')}"><div id="cmpout"></div></div>`;
     document.querySelectorAll('.hd').forEach(b => b.onclick = () => { M.history.remove(+b.dataset.i); renderHist(); if (last) renderDash(); });
     const c = $('hclr'); if (c) c.onclick = () => { M.history.clear(); renderHist(); if (last) renderDash(); };
+    const cf = $('cmpf'); if (cf) cf.onchange = () => { const f = cf.files && cf.files[0]; if (!f) return; if (f.size > 5 * 1024 * 1024) { $('cmpout').innerHTML = `<div class="alert err small">${T('ملف التقرير أكبر من 5 ميغابايت.', 'The report file is over 5 MB.')}</div>`; return; } f.text().then(txt => { let j; try { j = JSON.parse(txt); } catch (e) { j = null; } renderCompare(j); }).catch(() => { $('cmpout').innerHTML = `<div class="alert err small">${T('تعذّرت قراءة الملف.', 'Could not read the file.')}</div>`; }); };
+  }
+
+  // ---------- scan comparison ----------
+  function renderCompare(prev) {
+    const out = $('cmpout'); if (!out) return;
+    if (!last) { out.innerHTML = `<div class="alert warn small">${T('شغّل التحليل أولًا حتى توجد نتيجة حالية للمقارنة معها.', 'Run the analysis first so there is a current result to compare against.')}</div>`; return; }
+    let d;
+    try { d = M.compare.compare(prev, JSON.parse(M.exporter.toJSON(last, today()))); }
+    catch (e) { out.innerHTML = `<div class="alert err small">${T('الملف ليس تقرير JSON مصدَّرًا من هذه الأداة (زر "تصدير JSON").', 'The file is not a JSON report exported from this tool (the "Export JSON" button).')}</div>`; return; }
+    const dl = (a, b) => a == null || b == null ? '—' : (a === b ? '0' : (a - b > 0 ? '+' : '') + (a - b));
+    let h = `<p class="small">${T('المجموع', 'Total')}: ${d.after.total == null ? '—' : d.after.total} (${dl(d.after.total, d.before.total)}) · ${T('معرّض/مكسور', 'At risk/broken')}: ${d.after.atRisk == null ? '—' : d.after.atRisk} (${dl(d.after.atRisk, d.before.atRisk)}) · P0: ${d.after.P0 == null ? '—' : d.after.P0} (${dl(d.after.P0, d.before.P0)}) · P1: ${d.after.P1 == null ? '—' : d.after.P1} (${dl(d.after.P1, d.before.P1)}) · ${T('التقدم', 'Progress')}: ${d.after.progress == null ? '—' : d.after.progress + '%'}${d.after.progress != null && d.before.progress != null ? ' (' + (d.after.progress - d.before.progress > 0 ? '+' : '') + (d.after.progress - d.before.progress) + ')' : ''}</p>`;
+    if (d.alerts.length) h += `<div class="alert err small">${T('تنبيه: P0/P1 جديد منذ الفحص السابق', 'Alert: new P0/P1 since the previous scan')}: ${d.alerts.length}<ul>${d.alerts.slice(0, 20).map(a => `<li dir="ltr" class="mono">${esc(a.asset)}${a.source ? ' · ' + esc(a.source) : ''} (${esc(a.priority)})</li>`).join('')}${d.alerts.length > 20 ? `<li>${T('والمزيد...', 'and more...')}</li>` : ''}</ul></div>`;
+    const table = (rows, cols, cells) => rows.length ? `<div class="tw"><table><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, 50).map(r => `<tr>${cells(r)}</tr>`).join('')}</tbody></table></div>${rows.length > 50 ? `<p class="small muted">${T('أول 50 صفًا من', 'First 50 rows of')} ${rows.length}</p>` : ''}` : `<p class="small muted">${T('لا شيء.', 'None.')}</p>`;
+    h += `<h4>${T('أصول جديدة', 'New assets')} (${d.added.length})</h4>` + table(d.added, [T('الأصل', 'Asset'), T('المصدر', 'Source'), T('الأولوية', 'Priority')], r => `<td dir="ltr" class="mono">${esc(r.asset)}</td><td>${esc(r.source)}</td><td>${esc(r.priority)}</td>`);
+    h += `<h4>${T('أصول لم تعد موجودة (عولجت أو أزيلت)', 'Assets no longer present (fixed or removed)')} (${d.resolved.length})</h4>` + table(d.resolved, [T('الأصل', 'Asset'), T('المصدر', 'Source')], r => `<td dir="ltr" class="mono">${esc(r.asset)}</td><td>${esc(r.source)}</td>`);
+    h += `<h4>${T('تغيّرت حالتها أو أولويتها', 'Changed status or priority')} (${d.changed.length})</h4>` + table(d.changed, [T('الأصل', 'Asset'), T('الحالة', 'Status'), T('الأولوية', 'Priority')], r => `<td dir="ltr" class="mono">${esc(r.asset)}</td><td>${esc(r.fromStatus)} ← ${esc(r.toStatus)}</td><td>${esc(r.from)} ← ${esc(r.to)}</td>`);
+    out.innerHTML = h;
+  }
+
+  // ---------- crypto-agility (roadmap 2.6: self-assessment, not an audit) ----------
+  const agilAns = {}; // in-memory only: never saved, never sent
+  function renderAgility() {
+    const A = M.agility; if (!A || !$('tp-agil')) return;
+    const ix = I();
+    // Best-effort prefill from the current analysis; the user can override any answer.
+    if (last && !Object.keys(agilAns).length) {
+      if (last.items.some(i => /TLSv1\.3/.test(i.text))) agilAns.tls13 = 'yes';
+      if (last.counts.total > 0) agilAns.inventory = 'partial';
+    }
+    const r = A.assess(agilAns), answered = Object.keys(agilAns).length;
+    const col = { low: '#b3261e', medium: '#a68a00', high: '#2e7d32' }[r.grade];
+    let h = `<div class="alert ok small">${T('تقييم ذاتي: هل يستطيع نظامك تبديل الخوارزمية بسرعة؟ أجب بالأسئلة؛ ليس تدقيقًا ولا شهادة، والإجابات تبقى في هذه الصفحة ولا تُحفظ ولا تُرسل.', 'A self-assessment: can your system swap algorithms quickly? Answer the questions; this is not an audit or a certification, and answers stay in this page and are never saved or sent.')}</div>`;
+    h += A.QUESTIONS.map(q => `<div class="agq"><div class="agq-t"><b>${esc(q.q[ix])}</b><div class="small muted">${esc(q.help[ix])}</div></div><div class="agq-a">${A.ANSWERS.map(a => `<label><input type="radio" name="ag_${q.id}" value="${a}"${agilAns[q.id] === a ? ' checked' : ''}> ${A.ANSWER_TXT[a][ix]}</label>`).join('')}</div></div>`).join('');
+    h += `<div class="agscore"><div class="tr big"><i style="width:${r.score}%;background:${col}"></i></div><b style="color:${col}">${r.score}/100</b> <span class="pill" style="background:${col}">${A.GRADE_TXT[r.grade][ix]}</span>${answered < r.total ? `<span class="small muted"> · ${T('أجب عن كل الأسئلة لاكتمال الدرجة', 'answer every question for a complete score')} (${answered}/${r.total})</span>` : ''}</div>`;
+    if (answered && r.recs.length) h += `<div class="box"><h3>${T('التوصيات', 'Recommendations')}</h3><ol>${r.recs.map(x => `<li>${esc(x.rec[ix])}</li>`).join('')}</ol></div>`;
+    $('tp-agil').innerHTML = h;
+    A.QUESTIONS.forEach(q => document.querySelectorAll(`input[name="ag_${q.id}"]`).forEach(radio => radio.onchange = () => { agilAns[q.id] = radio.value; renderAgility(); }));
   }
 
   // ---------- tabs ----------
