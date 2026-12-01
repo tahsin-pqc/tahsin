@@ -1189,6 +1189,16 @@
     return { source: 'crt.sh', ok: true, status: r.status, names: [...names].sort(), entries: rows.length, issuers: [...issuers].slice(0, 10), earliest, latest };
   }
 
+  // Cert Spotter hands back base64 DER inside an object; a plain PEM string is accepted too.
+  function pemOf(c) {
+    if (typeof c === 'string') return c.includes('BEGIN CERTIFICATE') ? c : '';
+    if (!c || typeof c !== 'object' || typeof c.data !== 'string') return '';
+    if (c.type && c.type !== 'cert') return '';
+    const b64 = c.data.replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9+/=]+$/.test(b64) || b64.length < 100 || b64.length > 700000) return '';
+    return '-----BEGIN CERTIFICATE-----\n' + b64.replace(/(.{64})/g, '$1\n') + '\n-----END CERTIFICATE-----\n';
+  }
+
   // Cert Spotter: the full PEM certificate per issuance, so the existing X.509 parser can read the
   // signature algorithm, key type and size. Unauthenticated calls are rate limited by the service.
   async function spotterCerts(domain, opts) {
@@ -1198,8 +1208,11 @@
     const rows = Array.isArray(r.data) ? r.data : [];
     const certs = [];
     rows.slice(0, LIMITS.certs).forEach(x => {
-      if (!x || typeof x.cert !== 'string' || !x.cert.includes('BEGIN CERTIFICATE')) return;
-      certs.push({ pem: x.cert, dns: Array.isArray(x.dns_names) ? x.dns_names.filter(nameOk).slice(0, 40) : [], notBefore: Date.parse(x.not_before || '') || null, notAfter: Date.parse(x.not_after || '') || null, revoked: !!x.revoked });
+      if (!x) return;
+      // expand=cert returns {type:'cert', sha256, data} where data is base64 DER, not a PEM string.
+      const c = x.cert, pem = pemOf(c);
+      if (!pem) return;
+      certs.push({ pem, dns: Array.isArray(x.dns_names) ? x.dns_names.filter(nameOk).slice(0, 40) : [], notBefore: Date.parse(x.not_before || '') || null, notAfter: Date.parse(x.not_after || '') || null, revoked: !!x.revoked });
     });
     return { source: 'Cert Spotter', ok: true, status: r.status, certs, total: rows.length };
   }
@@ -1280,7 +1293,7 @@
     return res;
   }
 
-  M.discovery = { cleanDomain, crtNames, spotterCerts, doh, assetsFromCerts, discover, LIMITS, SRC };
+  M.discovery = { cleanDomain, crtNames, spotterCerts, doh, assetsFromCerts, discover, pemOf, LIMITS, SRC };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 // Crypto-agility self-assessment (roadmap phase 2.6). Questions + score + recommendations.
