@@ -14,7 +14,7 @@ Version 1.0. See "Known limits" below before relying on any output.
 - Not tested on real-world CBOM files from many scanners yet. Only the included samples and synthetic cases are covered by tests.
 
 ## Inputs
-CycloneDX CBOM JSON (1.6 and 1.7; other versions give a warning), openssl / testssl / sslscan text output, nmap -oX XML (nmap runs on your machine; the site only reads the XML), or a plain list of algorithm names. Limits: 2 MB per file, 20,000 items, text/JSON/XML extensions only. Files that look like they contain private keys or passwords are refused.
+CycloneDX CBOM JSON (1.6 and 1.7; other versions give a warning), openssl / testssl / sslscan text output, nmap -oX XML (nmap runs on your machine; the site only reads the XML), X.509 certificates in PEM form (.pem/.crt/.cer, DER parsed locally, expiry warnings), TLS server config files (nginx, Apache, OpenSSL; cipher expressions are not expanded and a notice says so), SSH config and public keys (sshd_config, authorized_keys, known_hosts; keys aggregated by type and size only, no key material kept), JWT tokens and JWKS files (only the header algorithm is read; the token and key material are discarded), or a plain list of algorithm names. Line-oriented files stream with no size limit; JSON/XML up to 32 MB; pasted text up to 2 MB; 20,000 items per source. Files that look like they contain private keys or passwords are refused.
 
 ## Method
 - Algorithm database with classes: classical, quantum-vulnerable, PQC, hybrid, deprecated, broken, unknown.
@@ -45,9 +45,10 @@ Open an issue using the feedback form: https://github.com/tahsin-pqc/tahsin/issu
 Files are processed in the browser and never uploaded; there is no server. Scan history is kept in localStorage (aggregate numbers only) and can be deleted. Google Fonts are loaded from Google. The consultation button only opens a public GitHub issue form with aggregate numbers; nothing is posted until you submit it. Do not put private keys or secrets in input files.
 
 ## Layout
-- `src/` modules: `core` (classifier), `util`, `parsers`, `regs`, `analyze`, `report`, `solutions`, `history`, `export`, `ui`.
+- `src/` modules: `core` (classifier), `util`, `parsers`, `suites` (cipher-suite decomposition), `stream` (bounded-memory streaming reader), `equations`, `regs`, `analyze`, `report`, `solutions`, `history`, `compare` (scan-to-scan diff), `export`, `ui`.
 - `build.js` inlines the modules into a single `index.html`. `tpl-main.html`, `style.css`, `ui.css` are the page template and styles.
 - `cli.js` is the older command-line report generator.
+- `python/` is an experimental Python companion sent by the project owner, vendored as-is: the website does not run it and nothing from it is deployed. See `python/README.md` for its honest status and what was ported from it.
 - `tests/` run with `npm test` (Node 18+, no dependencies). `tests/xss.html` is a browser check you can open through a local web server.
 
 ## Build and test
@@ -69,4 +70,3 @@ npm test
 
 ## Planned, not built
 - Full JSON-schema validation of CycloneDX documents (the parser is defensive and checks structure, but does not validate against the official schema).
-- Crypto dependency graph and a scan-to-scan comparison view.
