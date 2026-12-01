@@ -191,6 +191,27 @@
     const m = /^\s*(?:Ciphers?|Preferred|Accepted|Public Key Algorithm|Signature Algorithm|Key exchange group|Key exchange|Certificate)\s*:\s*(\S.*)$/i.exec(line);
     return [m && !/^\(/.test(m[1]) ? m[1].trim() : line];
   }
+  // Input hygiene (L4): ANSI colour codes (testssl without --color 0) are stripped before parsing, a source that is
+  // mostly non-printable bytes is refused instead of being read as a list of names, and a line only becomes an asset
+  // when it names something recognisable. Prose, "null" and "[1,2,3]" used to arrive as fake assets with no notice.
+  const ANSI = /\u001b\[[0-9;?]*[ -\/]*[@-~]/g;
+  const CTRL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ufffd]/g;
+  function nonPrintableRatio(s) { const m = String(s).match(CTRL); return m ? m.length / String(s).length : 0; }
+  const JSONLIT = /^(null|true|false|undefined|nan|none|n\/a|nil)$/i;
+  // Names are short, contain letters (Latin or Arabic), and are not bare JSON literals or punctuation/numbers.
+  function looksLikeName(s) {
+    const v = String(s == null ? '' : s).trim();
+    if (v.length < 2 || v.length > 200) return false;
+    if (JSONLIT.test(v)) return false;
+    if (!/[A-Za-z\u0600-\u06FF]/.test(v)) return false;
+    return P.classify(v).status !== 'review';
+  }
+  // Keep only real names; report how many lines named nothing recognised.
+  function nameItems(list) {
+    const keep = [], drop = [];
+    (list || []).forEach(i => (looksLikeName(i.text) ? keep : drop).push(i));
+    return { keep, dropped: drop.length };
+  }
   function parseSource(input, opts) {
     try { return parseSource0(input, opts); } catch (e) { return { mode: 'error', items: [], warnings: [], errors: ['invalid-cbom'] }; }
   }
@@ -201,10 +222,12 @@
     if (!text.trim()) { res.errors.push('empty'); return res; }
     if (text.length > (opts.maxBytes || LIMITS.maxBytes)) { res.errors.push('too-large'); return res; }
     if (SECRET.test(text)) { res.errors.push('secret'); return res; }
-    const t = text.trim();
+    const clean = text.replace(ANSI, '');
+    if (clean.length >= 256 && nonPrintableRatio(clean) > 0.02) { res.mode = 'error'; res.errors.push('binary-input'); return res; }
+    const t = clean.trim();
     // JWT audit: read each token's header alg, drop the token, keep only the aggregated result.
     const jwtAcc = { jwt: new Map(), jwtBad: 0 };
-    const stripped = collectJwt(jwtAcc, text);
+    const stripped = collectJwt(jwtAcc, clean);
     const jwtExtra = jwtItems(jwtAcc.jwt, jwtAcc.jwtBad);
     if (/^(<\?xml|<!--|<!|<nmaprun|<)/i.test(t)) return finish(nmapScan(stripped), jwtExtra);
     let data = null, jsonFailed = false;
@@ -231,6 +254,14 @@
         if (!res.items.length) res.warnings.push('no-assets');
         return finish(res, jwtExtra);
       }
+    }
+    if (data && Array.isArray(data) && data.length && data.every(x => typeof x === 'string' || typeof x === 'number')) {
+      // A JSON array of names (["RSA-2048","ECDSA P-256"]): each value is one name, not the raw JSON text.
+      const r = nameItems(data.slice(0, LIMITS.maxItems).map(x => ({ text: String(x).trim(), type: 'asset', where: '' })));
+      res.mode = 'list'; res.items = r.keep;
+      if (r.dropped && r.keep.length) res.warnings.push('unrecognised-lines-ignored');
+      if (!r.keep.length) res.warnings.push(r.dropped ? 'no-recognised-algorithm' : 'no-assets');
+      return finish(res, jwtExtra);
     }
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       const v = validateCbom(data); res.warnings.push(...v.warnings);
@@ -267,14 +298,18 @@
         const nk = x => String(x).toLowerCase().replace(/\s+\d{3,5}$/, ''); // "rsaEncryption 2048" and "rsaEncryption" are one asset
         const have = new Set(res.items.map(i => nk(i.text)));
         const ls = String(stripped).split(/\r?\n/), keep = ls.filter((l, i) => !NEG.test(l) && !/make sure you don't use|enabled services/i.test(l) && !(/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(l) && String(ls[i + 1] || '').trim() === '-')).flatMap(stripHeading).join('\n');
-        const extra = (P.parse(keep) || []).filter(i => !have.has(nk(i.text)) && P.classify(i.text).status !== 'review');
+        const extra = (P.parse(keep) || []).filter(i => !have.has(nk(i.text)) && looksLikeName(i.text));
         if (extra.length) { res.items = res.items.concat(extra); res.warnings.push('plain-lines-merged'); }
       } catch (e) {}
       if (!res.items.length) res.warnings.push('no-assets');
       return finish(res, jwtExtra);
     }
-    res.items = P.parse(stripped);
-    if (!res.items.length) res.warnings.push('no-assets');
+    // Plain list: one name per line. A line that names nothing recognised is dropped and reported, never
+    // turned into an asset of its own (prose and JSON leftovers used to become fake assets).
+    const r = nameItems(P.parse(stripped));
+    res.items = r.keep;
+    if (r.dropped && r.keep.length) res.warnings.push('unrecognised-lines-ignored');
+    if (!r.keep.length) res.warnings.push(r.dropped ? 'no-recognised-algorithm' : 'no-assets');
     return finish(res, jwtExtra);
   }
   function finish(res, extra) {
