@@ -32,3 +32,16 @@ test('plain list with a TLS line keeps every asset (no silent drop)', () => {
   for (const n of ['RSA-1024', 'AES-256', 'ECDSA P-256', 'TLSv1.2']) assert.ok(names.includes(n), n);
   assert.equal(run('RSA-1024\nAES-256\nECDSA P-256\nTLSv1.2').counts.P0, 1);
 });
+
+test('real TLS server config files are accepted, not refused as bad-type', () => {
+  for (const n of ['nginx.conf','httpd.conf','openssl.cnf','server.cfg','app.yaml','settings.yml','php.ini','sshd_config','id_rsa.key']) assert.equal(P.checkFile({ name: n, size: 4096 }), '', n);
+  const r = P.parseSource('ssl_protocols TLSv1.2 TLSv1.3;\nssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;\nssl_ecdh_curve X25519:prime256v1;');
+  assert.equal(r.mode, 'tls-config');
+  const names = r.items.map(i => i.text);
+  for (const n of ['TLSv1.2','TLSv1.3','ECDHE-ECDSA-AES128-GCM-SHA256','X25519']) assert.ok(names.includes(n), n);
+});
+test('a config file that contains a private key is still refused by the secret scan', () => {
+  const r = P.parseSource('ssl_protocols TLSv1.3;\n-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----');
+  assert.ok(r.errors.length > 0);
+  assert.equal(r.items.length, 0);
+});
