@@ -6,7 +6,8 @@ const fs = require('fs'), crypto = require('crypto');
 const version = require('./package.json').version;
 const files = ['index.html', 'tahsin.mjs', 'tahsin-' + version + '.mjs', 'docs.html', 'trust.html',
   'developers.html', 'api.html', 'quantum.html', 'checklist.html', 'playbook.html', 'glossary.html',
-  'faq.html', 'privacy.html', 'terms.html', 'copyright.html', '404.html'];
+  'faq.html', 'privacy.html', 'terms.html', 'copyright.html', '404.html',
+  'dashboard.html', 'tools.html', 'sitemap.html', 'sitemap.xml'];
 const rows = files.filter(f => fs.existsSync(f))
   .map(f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex') + '  ' + f);
 const body = '# Tahsin ' + version + ' published files, SHA-256 (sha256sum format)\n' +
