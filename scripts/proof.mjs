@@ -23,8 +23,13 @@ import { fileURLToPath } from 'node:url';
 import { ml_dsa65 } from '../vendor/noble/post-quantum/ml-dsa.js';
 
 export const SCHEMA = 'tahsin-proof-1';
+// The signature schema is versioned separately from the manifest format: a v2 signature signs the
+// log head along with the release and the manifest root, so the log entry it extends cannot be
+// rewritten without breaking the signature. The manifest format itself did not change.
+export const SCHEMA2 = 'tahsin-proof-2';
 export const ALGORITHM = 'ML-DSA-65';
 const DOMAIN = 'tahsin-proof-1';
+const DOMAIN2 = 'tahsin-proof-2';
 const ZERO = '0'.repeat(64);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -79,8 +84,9 @@ export function buildManifest(root, { release, commit = '', at = new Date().toIS
   };
 }
 
-export function messageFor(manifest) {
-  return Buffer.from(`${DOMAIN}|${manifest.release}|${manifest.root}`, 'utf8');
+export function messageFor(manifest, head) {
+  const base = `${manifest.release}|${manifest.root}`;
+  return Buffer.from(head ? `${DOMAIN2}|${base}|${head}` : `${DOMAIN}|${base}`, 'utf8');
 }
 
 export function publicKeyOf(seed) {
@@ -114,11 +120,11 @@ export function loadKey(root = ROOT) {
   return { seed: seedFrom(''), source: null };
 }
 
-export function signManifest(seed, manifest, at = new Date().toISOString()) {
+export function signManifest(seed, manifest, at = new Date().toISOString(), head = null) {
   const keys = ml_dsa65.keygen(seed);
-  const sig = ml_dsa65.sign(messageFor(manifest), keys.secretKey);
-  return {
-    schema: SCHEMA,
+  const sig = ml_dsa65.sign(messageFor(manifest, head), keys.secretKey);
+  const out = {
+    schema: head ? SCHEMA2 : SCHEMA,
     algorithm: ALGORITHM,
     key_id: keyId(keys.publicKey),
     release: manifest.release,
@@ -126,14 +132,20 @@ export function signManifest(seed, manifest, at = new Date().toISOString()) {
     signed_at: at,
     signature: Buffer.from(sig).toString('base64'),
   };
+  // The head is written into the file so a verifier never has to guess which message was signed.
+  if (head) out.head = head;
+  return out;
 }
 
 export function verifySignature(publicKey, signatureJson, manifest) {
   try {
     if (signatureJson.root !== manifest.root) return { ok: false, why: 'the signature is over a different manifest root' };
     if (signatureJson.release !== manifest.release) return { ok: false, why: 'the signature is over a different release' };
+    const v2 = signatureJson.schema === SCHEMA2;
+    const head = v2 ? String(signatureJson.head || '') : null;
+    if (v2 && !/^[0-9a-f]{64}$/.test(head)) return { ok: false, why: 'a tahsin-proof-2 signature must name the log head it was signed with' };
     const sig = new Uint8Array(Buffer.from(signatureJson.signature, 'base64'));
-    const ok = ml_dsa65.verify(sig, messageFor(manifest), publicKey);
+    const ok = ml_dsa65.verify(sig, messageFor(manifest, head), publicKey);
     return ok ? { ok: true } : { ok: false, why: 'the signature does not verify against the published key' };
   } catch (e) {
     return { ok: false, why: 'the signature could not be read: ' + e.message };
@@ -206,6 +218,11 @@ export function verifyTree(root = ROOT) {
       && last.manifest_sha256 === sha256hex(manifestText)
       && last.signature_sha256 === sha256hex(Buffer.from(signature.signature, 'base64'));
     add('log names this release', matches, matches ? '' : 'the last log entry does not describe the manifest and signature published here');
+    if (signature.schema === SCHEMA2) {
+      const headOk = last.prev === signature.head;
+      add('log head is signed', headOk, headOk ? 'the signature covers the log entry it extends'
+        : `the signature names head ${signature.head}, but the last entry extends ${last.prev}`);
+    }
   }
 
   out.manifest = { release: manifest.release, root: manifest.root, built_at: manifest.built_at, count: manifest.count };
@@ -225,7 +242,10 @@ export function signTree(root = ROOT, { release, commit = '', at = new Date().to
     return { skipped: true, reason: 'this exact set of files is already signed as entry ' + last.seq, manifest };
   }
   const keys = ml_dsa65.keygen(seed);
-  const signature = signManifest(seed, manifest, at);
+  // The entry this signature extends: the head of the log as it stands. It goes into the signed
+  // message, so a later rewrite of any entry below it no longer matches this signature.
+  const head = last ? last.entry : ZERO;
+  const signature = signManifest(seed, manifest, at, head);
 
   const pubPath = path.join(proofDir, 'public-key.json');
   const existing = fs.existsSync(pubPath) ? JSON.parse(fs.readFileSync(pubPath, 'utf8')) : null;
