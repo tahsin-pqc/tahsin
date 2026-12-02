@@ -21,51 +21,90 @@
       else cell += c;
     }
     row.push(cell); if (row.length > 1 || row[0] !== '') rows.push(row);
+    rows.unterminated = q;
     return rows;
   }
   function num(v) { var n = parseFloat(v); return isFinite(n) ? n : null; }
-  function normRow(o) {
-    var asset = String(o.asset == null ? '' : o.asset).trim();
-    if (!asset) return null;
+  // Names come from files we do not control. Strip bidi overrides/isolates and control characters (they can reorder
+  // or hide text in the table, the CSV and the printed plan) and cap the length.
+  var BAD_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+  var MAX_NAME = 300, MAX_ROWS = 50000;
+  function cleanName(v) {
+    var t = String(v == null ? '' : v).replace(BAD_CHARS, '').replace(/\s+/g, ' ').trim();
+    try { t = t.normalize('NFC'); } catch (e) {}
+    return t.length > MAX_NAME ? t.slice(0, MAX_NAME) + '\u2026' : t;
+  }
+  var STATUSES = { vulnerable: 1, weak: 1, review: 1, ok: 1, pqc: 1, hybrid: 1 };
+  function normRow(o, warns) {
+    var asset = cleanName(pick(o, ['asset', 'name', 'text']));
+    if (!asset) { warns.noname++; return null; }
     var why = o.priority_reason;
     if (Array.isArray(why)) why = why[0];
+    // The assessment uses P0-P3, R (review), M (hybrid/PQC) and none. Anything else is dropped, not guessed.
+    var pr = String(pick(o, ['priority', 'pr']) || '').trim(), prU = pr.toUpperCase();
+    if (/^P[0-3]$/.test(prU)) pr = prU;
+    else if (/^(R|M|none)$/i.test(pr)) pr = pr.toLowerCase() === 'none' ? 'none' : prU;
+    else { if (pr) warns.badpr++; pr = ''; }
+    var st = String(o.status == null ? '' : o.status).toLowerCase().trim();
+    if (!STATUSES[st]) {
+      // No usable status: a priority P0-P3 means the assessment wanted action; anything else is not guessed into a step.
+      if (st) warns.badstatus++; else warns.nostatus++;
+      st = /^P[0-3]$/.test(pr) ? (pr === 'P0' ? 'weak' : 'vulnerable') : 'ok';
+    }
     return {
       asset: asset,
-      type: String(o.type || '').toLowerCase(),
+      type: String(o.type || '').toLowerCase().trim(),
       family: String(o.family || '').toLowerCase(),
-      status: String(o.status || '').toLowerCase(),
-      role: String(o.usage_role || o.role || '').toLowerCase(),
-      source: String(o.source || ''),
-      locations: Array.isArray(o.locations) ? o.locations.join(' | ') : String(o.locations || ''),
-      priority: String(o.priority || '').toUpperCase().trim(),
+      status: st,
+      role: String(pick(o, ['usage_role', 'role']) || '').toLowerCase().trim(),
+      source: cleanName(o.source),
+      locations: cleanName(Array.isArray(o.locations) ? o.locations.join(' | ') : o.locations),
+      priority: pr,
       days: num(o.effort_person_days),
       year: num(o.exposure_year),
-      why: why ? String(why) : ''
+      why: why ? cleanName(why) : ''
     };
   }
-  // Accepts the assessment's JSON export, or its CSV export. Returns {rows, error}.
+  function pick(o, keys) { for (var i = 0; i < keys.length; i++) if (o[keys[i]] != null && o[keys[i]] !== '') return o[keys[i]]; return ''; }
+  // Accepts the assessment's JSON export, or its CSV export. Returns {rows, error, warns}.
   function parseInput(text) {
-    text = String(text || '').trim();
-    if (!text) return { rows: [], error: 'empty' };
-    var rows = [];
+    text = String(text || '').replace(/^\uFEFF/, '').trim();
+    var warns = { noname: 0, badpr: 0, badstatus: 0, nostatus: 0, short: 0, truncated: false, capped: false };
+    var res = { rows: [], error: null, warns: warns };
+    if (!text) { res.error = 'empty'; return res; }
+    var rows = [], raw = [];
     if (text[0] === '{' || text[0] === '[') {
       var j;
-      try { j = JSON.parse(text); } catch (e) { return { rows: [], error: 'json' }; }
-      var arr = Array.isArray(j) ? j : j && j.assets;
-      if (!Array.isArray(arr)) return { rows: [], error: 'shape' };
-      arr.forEach(function (o) { if (o && typeof o === 'object') { var r = normRow(o); if (r) rows.push(r); } });
+      try { j = JSON.parse(text); } catch (e) { res.error = 'json'; return res; }
+      if (j && typeof j === 'object' && !Array.isArray(j)) {
+        if (j.bomFormat) { res.error = 'cbom'; return res; }
+        if (j.tool && /scan diff/i.test(String(j.tool))) { res.error = 'diff'; return res; }
+        if (j.tool && /migration plan/i.test(String(j.tool))) { res.error = 'plan'; return res; }
+      }
+      var arr = Array.isArray(j) ? j : j && (j.assets || j.items);
+      if (!Array.isArray(arr)) { res.error = 'shape'; return res; }
+      raw = arr.filter(function (o) { return o && typeof o === 'object' && !Array.isArray(o); });
     } else {
       var t = parseCSV(text);
-      if (t.length < 2) return { rows: [], error: 'shape' };
+      if (t.unterminated) warns.truncated = true;
+      if (t.length < 2) { res.error = 'shape'; return res; }
       var head = t[0].map(function (h) { return h.trim().toLowerCase(); });
-      if (head.indexOf('asset') < 0 || head.indexOf('priority') < 0) return { rows: [], error: 'cols' };
+      if (head.indexOf('level') >= 0 && head.indexOf('verdict') >= 0) { res.error = 'diff'; return res; }
+      // This tool's own export: steps, not assets. Reading it back would invent a plan out of a plan.
+      if (head.indexOf('step') >= 0 && head.indexOf('wave') >= 0 && head.indexOf('kind') >= 0) { res.error = 'plan'; return res; }
+      var hasAsset = head.indexOf('asset') >= 0 || head.indexOf('text') >= 0;
+      if (!hasAsset || (head.indexOf('priority') < 0 && head.indexOf('pr') < 0)) { res.error = 'cols'; return res; }
       t.slice(1).forEach(function (cells) {
-        var o = {}; head.forEach(function (h, k) { o[h] = cells[k]; });
-        var r = normRow(o); if (r) rows.push(r);
+        if (cells.length < head.length) warns.short++;
+        var o = Object.create(null); head.forEach(function (h, k) { if (h && !(h in o)) o[h] = cells[k]; });
+        raw.push(o);
       });
     }
-    if (!rows.length) return { rows: [], error: 'shape' };
-    return { rows: rows, error: null };
+    if (raw.length > MAX_ROWS) { raw = raw.slice(0, MAX_ROWS); warns.capped = true; }
+    raw.forEach(function (o) { var r = normRow(o, warns); if (r) rows.push(r); });
+    if (!rows.length) { res.error = 'shape'; return res; }
+    res.rows = rows;
+    return res;
   }
 
   /* ---------- classification (keyword rules, stated on the page) ---------- */
@@ -96,129 +135,177 @@
   }
 
   /* ---------- plan ---------- */
-  function ruleKey(s) { return String(s).trim().toLowerCase(); }
+  function ruleKey(s) { return cleanName(s).toLowerCase(); }
   function parseRules(text) {
     var out = [];
     String(text || '').split(/\r?\n/).forEach(function (ln, i) {
       ln = ln.trim(); if (!ln || ln[0] === '#') return;
       var m = ln.split(/\s*>\s*/);
-      if (m.length !== 2 || !m[0] || !m[1]) out.push({ line: i + 1, bad: true, text: ln });
-      else out.push({ line: i + 1, a: ruleKey(m[0]), b: ruleKey(m[1]), text: ln });
+      if (m.length !== 2 || !m[0] || !m[1]) out.push({ line: i + 1, bad: true, text: cleanName(ln) });
+      else out.push({ line: i + 1, a: ruleKey(m[0]), b: ruleKey(m[1]), text: cleanName(ln) });
     });
     return out;
   }
 
+  // Binary min-heap on a comparison function (the ready list can hold thousands of steps).
+  function Heap(cmp) { this.a = []; this.cmp = cmp; }
+  Heap.prototype.push = function (x) {
+    var a = this.a, i = a.length, p; a.push(x);
+    while (i > 0) { p = (i - 1) >> 1; if (this.cmp(a[i], a[p]) >= 0) break; var t = a[i]; a[i] = a[p]; a[p] = t; i = p; }
+  };
+  Heap.prototype.pop = function () {
+    var a = this.a, top = a[0], last = a.pop(), n = a.length, i = 0;
+    if (n) {
+      a[0] = last;
+      for (;;) {
+        var l = 2 * i + 1, r = l + 1, m = i;
+        if (l < n && this.cmp(a[l], a[m]) < 0) m = l;
+        if (r < n && this.cmp(a[r], a[m]) < 0) m = r;
+        if (m === i) break;
+        var t = a[i]; a[i] = a[m]; a[m] = t; i = m;
+      }
+    }
+    return top;
+  };
+  Heap.prototype.size = function () { return this.a.length; };
+
   function buildPlan(rows, rulesText) {
     var nodes = [], skipped = [], i;
-    function add(n) { n.id = nodes.length; n.deps = []; nodes.push(n); return n; }
+    function add(n) { n.id = nodes.length; n.deps = []; n.depSet = {}; nodes.push(n); return n; }
+    function dep(n, d) { if (d && n !== d && !n.depSet[d.id]) { n.depSet[d.id] = 1; n.deps.push(d.id); } }
 
     var classified = rows.map(function (r) { return { r: r, kind: kindOf(r), group: groupOf(r) }; });
-    var pq = classified.filter(function (c) { return c.kind === 'ca' || c.kind === 'kex' || c.kind === 'sig'; });
-    var needGate = pq.length > 0;
-    var gate = needGate ? add({ kind: 'gate', rank: null, label: 'G0' }) : null;
+    var needGate = classified.some(function (c) { return c.kind === 'ca' || c.kind === 'kex' || c.kind === 'sig'; });
+    var gate = needGate ? add({ kind: 'gate', rank: null }) : null;
 
-    var cas = [], kexs = [], sigs = [], others = [];
+    var cas = [], kexs = [], sigs = [];
     classified.forEach(function (c) {
       if (c.kind === 'none') { skipped.push(c.r); return; }
-      var n = add({ kind: c.kind, r: c.r, group: c.group, rank: rankOf(c.r.priority), own: rankOf(c.r.priority), year: c.r.year });
-      if (c.kind === 'ca') cas.push(n); else if (c.kind === 'kex') kexs.push(n); else if (c.kind === 'sig') sigs.push(n); else others.push(n);
+      var n = add({ kind: c.kind, r: c.r, group: c.group, rank: rankOf(c.r.priority), year: c.r.year });
+      if (c.kind === 'ca') cas.push(n); else if (c.kind === 'kex') kexs.push(n); else if (c.kind === 'sig') sigs.push(n);
     });
-
-    var synthCA = null;
     function isCert(n) { return /certificate|cert/.test(n.r.type); }
-    var certSigs = sigs.filter(isCert);
+    var certSigs = sigs.filter(isCert), synthCA = null;
     if (!cas.length && certSigs.length) synthCA = add({ kind: 'caq', rank: null });
     var caSet = synthCA ? [synthCA] : cas;
     var trust = (certSigs.length && caSet.length) ? add({ kind: 'trust', rank: null }) : null;
 
-    function dep(n, d) { if (d && n.deps.indexOf(d.id) < 0) n.deps.push(d.id); }
     caSet.forEach(function (c) { dep(c, gate); });
-    // roots before the intermediates under them (only when the input shows both)
     var roots = cas.filter(function (c) { return isRoot(c.r); });
     cas.forEach(function (c) { if (!isRoot(c.r)) roots.forEach(function (rt) { dep(c, rt); }); });
     if (trust) caSet.forEach(function (c) { dep(trust, c); });
     kexs.forEach(function (k) { dep(k, gate); });
-    sigs.forEach(function (s) {
-      if (isCert(s)) dep(s, trust); else dep(s, gate);
-      if (s.group) kexs.forEach(function (k) { if (k.group === s.group) dep(s, k); });
+    // One hidden milestone per protocol group stands for "all key establishment in this group is done", so a
+    // signature depends on one node instead of on every key-establishment step (keeps the graph linear in size).
+    var ms = {};
+    kexs.forEach(function (k) {
+      if (!k.group) return;
+      if (!ms[k.group]) ms[k.group] = add({ kind: 'kexdone', hidden: true, group: k.group, rank: null });
+      dep(ms[k.group], k);
+    });
+    sigs.forEach(function (sg) {
+      if (isCert(sg)) dep(sg, trust); else dep(sg, gate);
+      if (sg.group && ms[sg.group]) { dep(sg, ms[sg.group]); sg.viaGroup = sg.group; }
     });
 
     // user rules
-    var warn = [], rules = parseRules(rulesText), customEdges = [];
+    var warn = [], rules = parseRules(rulesText), customTo = {};
+    var byName = {};
+    nodes.forEach(function (n) { if (n.r) { var k = ruleKey(n.r.asset); (byName[k] = byName[k] || []).push(n); } });
     rules.forEach(function (ru) {
       if (ru.bad) { warn.push({ type: 'syntax', line: ru.line, text: ru.text }); return; }
-      var A = nodes.filter(function (n) { return n.r && ruleKey(n.r.asset) === ru.a; });
-      var B = nodes.filter(function (n) { return n.r && ruleKey(n.r.asset) === ru.b; });
+      if (ru.a === ru.b) { warn.push({ type: 'self', line: ru.line, text: ru.text }); return; }
+      var A = byName[ru.a] || [], B = byName[ru.b] || [];
       if (!A.length || !B.length) { warn.push({ type: 'unknown', line: ru.line, text: ru.text }); return; }
-      A.forEach(function (a) { B.forEach(function (b) { if (a !== b) { dep(b, a); customEdges.push([a.id, b.id]); } }); });
+      A.forEach(function (a) { B.forEach(function (b) { dep(b, a); customTo[b.id] = 1; }); });
     });
+    var dupNames = 0; Object.keys(byName).forEach(function (k) { if (byName[k].length > 1) dupNames++; });
 
     // topological layers; cycle check
-    var N = nodes.length, indeg = nodes.map(function (n) { return n.deps.length; }), outs = nodes.map(function () { return []; });
+    var N = nodes.length, outs = nodes.map(function () { return []; }), indeg = nodes.map(function (n) { return n.deps.length; });
     nodes.forEach(function (n) { n.deps.forEach(function (d) { outs[d].push(n.id); }); });
-    var depth = nodes.map(function () { return 0; }), q = [], seen = 0, tmp = indeg.slice();
+    var depth = nodes.map(function () { return 0; }), q = [], tmp = indeg.slice(), order0 = [], h0 = 0;
     nodes.forEach(function (n) { if (!tmp[n.id]) q.push(n.id); });
-    while (q.length) {
-      var u = q.shift(); seen++;
-      outs[u].forEach(function (v) { depth[v] = Math.max(depth[v], depth[u] + 1); if (--tmp[v] === 0) q.push(v); });
+    while (h0 < q.length) {
+      var u = q[h0++]; order0.push(u);
+      outs[u].forEach(function (v) { if (depth[u] + 1 > depth[v]) depth[v] = depth[u] + 1; if (--tmp[v] === 0) q.push(v); });
     }
-    if (seen < N) {
-      var stuck = nodes.filter(function (n) { return tmp[n.id] > 0 && n.r; }).map(function (n) { return n.r.asset; });
-      return { error: 'cycle', cycle: stuck.slice(0, 8), warn: warn };
+    if (order0.length < N) {
+      // Report the loop itself, not everything that waits behind it: walk dependencies among the stuck nodes until one repeats.
+      var stuck = {}; nodes.forEach(function (n) { if (tmp[n.id] > 0) stuck[n.id] = 1; });
+      var cur = Object.keys(stuck)[0] | 0, seenAt = {}, path = [];
+      while (seenAt[cur] === undefined) {
+        seenAt[cur] = path.length; path.push(cur);
+        var nx = nodes[cur].deps.filter(function (d) { return stuck[d]; })[0];
+        if (nx === undefined) break; cur = nx;
+      }
+      var loop = path.slice(seenAt[cur] || 0).filter(function (id) { return nodes[id].r; }).map(function (id) { return nodes[id].r.asset; });
+      return { error: 'cycle', cycle: loop.slice(0, 8), warn: warn };
     }
 
     // effective priority: a prerequisite inherits the earliest priority among everything that needs it
-    var order0 = [], t2 = indeg.slice(), qq = [];
-    nodes.forEach(function (n) { if (!t2[n.id]) qq.push(n.id); });
-    while (qq.length) { var x = qq.shift(); order0.push(x); outs[x].forEach(function (v) { if (--t2[v] === 0) qq.push(v); }); }
     var eff = nodes.map(function (n) { return n.rank == null ? 99 : n.rank; }), why = nodes.map(function () { return -1; });
     for (i = order0.length - 1; i >= 0; i--) {
       var id = order0[i];
       outs[id].forEach(function (v) { if (eff[v] < eff[id]) { eff[id] = eff[v]; why[id] = v; } });
     }
-    nodes.forEach(function (n) { n.eff = eff[n.id]; n.pulledBy = (n.rank != null && eff[n.id] < n.rank) || n.rank == null ? why[n.id] : -1; });
+    function visibleOf(id) { var g = 0; while (id >= 0 && nodes[id].hidden && g++ < 10) id = why[id]; return id; }
 
-    // ordered: best available (effective priority, exposure year, name) first
-    var avail = [], d2 = indeg.slice(), seq = [];
-    nodes.forEach(function (n) { if (!d2[n.id]) avail.push(n.id); });
+    // ordered: best ready step (effective priority, depth, exposure year, name) first
     function key(a, b) {
       var A = nodes[a], B = nodes[b];
-      if (A.eff !== B.eff) return A.eff - B.eff;
+      if (eff[a] !== eff[b]) return eff[a] - eff[b];
       if (depth[a] !== depth[b]) return depth[a] - depth[b];
       var ya = A.year == null ? 9999 : A.year, yb = B.year == null ? 9999 : B.year;
       if (ya !== yb) return ya - yb;
-      return (A.r ? A.r.asset : A.kind).localeCompare(B.r ? B.r.asset : B.kind);
+      var na = A.r ? A.r.asset : A.kind, nb = B.r ? B.r.asset : B.kind;
+      return na < nb ? -1 : na > nb ? 1 : a - b;
     }
-    while (avail.length) {
-      avail.sort(key);
-      var pick = avail.shift(); seq.push(pick);
-      outs[pick].forEach(function (v) { if (--d2[v] === 0) avail.push(v); });
+    var heap = new Heap(key), d2 = indeg.slice(), seq = [];
+    nodes.forEach(function (n) { if (!d2[n.id]) heap.push(n.id); });
+    while (heap.size()) {
+      var pk = heap.pop(); seq.push(pk);
+      outs[pk].forEach(function (v) { if (--d2[v] === 0) heap.push(v); });
     }
-    var pos = {}; seq.forEach(function (id, k) { pos[id] = k + 1; });
-    var steps = seq.map(function (id) {
-      var n = nodes[id];
+    var internal = {}; seq.forEach(function (id, k) { internal[id] = k; });
+    var internalBad = 0;
+    nodes.forEach(function (n) { n.deps.forEach(function (d) { if (!(internal[d] < internal[n.id])) internalBad++; }); });
+
+    var pos = {}, vis = seq.filter(function (id) { return !nodes[id].hidden; });
+    vis.forEach(function (id, k) { pos[id] = k + 1; });
+    var steps = vis.map(function (id) {
+      var n = nodes[id], direct = [], groups = [];
+      n.deps.forEach(function (d) { if (nodes[d].hidden) groups.push(nodes[d].group); else direct.push(pos[d]); });
+      direct.sort(function (x, y) { return x - y; });
+      var pv = n.rank != null && eff[id] < n.rank ? visibleOf(why[id]) : -1;
       return {
         step: pos[id], wave: depth[id] + 1, kind: n.kind, asset: n.r ? n.r.asset : '', type: n.r ? n.r.type : '', group: n.group || '',
-        priority: n.rank == null ? '' : n.r.priority || prOf(n.rank), effective: n.eff >= 99 ? '' : prOf(n.eff),
-        pulledForward: n.rank != null && n.eff < n.rank, pulledBy: n.pulledBy >= 0 ? pos[n.pulledBy] : null,
-        prereq: n.deps.map(function (d) { return pos[d]; }).sort(function (a, b) { return a - b; }),
+        priority: n.rank == null ? '' : n.r.priority, effective: eff[id] >= 99 ? '' : prOf(eff[id]),
+        pulledForward: pv >= 0, pulledBy: pv >= 0 ? pos[pv] : null,
+        prereq: direct, prereqGroups: groups,
         days: n.r ? n.r.days : null, year: n.r ? n.r.year : null,
-        custom: customEdges.some(function (e) { return e[1] === id; }),
-        sameGroupKex: n.kind === 'sig' ? n.deps.some(function (d) { return nodes[d].kind === 'kex'; }) : false,
+        custom: !!customTo[id], sameGroupKex: !!n.viaGroup,
         why: n.r ? n.r.why : ''
       };
     });
-    var res = { steps: steps, skipped: skipped, warn: warn, waves: steps.reduce(function (m, s) { return Math.max(m, s.wave); }, 0), links: steps.reduce(function (m, s) { return m + s.prereq.length; }, 0), error: null };
+    var res = { steps: steps, skipped: skipped, warn: warn, dupNames: dupNames, error: null };
+    res.waves = steps.reduce(function (m, st) { return Math.max(m, st.wave); }, 0);
+    res.links = nodes.reduce(function (m, n) { return m + n.deps.length; }, 0);
     res.violations = verify(steps);
-    res.days = steps.reduce(function (a, s) { return a + (s.days || 0); }, 0);
-    res.daysKnown = steps.some(function (s) { return s.days != null; });
+    for (i = 0; i < internalBad; i++) res.violations.push(['hidden', 0]);
+    res.days = steps.reduce(function (a2, st) { return a2 + (st.days || 0); }, 0);
+    res.daysKnown = steps.some(function (st) { return st.days != null; });
     return res;
   }
-  // Independent re-check of the finished order: every prerequisite has a smaller step number and a smaller wave.
+  // Independent re-check of the finished order from the output alone: every prerequisite has a smaller step number and a
+  // smaller wave, and a step that waits on a protocol group comes after every key-establishment step in that group.
   function verify(steps) {
-    var by = {}, bad = [];
-    steps.forEach(function (s) { by[s.step] = s; });
-    steps.forEach(function (s) { s.prereq.forEach(function (p) { if (!(p < s.step) || !by[p] || !(by[p].wave < s.wave)) bad.push([p, s.step]); }); });
+    var by = {}, bad = [], lastKex = {};
+    steps.forEach(function (st) { by[st.step] = st; if (st.kind === 'kex' && st.group) lastKex[st.group] = Math.max(lastKex[st.group] || 0, st.step); });
+    steps.forEach(function (st) {
+      st.prereq.forEach(function (p) { if (!(p < st.step) || !by[p] || !(by[p].wave < st.wave)) bad.push([p, st.step]); });
+      (st.prereqGroups || []).forEach(function (g) { if (!(lastKex[g] < st.step)) bad.push([g, st.step]); });
+    });
     return bad;
   }
 
@@ -235,7 +322,7 @@
     var out = [head.join(',')];
     plan.steps.forEach(function (s) {
       var rs = reasonText(s);
-      out.push([s.step, s.wave, KIND_EN[s.kind], s.asset || actionName(s).en, s.type, s.group, s.priority, s.effective, s.prereq.join(' '), rs.en, rs.ar, s.days == null ? '' : s.days].map(csvCell).join(','));
+      out.push([s.step, s.wave, KIND_EN[s.kind], s.asset || actionName(s).en, s.type, s.group, s.priority, s.effective, s.prereq.concat((s.prereqGroups || []).map(function (g) { return 'all key establishment (' + g + ')'; })).join(' '), rs.en, rs.ar, s.days == null ? '' : s.days].map(csvCell).join(','));
     });
     return '\ufeff' + out.join('\r\n');
   }
@@ -249,7 +336,7 @@
       total_effort_person_days: plan.daysKnown ? plan.days : null,
       steps: plan.steps.map(function (s) {
         var rs = reasonText(s);
-        return { step: s.step, wave: s.wave, kind: s.kind, action: actionName(s).en, asset: s.asset || null, type: s.type || null, protocol_group: s.group || null, priority: s.priority || null, effective_priority: s.effective || null, prerequisite_steps: s.prereq, effort_person_days: s.days, reason_en: rs.en, reason_ar: rs.ar };
+        return { step: s.step, wave: s.wave, kind: s.kind, action: actionName(s).en, asset: s.asset || null, type: s.type || null, protocol_group: s.group || null, priority: s.priority || null, effective_priority: s.effective || null, prerequisite_steps: s.prereq, prerequisite_groups: s.prereqGroups || [], effort_person_days: s.days, reason_en: rs.en, reason_ar: rs.ar };
       }),
       no_action: plan.skipped.map(function (r) { return { asset: r.asset, status: r.status }; })
     }, null, 2);
