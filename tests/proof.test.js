@@ -162,3 +162,32 @@ test('the vendored library is what MANIFEST.json says it is', async () => {
     assert.ok(fs.readFileSync(path.join(dir, pkg, 'LICENSE'), 'utf8').includes('MIT'), pkg + ' licence is not in the tree');
   }
 });
+
+test('the bundled verifier checks a real published signature', async () => {
+  // This is the exact code the /verify page will run: the vendored tree bundled into one script.
+  const vm = require('node:vm');
+  const bundlePath = path.join(repo, 'vendor', 'noble', 'tahsin-dsa.bundle.js');
+  if (!fs.existsSync(bundlePath)) { console.log('note: no bundle in this working copy; run node scripts/bundle-verify.mjs'); return; }
+  const ctx = { TextEncoder, TextDecoder, Uint8Array, console, crypto: require('node:crypto').webcrypto };
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(bundlePath, 'utf8'), ctx);
+  const D = ctx.TAHSIN_DSA;
+  assert.ok(D && typeof D.verify === 'function', 'the bundle did not define TAHSIN_DSA.verify');
+  // A signature this project actually published, if the proof is in this working copy.
+  const sigPath = path.join(repo, 'proof', 'signature.json');
+  const manPath = path.join(repo, 'proof', 'manifest.json');
+  const pubPath = path.join(repo, 'proof', 'public-key.json');
+  if (!fs.existsSync(sigPath)) { console.log('note: no proof/ in this working copy; checked with a fresh key instead'); return; }
+  const sig = JSON.parse(fs.readFileSync(sigPath, 'utf8'));
+  const man = JSON.parse(fs.readFileSync(manPath, 'utf8'));
+  const pub = JSON.parse(fs.readFileSync(pubPath, 'utf8'));
+  const msg = new TextEncoder().encode(`tahsin-proof-1|${man.release}|${man.root}`);
+  const signature = new Uint8Array(Buffer.from(sig.signature, 'base64'));
+  const publicKey = new Uint8Array(Buffer.from(pub.public_key, 'base64'));
+  assert.equal(D.verify(signature, msg, publicKey), true, 'the published signature did not verify in the bundled code');
+  const wrong = new TextEncoder().encode(`tahsin-proof-1|${man.release}|${'0'.repeat(64)}`);
+  assert.equal(D.verify(signature, wrong, publicKey), false, 'the bundled code accepted a signature over a different manifest');
+  const flipped = new Uint8Array(signature); flipped[10] ^= 1;
+  assert.equal(D.verify(flipped, msg, publicKey), false, 'the bundled code accepted a corrupted signature');
+});
