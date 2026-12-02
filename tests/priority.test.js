@@ -87,3 +87,31 @@ test('same priority is ordered by the longer effective lifetime', () => {
   assert.equal(a.list[0].pr, 'P2'); assert.equal(a.list[1].pr, 'P2');
   assert.equal(a.list[0].text, 'ECDH-P384');
 });
+
+// ---- exposure timeline ----
+const T = (text, extra) => M.analyze.analyze(Object.assign({ Y: 5, Z: 15, now: 2026, sources: [Object.assign({ label: 't', text, life: 10 }, extra || {})] }, {}));
+
+test('timeline: data still secret when the machine arrives gets a readable-in year', () => {
+  const a = M.analyze.analyze({ Y: 5, Z: 15, now: 2026, sources: [{ label: 't', text: 'RSA-2048', life: 20 }] });
+  assert.equal(a.timeline.machineYear, 2041);
+  assert.equal(a.timeline.deadlineYear, 2036);
+  assert.equal(a.timeline.exposed, 1);
+  assert.equal(a.list[0].expYear, 2041);
+});
+
+test('timeline: data that expires before the machine arrives is not listed as exposed', () => {
+  const a = M.analyze.analyze({ Y: 5, Z: 15, now: 2026, sources: [{ label: 't', text: 'RSA-2048', life: 5 }] });
+  assert.equal(a.timeline.exposed, 0);
+  assert.equal(a.list[0].expYear, null);
+});
+
+test('timeline: the per-asset confidentiality lifetime moves the year in and out', () => {
+  const a = M.analyze.analyze({ Y: 5, Z: 15, now: 2026, sources: [{ label: 't', text: 'ECDH-P256', life: 5 }], over: { 'ecdh-p256': { cl: 30 } } });
+  assert.equal(a.timeline.exposed, 1);
+  assert.equal(a.list[0].expYear, 2041);
+});
+
+test('timeline: rows are ordered by the earliest deadline', () => {
+  const a = M.analyze.analyze({ Y: 5, Z: 15, now: 2026, sources: [{ label: 't', text: 'RSA-2048\nECDH-P256', life: 20 }], over: { 'ecdh-p256': { cl: 40 } } });
+  assert.equal(a.timeline.assets[0].text, 'ECDH-P256');
+});
