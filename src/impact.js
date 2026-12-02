@@ -28,7 +28,8 @@
     const add = (k, why) => lines.push({ gain: k, ar: pick(k, 'ar'), en: pick(k, 'en'), why });
     if (weakNow) {
       if (/md5/.test(t)) add('forge', 'MD5 collisions allow two different inputs with the same digest, so a signature or certificate over one can be replayed over the other.');
-      else if (/(rc4|des|3des|tdea|rc2|blowfish)/.test(t)) add('decrypt', 'A broken or deprecated cipher: traffic captured today can be decrypted with ordinary tools.');
+      else if (/(3des|tdea|triple-?des|des-?ede|cbc3)/.test(t)) add('decrypt', '3DES has a 64-bit block: the Sweet32 birthday attack breaks long-lived sessions, and it is deprecated (NIST SP 800-131A Rev.2).');
+      else if (/(rc4|des|rc2|blowfish)/.test(t)) add('decrypt', 'A broken or deprecated cipher: traffic captured today can be decrypted with ordinary tools.');
       else if (/(sha-?1|sha1)/.test(t) && role === 'sig') add('forge', 'SHA-1 collisions are practical, so a signature over one document can be moved to another.');
       else if (/(ssl|tlsv1\.0|tlsv1\.1|tlsv1$)/.test(t)) add('downgrade', 'An old protocol version that can be forced or attacked with known techniques.');
       else add('break_now', 'Rated broken or deprecated by the classifier for this use.');
