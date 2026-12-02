@@ -56,11 +56,15 @@
         empty: ['لا توجد مدخلات. حمّل ملفًا أو الصق محتواه أو جرّب العيّنة.', 'Nothing to read. Load a file, paste its contents, or try the sample.'],
         json: ['ملف JSON غير صالح.', 'That is not valid JSON.'],
         cols: ['ملف CSV يحتاج عمودي asset وpriority على الأقل (هذا ما يخرجه تصدير CSV في الأداة).', 'The CSV needs at least the asset and priority columns (the assessment tool\'s CSV export has them).'],
-        shape: ['لم أجد قائمة أصول. المطلوب تصدير JSON أو CSV من التقييم.', 'No asset list found. Use the JSON or CSV export from the assessment.']
+        cbom: ['هذا ملف CBOM خام وليس تصدير التقييم. مرّره أولًا على أداة التقييم ثم صدّر JSON أو CSV منها.', 'This is a raw CBOM, not an assessment export. Run it through the assessment tool first, then export JSON or CSV from there.'],
+        diff: ['هذا تصدير «مقارنة الفحص». خطة الترحيل تحتاج تصدير التقييم لأنه وحده يحمل نوع كل أصل ودوره وحالته.', 'This is a scan-diff export. The migration plan needs the assessment export, because only that carries each asset\'s type, role and status.'],
+        shape: ['لم أجد قائمة أصول. المطلوب تصدير JSON أو CSV من التقييم.', 'No asset list found. Use the JSON or CSV export from the assessment.'],
+        plan: ['هذا تصدير «خطة الترحيل» نفسه: خطوات لا أصول. المطلوب تصدير التقييم لكل أصل.', 'This is the migration plan\'s own export: steps, not assets. Load the per-asset assessment export instead.']
       }[parsed.error];
       showErr(m[0], m[1]); return;
     }
     var res = P.buildPlan(parsed.rows, $('rules').value);
+    res.inWarns = parsed.warns;
     if (res.error === 'cycle') {
       showErr('قواعدك تُكوّن حلقة: كل أصل فيها ينتظر الآخر، فلا ترتيب ممكن.', 'Your rules form a loop: each asset in it waits for another, so no order exists.', '<p class="small" dir="ltr">' + res.cycle.map(esc).join(' · ') + '</p>');
       return;
@@ -73,8 +77,16 @@
   function render(res, nIn) {
     var warn = '';
     res.warn.forEach(function (w) {
-      warn += '<li>' + (w.type === 'syntax' ? S('السطر ' + w.line + ': الصيغة «أصل > أصل».', 'Line ' + w.line + ': use "asset > asset".') : S('السطر ' + w.line + ': اسم غير موجود بين الأصول، فتجاهلته.', 'Line ' + w.line + ': a name is not among the assets, so it was ignored.')) + ' <code dir="ltr">' + esc(w.text) + '</code></li>';
+      warn += '<li>' + (w.type === 'syntax' ? S('السطر ' + w.line + ': الصيغة «أصل > أصل».', 'Line ' + w.line + ': use "asset > asset".') : w.type === 'self' ? S('السطر ' + w.line + ': القاعدة تشير إلى الأصل نفسه، فتجاهلتها.', 'Line ' + w.line + ': the rule names the same asset on both sides, so it was ignored.') : S('السطر ' + w.line + ': اسم غير موجود بين الأصول، فتجاهلته.', 'Line ' + w.line + ': a name is not among the assets, so it was ignored.')) + ' <code dir="ltr">' + esc(w.text) + '</code></li>';
     });
+    var w = res.inWarns || {};
+    if (w.truncated) warn += '<li>' + S('الملف ينتهي داخل نص مقتبس، فقد يكون مقطوعًا. راجع آخر الصفوف.', 'The file ends inside a quoted value, so it may be truncated. Check the last rows.') + '</li>';
+    if (w.short) warn += '<li>' + S(w.short + ' صفًا أقصر من الترويسة، فقد يكون الملف مقطوعًا. الحقول الناقصة تُعامل كفارغة.', w.short + ' row(s) are shorter than the header, so the file may be truncated. Missing fields are treated as empty.') + '</li>';
+    if (w.nostatus || w.badstatus) warn += '<li>' + S((w.nostatus + w.badstatus) + ' صفًا بلا حالة معروفة: من له أولوية P0-P3 يُعامل كحاجة لإجراء، والباقي لا خطوة له.', (w.nostatus + w.badstatus) + ' row(s) have no recognised status: those with priority P0-P3 are treated as needing action, the rest get no step.') + '</li>';
+    if (w.badpr) warn += '<li>' + S(w.badpr + ' صفًا بأولوية غير معروفة عُوملت كبلا أولوية.', w.badpr + ' row(s) had an unknown priority and were treated as having none.') + '</li>';
+    if (w.noname) warn += '<li>' + S(w.noname + ' صفًا بلا اسم أصل تم تجاهله.', w.noname + ' row(s) without an asset name were ignored.') + '</li>';
+    if (w.capped) warn += '<li>' + S('قُرئ أول 50,000 صف فقط.', 'Only the first 50,000 rows were read.') + '</li>';
+    if (res.dupNames) warn += '<li>' + S(res.dupNames + ' اسمًا مكررًا بين الأصول. كل صف خطوة مستقلة، وقاعدة بذلك الاسم تسري على كل نسخه.', res.dupNames + ' asset name(s) appear more than once. Each row is its own step, and a rule using that name applies to every copy.') + '</li>';
     $('rwarn').innerHTML = warn ? '<div class="alert"><ul>' + warn + '</ul></div>' : '';
     $('samplebar').hidden = !isSample;
     var steps = res.steps, nFix = steps.filter(function (s) { return s.kind === 'fix'; }).length;
@@ -89,16 +101,22 @@
     $('check').innerHTML = bad
       ? S('فشل فحص الترتيب: ' + bad + ' خطوة تسبق متطلبها. هذا خطأ في الأداة، لا تعتمد هذه الخطة.', 'Order check failed: ' + bad + ' step(s) come before a prerequisite. That is a bug in the tool; do not rely on this plan.')
       : S('فحص الترتيب: كل خطوة تأتي بعد كل متطلباتها (' + res.links + ' رابط اعتماد، 0 مخالفة). الفحص يغطي القواعد المذكورة أدناه فقط.', 'Order check: every step comes after all of its prerequisites (' + res.links + ' dependency links, 0 violations). The check covers only the rules listed below.');
-    var rows = steps.map(function (s) {
+    var CAP = 1000, shownSteps = steps.slice(0, CAP);
+    var rows = shownSteps.map(function (s) {
       var a = P.actionName(s), r = P.reasonText(s);
       var pr = s.pulledForward ? pill(s.priority) + ' <span class="pillarrow" aria-hidden="true">' + S('←', '→') + '</span> ' + pill(s.effective) : pill(s.kind === 'gate' || s.kind === 'trust' || s.kind === 'caq' ? s.effective : s.priority);
-      var pre = s.prereq.length ? '<span dir="ltr">' + s.prereq.join(', ') + '</span>' : '<span class="muted">' + S('لا شيء', 'none') + '</span>';
+      var pshow = s.prereq.slice(0, 8).join(', ') + (s.prereq.length > 8 ? ' \u2026 +' + (s.prereq.length - 8) : '');
+      var grp = (s.prereqGroups || []).map(function (g) { return '<div class="muted">' + S('كل تأسيس المفاتيح (' + g + ')', 'all key establishment (' + g + ')') + '</div>'; }).join('');
+      var pre = (s.prereq.length ? '<span dir="ltr">' + pshow + '</span>' : '') + grp;
+      if (!pre) pre = '<span class="muted">' + S('لا شيء', 'none') + '</span>';
       var act = s.asset ? '<bdi dir="ltr">' + esc(s.asset) + '</bdi>' : '<span class="ar">' + esc(a.ar) + '</span><span class="en">' + esc(a.en) + '</span>';
       return '<tr id="step-' + s.step + '"><td data-la="الخطوة" data-en="Step" class="sn"><b dir="ltr">' + s.step + '</b><span class="wv" dir="ltr">W' + s.wave + '</span></td>' +
         '<td data-la="العمل" data-en="Action" class="ac"><span class="kind">' + S(P.KIND_AR[s.kind], P.KIND_EN[s.kind]) + '</span><div class="act">' + act + '</div><div class="why"><span class="ar">' + esc(r.ar) + '</span><span class="en">' + esc(r.en) + '</span></div></td>' +
         '<td data-la="الأولوية" data-en="Priority" class="pr">' + pr + '</td>' +
         '<td data-la="بعد الخطوات" data-en="After steps" class="af">' + pre + '</td></tr>';
     }).join('');
+    if (!steps.length) rows = '<tr><td colspan="4" class="muted">' + S('لا يحتاج أي أصل في المدخلات إلى خطوة: كلها سليمة أو هجينة أو مقاومة كموميًا. لا شيء لترتيبه.', 'No asset in the input needs a step: all are ok, hybrid or post-quantum. Nothing to order.') + '</td></tr>';
+    if (steps.length > CAP) rows += '<tr><td colspan="4" class="muted">' + S('يُعرض أول ' + CAP + ' خطوة من ' + steps.length + '. التصدير يحوي الكل.', 'Showing the first ' + CAP + ' of ' + steps.length + ' steps. The exports have all of them.') + '</td></tr>';
     $('rows').innerHTML = rows;
     var sk = res.skipped.length ? '<summary>' + S('أصول بلا خطوات (' + res.skipped.length + ')', 'Assets with no step (' + res.skipped.length + ')') + '</summary><ul>' + res.skipped.map(function (r) { return '<li dir="ltr">' + esc(r.asset) + ' <span class="muted">(' + esc(r.status) + ')</span></li>'; }).join('') + '</ul>' : '';
     $('skipped').innerHTML = sk; $('skipped').hidden = !sk;
