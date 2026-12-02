@@ -95,8 +95,40 @@
     if (state !== 'ok' && h) { var hh = document.createElement('code'); hh.textContent = h; row.appendChild(hh); }
     box.appendChild(row);
   }
+  function tryBundle(buf) {
+    if (buf.byteLength < 64) return null;
+    try {
+      var o = JSON.parse(new TextDecoder().decode(buf));
+      return o && o.schema === 'tahsin-bundle-1' && Array.isArray(o.files) ? o : null;
+    } catch (e) { return null; }
+  }
+  function handleBundle(obj) {
+    var matched = 0, missed = 0;
+    return obj.files.reduce(function (p, e) {
+      return p.then(function () {
+        if (!e || typeof e.path !== 'string' || typeof e.b64 !== 'string') { missed++; return; }
+        var bin = atob(e.b64), u = new Uint8Array(bin.length);
+        for (var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+        return sha256(u).then(function (h) {
+          var i = findHash(h);
+          if (i >= 0) { close(i); matched++; return; }
+          var byPath = -1;
+          for (var j = 0; j < M.files.length; j++) if (M.files[j].path === e.path) { byPath = j; break; }
+          if (byPath >= 0) crack(byPath);
+          missed++;
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      addLog('verify-bundle.json', null, missed ? 'bad' : 'ok');
+      note(missed
+        ? T('الملف الواحد فيه ' + missed + ' مدخلًا لا يطابق المنشور.', 'The single file holds ' + missed + ' entries that do not match what was published.')
+        : T('الملف الواحد حمل ' + matched + ' ملفًا، وكلها مطابقة للمنشور.', 'The single file carried ' + matched + ' files, and every one matches what was published.'));
+    });
+  }
   function handle(file) {
     file.arrayBuffer().then(function (buf) {
+      var b = tryBundle(buf);
+      if (b) { handleBundle(b); return; }
       return sha256(buf).then(function (h) {
         var i = findHash(h), byName = -1;
         for (var k = 0; k < M.files.length; k++) if (M.files[k].path === file.name) { byName = k; break; }
