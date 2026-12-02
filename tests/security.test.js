@@ -12,9 +12,20 @@ test('CSV cells are protected against formula injection', () => {
 test('CSV export has BOM and guarded cells', () => {
   const a = M.analyze.analyze({ sources: [{ label: 'x', text: 'RSA-2048' }] }); const csv = M.exporter.toCSV(a); assert.equal(csv.charCodeAt(0), 0xfeff);
 });
-test('consultation link opens the public GitHub issue form with aggregate data', () => {
+test('consultation link is a mailto to the published address with aggregate data only', () => {
   const a = M.analyze.analyze({ sources: [{ label: 'secret-host.internal', text: 'RSA-2048' }] });
-  const u = M.solutions.mailto(a, 'en', '2026-01-01'); assert.ok(u.startsWith('https://github.com/tahsin-pqc/tahsin/issues/new?template=feedback.yml')); assert.ok(!/mailto|@gmail/.test(u)); assert.ok(!decodeURIComponent(u).includes('secret-host'));
+  const u = M.solutions.mailto(a, 'en', '2026-01-01');
+  assert.ok(u.startsWith('mailto:' + M.solutions.REQUEST_EMAIL + '?subject='));
+  const body = decodeURIComponent(u.split('&body=')[1]);
+  assert.ok(/assets/.test(body));
+  assert.ok(!body.includes('secret-host'));
+  assert.ok(!/https?:/.test(body));
+});
+test('the GitHub form is still offered as the fallback', () => {
+  const a = M.analyze.analyze({ sources: [{ label: 'secret-host.internal', text: 'RSA-2048' }] });
+  const u = M.solutions.githubFallback(a, 'en', '2026-01-01');
+  assert.ok(u.startsWith('https://github.com/tahsin-pqc/tahsin/issues/new?template=feedback.yml'));
+  assert.ok(!decodeURIComponent(u).includes('secret-host'));
 });
 test('built index.html loads all modules in a vm and runs the sample', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
