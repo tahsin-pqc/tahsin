@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-NVxQq9U1CIoivMjpBpWZkebQuuu2hQbz85H0FI1fh2w=' 'sha256-nh3QYs4iPKSH+ea9Y/BaMt2M2hiGVZrixyL5i4JMKeI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-mriLXdKjAe3wnK946bWkqpB/rsFfFv2ZCU7V2d9v55I=' 'sha256-ch+deEJrg7bgPSPPDuzEN0TTyeVlX9oamdrzDGXe+D0='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر</title><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta property="og:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta name="twitter:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -2805,7 +2805,7 @@ footer a{display:inline-block;padding:4px 3px}
       const room = MAX_TOTAL - all.length;
       if (items.length > room) { issues.push({ src: label, code: 'total-truncated', level: 'warning' }); }
       for (let k = 0; k < items.length && k < room; k++) all.push(items[k]);
-      return { label, mode: ps.mode, n: items.length, life, sens, impact, longSig: !!s.longSig };
+      return { label, mode: ps.mode, n: items.length, life, sens, impact, longSig: !!s.longSig, sha256: String(s.sha256 || ''), bytes: s.bytes || null, streamed: !!(s.items && s.items.length && s.mode) };
     });
     const groups = {};
     all.forEach(i => { const k = (i.text + '|' + i.src).toLowerCase(); const g = groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [] }); g.count++; if (i.where && g.wheres.length < 3 && !g.wheres.includes(i.where)) g.wheres.push(i.where); });
@@ -2986,7 +2986,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     h += `<section><h2>${T('المصادر', 'Input sources')}</h2><div class="tw"><table><thead><tr><th>${T('المصدر', 'Source')}</th><th>${T('النوع المُكتشف', 'Detected format')}</th><th>${T('الأصول', 'Assets')}</th><th>${T('عمر البيانات (سنة)', 'Data lifetime (yrs)')}</th><th>${T('الحساسية', 'Sensitivity')}</th></tr></thead><tbody>`;
     const modeN = { cbom: 'CycloneDX CBOM', scan: T('مخرجات ماسح نصية (openssl/testssl/sslscan)', 'Text scan output (openssl/testssl/sslscan)'), list: T('قائمة نصية', 'Plain list') }, sensN = { high: T('عالية', 'High'), medium: T('متوسطة', 'Medium'), low: T('منخفضة', 'Low') };
     a.srcInfo.forEach(s => h += `<tr><td>${esc(s.label)}</td><td>${modeN[s.mode]}</td><td>${s.n}</td><td>${s.life}</td><td>${sensN[s.sens]}</td></tr>`);
-    h += `</tbody></table></div></section>`;
+    h += `</tbody></table></div>${a.srcInfo.some(x => x.sha256) ? `<p class="small muted">${T('بصمة SHA-256 لكل ملف مُدخل مطبوعة أدناه. أي طرف ثالث يستطيع حساب sha256sum للملف نفسه ومقارنة البصمة، فيتأكد أن هذا التقرير يطابق الفحص الذي جاء منه، دون أن يثق بالأداة. الملفات التي لم تُقرأ كملف (نص ملصق، أو قراءة بتدفق) لا تحمل بصمة ملف.', 'The SHA-256 of every input file is printed below. A third party can run sha256sum on the same file and compare, confirming this report matches the scan it came from without trusting the tool. Inputs that were not read as a file (pasted text, streamed reads) carry no file fingerprint.')}</p><div class="tw"><table><thead><tr><th>${T('الملف', 'File')}</th><th>${T('الحجم (بايت)', 'Bytes')}</th><th>SHA-256</th></tr></thead><tbody>${a.srcInfo.map(x => `<tr><td>${esc(x.label)}</td><td>${x.bytes || '—'}</td><td dir="ltr" class="mono" style="overflow-wrap:anywhere">${esc(x.sha256 || T('لا بصمة (ليس ملفًا)', 'no fingerprint (not a file)'))}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>`;
     if (a.issues.length) h += `<section><h2>${T('تنبيهات المدخلات', 'Input notices')}</h2><ul>${a.issues.map(x => `<li><b>${esc(x.src)}</b>: ${esc(issueText(x.code, lang))}</li>`).join('')}</ul></section>`;
     if (a.unparsed && (a.unparsed.length || a.nonCrypto)) h += `<section><h2>${T('ما لم تفسّره الأداة', 'Not interpreted by the tool')}</h2><p class="muted">${T(`مكوّنات بلا خوارزمية مسمّاة (مواد مفاتيح): ${a.unparsed.length}. مكوّنات ليست أصولًا تشفيرية وتم تجاهلها: ${a.nonCrypto}.`, `Key material with no named algorithm: ${a.unparsed.length}. Components that are not cryptographic assets and were ignored: ${a.nonCrypto}.`)}</p>${a.unparsed.length ? `<ul>${a.unparsed.slice(0, 20).map(u => `<li dir="ltr" class="mono">${esc(u.src)}: ${esc(u.name || '(unnamed)')}</li>`).join('')}${a.unparsed.length > 20 ? `<li>${T('والمزيد...', 'and more...')}</li>` : ''}</ul>` : ''}</section>`;
     // findings
@@ -3242,6 +3242,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
       tool: 'Tahsin PQC readiness', engine: a.version.engine, rules_date: a.version.rules, generated: date,
       organisation: a.st.org, assumptions: { Y: a.st.Y, Z_central: a.st.Z, Z_optimistic: a.st.Zopt, Z_conservative: a.st.Zcons, team: a.st.team, units: a.st.units },
       summary: a.counts, progress_percent: a.progress, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
+      inputs: a.srcInfo.map(x => ({ label: x.label, format: x.mode, bytes: x.bytes || null, sha256: x.sha256 || null, assets: x.n })),
       conflicts: (a.conflicts || []).map(c => ({ asset: c.asset, field: c.field, sources: c.sources, merged: false, values: c.rows })), mosca: a.mosca.scenarios, timeline: a.timeline ? { as_of_year: a.timeline.now, Z: a.timeline.Z, Y: a.timeline.Y, readable_from_year: a.timeline.machineYear, migration_deadline_year: a.timeline.deadlineYear, exposed_assets: a.timeline.exposed, total_assets: a.timeline.total } : null, plan: a.plan, notices: a.issues,
       assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, priority_reason: g.prWhy ? g.prWhy : null, data_lifetime_years: g.life, confidentiality_lifetime_years: g.cl, trust_lifetime_years: g.tl, change_effort: g.ce || null, context_source: (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default', exposure_year: g.expYear || null, migration_deadline_year: g.expDeadline || null, adversary_gain: g.gain ? g.gain.en : null, adversary_gain_ar: g.gain ? g.gain.ar : null, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres }))
     }, null, 2);
@@ -3323,6 +3324,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
   $('to2').onclick = () => goStep(2); $('to1').onclick = () => goStep(1);
 
   // ---------- sources ----------
+  const sha256hex = async buf => { const d = await crypto.subtle.digest('SHA-256', buf); return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join(''); };
   function newSrc(label, text) { return { label: label || (T('مصدر ', 'Source ') + (S.length + 1)), text: text || '', life: 10, sens: 'high', impact: 'medium', longSig: false, note: '' }; }
   function renderSources() {
     const opt = (v, ar, en, cur) => `<option value="${v}"${cur === v ? ' selected' : ''}>${T(ar, en)}</option>`;
@@ -3568,7 +3570,10 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
         const r = await readFile(f); if (r.err) { bad.push([r.err, f.name]); continue; }
         const p = M.parsers.parseSource(r.text, { maxBytes: M.parsers.LIMITS.maxFileText });
         if (p.errors.length) { p.errors.forEach(e => bad.push([e, f.name])); continue; }
-        const s = newSrc(f.name.slice(0, 120), r.text); s.note = T('تمت قراءة ', 'Read ') + p.items.length + T(' أصل (' + p.mode + ')', ' assets (' + p.mode + ')') ; S.push(s);
+        const s = newSrc(f.name.slice(0, 120), r.text); s.note = T('تمت قراءة ', 'Read ') + p.items.length + T(' أصل (' + p.mode + ')', ' assets (' + p.mode + ')');
+        // Fingerprint the exact file bytes so a third party can confirm the report matches the file.
+        try { const buf = await f.arrayBuffer(); s.sha256 = await sha256hex(buf); s.bytes = buf.byteLength; } catch (e) { s.sha256 = ''; }
+        S.push(s);
         p.warnings.forEach(w => bad.push([w, f.name, 'warn']));
       } else {
         // Large line-oriented file: stream with bounded memory; content is not kept in the page.
@@ -3608,7 +3613,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
       units: { tls: v('u_tls'), cert: v('u_cert'), code: v('u_code'), other: v('u_other'), weak: v('u_weak') },
       juris: Array.from(document.querySelectorAll('#juris input:checked')).map(x => x.value),
       over: OV,
-      sources: S.filter(s => s.text.trim() || (s.items && s.items.length)).map(s => ({ label: s.label, text: s.text, items: s.items, mode: s.mode, life: s.life, sens: s.sens, impact: s.impact, longSig: s.longSig })) };
+      sources: S.filter(s => s.text.trim() || (s.items && s.items.length)).map(s => ({ label: s.label, text: s.text, items: s.items, mode: s.mode, life: s.life, sens: s.sens, impact: s.impact, longSig: s.longSig, sha256: s.sha256 || '', bytes: s.bytes || null })) };
   }
   function runAnalysis() {
     const st = settings(); if (!st.sources.length) { setStatus('none'); goStep(1); return; }
