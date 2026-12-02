@@ -83,10 +83,10 @@ svg.seal{width:min(72vw,380px);height:auto;overflow:visible}
 <div><em><span class="ar">الجذر</span><span class="en">manifest root</span></em><b id="root" dir="ltr">…</b></div>
 </div>
 <label class="drop" id="drop"><input type="file" id="file" multiple hidden>
-<span><span class="ar">أفلت ملفات هذا الموقع هنا، أو اخترها</span><span class="en">Drop this site's files here, or choose them</span></span></label>
+<span><span class="ar">أعطِ الصفحة ملفات هذا الموقع هنا، أو اخترها، فيكتمل الختم</span><span class="en">Hand the page this site's files here, or choose them, and the seal fills</span></span></label>
 <div class="hint"><span class="ar">الملفات تُقرأ داخل المتصفح فقط ولا تُرسل إلى أي مكان.</span><span class="en">Files are read in the browser only and are never sent anywhere.</span></div>
 </div></div>
-<p class="muted"><span class="ar">الختم يظهر كاملًا عندما تتحقق من كل ملف منشور. والملف الذي تغيّر يكسر الختم عند موضعه ويبقى مكسورًا.</span><span class="en">The seal closes fully when you have checked every published file. A file that changed breaks the seal at its place and it stays broken.</span></p></section><section class="card" id="what"><h2><span class="ar">ما تفحصه هذه الصفحة</span><span class="en">What this page checks</span></h2>
+<p class="muted"><span class="ar">الختم يبدأ مفتوحًا: أعطِ الصفحة ملفات الموقع، فيُغلق كل ملف تتحقق منه قطعته، وحين تُفحص السبعة عشر يُغلق كاملًا. والملف الذي تغيّر يكسر الختم عند موضعه ويبقى مكسورًا.</span><span class="en">The seal starts open. Hand the page this site's files: each one it checks closes its segment, and when all 17 are checked it closes whole. A file that changed breaks the seal at its place and it stays broken.</span></p></section><section class="card" id="what"><h2><span class="ar">ما تفحصه هذه الصفحة</span><span class="en">What this page checks</span></h2>
 <ul>
 <li><span class="ar"><b>التوقيع:</b> توقيع ML-DSA-65 على قائمة الملفات، يُتحقق منه هنا في متصفحك بالشيفرة نفسها المنشورة في المستودع.</span><span class="en"><b>The signature:</b> an ML-DSA-65 signature over the file list, verified here in your browser with the same code the repository publishes.</span></li>
 <li><span class="ar"><b>الجذر:</b> يُعاد حساب بصمة قائمة الملفات من الملف نفسه، ويُقارن بالجذر الذي وقّعه المستودع.</span><span class="en"><b>The root:</b> the hash of the file list is recomputed from the list itself and compared with the root the repository signed.</span></li>
