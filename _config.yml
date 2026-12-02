@@ -3,3 +3,18 @@
 # Dot-directories are excluded by default, so .well-known must be listed to be published.
 include:
   - ".well-known"
+# Build files that are not part of the site. They sit at the repository root, so without this list
+# GitHub Pages serves them; the verify page names what the site serves outside the signed set, and
+# these three have no business being in it. The Jekyll defaults are repeated because setting
+# exclude replaces them.
+exclude:
+  - dev-page.js
+  - package.json
+  - RELEASE_READINESS.md
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+  - vendor/bundle/
+  - vendor/cache/
+  - vendor/gems/
+  - vendor/ruby/
