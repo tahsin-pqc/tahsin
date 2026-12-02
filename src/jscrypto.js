@@ -49,7 +49,12 @@
     out.lines = lines.length;
     if (lines.length > LIMITS.lines) { out.error = 'too-many-lines'; return out; }
     const seen = new Set();
+    // The cap is a cap on the work and on the report. It used to sit inside the per-line rule loop and
+    // returned from that one rule, so the next line carried on adding findings and a file could report
+    // any number of them. Now the scan stops at the cap and says that it stopped.
+    let full = false;
     lines.forEach((line, i) => {
+      if (full) return;
       if (line.length > 4000) line = line.slice(0, 4000);
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) return; // a comment line is not a call
       for (const r of RULES) {
@@ -64,10 +69,11 @@
         if (!alg.length && r.needsAlg) f.hint = f.hint || 'algorithm-dynamic';
         out.findings.push(f);
         alg.forEach(a => out.items.push({ text: a, type: 'code', where: (name || 'snippet') + ':' + (i + 1) }));
-        if (out.findings.length >= LIMITS.findings) return;
+        if (out.findings.length >= LIMITS.findings) { full = true; break; }
       }
     });
     out.ok = true;
+    if (full) out.notes.push('js-findings-truncated');
     if (!out.findings.length) out.notes.push('js-no-crypto-calls');
     if (out.findings.some(f => f.hint === 'algorithm-dynamic')) out.notes.push('js-dynamic-algorithm');
     if (out.findings.some(f => f.rule === 'math-random')) out.notes.push('js-weak-random');
