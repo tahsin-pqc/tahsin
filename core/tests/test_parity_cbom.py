@@ -64,6 +64,32 @@ def test_tls13_style_suites_match_the_python_parser():
     assert [a["asset"] for a in cpp["assets"]] == [a.name for a in py]
 
 
+FIXTURES = sorted((ROOT / "tests" / "fixtures").glob("*.json"))
+
+
+def _cbom_fixtures():
+    out = []
+    for f in FIXTURES:
+        try:
+            doc = json.loads(f.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        if isinstance(doc, dict) and "components" in doc:
+            out.append(f)
+    return out
+
+
+@pytest.mark.skipif(not BIN.exists(), reason="tahsin-core not built")
+@pytest.mark.parametrize("fixture", _cbom_fixtures(), ids=lambda p: p.name)
+def test_every_cbom_fixture_matches_the_python_parser(fixture):
+    """Every CycloneDX CBOM the test suite already carries: same assets, same order."""
+    doc = json.loads(fixture.read_text(encoding="utf-8"))
+    py = parsers.parse_cbom(str(fixture), doc)
+    cpp = core_assets(fixture)
+    assert cpp["error"] is None
+    assert [a["asset"] for a in cpp["assets"]] == [a.name for a in py]
+
+
 @pytest.mark.skipif(not BIN.exists(), reason="tahsin-core not built")
 def test_certificate_assets_follow_their_references():
     """A certificate names its signing algorithm and its key by bom-ref; both paths follow the
