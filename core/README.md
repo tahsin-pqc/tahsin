@@ -18,7 +18,7 @@ The C++17 engine that will be the single source of truth for analysis, with the 
   `WITH` clause are handled too.
 - Certificate assets follow their `signatureAlgorithmRef` and `subjectPublicKeyRef` bom-refs, as
   the Python parser does, falling back to the name written inline when a reference is missing.
-- `tests/test_parity_cbom.py` — pytest, 5 tests pass: full asset parity with the Python parser on
+- `tests/test_parity_cbom.py` — pytest, 15 tests pass: full asset parity with the Python parser on
   `sample-cbom.json` (19 assets, same order, same locations); the same parity on a TLS 1.3 style
   fixture; algorithm components keeping the name the document gives them, in document order; and
   a certificate resolving both references; and a non-CBOM file reported as `no-components` with zero
@@ -31,6 +31,10 @@ The C++17 engine that will be the single source of truth for analysis, with the 
     python3 -m pytest core/tests -q
 
 ## What is not here yet
+
+What the core reads, and what it deliberately skips: only the three asset types the analysis
+understands (algorithm, certificate, protocol). Key material, implementations and anything else in
+the document are not assets here, and the Python parser skips them too.
 
 Classification, priorities, exposure timeline, crypto domino, HNDL overlap, capacity simulator,
 clarity score, hybrid and compliance readiness, P0-P3 output, and the Python CLI calling this core
