@@ -1,0 +1,89 @@
+const test = require('node:test'), assert = require('node:assert');
+const { M, read } = require('./helpers');
+// The three per-asset fields the user sets in the results table: confidentiality lifetime,
+// trust lifetime and change effort. They are optional; empty means the user did not say and
+// the ranking falls back to the source-level lifetime, which must be visible in the reason.
+const A = (text, over, extra) => M.analyze.analyze(Object.assign({ Y: 5, Z: 15, sources: [Object.assign({ label: 't', text, life: 10 }, extra || {})], over: over || {} }, {}));
+const one = (text, over, extra) => A(text, over, extra).list[0];
+
+test('without the three fields the order is the default and says so', () => {
+  const g = one('ECDH-P256');
+  assert.equal(g.pr, 'P2');
+  assert.equal(g.ctx.cl, false); assert.equal(g.ctx.tl, false); assert.equal(g.ctx.ce, false);
+  assert.match(g.prWhy[1], /Default order/);
+  assert.match(g.prWhy[0], /الترتيب افتراضي/);
+});
+
+test('a confidentiality lifetime longer than the margin raises key exchange to P1', () => {
+  const g = one('ECDH-P256', { 'ecdh-p256': { cl: 20 } });
+  assert.equal(g.pr, 'P1');
+  assert.equal(g.cl, 20);
+  assert.match(g.prWhy[1], /confidentiality lifetime you entered is 20 years/);
+  const short = one('ECDH-P256', { 'ecdh-p256': { cl: 3 } });
+  assert.equal(short.pr, 'P2');
+});
+
+test('a trust lifetime longer than Z raises a signature to P2, a short one keeps it at P3', () => {
+  assert.equal(one('ECDSA-P256').pr, 'P3');
+  const long = one('ECDSA-P256', { 'ecdsa-p256': { tl: 20 } });
+  assert.equal(long.pr, 'P2');
+  assert.match(long.prWhy[1], /trust lifetime you entered is 20 years/);
+  assert.equal(one('ECDSA-P256', { 'ecdsa-p256': { tl: 5 } }).pr, 'P3');
+});
+
+test('change effort moves the priority one step: hardware and vendor earlier, config later, library unchanged', () => {
+  const key = 'ecdh-p256';
+  assert.equal(one('ECDH-P256', { [key]: { ce: 'hardware' } }).pr, 'P1');
+  assert.equal(one('ECDH-P256', { [key]: { ce: 'vendor' } }).pr, 'P1');
+  assert.equal(one('ECDH-P256', { [key]: { ce: 'library' } }).pr, 'P2');
+  const p1 = one('ECDH-P256', { [key]: { cl: 20, ce: 'config' } });
+  assert.equal(p1.pr, 'P2', 'a quick configuration setting moves P1 back to P2');
+  assert.match(p1.prWhy[1], /quick configuration setting/);
+});
+
+test('the fields never lower a broken asset: P0 stays P0', () => {
+  const g = one('MD5', { md5: { cl: 1, tl: 1, ce: 'config' } });
+  assert.equal(g.pr, 'P0');
+  assert.equal(g.status, 'weak');
+});
+
+test('an unknown key or an out-of-range value changes nothing', () => {
+  const a = A('ECDH-P256', { 'not-this-asset': { cl: 20 } });
+  assert.equal(a.list[0].pr, 'P2');
+  const b = A('ECDH-P256', { 'ecdh-p256': { cl: 500, tl: -3, ce: 'teleport' } });
+  assert.equal(b.st.over['ecdh-p256'].cl, 100);
+  assert.equal(b.st.over['ecdh-p256'].tl, 0);
+  assert.equal(b.st.over['ecdh-p256'].ce, undefined);
+});
+
+test('the reason line names the fields that drove the position', () => {
+  const g = one('ECDH-P256', { 'ecdh-p256': { cl: 20, ce: 'hardware' } });
+  assert.match(g.prWhy[1], /confidentiality lifetime/);
+  assert.match(g.prWhy[1], /hardware change/);
+});
+
+test('assets with user context are counted, and the count is zero when none are set', () => {
+  assert.equal(A('ECDH-P256\nECDSA-P256').counts.withContext, 0);
+  assert.equal(A('ECDH-P256\nECDSA-P256', { 'ecdh-p256': { cl: 20 } }).counts.withContext, 1);
+});
+
+test('the export carries the three fields and where they came from', () => {
+  const a = A('ECDH-P256\nECDSA-P256', { 'ecdh-p256': { cl: 20, ce: 'hardware' } });
+  const j = JSON.parse(M.exporter.toJSON(a, '2026-12-02'));
+  const k = j.assets.find(x => /ECDH/i.test(x.asset)), s = j.assets.find(x => /ECDSA/i.test(x.asset));
+  assert.equal(k.confidentiality_lifetime_years, 20);
+  assert.equal(k.change_effort, 'hardware');
+  assert.equal(k.context_source, 'user');
+  assert.equal(s.context_source, 'default');
+  assert.equal(s.change_effort, null);
+  assert.ok(Array.isArray(k.priority_reason));
+  const csv = M.exporter.toCSV(a);
+  assert.match(csv.split('\r\n')[0], /confidentiality_lifetime_years,trust_lifetime_years,change_effort,context_source/);
+});
+
+test('same priority is ordered by the longer effective lifetime', () => {
+  // Z is set high so both stay P2 and only the lifetime separates them.
+  const a = M.analyze.analyze({ Y: 5, Z: 30, sources: [{ label: 't', text: 'ECDH-P256\nECDH-P384', life: 10 }], over: { 'ecdh-p384': { cl: 20 } } });
+  assert.equal(a.list[0].pr, 'P2'); assert.equal(a.list[1].pr, 'P2');
+  assert.equal(a.list[0].text, 'ECDH-P384');
+});
