@@ -145,7 +145,7 @@
       const room = MAX_TOTAL - all.length;
       if (items.length > room) { issues.push({ src: label, code: 'total-truncated', level: 'warning' }); }
       for (let k = 0; k < items.length && k < room; k++) all.push(items[k]);
-      return { label, mode: ps.mode, n: items.length, life, sens, impact, longSig: !!s.longSig };
+      return { label, mode: ps.mode, n: items.length, life, sens, impact, longSig: !!s.longSig, sha256: String(s.sha256 || ''), bytes: s.bytes || null, streamed: !!(s.items && s.items.length && s.mode) };
     });
     const groups = {};
     all.forEach(i => { const k = (i.text + '|' + i.src).toLowerCase(); const g = groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [] }); g.count++; if (i.where && g.wheres.length < 3 && !g.wheres.includes(i.where)) g.wheres.push(i.where); });
