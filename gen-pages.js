@@ -365,7 +365,28 @@ svg.seal{width:min(72vw,380px);height:auto;overflow:visible}
 .drop.over{border-color:#c9510c;background:#fdf1e8}
 .hint{color:#5d6677;font-size:.78rem;margin-top:8px}
 .muted{color:#5d6677;font-size:.84rem}
-@media(prefers-reduced-motion:reduce){.seg path,.fp,.tear{transition:none}}`;
+@media(prefers-reduced-motion:reduce){.seg path,.fp,.tear{transition:none}}
+.warn{border:1px solid #f0c9b3;background:#fdf3ec;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:.84rem;line-height:1.55}
+.warn b{display:block;margin-bottom:4px}
+.alt{margin:12px 0;border-top:1px solid #e1e6ef;padding-top:10px}
+.alt summary{cursor:pointer;font-size:.85rem;color:#c9510c;font-weight:600}
+.altbody{display:grid;gap:8px;margin-top:10px}
+.altbody .lbl2{font-size:.8rem;color:#5d6677}
+.altbody textarea,.altbody input{width:100%;font:13px ui-monospace,Menlo,monospace;padding:8px 10px;border:1px solid #d5dbe6;border-radius:8px;background:#fff;color:#1c2230}
+.altbody button{justify-self:start;font:600 .82rem system-ui,sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #c9510c;background:#c9510c;color:#fff;cursor:pointer}
+.altbody button:hover{background:#a8420a}
+.out{font-size:.8rem;color:#2f6b41}
+.out:empty{display:none}
+.pick{display:block;width:100%;min-height:48px;margin:14px 0 10px;font:700 1rem system-ui,sans-serif;border-radius:12px;border:1px solid #c9510c;background:#c9510c;color:#fff;cursor:pointer}
+.pick:hover{background:#a8420a}
+.log{margin-top:10px;display:grid;gap:6px}
+.log:empty{display:none}
+.lrow{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:.8rem;padding:7px 10px;border-radius:8px;background:#f7f8fa;border:1px solid #e1e6ef}
+.lrow.ok{border-color:#bcd8c5;background:#f2f8f4}
+.lrow.bad,.lrow.none{border-color:#eecfc7;background:#fdf4f1}
+.lrow .lname{font-weight:600}
+.lrow .lstate{color:#5d6677}
+.lrow code{font:11px ui-monospace,Menlo,monospace;color:#5d6677;word-break:break-all;direction:ltr}`;
 
 const JS = `(function(){var l='ar';try{var v=localStorage.getItem('tahsin.lang');l=(v==='ar'||v==='en')?v:(/^ar/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'')?'ar':'en')}catch(e){}
 function set(x,s){document.documentElement.lang=x;document.documentElement.dir=x==='ar'?'rtl':'ltr';document.body.dataset.lang=x;document.title=document.body.getAttribute('data-t-'+x);if(s)try{localStorage.setItem('tahsin.lang',x)}catch(e){}}
