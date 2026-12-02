@@ -1,7 +1,7 @@
 export default [
   {
     files: ["src/**/*.js", "build.js", "build-esm.js", "cli.js", "gen-pages.js", "dev-page.js", "csp.js", "check-repro.js", "tests/**/*.js"],
-    ignores: ["tahsin.mjs", "tahsin-0.4.0.mjs", "index.html"],
+    ignores: ["tahsin.mjs", "tahsin-0.4.0.mjs", "index.html", "tests/fixtures/**"],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: "module",
@@ -13,6 +13,7 @@ export default [
         FormData: "readonly", TextEncoder: "readonly", TextDecoder: "readonly", crypto: "readonly",
         performance: "readonly", requestAnimationFrame: "readonly", alert: "readonly", confirm: "readonly",
         WebAssembly: "readonly", atob: "readonly", btoa: "readonly", queueMicrotask: "readonly",
+        AbortController: "readonly", AbortSignal: "readonly",
         structuredClone: "readonly", getComputedStyle: "readonly", matchMedia: "readonly",
         ResizeObserver: "readonly", MutationObserver: "readonly", IntersectionObserver: "readonly",
         HTMLElement: "readonly", Node: "readonly", Event: "readonly", CustomEvent: "readonly",
