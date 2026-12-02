@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 const assert = require('assert');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const root = path.join(__dirname, '..');
-const PAGES = ['index.html', 'docs.html', 'trust.html', 'developers.html', 'api.html', 'quantum.html',
+const PAGES = ['index.html', 'verify.html', 'docs.html', 'trust.html', 'developers.html', 'api.html', 'quantum.html',
   'checklist.html', 'playbook.html', 'glossary.html', 'faq.html', 'privacy.html', 'terms.html',
   'copyright.html', '404.html'];
 // Published paths people may already link to, or that a release hands out.
