@@ -26,7 +26,7 @@
     if (strong) return { pr: 'P0', why: ['Used in a signature, certificate or TLS/cipher context where the weakness is exploitable today.', 'مستخدم في توقيع أو شهادة أو سياق TLS/تشفير حيث الضعف قابل للاستغلال اليوم.'] };
     return { pr: 'P1', why: ['Usage context is not stated. Deprecated, not broken everywhere: confirm where it is used. It becomes P0 if it protects a signature or a TLS connection.', 'سياق الاستخدام غير محدد. متقادم وليس مكسورًا في كل حال: تحقّق من مكان استخدامه. يصبح P0 إذا كان يحمي توقيعًا أو اتصال TLS.'] };
   }
-  const defaults = () => ({ Z: 15, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
+  const defaults = () => ({ Z: 10, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
   function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
   // Stable key for the per-asset context: the asset text, lowercased and trimmed.
   const assetKey = text => String(text == null ? '' : text).toLowerCase().trim();
@@ -37,7 +37,7 @@
     const d = defaults(), keys = Object.keys(d.units), u = Object.assign({}, d.units, (s && s.units) || {});
     const st = Object.assign(d, s || {});
     st.units = {}; keys.forEach(k => st.units[k] = num(u[k], 0, 365, 1));
-    st.Y = num(st.Y, 0, 50, 5); st.Z = num(st.Z, 1, 100, 15); st.Zopt = num(st.Zopt, 1, 100, 25); st.Zcons = num(st.Zcons, 1, 100, 10);
+    st.Y = num(st.Y, 0, 50, 5); st.Z = num(st.Z, 1, 100, 10); st.Zopt = num(st.Zopt, 1, 100, 25); st.Zcons = num(st.Zcons, 1, 100, 10);
     st.team = Math.round(num(st.team, 1, 1000, 2)); st.rate = num(st.rate, 0, 1e7, 0);
     st.now = Math.round(num(st.now, 2000, 2200, new Date().getFullYear()));
     st.org = String(st.org || '').slice(0, 120);
@@ -58,6 +58,8 @@
     return st;
   }
 
+  // Root/intermediate CAs, code-signing and firmware keys: long issuance and replacement cycles.
+  const CRIT = /(^|[^a-z])(root|intermediate|ca)([^a-z]|$)|code-?sign|authenticode|firmware|secure-?boot/;
   function analyze(settings) {
     const st = sanitize(settings);
     const MAX_TOTAL = 50000; // global cap across all sources (each source is also capped at 20,000)
@@ -91,8 +93,11 @@
         if (it.status === 'weak') { pr = 'P0'; const w = weakContext(it); if (w) { pr = w.pr; it.prWhy = w.why; } }
         else if (it.status === 'vulnerable') {
           const ar = [], en = [], CEN = { config: ['إعداد', 'a configuration setting'], library: ['تحديث مكتبة', 'a library update'], vendor: ['إصدار من المورّد', 'a vendor release'], hardware: ['استبدال عتاد', 'a hardware change'] };
-          if (role === 'sig') pr = it.longSig ? 'P2' : 'P3';
-          else pr = it.atRisk ? 'P1' : 'P2';
+          const critInfra = CRIT.test(String(it.text || '').toLowerCase()) || /certificate/.test(it.type || '') && CRIT.test(String(it.cname || '').toLowerCase());
+          if (role === 'sig') {
+            pr = (it.longSig || critInfra) ? 'P2' : 'P3';
+            if (critInfra) { ar.push('بنية ثقة حرجة (CA أو توقيع شيفرة أو فيرموير): دورة الإصدار والاستبدال هي القيد، فتبدأ مبكرًا وفق NIST IR 8547 §4.2'); en.push('critical trust infrastructure (CA, code-signing or firmware): the issuance and replacement cycle is the constraint, so it starts early per NIST IR 8547 §4.2'); }
+          } else pr = it.atRisk ? 'P1' : 'P2';
           if (sens === 'low') pr = lower(pr);
           if (impact === 'high' && role !== 'sig') pr = bump(pr);
           if (role === 'sig' && it.ctx.tl) {
@@ -128,7 +133,7 @@
         // same way. Z is the user's assumption, not a forecast.
         const lifeFor = role === 'sig' ? it.tl : it.cl;
         it.expLife = lifeFor;
-        it.expYear = (it.status === 'vulnerable' || it.status === 'weak') && lifeFor > st.Z ? st.now + st.Z : null;
+        it.expYear = (it.status === 'vulnerable' || it.status === 'weak') && lifeFor + st.Y > st.Z ? st.now + st.Z : null;
         it.expDeadline = it.expYear ? it.expYear - st.Y : null;
         // What an adversary gains if this asset falls, from the primitive and the role only.
         it.gain = M.impact ? M.impact.of(it) : null;
@@ -172,7 +177,11 @@
     const c = s => list.filter(i => i.status === s).length, p = s => list.filter(i => i.pr === s).length;
     const n = list.length;
     const counts = { raw: all.length, total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid'), P0: p('P0'), P1: p('P1'), P2: p('P2'), P3: p('P3'), R: p('R') };
-    counts.atRisk = counts.vulnerable + counts.weak;
+    // "At risk" means the Mosca set: key-establishment or encryption assets whose data lifetime plus the
+    // migration time crosses Z. Broken symmetric/hash assets are counted separately as broken today.
+    const moscaSet = i => (i.status === 'vulnerable' || (i.status === 'weak' && i.cls !== 'broken' && i.family === 'public-key')) && i.role !== 'sig';
+    counts.atRisk = list.filter(i => moscaSet(i) && i.atRisk).length;
+    counts.brokenNow = counts.weak;
     counts.withContext = list.filter(i => i.ctx && (i.ctx.cl || i.ctx.tl || i.ctx.ce)).length;
     counts.conflicts = conflicts.length;
     // Readiness = progress on assets that need migration. Symmetric/hash/TLS-version assets rated OK by name are NOT counted as quantum-ready.
@@ -199,7 +208,10 @@
       g.forEach(x => { const r = x.rules && x.rules[0]; if (r && !fixes.includes(r.id)) fixes.push(r.id); });
       return { pr, groups: g.length, assets: g.length, occurrences: g.reduce((a, x) => a + x.count, 0), days: d, weeks: d ? Math.ceil(d / st.team / 5) : 0, cost: st.rate ? d * st.rate : 0, rules: fixes };
     }).filter(Boolean);
-    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, version: VERSION };
+    // The share is kept as a numerator and a denominator, never as a single percentage headline:
+    // it is an internal indicator and is not comparable across scans.
+    const migrated = Math.round((counts.pqc + 0.5 * counts.hybrid) * 10) / 10;
+    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, migrated, need, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, version: VERSION };
   }
 
   M.analyze = { analyze, defaults, roleFromName, sanitize, assetKey, VERSION };
