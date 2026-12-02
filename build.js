@@ -2,7 +2,7 @@ const fs = require('fs');
 const s1 = fs.readFileSync('sample-cbom.json', 'utf8'), s2 = fs.readFileSync('sample-scan.txt', 'utf8');
 const css = fs.readFileSync('style.css','utf8') + fs.readFileSync('ui.css','utf8');
 const MODS = ['core','util','parsers','suites','stream','confscan','x509','discovery','algoinfo','keystore','jscrypto', 'impact','agility','equations','regs','analyze','report','solutions','history','compare','export'].map(n => fs.readFileSync('src/' + n + '.js', 'utf8').replace(/<\/script/g, '<\\/script')).join('\n');
-const { navHtml } = require('./nav.js');
+const { navHtml, footerHtml } = require('./nav.js');
 const MARK = "<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Tahsin\"><defs><linearGradient id=\"gm\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff8f45\"/><stop offset=\"1\" stop-color=\"#e5500a\"/></linearGradient></defs><path d=\"M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z\" fill=\"url(#gm)\"/><path d=\"M32 3.5 56 12v18.5C56 45 46 56 32 61z\" fill=\"#000\" opacity=\".08\"/><circle cx=\"32\" cy=\"26\" r=\"9\" fill=\"#fff\"/><path d=\"M27.5 32h9l3 15h-15z\" fill=\"#fff\"/><circle cx=\"32\" cy=\"26\" r=\"3.6\" fill=\"#e5500a\"/><path d=\"M32 12.2a13.8 13.8 0 0 1 13.8 13.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.4\" stroke-linecap=\"round\" opacity=\".55\"/></svg>";
 
 const MODHASH = require('./integrity').moduleInfo();
@@ -36,7 +36,7 @@ ${navHtml("index.html", true)}
 </div></header>
 
 ${fs.readFileSync('tpl-main.html','utf8')}
-<footer><div class="wrap"><div class="logo" style="color:#fff;margin-bottom:12px">${MARK}<span class="wm"><b>Tahsin · تحصين</b></span></div><span class="ar"><a href="docs.html">التوثيق</a> · <a href="quantum.html">محاكي Shor</a> · <a href="api.html">API</a> · <a href="privacy.html">الخصوصية</a> · <a href="terms.html">الشروط</a> · <a href="copyright.html">حقوق النشر</a><br>الشيفرة على <a href="https://github.com/tahsin-pqc/tahsin">github.com/tahsin-pqc/tahsin</a> · جميع المعالجة داخل متصفحك.</span><span class="en"><a href="docs.html">Docs</a> · <a href="quantum.html">Shor demo</a> · <a href="api.html">API</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="copyright.html">Copyright</a><br>Code on <a href="https://github.com/tahsin-pqc/tahsin">github.com/tahsin-pqc/tahsin</a> · All processing happens in your browser.</span>${HASH}</div></footer>
+${footerHtml("index.html")}
 
 <script>window.SAMPLES=${JSON.stringify({cbom:s1,scan:s2}).replace(/</g,"\\u003c")};</script>
 <script id="mods">${MODS}</script>
