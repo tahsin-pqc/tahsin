@@ -169,3 +169,28 @@ footer .sp{flex:1}
   .hero h1,.hero p{color:#000}.layout{margin:0;display:block}.card{box-shadow:none;break-inside:avoid;background:#fff;color:#000}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* top menu: one icon, one panel, both directions */
+nav .wrap{position:relative}
+.mbtn{display:inline-flex;align-items:center;gap:9px;background:transparent;border:1px solid var(--line);border-radius:11px;padding:8px 12px;color:var(--ink);cursor:pointer;font:inherit}
+.mbtn:hover,.mbtn:focus-visible{border-color:var(--acc);color:#fff;outline:none}
+.mico{display:grid;gap:3px}
+.mbar{display:block;width:18px;height:2px;border-radius:2px;background:currentColor}
+.msr{font-size:.82rem;color:var(--mut)}
+.mpanel{position:absolute;inset-inline-end:16px;top:calc(100% - 4px);display:none;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px;z-index:95;box-shadow:0 30px 60px -30px rgba(0,0,0,.8);width:min(880px,calc(100vw - 32px))}
+.mpanel.open{display:block}
+.mpanel-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px 24px}
+.mg{display:grid;gap:2px;align-content:start}
+.mg b{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.mg a{padding:5px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.92rem}
+.mg a:hover{background:rgba(242,106,27,.14);color:var(--acc2)}
+.mg a.on{color:var(--acc2)}
+@media(max-width:760px){.mpanel{inset-inline:8px;left:8px;right:8px;max-width:none;max-height:72vh;overflow:auto}.mpanel-in{grid-template-columns:1fr}.msr{display:none}}
+/* footer sitemap */
+.fgrid{flex:1 1 100%;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:18px 26px;padding:4px 0 18px}
+.fg{display:grid;gap:2px;align-content:start}
+.fg b{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#93a5c0;margin-bottom:4px}
+.fg a{color:#9fb0cc;text-decoration:none;padding:3px 0;font-size:.88rem}
+.fg a:hover,.fg a.on{color:#fff}
+.fbot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-top:1px solid rgba(255,255,255,.1);padding-top:14px;font-size:.85rem}
+.fnote{font-size:.8rem;color:#8fa0bb;margin-top:10px}
