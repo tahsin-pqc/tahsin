@@ -12,9 +12,15 @@ jobs:
       - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
         with: { python-version: "3.12" }
       - run: pip install ziglang==0.17.1
-      - run: npm run build
+      # The module hash is built first: the pages print it in the footer.
       - run: node build-esm.js
+      - run: npm run build
       - run: node gen-pages.js
+      # Same reason as the reproducibility check: the manifest describes the rebuilt pages,
+      # so it is only meaningful on the rebuild commit or a tag.
+      - name: The published hash manifest matches the published files
+        if: contains(github.event.head_commit.message, 'Rebuild') || startsWith(github.ref, 'refs/tags/')
+        run: node hash-assets.js --check
       # Source-only commits land before the rebuild commit, so the generated pages are
       # legitimately stale there. Run the reproducibility check where it means something:
       # the rebuild commit itself, or a tag.
