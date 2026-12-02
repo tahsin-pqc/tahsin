@@ -83,3 +83,47 @@ test('a keystore with no certificate yields no assets and says so', () => {
   assert.equal(a.items.length, 0);
   assert.ok(a.warnings.includes('keystore-no-certificates'));
 });
+
+// The iteration count and salt come from the file, and PBKDF2 cost grows linearly with both, so a
+// 2.5 KB PKCS#12 could hold the page for minutes. These build the smallest PFX that reaches the
+// PBES2 parser, so the bound can be tested without a fixture of that size.
+const TLV = (tag, body) => { const l = body.length; const len = l < 128 ? [l] : l < 256 ? [0x81, l] : [0x82, l >> 8, l & 255]; return Buffer.from([tag].concat(len, Array.from(body))); };
+const SEQ = (...k) => TLV(0x30, Buffer.concat(k));
+const OID = h => TLV(0x06, Buffer.from(h, 'hex'));
+const OCTET = b => TLV(0x04, b);
+const CTX0 = b => TLV(0xa0, b);
+const INT = n => { const b = []; let v = n; do { b.unshift(v & 255); v = Math.floor(v / 256); } while (v > 0); if (b[0] & 0x80) b.unshift(0); return TLV(0x02, Buffer.from(b)); };
+function pfxWithIterations(iter) {
+  const pbes2 = SEQ(OID('2a864886f70d01050d'), SEQ(
+    SEQ(OID('2a864886f70d01050c'), SEQ(OCTET(Buffer.alloc(8, 7)), INT(iter))),
+    SEQ(OID('60864801650304012a'), OCTET(Buffer.alloc(16, 3)))
+  ));
+  const encryptedData = SEQ(INT(0), SEQ(OID('2a864886f70d010701'), pbes2, CTX0(Buffer.alloc(32, 9))));
+  const safeContents = SEQ(SEQ(OID('2a864886f70d010706'), CTX0(encryptedData)));
+  return new Uint8Array(SEQ(INT(3), SEQ(OID('2a864886f70d010701'), CTX0(OCTET(safeContents)))));
+}
+
+test('a PKCS#12 that asks for billions of KDF iterations is refused, not run', async () => {
+  const t0 = Date.now();
+  const r = await K.parsePkcs12(pfxWithIterations(2000000000), 'x');
+  const ms = Date.now() - t0;
+  assert.ok(r.notes.includes('kdf-iterations-too-large:2000000000'), JSON.stringify(r.notes));
+  assert.ok(ms < 1000, 'refused before deriving anything, took ' + ms + ' ms');
+  assert.equal(r.certificates.length, 0);
+});
+
+test('a PKCS#12 with zero iterations is refused by name', async () => {
+  const r = await K.parsePkcs12(pfxWithIterations(0), 'x');
+  assert.ok(r.notes.includes('kdf-iterations-invalid'), JSON.stringify(r.notes));
+});
+
+test('an oversized salt in the KDF parameters is refused', async () => {
+  const pbes2 = SEQ(OID('2a864886f70d01050d'), SEQ(
+    SEQ(OID('2a864886f70d01050c'), SEQ(OCTET(Buffer.alloc(4096, 7)), INT(2048))),
+    SEQ(OID('60864801650304012a'), OCTET(Buffer.alloc(16, 3)))
+  ));
+  const encryptedData = SEQ(INT(0), SEQ(OID('2a864886f70d010701'), pbes2, CTX0(Buffer.alloc(32, 9))));
+  const safeContents = SEQ(SEQ(OID('2a864886f70d010706'), CTX0(encryptedData)));
+  const r = await K.parsePkcs12(new Uint8Array(SEQ(INT(3), SEQ(OID('2a864886f70d010701'), CTX0(OCTET(safeContents))))), 'x');
+  assert.ok(r.notes.some(n => /^kdf-salt-too-large/.test(n)), JSON.stringify(r.notes));
+});
