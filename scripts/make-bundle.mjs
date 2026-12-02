@@ -2,6 +2,7 @@
 // file instead of seventeen. It is not listed in SHA256SUMS.txt, because it carries that file: a file
 // that contains the sums cannot also be listed in them. Its integrity does not depend on being listed:
 // the page checks every entry against the signed manifest, so a changed byte anywhere cracks the seal.
+// The bundle is rebuilt by the one-shot regen run and is checked entry by entry on the verify page.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
