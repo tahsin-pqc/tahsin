@@ -65,6 +65,7 @@ const body = [
   `<section class="card" id="limits"><h2>${B('الحدود', 'The limits')}</h2>
 ${P('التوقيع يعني أن هذه البايتات نشرتها أتمتة هذا المستودع ولم تتغير بعده. ولا يعني أن شخصًا باسمه وقّع، ولا أن التحليل صحيح. ومن يستطيع تغيير إعدادات المستودع يستطيع استبدال المفتاح، ولهذا يُنشر معرّف المفتاح في التوقيع وفي السجل.', 'The signature means these bytes were published by this repository\'s automation and have not changed since. It does not mean a named person signed, and it does not mean the analysis is right. Whoever can change the repository\'s settings can replace the key, which is why the key id is published in the signature and in the log.')}
 ${P('هذه الصفحة تتحقق من الملفات التي تعطيها لها. ولا تجلب شيئًا من الشبكة: لا يوجد طلب واحد عند فتحها، فما تراه هنا هو ما في الصفحة وحدها.', 'This page checks the files you give it. It fetches nothing: opening it makes no request at all, so what you see is what the page itself carries.')}
+${P('هذه الصفحة نفسها ليست في القائمة الموقّعة: الصفحة لا تستطيع أن تحسب بصمة نفسها. ملفها محفوظ في تاريخ المستودع وفي وسم الإصدار.', 'This page itself is not in the signed list: a page cannot hash its own bytes. Its file is kept by the repository history and the release tag.')}
 <p class="muted" dir="ltr">key id <code dir="ltr">${K.key_id}</code> · release <code dir="ltr">${M.release}</code></p></section>`,
 ].join('');
 
