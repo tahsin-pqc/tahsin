@@ -3,6 +3,9 @@
   const M = window.PQCM, $ = id => document.getElementById(id), esc = M.util.esc;
   const TITLE = ['تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر', 'Tahsin | تحصين: post-quantum cryptography readiness for the Gulf and Egypt'];
   let lang = 'ar', rlang = 'ar', step = 1, last = null, S = [], sort = { k: 'pr', d: 1 }, sortInit = false;
+  // Per-asset context the user types in the results table, keyed by lowercased asset text.
+  // Empty means the user did not say, and the analysis then reports a default order, not a verdict.
+  let OV = {};
   try { const v = localStorage.getItem('tahsin.lang'); if (v === 'ar' || v === 'en') lang = v; else lang = /^ar/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'ar' : 'en'; } catch (e) { lang = /^ar/i.test(navigator.language || '') ? 'ar' : 'en'; }
   rlang = lang;
   const T = (a, e) => lang === 'ar' ? a : e;
@@ -333,6 +336,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     return { org: v('org'), Y: v('Y'), Z: v('Z'), Zopt: v('Zo'), Zcons: v('Zc'), team: v('team'), rate: v('rate'),
       units: { tls: v('u_tls'), cert: v('u_cert'), code: v('u_code'), other: v('u_other'), weak: v('u_weak') },
       juris: Array.from(document.querySelectorAll('#juris input:checked')).map(x => x.value),
+      over: OV,
       sources: S.filter(s => s.text.trim() || (s.items && s.items.length)).map(s => ({ label: s.label, text: s.text, items: s.items, mode: s.mode, life: s.life, sens: s.sens, impact: s.impact, longSig: s.longSig })) };
   }
   function runAnalysis() {
@@ -393,10 +397,36 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     rows = rows.slice().sort((x, y) => { const p = key(x), q2 = key(y); return (p < q2 ? -1 : p > q2 ? 1 : 0) * sort.d; });
     $('fcount').textContent = rows.length + ' / ' + a.list.length;
     const lbl = i => esc(COLS[i][I() + 1]);
+    const CE = [['config', 'إعداد', 'configuration setting'], ['library', 'تحديث مكتبة', 'library update'], ['vendor', 'إصدار من المورّد', 'vendor release'], ['hardware', 'استبدال عتاد', 'hardware change']];
+    const ctxBox = g => {
+      const k = g.text.toLowerCase().trim(), o = OV[k] || {};
+      return `<div class="ctx" data-k="${esc(k)}"><span class="ctxh">${T('سياق الأصل (اختياري)', 'Per-asset context (optional)')}</span>
+<label>${T('مدة السرية (سنة)', 'Confidentiality lifetime (years)')}<input type="number" min="0" max="100" inputmode="numeric" data-f="cl" value="${o.cl != null ? o.cl : ''}"></label>
+<label>${T('مدة الثقة (سنة)', 'Trust lifetime (years)')}<input type="number" min="0" max="100" inputmode="numeric" data-f="tl" value="${o.tl != null ? o.tl : ''}"></label>
+<label>${T('جهد التغيير', 'Change effort')}<select data-f="ce"><option value="">${T('غير محدد', 'Not set')}</option>${CE.map(x => `<option value="${x[0]}"${o.ce === x[0] ? ' selected' : ''}>${esc(T(x[1], x[2]))}</option>`).join('')}</select></label></div>`;
+    };
     $('atb').innerHTML = rows.map(g => {
       const pill = arr => `<span class="pill" style="background:${arr[2]}">${esc(arr[I()])}</span>`;
-      return `<tr><td data-l="${lbl(0)}" dir="ltr" class="mono">${esc(g.text)}${g.count > 1 ? ' ×' + g.count : ''}</td><td data-l="${lbl(1)}">${esc(g.type)}</td><td data-l="${lbl(2)}">${esc((R.CLS[g.cls] || [g.cls, g.cls])[I()])}</td><td data-l="${lbl(3)}">${esc(g.src)}</td><td data-l="${lbl(4)}">${pill(R.SRCT[g.status] || ['—', '—', '#666'])}</td><td data-l="${lbl(5)}">${esc(g.life)} ${T('سنة', 'y')}</td><td data-l="${lbl(6)}">${pill(R.PRN[g.pr] || R.PRN.none)}</td><td data-l="${lbl(7)}">${esc(migStatus(g)[I()])}</td></tr>` + (() => { const w = M.algoinfo && M.algoinfo.why ? M.algoinfo.why(g.text, lang) : null; if (!w) return ''; return `<tr class="whyrow"><td colspan="8" class="small muted" style="padding-top:0;border-top:0">${esc(w.text)}${w.cite ? ' — <a href="' + esc(w.cite.url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.cite.label) + '</a>' : ''}</td></tr>`; })();
+      const editable = g.status === 'vulnerable' || g.status === 'weak';
+      return `<tr><td data-l="${lbl(0)}" dir="ltr" class="mono">${esc(g.text)}${g.count > 1 ? ' ×' + g.count : ''}</td><td data-l="${lbl(1)}">${esc(g.type)}</td><td data-l="${lbl(2)}">${esc((R.CLS[g.cls] || [g.cls, g.cls])[I()])}</td><td data-l="${lbl(3)}">${esc(g.src)}</td><td data-l="${lbl(4)}">${pill(R.SRCT[g.status] || ['—', '—', '#666'])}</td><td data-l="${lbl(5)}">${esc(g.cl)} ${T('سنة', 'y')}</td><td data-l="${lbl(6)}">${pill(R.PRN[g.pr] || R.PRN.none)}</td><td data-l="${lbl(7)}">${esc(migStatus(g)[I()])}</td></tr>` + (() => {
+        const w = M.algoinfo && M.algoinfo.why ? M.algoinfo.why(g.text, lang) : null;
+        const why = g.prWhy ? `<div>${esc(g.prWhy[I()])}</div>` : '';
+        const edit = editable ? ctxBox(g) : '';
+        if (!w && !why && !edit) return '';
+        return `<tr class="whyrow"><td colspan="8" class="small muted" style="padding-top:0;border-top:0">${w ? esc(w.text) + (w.cite ? ' — <a href="' + esc(w.cite.url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.cite.label) + '</a>' : '') : ''}${why}${edit}</td></tr>`;
+      })();
     }).join('') || `<tr><td>${T('لا نتائج.', 'No results.')}</td></tr>`;
+    // Changing a context field re-runs the analysis so the order and the reason line follow it.
+    document.querySelectorAll('#atb .ctx input, #atb .ctx select').forEach(el => {
+      el.onchange = () => {
+        const box = el.closest('.ctx'), k = box.dataset.k, f = el.dataset.f, o = OV[k] || {};
+        if (f === 'ce') { if (el.value) o.ce = el.value; else delete o.ce; }
+        else if (el.value === '') delete o[f];
+        else { const v = Number(el.value); if (isFinite(v)) o[f] = Math.max(0, Math.min(100, v)); else delete o[f]; }
+        if (Object.keys(o).length) OV[k] = o; else delete OV[k];
+        last = M.analyze.analyze(settings()); renderAll(); syncRep();
+      };
+    });
   }
 
   // ---------- report ----------
