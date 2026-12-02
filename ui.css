@@ -97,3 +97,10 @@ footer a{display:inline-block;padding:4px 3px}
 .ctx label{display:flex;flex-direction:column;gap:3px;font-size:.76rem;color:var(--mut);font-weight:600}
 .ctx input,.ctx select{font:inherit;font-size:.85rem;padding:5px 8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);min-width:0;max-width:9rem}
 @media(max-width:640px){.ctx{gap:6px 10px}.ctx label{flex:1 1 45%}.ctx input,.ctx select{max-width:100%}}
+.tlb{display:flex;gap:10px;align-items:center;padding:4px 0}
+.tlb .tln{flex:0 0 38%;font-size:.8rem;overflow-wrap:anywhere}
+.tlb .tlr{position:relative;flex:1;height:10px;background:#e8edf2;border-radius:6px}
+.tlb .tlr i{display:block;height:100%;border-radius:6px;background:#c2570c}
+.tlb .tlr i.m{position:absolute;top:-3px;width:2px;height:16px;background:#b3261e;border-radius:1px;padding:0}
+.tlb b{flex:none;font-variant-numeric:tabular-nums;font-size:.82rem}
+@media(max-width:640px){.tlb .tln{flex-basis:46%}}
