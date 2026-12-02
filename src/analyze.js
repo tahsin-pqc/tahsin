@@ -28,6 +28,8 @@
   }
   const defaults = () => ({ Z: 15, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
   function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
+  // Stable key for the per-asset context: the asset text, lowercased and trimmed.
+  const assetKey = text => String(text == null ? '' : text).toLowerCase().trim();
   const bump = pr => (pr === 'P2' || pr === 'P3') ? 'P' + (+pr[1] - 1) : pr;
   const lower = pr => (pr === 'P1' || pr === 'P2') ? 'P' + (+pr[1] + 1) : pr;
 
@@ -40,6 +42,18 @@
     st.org = String(st.org || '').slice(0, 120);
     st.juris = Array.isArray(st.juris) ? st.juris.map(String) : [];
     st.sources = Array.isArray(st.sources) ? st.sources : [];
+    // Per-asset context the user sets in the results table: confidentiality lifetime, trust
+    // lifetime and change effort, keyed by the lowercased asset text. Empty means the user did
+    // not say; the ranking then falls back to the source-level lifetime and says so.
+    const CE = ['config', 'library', 'vendor', 'hardware'], over = {}, raw = (s && s.over) || {};
+    Object.keys(raw).forEach(k => {
+      const v = raw[k] || {}, o = {}, cl = Number(v.cl), tl = Number(v.tl);
+      if (v.cl !== '' && v.cl != null && isFinite(cl)) o.cl = num(cl, 0, 100, 0);
+      if (v.tl !== '' && v.tl != null && isFinite(tl)) o.tl = num(tl, 0, 100, 0);
+      if (CE.indexOf(v.ce) >= 0) o.ce = v.ce;
+      if (Object.keys(o).length) over[String(k).toLowerCase()] = o;
+    });
+    st.over = over;
     return st;
   }
 
@@ -60,7 +74,12 @@
         const c = P.classify(i.cname || i.text);
         const role = i.roleHint || roleFromName(i.text);
         const it = Object.assign({}, i, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
-        it.atRisk = life + st.Y > st.Z;
+        const ov = st.over[assetKey(i.text)] || {};
+        it.cl = ov.cl != null ? ov.cl : life;   // confidentiality lifetime used for ranking
+        it.tl = ov.tl != null ? ov.tl : life;   // trust lifetime used for signatures
+        it.ce = ov.ce || '';
+        it.ctx = { cl: ov.cl != null, tl: ov.tl != null, ce: !!ov.ce };
+        it.atRisk = it.cl + st.Y > st.Z;
         // A cipher suite is one asset. Its status and priority come from its weakest component (e.g. 3DES inside a suite makes the suite weak).
         if (it.type === 'cipher suite' || it.type === 'asset' || (it.type === 'certificate' && /with/i.test(it.text))) {
           const sv = { weak: 4, vulnerable: 3, review: 2, hybrid: 1, ok: 0, pqc: 0 };
@@ -70,10 +89,35 @@
         let pr = 'none';
         if (it.status === 'weak') { pr = 'P0'; const w = weakContext(it); if (w) { pr = w.pr; it.prWhy = w.why; } }
         else if (it.status === 'vulnerable') {
+          const ar = [], en = [], CEN = { config: ['إعداد', 'a configuration setting'], library: ['تحديث مكتبة', 'a library update'], vendor: ['إصدار من المورّد', 'a vendor release'], hardware: ['استبدال عتاد', 'a hardware change'] };
           if (role === 'sig') pr = it.longSig ? 'P2' : 'P3';
           else pr = it.atRisk ? 'P1' : 'P2';
           if (sens === 'low') pr = lower(pr);
           if (impact === 'high' && role !== 'sig') pr = bump(pr);
+          if (role === 'sig' && it.ctx.tl) {
+            pr = it.tl > st.Z ? 'P2' : 'P3';
+            ar.push('مدة الثقة التي أدخلتها ' + it.tl + ' سنة مقابل Z=' + st.Z);
+            en.push('the trust lifetime you entered is ' + it.tl + ' years against Z=' + st.Z);
+          }
+          if (role !== 'sig' && it.ctx.cl) {
+            pr = it.cl + st.Y > st.Z ? 'P1' : 'P2';
+            ar.push('مدة السرية التي أدخلتها ' + it.cl + ' سنة ومع Y=' + st.Y + ' ' + (it.cl + st.Y > st.Z ? 'تتجاوز' : 'لا تتجاوز') + ' Z=' + st.Z);
+            en.push('the confidentiality lifetime you entered is ' + it.cl + ' years and with Y=' + st.Y + ' it ' + (it.cl + st.Y > st.Z ? 'exceeds' : 'stays within') + ' Z=' + st.Z);
+          }
+          if (it.ce === 'hardware' || it.ce === 'vendor') {
+            pr = bump(pr);
+            ar.push('جهد التغيير ' + CEN[it.ce][0] + '، فرفع الترتيب خطوة لأن المهلة أطول');
+            en.push('the change effort is ' + CEN[it.ce][1] + ', so the priority moved one step earlier because the lead time is longer');
+          } else if (it.ce === 'config') {
+            pr = lower(pr);
+            ar.push('جهد التغيير إعداد سريع، فنزل الترتيب خطوة');
+            en.push('the change effort is a quick configuration setting, so the priority moved one step later');
+          } else if (it.ce === 'library') {
+            ar.push('جهد التغيير تحديث مكتبة، ولم يغيّر الترتيب');
+            en.push('the change effort is a library update, which did not change the priority');
+          }
+          if (ar.length) it.prWhy = [ar.join('، ') + '.', en.join('; ') + '.'];
+          else if (!it.ctx.cl && !it.ctx.tl && !it.ctx.ce) it.prWhy = ['الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة المصدر ' + life + ' سنة. الترتيب عملي وليس حكمًا نهائيًا.', 'Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the source lifetime of ' + life + ' years was used. The position is a working order, not a verdict.'];
         } else if (it.status === 'review') pr = 'R';
         else if (it.status === 'pqc' || it.status === 'hybrid') pr = 'M';
         it.pr = pr; it.days = (it.status === 'weak' || it.status === 'vulnerable') ? st.units[unitKey(it)] : 0;
@@ -95,12 +139,13 @@
     const groups = {};
     all.forEach(i => { const k = (i.text + '|' + i.src).toLowerCase(); const g = groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [] }); g.count++; if (i.where && g.wheres.length < 3 && !g.wheres.includes(i.where)) g.wheres.push(i.where); });
     const order = { P0: 0, P1: 1, P2: 2, P3: 3, R: 4, M: 5, none: 6 };
-    const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || b.count - a.count || a.text.localeCompare(b.text));
+    const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || (b.cl + b.tl) - (a.cl + a.tl) || b.count - a.count || a.text.localeCompare(b.text));
     // Every total below counts UNIQUE assets (same name + same source merged into one row with a counter). counts.raw is the number of findings before merging.
     const c = s => list.filter(i => i.status === s).length, p = s => list.filter(i => i.pr === s).length;
     const n = list.length;
     const counts = { raw: all.length, total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid'), P0: p('P0'), P1: p('P1'), P2: p('P2'), P3: p('P3'), R: p('R') };
     counts.atRisk = counts.vulnerable + counts.weak;
+    counts.withContext = list.filter(i => i.ctx && (i.ctx.cl || i.ctx.tl || i.ctx.ce)).length;
     // Readiness = progress on assets that need migration. Symmetric/hash/TLS-version assets rated OK by name are NOT counted as quantum-ready.
     const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
     const progress = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
@@ -124,5 +169,5 @@
     return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, version: VERSION };
   }
 
-  M.analyze = { analyze, defaults, roleFromName, sanitize, VERSION };
+  M.analyze = { analyze, defaults, roleFromName, sanitize, assetKey, VERSION };
 })(typeof window !== 'undefined' ? window : globalThis);
