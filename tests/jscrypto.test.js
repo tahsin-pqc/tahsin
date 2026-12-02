@@ -70,3 +70,20 @@ test('scanning several files keeps the file name on every finding', () => {
   assert.ok(r.findings.every(f => f.file === 'a.js' || f.file === 'b.ts'), JSON.stringify(r.findings.map(f => f.file)));
   assert.ok(r.notes.some(n => n.startsWith('js-file-failed:')), JSON.stringify(r.notes));
 });
+
+// The cap was checked inside the per-line rule loop and returned from that one rule, so the next line
+// kept adding findings: a file with thousands of crypto calls reported thousands of findings. The cap
+// now stops the scan, and the result says it stopped rather than looking complete.
+test('the finding cap is enforced and the scan says that it stopped', () => {
+  const line = "const c = crypto.subtle.encrypt('aes-128-cbc', key, data);\n";
+  const r = J.scanText(line.repeat(J.LIMITS.findings + 50), 'many.js');
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.findings.length, J.LIMITS.findings, 'the cap did not stop the scan');
+  assert.ok(r.notes.includes('js-findings-truncated'), JSON.stringify(r.notes));
+});
+
+test('a file under the cap does not report a truncation', () => {
+  const r = J.scanText("const c = crypto.subtle.encrypt('aes-128-cbc', key, data);\n", 'one.js');
+  assert.equal(r.findings.length, 1);
+  assert.equal(r.notes.includes('js-findings-truncated'), false);
+});
