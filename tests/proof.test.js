@@ -182,12 +182,94 @@ test('the bundled verifier checks a real published signature', async () => {
   const sig = JSON.parse(fs.readFileSync(sigPath, 'utf8'));
   const man = JSON.parse(fs.readFileSync(manPath, 'utf8'));
   const pub = JSON.parse(fs.readFileSync(pubPath, 'utf8'));
-  const msg = new TextEncoder().encode(`tahsin-proof-1|${man.release}|${man.root}`);
+  // The published signature says which message format it was signed in, exactly as the page reads it.
+  const v2 = sig.schema === 'tahsin-proof-2' && /^[0-9a-f]{64}$/.test(String(sig.head || ''));
+  const msg = new TextEncoder().encode(v2 ? `tahsin-proof-2|${man.release}|${man.root}|${sig.head}` : `tahsin-proof-1|${man.release}|${man.root}`);
   const signature = new Uint8Array(Buffer.from(sig.signature, 'base64'));
   const publicKey = new Uint8Array(Buffer.from(pub.public_key, 'base64'));
   assert.equal(D.verify(signature, msg, publicKey), true, 'the published signature did not verify in the bundled code');
-  const wrong = new TextEncoder().encode(`tahsin-proof-1|${man.release}|${'0'.repeat(64)}`);
+  const wrong = new TextEncoder().encode(v2 ? `tahsin-proof-2|${man.release}|${man.root}|${'0'.repeat(64)}` : `tahsin-proof-1|${man.release}|${'0'.repeat(64)}`);
   assert.equal(D.verify(signature, wrong, publicKey), false, 'the bundled code accepted a signature over a different manifest');
   const flipped = new Uint8Array(signature); flipped[10] ^= 1;
   assert.equal(D.verify(flipped, msg, publicKey), false, 'the bundled code accepted a corrupted signature');
+});
+
+test('the signature names the log head it extends', async () => {
+  const { signTree, verifyTree } = await load();
+  const dir = fixture();
+  signTree(dir, { release: 'v9.9.9', seed: seedA() });
+  const sig = JSON.parse(fs.readFileSync(path.join(dir, 'proof', 'signature.json'), 'utf8'));
+  assert.equal(sig.schema, 'tahsin-proof-2');
+  assert.equal(sig.head, '0'.repeat(64), 'the first entry extends nothing, so its head is 64 zeros');
+  const r = verifyTree(dir);
+  assert.equal(r.ok, true, JSON.stringify(r.checks));
+  const c = r.checks.find(x => x.name === 'log head is signed');
+  assert.ok(c && c.ok, 'the head check did not run or did not pass');
+});
+
+test('a second signature names the entry before it', async () => {
+  const { signTree, verifyTree } = await load();
+  const dir = fixture();
+  signTree(dir, { release: 'v9.9.9', seed: seedA() });
+  const first = JSON.parse(fs.readFileSync(path.join(dir, 'proof', 'log.jsonl'), 'utf8').trim().split('\n')[0]);
+  fs.appendFileSync(path.join(dir, 'docs.html'), ' changed');
+  const lines = fs.readFileSync(path.join(dir, 'SHA256SUMS.txt'), 'utf8').split('\n').filter(l => l.trim())
+    .map(l => l.endsWith('docs.html') ? sha(fs.readFileSync(path.join(dir, 'docs.html'))) + '  docs.html' : l);
+  fs.writeFileSync(path.join(dir, 'SHA256SUMS.txt'), lines.join('\n') + '\n');
+  signTree(dir, { release: 'v9.9.10', seed: seedA() });
+  const sig = JSON.parse(fs.readFileSync(path.join(dir, 'proof', 'signature.json'), 'utf8'));
+  assert.equal(sig.head, first.entry, 'the second signature must name the first entry as its head');
+  assert.equal(verifyTree(dir).ok, true, 'the chained signature did not verify');
+});
+
+test('a signature whose head was rewritten is refused', async () => {
+  const { signTree, verifyTree } = await load();
+  const dir = fixture();
+  signTree(dir, { release: 'v9.9.9', seed: seedA() });
+  const p = path.join(dir, 'proof', 'signature.json');
+  const sig = JSON.parse(fs.readFileSync(p, 'utf8'));
+  sig.head = 'f'.repeat(64);
+  fs.writeFileSync(p, JSON.stringify(sig, null, 2) + '\n');
+  const r = verifyTree(dir);
+  assert.equal(r.ok, false, 'a signature naming another head verified');
+  const c = r.checks.find(x => x.name === 'signature');
+  assert.equal(c.ok, false, 'the signature check did not notice the changed head');
+});
+
+test('a tahsin-proof-2 signature with no head is refused, not read as v1', async () => {
+  const { signTree, verifyTree } = await load();
+  const dir = fixture();
+  signTree(dir, { release: 'v9.9.9', seed: seedA() });
+  const p = path.join(dir, 'proof', 'signature.json');
+  const sig = JSON.parse(fs.readFileSync(p, 'utf8'));
+  delete sig.head;
+  fs.writeFileSync(p, JSON.stringify(sig, null, 2) + '\n');
+  const r = verifyTree(dir);
+  assert.equal(r.ok, false, 'a v2 signature without a head was accepted');
+  const c = r.checks.find(x => x.name === 'signature');
+  assert.match(c.detail, /must name the log head/);
+});
+
+test('a tahsin-proof-1 signature still verifies', async () => {
+  // Releases before v1.20.9 were signed over release and root only. Those files must keep verifying.
+  const { signTree, buildManifest, signManifest, verifyTree, sha256hex, entryHash } = await load();
+  const dir = fixture();
+  signTree(dir, { release: 'v9.9.8', seed: seedA() });
+  const keys = JSON.parse(fs.readFileSync(path.join(dir, 'proof', 'public-key.json'), 'utf8'));
+  const dir2 = fixture();
+  fs.mkdirSync(path.join(dir2, 'proof'), { recursive: true });
+  const m2 = buildManifest(dir2, { release: 'v9.9.8', at: '2026-01-01T00:00:00.000Z' });
+  const s2 = signManifest(seedA(), m2, '2026-01-01T00:00:00.000Z');
+  assert.equal(s2.schema, 'tahsin-proof-1');
+  fs.writeFileSync(path.join(dir2, 'proof', 'manifest.json'), JSON.stringify(m2, null, 2) + '\n');
+  fs.writeFileSync(path.join(dir2, 'proof', 'signature.json'), JSON.stringify(s2, null, 2) + '\n');
+  fs.writeFileSync(path.join(dir2, 'proof', 'public-key.json'), JSON.stringify(keys, null, 2) + '\n');
+  const entry = { seq: 1, at: '2026-01-01T00:00:00.000Z', release: m2.release, root: m2.root,
+    manifest_sha256: sha256hex(Buffer.from(JSON.stringify(m2, null, 2) + '\n')),
+    signature_sha256: sha256hex(Buffer.from(s2.signature, 'base64')), prev: '0'.repeat(64) };
+  entry.entry = entryHash(entry);
+  fs.writeFileSync(path.join(dir2, 'proof', 'log.jsonl'), JSON.stringify(entry) + '\n');
+  const r = verifyTree(dir2);
+  assert.equal(r.ok, true, JSON.stringify(r.checks));
+  assert.equal(r.checks.find(x => x.name === 'log head is signed'), undefined, 'a v1 signature must not be judged by the v2 rule');
 });
