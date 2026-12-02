@@ -1,8 +1,8 @@
 {
   "schema": "tahsin-proof-1",
-  "release": "v1.20.5",
-  "commit": "69ebed16e89764f225463ed27f00497abfb34483",
-  "built_at": "2026-12-02T19:20:45.488Z",
+  "release": "v1.20.7",
+  "commit": "bf4c32899de2081ad0c51fba456bd7adf13bcf94",
+  "built_at": "2026-12-02T19:40:21.066Z",
   "algorithm": "ML-DSA-65",
   "count": 17,
   "files": [
@@ -13,7 +13,7 @@
     },
     {
       "path": "SHA256SUMS.txt",
-      "sha256": "03d28613228d0667888968fafbf2c7c85005893cca6e668df246adfb62b61aec",
+      "sha256": "952edbaa87cf81657a5d58aa830cf03aec69fc991dd460a99cb1820d1fb1da5b",
       "bytes": 1397
     },
     {
@@ -33,13 +33,13 @@
     },
     {
       "path": "developers.html",
-      "sha256": "5faaa4bb587e666bb492eec767b2d2b38676cd48bc91127bfb358f4fbe4d0c8a",
+      "sha256": "0dcf7e0af9cdaff7172b0607e36bca542dd35c1d6fa73bd8b3b1ead38c48f0d9",
       "bytes": 37659
     },
     {
       "path": "docs.html",
-      "sha256": "b4d53c509cb2c4c572afad8e7e129cff2b2ceb18c534cdb65422d94ecbca3590",
-      "bytes": 85036
+      "sha256": "8341937a560a9d962be06773b0db84b41a90f17d59cbf77de97187e87477fbc6",
+      "bytes": 85934
     },
     {
       "path": "faq.html",
@@ -53,8 +53,8 @@
     },
     {
       "path": "index.html",
-      "sha256": "dbae6990bbb40fdf7dacaceb529546956256f16a767677742d5929ca672a0261",
-      "bytes": 417645
+      "sha256": "73bdaf5cb43a299da773eb8a9d695ecb5c80aea963192f000710f12f9f79091d",
+      "bytes": 418086
     },
     {
       "path": "playbook.html",
@@ -73,13 +73,13 @@
     },
     {
       "path": "tahsin-0.4.4.mjs",
-      "sha256": "3681c3ff791651844fd4f7ca461557a4ee9549c0bca92c7f807caf0877875d9b",
-      "bytes": 287129
+      "sha256": "51cf5e591837b5b28737466a3cd9e6fae7d39e8676708adcccbb770160d05e07",
+      "bytes": 287570
     },
     {
       "path": "tahsin.mjs",
-      "sha256": "3681c3ff791651844fd4f7ca461557a4ee9549c0bca92c7f807caf0877875d9b",
-      "bytes": 287129
+      "sha256": "51cf5e591837b5b28737466a3cd9e6fae7d39e8676708adcccbb770160d05e07",
+      "bytes": 287570
     },
     {
       "path": "terms.html",
@@ -88,9 +88,9 @@
     },
     {
       "path": "trust.html",
-      "sha256": "083496a993db71874794b8467069a4f551381e5411743e827b16f1a35e77fdad",
-      "bytes": 51674
+      "sha256": "86fd4b480583c176b3327d48c222c234b819c32a86a3ad118e4713ebef762940",
+      "bytes": 51916
     }
   ],
-  "root": "cbc3fc4431ce27f0610c0065e059814e8734950f0212309bbad7cd9cb964ddd3"
+  "root": "3e186b6651881eb847e7c9fe718d5636c83fbb8af0dc7cc2ee938d3197e488f3"
 }
