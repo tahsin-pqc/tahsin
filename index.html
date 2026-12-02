@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-z1DgFjBgoJWnf7Uoy9ol5WFreg4LGP6DVFkNPJZceRA=' 'sha256-oDlOmsE6/rrr4djYanFVnusP83NcUmvc9P0rAjNJtlc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-1L3iUW18R4VWD5HDCFr1nqxw77R4KOjSjz/YhoxvxS0=' 'sha256-6frQeG2zSXaYcVVe9d5IwQsczo0swZCERf8kjVIGw1Q='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر</title><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta property="og:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta name="twitter:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -255,6 +255,11 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
 @media(max-width:640px){.agq{flex-direction:column;gap:6px}}
 footer a{display:inline-block;padding:4px 3px}
 @media(max-width:640px),(pointer:coarse){.tip::before{content:"";position:absolute;inset:-6px}footer a{display:inline-block;padding:8px 3px}}
+.ctx{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.ctx .ctxh{flex:0 0 100%;font-size:.76rem;font-weight:600;color:var(--mut)}
+.ctx label{display:flex;flex-direction:column;gap:3px;font-size:.76rem;color:var(--mut);font-weight:600}
+.ctx input,.ctx select{font:inherit;font-size:.85rem;padding:5px 8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);min-width:0;max-width:9rem}
+@media(max-width:640px){.ctx{gap:6px 10px}.ctx label{flex:1 1 45%}.ctx input,.ctx select{max-width:100%}}
 </style></head><body data-lang="ar">
 <nav class="top"><div class="wrap"><div class="logo"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tahsin"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61z" fill="#000" opacity=".08"/><circle cx="32" cy="26" r="9" fill="#fff"/><path d="M27.5 32h9l3 15h-15z" fill="#fff"/><circle cx="32" cy="26" r="3.6" fill="#e5500a"/><path d="M32 12.2a13.8 13.8 0 0 1 13.8 13.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg><span class="wm"><b><span class="ar">تحصين</span><span class="en">Tahsin</span></b><small><span class="ar">جاهزية التشفير الكمّي</span><span class="en">Quantum readiness</span></small></span></div>
 <a class="l" href="#tool"><span class="ar">الأداة</span><span class="en">Tool</span></a><a class="l" href="#reg"><span class="ar">اللوائح</span><span class="en">Regulation</span></a><a class="l" href="#how"><span class="ar">المنهجية</span><span class="en">Method</span></a><a class="l" href="checklist.html"><span class="ar">قائمة الإصلاح</span><span class="en">Checklist</span></a><a class="l" href="developers.html"><span class="ar">للمطوّرين</span><span class="en">Developers</span></a>
@@ -2619,6 +2624,8 @@ footer a{display:inline-block;padding:4px 3px}
   }
   const defaults = () => ({ Z: 15, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
   function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
+  // Stable key for the per-asset context: the asset text, lowercased and trimmed.
+  const assetKey = text => String(text == null ? '' : text).toLowerCase().trim();
   const bump = pr => (pr === 'P2' || pr === 'P3') ? 'P' + (+pr[1] - 1) : pr;
   const lower = pr => (pr === 'P1' || pr === 'P2') ? 'P' + (+pr[1] + 1) : pr;
 
@@ -2631,6 +2638,18 @@ footer a{display:inline-block;padding:4px 3px}
     st.org = String(st.org || '').slice(0, 120);
     st.juris = Array.isArray(st.juris) ? st.juris.map(String) : [];
     st.sources = Array.isArray(st.sources) ? st.sources : [];
+    // Per-asset context the user sets in the results table: confidentiality lifetime, trust
+    // lifetime and change effort, keyed by the lowercased asset text. Empty means the user did
+    // not say; the ranking then falls back to the source-level lifetime and says so.
+    const CE = ['config', 'library', 'vendor', 'hardware'], over = {}, raw = (s && s.over) || {};
+    Object.keys(raw).forEach(k => {
+      const v = raw[k] || {}, o = {}, cl = Number(v.cl), tl = Number(v.tl);
+      if (v.cl !== '' && v.cl != null && isFinite(cl)) o.cl = num(cl, 0, 100, 0);
+      if (v.tl !== '' && v.tl != null && isFinite(tl)) o.tl = num(tl, 0, 100, 0);
+      if (CE.indexOf(v.ce) >= 0) o.ce = v.ce;
+      if (Object.keys(o).length) over[String(k).toLowerCase()] = o;
+    });
+    st.over = over;
     return st;
   }
 
@@ -2651,7 +2670,12 @@ footer a{display:inline-block;padding:4px 3px}
         const c = P.classify(i.cname || i.text);
         const role = i.roleHint || roleFromName(i.text);
         const it = Object.assign({}, i, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
-        it.atRisk = life + st.Y > st.Z;
+        const ov = st.over[assetKey(i.text)] || {};
+        it.cl = ov.cl != null ? ov.cl : life;   // confidentiality lifetime used for ranking
+        it.tl = ov.tl != null ? ov.tl : life;   // trust lifetime used for signatures
+        it.ce = ov.ce || '';
+        it.ctx = { cl: ov.cl != null, tl: ov.tl != null, ce: !!ov.ce };
+        it.atRisk = it.cl + st.Y > st.Z;
         // A cipher suite is one asset. Its status and priority come from its weakest component (e.g. 3DES inside a suite makes the suite weak).
         if (it.type === 'cipher suite' || it.type === 'asset' || (it.type === 'certificate' && /with/i.test(it.text))) {
           const sv = { weak: 4, vulnerable: 3, review: 2, hybrid: 1, ok: 0, pqc: 0 };
@@ -2661,10 +2685,35 @@ footer a{display:inline-block;padding:4px 3px}
         let pr = 'none';
         if (it.status === 'weak') { pr = 'P0'; const w = weakContext(it); if (w) { pr = w.pr; it.prWhy = w.why; } }
         else if (it.status === 'vulnerable') {
+          const ar = [], en = [], CEN = { config: ['إعداد', 'a configuration setting'], library: ['تحديث مكتبة', 'a library update'], vendor: ['إصدار من المورّد', 'a vendor release'], hardware: ['استبدال عتاد', 'a hardware change'] };
           if (role === 'sig') pr = it.longSig ? 'P2' : 'P3';
           else pr = it.atRisk ? 'P1' : 'P2';
           if (sens === 'low') pr = lower(pr);
           if (impact === 'high' && role !== 'sig') pr = bump(pr);
+          if (role === 'sig' && it.ctx.tl) {
+            pr = it.tl > st.Z ? 'P2' : 'P3';
+            ar.push('مدة الثقة التي أدخلتها ' + it.tl + ' سنة مقابل Z=' + st.Z);
+            en.push('the trust lifetime you entered is ' + it.tl + ' years against Z=' + st.Z);
+          }
+          if (role !== 'sig' && it.ctx.cl) {
+            pr = it.cl + st.Y > st.Z ? 'P1' : 'P2';
+            ar.push('مدة السرية التي أدخلتها ' + it.cl + ' سنة ومع Y=' + st.Y + ' ' + (it.cl + st.Y > st.Z ? 'تتجاوز' : 'لا تتجاوز') + ' Z=' + st.Z);
+            en.push('the confidentiality lifetime you entered is ' + it.cl + ' years and with Y=' + st.Y + ' it ' + (it.cl + st.Y > st.Z ? 'exceeds' : 'stays within') + ' Z=' + st.Z);
+          }
+          if (it.ce === 'hardware' || it.ce === 'vendor') {
+            pr = bump(pr);
+            ar.push('جهد التغيير ' + CEN[it.ce][0] + '، فرفع الترتيب خطوة لأن المهلة أطول');
+            en.push('the change effort is ' + CEN[it.ce][1] + ', so the priority moved one step earlier because the lead time is longer');
+          } else if (it.ce === 'config') {
+            pr = lower(pr);
+            ar.push('جهد التغيير إعداد سريع، فنزل الترتيب خطوة');
+            en.push('the change effort is a quick configuration setting, so the priority moved one step later');
+          } else if (it.ce === 'library') {
+            ar.push('جهد التغيير تحديث مكتبة، ولم يغيّر الترتيب');
+            en.push('the change effort is a library update, which did not change the priority');
+          }
+          if (ar.length) it.prWhy = [ar.join('، ') + '.', en.join('; ') + '.'];
+          else if (!it.ctx.cl && !it.ctx.tl && !it.ctx.ce) it.prWhy = ['الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة المصدر ' + life + ' سنة. الترتيب عملي وليس حكمًا نهائيًا.', 'Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the source lifetime of ' + life + ' years was used. The position is a working order, not a verdict.'];
         } else if (it.status === 'review') pr = 'R';
         else if (it.status === 'pqc' || it.status === 'hybrid') pr = 'M';
         it.pr = pr; it.days = (it.status === 'weak' || it.status === 'vulnerable') ? st.units[unitKey(it)] : 0;
@@ -2686,12 +2735,13 @@ footer a{display:inline-block;padding:4px 3px}
     const groups = {};
     all.forEach(i => { const k = (i.text + '|' + i.src).toLowerCase(); const g = groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [] }); g.count++; if (i.where && g.wheres.length < 3 && !g.wheres.includes(i.where)) g.wheres.push(i.where); });
     const order = { P0: 0, P1: 1, P2: 2, P3: 3, R: 4, M: 5, none: 6 };
-    const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || b.count - a.count || a.text.localeCompare(b.text));
+    const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || (b.cl + b.tl) - (a.cl + a.tl) || b.count - a.count || a.text.localeCompare(b.text));
     // Every total below counts UNIQUE assets (same name + same source merged into one row with a counter). counts.raw is the number of findings before merging.
     const c = s => list.filter(i => i.status === s).length, p = s => list.filter(i => i.pr === s).length;
     const n = list.length;
     const counts = { raw: all.length, total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid'), P0: p('P0'), P1: p('P1'), P2: p('P2'), P3: p('P3'), R: p('R') };
     counts.atRisk = counts.vulnerable + counts.weak;
+    counts.withContext = list.filter(i => i.ctx && (i.ctx.cl || i.ctx.tl || i.ctx.ce)).length;
     // Readiness = progress on assets that need migration. Symmetric/hash/TLS-version assets rated OK by name are NOT counted as quantum-ready.
     const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
     const progress = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
@@ -2715,7 +2765,7 @@ footer a{display:inline-block;padding:4px 3px}
     return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, version: VERSION };
   }
 
-  M.analyze = { analyze, defaults, roleFromName, sanitize, VERSION };
+  M.analyze = { analyze, defaults, roleFromName, sanitize, assetKey, VERSION };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 (function (root) {
@@ -3083,10 +3133,11 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   const { csvCell } = M.util;
-  const COLS = ['asset', 'type', 'class', 'family', 'status', 'usage_role', 'role_source', 'source', 'count', 'priority', 'data_lifetime_years', 'sensitivity', 'effort_person_days', 'locations'];
+  const COLS = ['asset', 'type', 'class', 'family', 'status', 'usage_role', 'role_source', 'source', 'count', 'priority', 'data_lifetime_years', 'confidentiality_lifetime_years', 'trust_lifetime_years', 'change_effort', 'context_source', 'sensitivity', 'effort_person_days', 'locations'];
   function toCSV(a) {
     const rows = [COLS.join(',')];
-    a.list.forEach(g => rows.push([g.text, g.type, g.cls, g.family, g.status, g.role, g.roleSrc, g.src, g.count, g.pr, g.life, g.sens, g.days, g.wheres.join(' | ')].map(csvCell).join(',')));
+    const ctx = g => (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default';
+    a.list.forEach(g => rows.push([g.text, g.type, g.cls, g.family, g.status, g.role, g.roleSrc, g.src, g.count, g.pr, g.life, g.cl, g.tl, g.ce || '', ctx(g), g.sens, g.days, g.wheres.join(' | ')].map(csvCell).join(',')));
     return '\ufeff' + rows.join('\r\n');
   }
   function toJSON(a, date) {
@@ -3095,7 +3146,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
       organisation: a.st.org, assumptions: { Y: a.st.Y, Z_central: a.st.Z, Z_optimistic: a.st.Zopt, Z_conservative: a.st.Zcons, team: a.st.team, units: a.st.units },
       summary: a.counts, progress_percent: a.progress, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
       mosca: a.mosca.scenarios, plan: a.plan, notices: a.issues,
-      assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, data_lifetime_years: g.life, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres }))
+      assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, priority_reason: g.prWhy ? g.prWhy : null, data_lifetime_years: g.life, confidentiality_lifetime_years: g.cl, trust_lifetime_years: g.tl, change_effort: g.ce || null, context_source: (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default', sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres }))
     }, null, 2);
   }
   // CycloneDX 1.6 CBOM export (roadmap phase 4.3). Every finding becomes one cryptographic-asset
@@ -3126,6 +3177,9 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
   const M = window.PQCM, $ = id => document.getElementById(id), esc = M.util.esc;
   const TITLE = ['تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر', 'Tahsin | تحصين: post-quantum cryptography readiness for the Gulf and Egypt'];
   let lang = 'ar', rlang = 'ar', step = 1, last = null, S = [], sort = { k: 'pr', d: 1 }, sortInit = false;
+  // Per-asset context the user types in the results table, keyed by lowercased asset text.
+  // Empty means the user did not say, and the analysis then reports a default order, not a verdict.
+  let OV = {};
   try { const v = localStorage.getItem('tahsin.lang'); if (v === 'ar' || v === 'en') lang = v; else lang = /^ar/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'ar' : 'en'; } catch (e) { lang = /^ar/i.test(navigator.language || '') ? 'ar' : 'en'; }
   rlang = lang;
   const T = (a, e) => lang === 'ar' ? a : e;
@@ -3456,6 +3510,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     return { org: v('org'), Y: v('Y'), Z: v('Z'), Zopt: v('Zo'), Zcons: v('Zc'), team: v('team'), rate: v('rate'),
       units: { tls: v('u_tls'), cert: v('u_cert'), code: v('u_code'), other: v('u_other'), weak: v('u_weak') },
       juris: Array.from(document.querySelectorAll('#juris input:checked')).map(x => x.value),
+      over: OV,
       sources: S.filter(s => s.text.trim() || (s.items && s.items.length)).map(s => ({ label: s.label, text: s.text, items: s.items, mode: s.mode, life: s.life, sens: s.sens, impact: s.impact, longSig: s.longSig })) };
   }
   function runAnalysis() {
@@ -3516,10 +3571,36 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     rows = rows.slice().sort((x, y) => { const p = key(x), q2 = key(y); return (p < q2 ? -1 : p > q2 ? 1 : 0) * sort.d; });
     $('fcount').textContent = rows.length + ' / ' + a.list.length;
     const lbl = i => esc(COLS[i][I() + 1]);
+    const CE = [['config', 'إعداد', 'configuration setting'], ['library', 'تحديث مكتبة', 'library update'], ['vendor', 'إصدار من المورّد', 'vendor release'], ['hardware', 'استبدال عتاد', 'hardware change']];
+    const ctxBox = g => {
+      const k = g.text.toLowerCase().trim(), o = OV[k] || {};
+      return `<div class="ctx" data-k="${esc(k)}"><span class="ctxh">${T('سياق الأصل (اختياري)', 'Per-asset context (optional)')}</span>
+<label>${T('مدة السرية (سنة)', 'Confidentiality lifetime (years)')}<input type="number" min="0" max="100" inputmode="numeric" data-f="cl" value="${o.cl != null ? o.cl : ''}"></label>
+<label>${T('مدة الثقة (سنة)', 'Trust lifetime (years)')}<input type="number" min="0" max="100" inputmode="numeric" data-f="tl" value="${o.tl != null ? o.tl : ''}"></label>
+<label>${T('جهد التغيير', 'Change effort')}<select data-f="ce"><option value="">${T('غير محدد', 'Not set')}</option>${CE.map(x => `<option value="${x[0]}"${o.ce === x[0] ? ' selected' : ''}>${esc(T(x[1], x[2]))}</option>`).join('')}</select></label></div>`;
+    };
     $('atb').innerHTML = rows.map(g => {
       const pill = arr => `<span class="pill" style="background:${arr[2]}">${esc(arr[I()])}</span>`;
-      return `<tr><td data-l="${lbl(0)}" dir="ltr" class="mono">${esc(g.text)}${g.count > 1 ? ' ×' + g.count : ''}</td><td data-l="${lbl(1)}">${esc(g.type)}</td><td data-l="${lbl(2)}">${esc((R.CLS[g.cls] || [g.cls, g.cls])[I()])}</td><td data-l="${lbl(3)}">${esc(g.src)}</td><td data-l="${lbl(4)}">${pill(R.SRCT[g.status] || ['—', '—', '#666'])}</td><td data-l="${lbl(5)}">${esc(g.life)} ${T('سنة', 'y')}</td><td data-l="${lbl(6)}">${pill(R.PRN[g.pr] || R.PRN.none)}</td><td data-l="${lbl(7)}">${esc(migStatus(g)[I()])}</td></tr>` + (() => { const w = M.algoinfo && M.algoinfo.why ? M.algoinfo.why(g.text, lang) : null; if (!w) return ''; return `<tr class="whyrow"><td colspan="8" class="small muted" style="padding-top:0;border-top:0">${esc(w.text)}${w.cite ? ' — <a href="' + esc(w.cite.url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.cite.label) + '</a>' : ''}</td></tr>`; })();
+      const editable = g.status === 'vulnerable' || g.status === 'weak';
+      return `<tr><td data-l="${lbl(0)}" dir="ltr" class="mono">${esc(g.text)}${g.count > 1 ? ' ×' + g.count : ''}</td><td data-l="${lbl(1)}">${esc(g.type)}</td><td data-l="${lbl(2)}">${esc((R.CLS[g.cls] || [g.cls, g.cls])[I()])}</td><td data-l="${lbl(3)}">${esc(g.src)}</td><td data-l="${lbl(4)}">${pill(R.SRCT[g.status] || ['—', '—', '#666'])}</td><td data-l="${lbl(5)}">${esc(g.cl)} ${T('سنة', 'y')}</td><td data-l="${lbl(6)}">${pill(R.PRN[g.pr] || R.PRN.none)}</td><td data-l="${lbl(7)}">${esc(migStatus(g)[I()])}</td></tr>` + (() => {
+        const w = M.algoinfo && M.algoinfo.why ? M.algoinfo.why(g.text, lang) : null;
+        const why = g.prWhy ? `<div>${esc(g.prWhy[I()])}</div>` : '';
+        const edit = editable ? ctxBox(g) : '';
+        if (!w && !why && !edit) return '';
+        return `<tr class="whyrow"><td colspan="8" class="small muted" style="padding-top:0;border-top:0">${w ? esc(w.text) + (w.cite ? ' — <a href="' + esc(w.cite.url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.cite.label) + '</a>' : '') : ''}${why}${edit}</td></tr>`;
+      })();
     }).join('') || `<tr><td>${T('لا نتائج.', 'No results.')}</td></tr>`;
+    // Changing a context field re-runs the analysis so the order and the reason line follow it.
+    document.querySelectorAll('#atb .ctx input, #atb .ctx select').forEach(el => {
+      el.onchange = () => {
+        const box = el.closest('.ctx'), k = box.dataset.k, f = el.dataset.f, o = OV[k] || {};
+        if (f === 'ce') { if (el.value) o.ce = el.value; else delete o.ce; }
+        else if (el.value === '') delete o[f];
+        else { const v = Number(el.value); if (isFinite(v)) o[f] = Math.max(0, Math.min(100, v)); else delete o[f]; }
+        if (Object.keys(o).length) OV[k] = o; else delete OV[k];
+        last = M.analyze.analyze(settings()); renderAll(); syncRep();
+      };
+    });
   }
 
   // ---------- report ----------
