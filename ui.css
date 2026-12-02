@@ -92,3 +92,8 @@ table.mt{width:100%;border-collapse:collapse;font-size:.85rem}table.mt th,table.
 @media(max-width:640px){.agq{flex-direction:column;gap:6px}}
 footer a{display:inline-block;padding:4px 3px}
 @media(max-width:640px),(pointer:coarse){.tip::before{content:"";position:absolute;inset:-6px}footer a{display:inline-block;padding:8px 3px}}
+.ctx{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.ctx .ctxh{flex:0 0 100%;font-size:.76rem;font-weight:600;color:var(--mut)}
+.ctx label{display:flex;flex-direction:column;gap:3px;font-size:.76rem;color:var(--mut);font-weight:600}
+.ctx input,.ctx select{font:inherit;font-size:.85rem;padding:5px 8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);min-width:0;max-width:9rem}
+@media(max-width:640px){.ctx{gap:6px 10px}.ctx label{flex:1 1 45%}.ctx input,.ctx select{max-width:100%}}
