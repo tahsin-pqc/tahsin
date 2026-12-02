@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-n9nAPtVxYL/sbCf/E9mY6APeG6nGXApgtecJfjso8Fc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>التحقق من التوقيع | تحصين</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-olQ12QDcEAOcImA+nxJ1AKSQ+RHYf19Nu/mMo5Xf9WY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>التحقق من التوقيع | تحصين</title>
 <meta name="description" content="Check this site's signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser."><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/verify.html"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="Verify the signature | Tahsin · التحقق من التوقيع | تحصين"><meta property="og:description" content="Check this site's signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser. افحص توقيع هذا الموقع بنفسك: التوقيع، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه للصفحة. كل شيء داخل متصفحك."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/verify.html"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Verify the signature | Tahsin · التحقق من التوقيع | تحصين"><meta name="twitter:description" content="Check this site's signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser. افحص توقيع هذا الموقع بنفسك: التوقيع، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه للصفحة. كل شيء داخل متصفحك."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -62,7 +62,28 @@ svg.seal{width:min(72vw,380px);height:auto;overflow:visible}
 .drop.over{border-color:#c9510c;background:#fdf1e8}
 .hint{color:#5d6677;font-size:.78rem;margin-top:8px}
 .muted{color:#5d6677;font-size:.84rem}
-@media(prefers-reduced-motion:reduce){.seg path,.fp,.tear{transition:none}}</style></head><body data-lang="ar" data-t-ar="التحقق من التوقيع | تحصين" data-t-en="Verify the signature | Tahsin">
+@media(prefers-reduced-motion:reduce){.seg path,.fp,.tear{transition:none}}
+.warn{border:1px solid #f0c9b3;background:#fdf3ec;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:.84rem;line-height:1.55}
+.warn b{display:block;margin-bottom:4px}
+.alt{margin:12px 0;border-top:1px solid #e1e6ef;padding-top:10px}
+.alt summary{cursor:pointer;font-size:.85rem;color:#c9510c;font-weight:600}
+.altbody{display:grid;gap:8px;margin-top:10px}
+.altbody .lbl2{font-size:.8rem;color:#5d6677}
+.altbody textarea,.altbody input{width:100%;font:13px ui-monospace,Menlo,monospace;padding:8px 10px;border:1px solid #d5dbe6;border-radius:8px;background:#fff;color:#1c2230}
+.altbody button{justify-self:start;font:600 .82rem system-ui,sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #c9510c;background:#c9510c;color:#fff;cursor:pointer}
+.altbody button:hover{background:#a8420a}
+.out{font-size:.8rem;color:#2f6b41}
+.out:empty{display:none}
+.pick{display:block;width:100%;min-height:48px;margin:14px 0 10px;font:700 1rem system-ui,sans-serif;border-radius:12px;border:1px solid #c9510c;background:#c9510c;color:#fff;cursor:pointer}
+.pick:hover{background:#a8420a}
+.log{margin-top:10px;display:grid;gap:6px}
+.log:empty{display:none}
+.lrow{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:.8rem;padding:7px 10px;border-radius:8px;background:#f7f8fa;border:1px solid #e1e6ef}
+.lrow.ok{border-color:#bcd8c5;background:#f2f8f4}
+.lrow.bad,.lrow.none{border-color:#eecfc7;background:#fdf4f1}
+.lrow .lname{font-weight:600}
+.lrow .lstate{color:#5d6677}
+.lrow code{font:11px ui-monospace,Menlo,monospace;color:#5d6677;word-break:break-all;direction:ltr}</style></head><body data-lang="ar" data-t-ar="التحقق من التوقيع | تحصين" data-t-en="Verify the signature | Tahsin">
 <nav><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg><span>Tahsin · تحصين<small><span class="ar">جاهزية التشفير الكمّي</span><span class="en">Quantum readiness</span></small></span></a><div class="nl"><a class="l" href="index.html"><span class="ar">الأداة</span><span class="en">Tool</span></a><a class="l on" href="verify.html"><span class="ar">التحقق</span><span class="en">Verify</span></a><a class="l" href="quantum.html"><span class="ar">محاكي Shor</span><span class="en">Shor demo</span></a><a class="l" href="docs.html"><span class="ar">التوثيق</span><span class="en">Docs</span></a><a class="l" href="checklist.html"><span class="ar">قائمة الإصلاح</span><span class="en">Checklist</span></a><a class="l" href="playbook.html"><span class="ar">دليل الترحيل</span><span class="en">Playbook</span></a><a class="l" href="trust.html"><span class="ar">الثقة</span><span class="en">Trust</span></a><a class="l" href="developers.html"><span class="ar">للمطوّرين</span><span class="en">Developers</span></a><a class="l" href="api.html"><span class="ar">واجهة البرمجة</span><span class="en">API</span></a><a class="l" href="privacy.html"><span class="ar">الخصوصية</span><span class="en">Privacy</span></a><a class="l" href="terms.html"><span class="ar">الشروط</span><span class="en">Terms</span></a><a class="l" href="copyright.html"><span class="ar">حقوق النشر</span><span class="en">Copyright</span></a></div><span class="sp"></span><div class="lang"><button class="lba" data-l="ar">عربي</button><button class="lbe" data-l="en">English</button></div></div></nav>
 <header class="hero"><div class="wrap"><div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="6"/><path d="M9 15.5 8 22l4-2 4 2-1-6.5"/></svg></div><h1><span class="ar">التحقق من التوقيع</span><span class="en">Verify the signature</span></h1><p><span class="ar">افحص توقيع هذا الموقع بنفسك: التوقيع، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه للصفحة. كل شيء داخل متصفحك.</span><span class="en">Check this site's signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser.</span></p></div></header>
 <div class="wrap layout"><aside class="toc"><b><span class="ar">في هذه الصفحة</span><span class="en">On this page</span></b><a href="#sealcard"><span class="ar">الختم</span><span class="en">The seal</span></a><a href="#what"><span class="ar">ما تفحصه هذه الصفحة</span><span class="en">What this page checks</span></a><a href="#limits"><span class="ar">الحدود</span><span class="en">The limits</span></a></aside><main><section class="card" id="sealcard"><h2><span class="ar">الختم</span><span class="en">The seal</span></h2>
@@ -82,10 +103,12 @@ svg.seal{width:min(72vw,380px);height:auto;overflow:visible}
 <div><em><span class="ar">السجل</span><span class="en">log</span></em><b id="log">…</b></div>
 <div><em><span class="ar">الجذر</span><span class="en">manifest root</span></em><b id="root" dir="ltr">…</b></div>
 </div>
+<button id="pick" type="button" class="pick"><span class="ar">اختر الملفات</span><span class="en">Choose files</span></button>
 <label class="drop" id="drop"><input type="file" id="file" multiple hidden>
 <span><span class="ar">أعطِ الصفحة ملفات هذا الموقع هنا، أو اخترها، فيكتمل الختم</span><span class="en">Hand the page this site's files here, or choose them, and the seal fills</span></span></label>
 <div class="hint"><span class="ar">الملفات تُقرأ داخل المتصفح فقط ولا تُرسل إلى أي مكان.</span><span class="en">Files are read in the browser only and are never sent anywhere.</span></div>
 <div class="hint" id="note" aria-live="polite"></div>
+<div class="log" id="log2" aria-live="polite"></div>
 <div class="warn" id="webview" hidden>
 <b><span class="ar">أنت تفتح هذه الصفحة داخل متصفح تطبيق، وهو كثيرًا ما يمنع اختيار الملفات.</span><span class="en">You are reading this inside an app's built-in browser, which often blocks file picking.</span></b>
 <span><span class="ar">افتح الصفحة في متصفح هاتفك: في واتساب اضغط ⋯ ثم «فتح في المتصفح»؛ في إنستغرام أو فيسبوك اضغط ⋮ ثم «فتح في متصفح النظام»؛ في تيليجرام اضغط ⋮ ثم «فتح في المتصفح». وإن لم يظهر الخيار، انسخ الرابط وافتحه في متصفحك.</span><span class="en">Open it in your phone's browser: WhatsApp, tap ⋯ then "Open in browser"; Instagram or Facebook, tap ⋮ then "Open in system browser"; Telegram, tap ⋮ then "Open in browser". If the option is missing, copy the address and open it in your browser.</span></span>
@@ -5329,23 +5352,35 @@ globalThis.TAHSIN_DSA = {
   el('log').textContent = chainOk ? T(LOG.length + ' سطر', LOG.length + ' entries') : T('مكسور', 'broken');
   el('log').className = chainOk ? 'ok' : 'bad';
 
-  // 4. any file the reader hands the page
+  // 4. any file the reader hands the page: identified by its bytes, never by its name
+  function addLog(name, h, state) {
+    var box = document.getElementById('log2'); if (!box) return;
+    var row = document.createElement('div');
+    row.className = 'lrow ' + state;
+    var nm = document.createElement('span'); nm.className = 'lname'; nm.textContent = name || '(unnamed)';
+    var st = document.createElement('span'); st.className = 'lstate';
+    if (state === 'ok') st.textContent = T('مطابق', 'matches');
+    else if (state === 'bad') st.textContent = T('مختلف عن المنشور', 'differs from the published file');
+    else st.textContent = T('ليس من ملفات هذه النسخة', 'not one of this release\'s files');
+    row.appendChild(nm); row.appendChild(st);
+    if (state !== 'ok' && h) { var hh = document.createElement('code'); hh.textContent = h; row.appendChild(hh); }
+    box.appendChild(row);
+  }
   function handle(file) {
     file.arrayBuffer().then(function (buf) {
       return sha256(buf).then(function (h) {
-        var i = -1;
-        for (var k = 0; k < M.files.length; k++) if (M.files[k].path === file.name) { i = k; break; }
-        if (i < 0) {
-          // Not a published name: match by hash, so a renamed copy still counts.
-          for (var j = 0; j < M.files.length; j++) if (M.files[j].sha256 === h) { i = j; break; }
-        }
-        if (i < 0) { note(T('هذا الملف ليس من ملفات هذه النسخة.', 'That file is not one of this release\'s files.')); return; }
-        note('');
-        if (M.files[i].sha256 === h) close(i); else crack(i);
+        var i = findHash(h), byName = -1;
+        for (var k = 0; k < M.files.length; k++) if (M.files[k].path === file.name) { byName = k; break; }
+        if (i >= 0) { close(i); note(''); addLog(M.files[i].path, h, 'ok'); return; }
+        if (byName >= 0) { crack(byName); addLog(file.name, h, 'bad'); return; }
+        note(T('هذا الملف ليس من ملفات هذه النسخة، وبصمته ظاهرة أدناه.', 'This file is not one of this release\'s files; its hash is below.'));
+        addLog(file.name, h, 'none');
       });
     });
   }
   var input = el('file'), drop = el('drop');
+  var pick = document.getElementById('pick');
+  if (pick) pick.addEventListener('click', function () { input.click(); });
   input.addEventListener('change', function () {
     [].slice.call(input.files).forEach(handle);
   });
