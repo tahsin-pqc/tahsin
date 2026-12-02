@@ -7,7 +7,7 @@ const version = require('./package.json').version;
 const files = ['index.html', 'tahsin.mjs', 'tahsin-' + version + '.mjs', 'docs.html', 'trust.html',
   'developers.html', 'api.html', 'quantum.html', 'checklist.html', 'playbook.html', 'glossary.html',
   'faq.html', 'privacy.html', 'terms.html', 'copyright.html', '404.html',
-  'dashboard.html', 'tools.html', 'sitemap.html', 'sitemap.xml', 'design.css', 'components.css',
+  'dashboard.html', 'tools.html', 'sitemap.html', 'services.html', 'sitemap.xml', 'design.css', 'components.css',
   'commitment.html', 'disclosure.html', 'scan-diff.html', 'migration-plan.html', 'evidence-pack.html', 'readiness-badge.html'];
 const rows = files.filter(f => fs.existsSync(f))
   .map(f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex') + '  ' + f);
