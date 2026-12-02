@@ -132,32 +132,55 @@
   }
   function tryBundle(buf) {
     if (buf.byteLength < 64) return null;
+    var txt = new TextDecoder().decode(buf);
     try {
-      var o = JSON.parse(new TextDecoder().decode(buf));
+      var o = JSON.parse(txt);
       return o && o.schema === 'tahsin-bundle-1' && Array.isArray(o.files) ? o : null;
-    } catch (e) { return null; }
+    } catch (e) {
+      if (/^\s*\{\s*"schema"\s*:\s*"tahsin-bundle-1"/.test(txt.slice(0, 200))) return { truncated: true };
+      return null;
+    }
   }
+  function pl(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function handleBundle(obj, fname) {
-    var matched = 0, missed = 0;
+    if (obj.truncated) {
+      note(T('تعذّرت قراءة الملف الواحد: قد يكون التنزيل ناقصًا. نزّله مرة أخرى.', 'The single file could not be read: the download may be cut short. Download it again.'));
+      addLog(fname || 'bundle', null, 'bad'); return Promise.resolve();
+    }
+    var seen = {}, wrong = [], bad = 0, unreadable = 0;
     return obj.files.reduce(function (p, e) {
       return p.then(function () {
-        if (!e || typeof e.path !== 'string' || typeof e.b64 !== 'string') { missed++; return; }
-        var bin = atob(e.b64), u = new Uint8Array(bin.length);
-        for (var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+        if (!e || typeof e.path !== 'string' || typeof e.b64 !== 'string') { bad++; return; }
+        var u;
+        try {
+          var bin = atob(e.b64); u = new Uint8Array(bin.length);
+          for (var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+        } catch (err) { unreadable++; return; }
         return sha256(u).then(function (h) {
-          var i = findHash(h);
-          if (i >= 0) { closeAll(h); matched++; return; }
-          var byPath = -1;
-          for (var j = 0; j < M.files.length; j++) if (M.files[j].path === e.path) { byPath = j; break; }
-          if (byPath >= 0) crack(byPath);
-          missed++;
+          var claimed = -1;
+          for (var j = 0; j < M.files.length; j++) if (M.files[j].path === e.path) { claimed = j; break; }
+          if (claimed >= 0 && M.files[claimed].sha256 === h) { close(claimed); seen[e.path] = true; return; }
+          var other = findHash(h);
+          if (other >= 0) { wrong.push(e.path + ' → ' + M.files[other].path); closeAll(h); return; }
+          if (claimed >= 0) crack(claimed);
+          bad++;
         });
       });
     }, Promise.resolve()).then(function () {
-      addLog(fname || 'bundle', null, missed ? 'bad' : 'ok');
-      note(missed
-        ? T('الملف الواحد فيه ' + missed + ' مدخلًا لا يطابق المنشور.', 'The single file holds ' + missed + ' entries that do not match what was published.')
-        : T('الملف الواحد حمل ' + matched + ' ملفًا، وكلها مطابقة للمنشور.', 'The single file carried ' + matched + ' files, and every one matches what was published.'));
+      var missing = M.files.filter(function (f) { return !seen[f.path]; }).map(function (f) { return f.path; });
+      var okAll = !bad && !unreadable && !wrong.length && !missing.length && obj.files.length === M.files.length;
+      addLog(fname || 'bundle', null, okAll ? 'ok' : 'bad');
+      if (okAll) { note(T('الملف الواحد حمل ' + M.files.length + ' ملفًا، وكلها مطابقة للمنشور بمساراتها.', 'The single file carried ' + M.files.length + ' files, and every one matches what was published, at its path.')); return; }
+      var ar = [], en = [];
+      if (unreadable) { ar.push(unreadable + ' مدخلًا لا يُقرأ'); en.push(pl(unreadable, 'entry could not be read', 'entries could not be read')); }
+      if (bad) { ar.push(bad + ' مدخلًا لا يطابق المنشور'); en.push(pl(bad, 'entry does not match what was published', 'entries do not match what was published')); }
+      if (wrong.length) { ar.push('مدخلات بمسار غير مطابق لمحتواها: ' + wrong.join('، ')); en.push('entries whose path does not match their contents: ' + wrong.join(', ')); }
+      if (missing.length) { ar.push('ناقص: ' + missing.join('، ')); en.push('missing: ' + missing.join(', ')); }
+      if (obj.files.length !== M.files.length) { ar.push('عدد المدخلات ' + obj.files.length + ' بدل ' + M.files.length); en.push('the file holds ' + pl(obj.files.length, 'entry', 'entries') + ', not ' + M.files.length); }
+      note(T('الملف الواحد غير مكتمل أو غير مطابق: ' + ar.join(' · ') + '.', 'The single file is incomplete or does not match: ' + en.join(' · ') + '.'));
+    }).catch(function () {
+      note(T('تعذّرت قراءة الملف الواحد: قد يكون التنزيل ناقصًا. نزّله مرة أخرى.', 'The single file could not be read: the download may be cut short. Download it again.'));
+      addLog(fname || 'bundle', null, 'bad');
     });
   }
   function handle(file) {
