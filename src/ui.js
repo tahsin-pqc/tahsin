@@ -206,6 +206,68 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     }
   }
   const ksGo = $('ksgo'); if (ksGo) ksGo.onclick = readKeystore;
+
+  // ---------- static hints for JS/TS crypto calls: a text scan, never a parser ----------
+  const JSNOTE = {
+    'js-no-crypto-calls': ['لم يُعثر على استدعاء تشفير معروف في هذا الملف. الغياب هنا ليس إثباتًا للغياب.', 'No known crypto call was found in this file. Absence here is not proof of absence.'],
+    'js-dynamic-algorithm': ['خوارزمية غير مكتوبة حرفيًا في السطر (متغير أو تعبير): سُجّل الاستدعاء دون تخمين الخوارزمية.', 'An algorithm not written literally on the line (a variable or an expression): the call was recorded without guessing the algorithm.'],
+    'js-weak-random': ['Math.random ليست مولّدًا عشوائيًا آمنًا؛ لا تُستخدم لمفاتيح أو رموز.', 'Math.random is not a secure random generator; it must not be used for keys or tokens.'],
+    'empty': ['لا يوجد كود لفحصه.', 'There is no code to scan.'],
+    'too-large': ['الملف أكبر من 4 ميغابايت.', 'The file is larger than 4 MB.'],
+    'too-many-lines': ['الملف أطول من 200 ألف سطر.', 'The file is longer than 200,000 lines.'],
+    'not-js': ['هذا ليس ملف JavaScript أو TypeScript. تُقرأ هذه الصيغ فقط.', 'This is not a JavaScript or TypeScript file. Only those are read.']
+  };
+  const jsText = c => {
+    const s = String(c);
+    if (JSNOTE[s]) return JSNOTE[s][I()];
+    const m = /^js-file-failed:(.*)$/.exec(s);
+    if (m) return T('لم يُقرأ الملف ' + m[1] + '.', 'The file ' + m[1] + ' was not read.');
+    return T('ملاحظة من الفحص لم تُفسَّر في هذه النسخة.', 'A notice from the scan that this version does not explain.');
+  };
+  async function scanJs() {
+    const el = $('jsOut'), btn = $('jsgo'), inp = $('jsf'), ta = $('jst');
+    if (!el || !btn || !M.jscrypto) return;
+    const files = [];
+    if (inp && inp.files && inp.files.length) {
+      for (const f of Array.prototype.slice.call(inp.files, 0, 5)) {
+        if (f.size > M.jscrypto.LIMITS.bytes) { files.push({ name: f.name, text: '', tooLarge: true }); continue; }
+        files.push({ name: f.name, text: await f.text() });
+      }
+    } else if (ta && ta.value.trim()) {
+      files.push({ name: 'pasted.js', text: ta.value });
+    }
+    if (!files.length) { el.innerHTML = '<span class="warn">' + esc(jsText('empty')) + '</span>'; return; }
+    el.textContent = T('جارٍ الفحص…', 'Scanning…');
+    btn.disabled = true;
+    try {
+      const r = M.jscrypto.scanFiles(files.filter(f => !f.tooLarge));
+      const lines = [];
+      files.filter(f => f.tooLarge).forEach(f => lines.push('<span class="warn">' + esc(f.name + ': ' + jsText('too-large')) + '</span>'));
+      r.files.forEach(f => lines.push(esc(f.name) + (f.ok ? ' · ' + f.findings + ' ' + T('نتيجة', 'finding(s)') + ' · ' + f.lines + ' ' + T('سطرًا', 'lines') : ' · ' + esc(jsText(f.error || '')))));
+      r.notes.forEach(n => lines.push('<span class="warn">' + esc(jsText(n)) + '</span>'));
+      if (r.findings.length) {
+        const head = r.findings.slice(0, 20).map(f => esc(f.file + ':' + f.line) + ' · ' + esc(f.api) + (f.algorithm ? ' · <b dir="ltr">' + esc(f.algorithm) + '</b>' : ' · ' + esc(T('خوارزمية غير مكتوبة', 'algorithm not written'))));
+        lines.push(T('النتائج (تلميحات): ', 'Findings (hints): ') + head.join('<br>') + (r.findings.length > 20 ? '<br>' + T('وأخرى…', 'and more…') : ''));
+      }
+      if (r.items.length) {
+        if (S.length >= 10) lines.push(esc(errText('too-many')));
+        else {
+          const src = newSrc('Code: ' + (files[0].name || 'snippet').slice(0, 80), '');
+          src.items = r.items; src.mode = 'code'; src.streamed = true;
+          src.note = T('من كود: ' + r.items.length + ' خوارزمية مكتوبة حرفيًا. تلميحات لمراجعتها، لا إثبات.', 'From code: ' + r.items.length + ' algorithm(s) written literally. Hints to check, not proof.');
+          S.push(src); renderSources();
+          lines.push(T('<b>أُضيف مصدر.</b> تابع إلى الافتراضات.', '<b>Source added.</b> Continue to the assumptions step.'));
+        }
+      }
+      el.innerHTML = lines.join('<br>');
+    } catch (e) {
+      el.innerHTML = '<span class="warn">' + esc(T('تعذّر فحص الكود في المتصفح.', 'The code could not be scanned in the browser.')) + '</span>';
+    } finally {
+      btn.disabled = false;
+      if (inp) inp.value = '';
+    }
+  }
+  const jsGo = $('jsgo'); if (jsGo) jsGo.onclick = scanJs;
   const discInp = $('discDom'); if (discInp) discInp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); runDiscovery(); } };
   function showErr(codes, name) { $('errs').innerHTML = codes.map(c => `<div class="alert err">${name ? '<b>' + esc(name) + ':</b> ' : ''}${esc(errText(c))}</div>`).join(''); }
   function readFile(f) {
