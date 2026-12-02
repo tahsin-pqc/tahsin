@@ -17,6 +17,8 @@ export const analyze = settings => PQCM.analyze.analyze(settings);
 export const defaults = () => PQCM.analyze.defaults();
 export const reportHtml = (result, lang = 'en', date) => PQCM.report.report(result, lang, date || new Date().toISOString().slice(0, 10));
 export const toJSON = (result, date) => PQCM.exporter.toJSON(result, date || new Date().toISOString().slice(0, 10));
+export const toSARIF = (result, date) => PQCM.exporter.toSARIF(result, date || new Date().toISOString().slice(0, 10));
+export const toCBOM = (result, date) => PQCM.exporter.toCBOM(result, date || new Date().toISOString().slice(0, 10));
 export const version = ${JSON.stringify(version)};
 export const engineVersion = PQCM.analyze.VERSION;
 `;
