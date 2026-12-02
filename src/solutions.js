@@ -29,14 +29,23 @@
     });
     return out;
   }
+  // Service requests go by email to the published address. The GitHub form is the fallback.
+  const REQUEST_EMAIL = 'farloko19@gmail.com';
   const CONSULT = 'https://github.com/tahsin-pqc/tahsin/issues/new';
-  function mailto(a, lang, date) {
+  function requestBody(a, lang, date) {
     const ar = lang === 'ar', c = a.counts;
-    const subject = ar ? 'طلب استشارة: تقرير تحصين' : 'Consultation request: Tahsin report';
-    const body = ar
-      ? `مرحبًا،\n\nأرغب في استشارة بخصوص جاهزية التشفير المقاوم للكمّي.\nملخص التقرير (${date}): ${c.total} أصل، ${c.atRisk} معرّض أو مكسور، P0=${c.P0}، P1=${c.P1}، مستوى الخطر: ${a.level}.\n\nالجهة:\nأفضل وقت للتواصل:\nتفاصيل إضافية:\n`
-      : `Hello,\n\nI would like to ask for a consultation about post-quantum cryptography readiness.\nReport summary (${date}): ${c.total} assets, ${c.atRisk} at-risk or broken, P0=${c.P0}, P1=${c.P1}, risk level: ${a.level}.\n\nOrganisation:\nBest time to reach me:\nAdditional details:\n`;
-    return CONSULT + '?template=feedback.yml&title=' + encodeURIComponent(subject) + '&what=' + encodeURIComponent(body);
+    return ar
+      ? `مرحبًا،\n\nأرغب في استشارة بخصوص جاهزية التشفير المقاوم للكمّي.\nملخص التقرير (${date}): ${c.total} أصل، ${c.atRisk} معرّض أو مكسور، P0=${c.P0}، P1=${c.P1}، مستوى الخطر: ${a.level}.\n\nالاسم:\nالجهة:\nطريقة التواصل المفضلة:\nما يشمله العمل عندنا:\nالموعد الذي تحتاجه:\nتفاصيل إضافية:\n`
+      : `Hello,\n\nI would like to ask for a consultation about post-quantum cryptography readiness.\nReport summary (${date}): ${c.total} assets, ${c.atRisk} at-risk or broken, P0=${c.P0}, P1=${c.P1}, risk level: ${a.level}.\n\nName:\nOrganisation:\nPreferred contact:\nWhat it would cover on our side:\nWhen you need it:\nAdditional details:\n`;
   }
-  M.solutions = { GUIDES: G, relevant, mailto, CONSULT };
+  function requestSubject(lang) {
+    return lang === 'ar' ? 'طلب استشارة - تحصين' : 'Consultation request - Tahsin';
+  }
+  function mailto(a, lang, date) {
+    return 'mailto:' + REQUEST_EMAIL + '?subject=' + encodeURIComponent(requestSubject(lang)) + '&body=' + encodeURIComponent(requestBody(a, lang, date));
+  }
+  function githubFallback(a, lang, date) {
+    return CONSULT + '?template=feedback.yml&title=' + encodeURIComponent(requestSubject(lang)) + '&what=' + encodeURIComponent(requestBody(a, lang, date));
+  }
+  M.solutions = { GUIDES: G, relevant, mailto, githubFallback, REQUEST_EMAIL, CONSULT };
 })(typeof window !== 'undefined' ? window : globalThis);
