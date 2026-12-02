@@ -151,6 +151,9 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     'pkcs12-password-needed': ['المخزن مشفّر ويحتاج كلمة المرور. لم تُقرأ أي شهادة.', 'The keystore is encrypted and needs its password. No certificate was read.'],
     'pbe-decrypt-failed': ['تعذّر فك تشفير المخزن بكلمة المرور هذه (PBES2/AES). لم تُقرأ أي شهادة.', 'The keystore could not be decrypted with that password (PBES2/AES). No certificate was read.'],
     'kdf-unsupported': ['دالة اشتقاق المفاتيح في هذا المخزن غير PBKDF2، ولا تُنفَّذ هنا.', 'This keystore uses a key-derivation function other than PBKDF2, which is not implemented here.'],
+    'kdf-iterations-invalid': ['عدد دورات اشتقاق المفتاح في الملف غير صالح (صفر أو غير رقمي)، فلم يُفك التشفير.', 'The key-derivation iteration count in the file is not valid (zero or not a number), so nothing was decrypted.'],
+    'kdf-iterations-too-large': ['عدد دورات اشتقاق المفتاح في هذا الملف أكبر من الحد المقبول (مليون دورة)، فرُفض بدلًا من تجميد الصفحة. هذا الرقم يأتي من الملف نفسه، والملف السليم لا يقترب منه.', 'The key-derivation iteration count in this file is above the accepted limit (one million), so it was refused instead of freezing the page. The number comes from the file itself, and a genuine keystore stays far below it.'],
+    'kdf-salt-too-large': ['طول الملح (salt) في وصف التشفير أكبر من الحد المقبول، فرُفض الملف.', 'The salt in the encryption parameters is longer than the accepted limit, so the file was refused.'],
     'no-webcrypto': ['هذا المتصفح لا يوفّر WebCrypto، فلا يمكن فك تشفير المخزن.', 'This browser does not provide WebCrypto, so the keystore cannot be decrypted.'],
     'pbes2-structure': ['بنية التشفير في الملف غير مكتملة.', 'The encryption structure in the file is incomplete.'],
     'pbes2-no-content': ['لا يوجد محتوى مشفّر في الحاوية.', 'The container holds no encrypted content.'],
@@ -160,6 +163,8 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
   const ksText = c => {
     const s = String(c);
     if (KSNOTE[s]) return KSNOTE[s][I()];
+    const base = s.split(':')[0]; // codes such as kdf-iterations-too-large:16777215 carry their number
+    if (base !== s && KSNOTE[base]) return KSNOTE[base][I()];
     const m = /^pbe-legacy:(.*)$/.exec(s);
     if (m) return T('هذا المخزن يستخدم تشفيرًا قديمًا (' + m[1] + ') لا يُنفَّذ هنا. أعد تصديره بـ AES (PBES2) أو صدّر الشهادات بصيغة PEM.', 'This keystore uses legacy encryption (' + m[1] + ') that is not implemented here. Re-export it with AES (PBES2), or export the certificates as PEM.');
     const u = /^(cipher-unsupported|pkcs12-safe-unknown|pkcs12-bag-unknown|jks-version|jks-entry-tag|jks-too-many-entries|pkcs12-not-data|pkcs12-structure):(.*)$/.exec(s);
@@ -215,6 +220,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
   const JSNOTE = {
     'js-no-crypto-calls': ['لم يُعثر على استدعاء تشفير معروف في هذا الملف. الغياب هنا ليس إثباتًا للغياب.', 'No known crypto call was found in this file. Absence here is not proof of absence.'],
     'js-dynamic-algorithm': ['خوارزمية غير مكتوبة حرفيًا في السطر (متغير أو تعبير): سُجّل الاستدعاء دون تخمين الخوارزمية.', 'An algorithm not written literally on the line (a variable or an expression): the call was recorded without guessing the algorithm.'],
+    'js-findings-truncated': ['توقف الفحص عند 500 نتيجة: الملف فيه أكثر من ذلك، وما بعده لم يُقرأ. افحص الملف على أجزاء أصغر.', 'The scan stopped at 500 findings: the file has more, and the rest was not read. Scan it in smaller parts.'],
     'js-weak-random': ['Math.random ليست مولّدًا عشوائيًا آمنًا؛ لا تُستخدم لمفاتيح أو رموز.', 'Math.random is not a secure random generator; it must not be used for keys or tokens.'],
     'empty': ['لا يوجد كود لفحصه.', 'There is no code to scan.'],
     'too-large': ['الملف أكبر من 4 ميغابايت.', 'The file is larger than 4 MB.'],
@@ -311,7 +317,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
           if (sec.secret) { bad.push(['secret', f.name]); continue; }
           const r = await M.stream.streamTextScan(f, { signal: ui.sig, tick: ui.tick, onProgress: ui.update });
           if (!r.items.length) { bad.push(['no-assets', f.name]); continue; }
-          const s = newSrc(f.name.slice(0, 120), ''); s.items = r.items; s.mode = 'scan'; s.streamed = true;
+          const s = newSrc(f.name.slice(0, 120), ''); s.items = r.items; s.mode = 'scan'; s.streamed = true; s.warnings = r.warnings || [];
           s.note = T('قُرئ بتدفق: ', 'Streamed: ') + r.items.length + T(' أصل', ' assets') + (r.truncated ? T(' (اقتُطع عند الحد الأقصى)', ' (truncated at the cap)') : '');
           S.push(s);
           if (r.truncated) bad.push(['truncated', f.name, 'warn']);
