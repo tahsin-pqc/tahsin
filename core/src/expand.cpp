@@ -46,7 +46,9 @@ std::string hashOf(const std::string& tok) {
   if (tok == "AEAD" || tok.empty()) return "";
   if (tok == "MD5") return "MD5";
   if (startsWith(tok, "SHA") && isDigits(tok, 3)) return "SHA-" + tok.substr(3);
-  return "";
+  // Anything else in the last position (CCM, GCM, POLY1305) is kept as written, the same way the
+  // Python parser keeps it, rather than dropped.
+  return tok;
 }
 
 bool isKex(const std::string& t) {
