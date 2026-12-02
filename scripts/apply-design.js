@@ -1,0 +1,24 @@
+// Puts a hand-written page onto the shared design: links design.css and components.css, drops the page's private copy
+// of the old shared stylesheet, and renders the one top menu from nav.js. Safe to re-run; run it from the repo root
+// after adding or editing a tool page:   node scripts/apply-design.js commitment.html scan-diff.html ...
+// What stays in the page's own <style> is only what is specific to that page, and it must use the tokens in design.css.
+const fs = require('fs');
+const { navHtml } = require('../nav.js');
+const { designLink } = require('../integrity.js');
+const OLD = new Set(fs.readFileSync(__dirname + '/old-shared.css', 'utf8').split('\n'));
+// page-level button/field rules that fought the shared ones (a second orange, different radii and heights)
+const DROP = [/^\.btn[\s{:.[]/, /^\.qb[\s{:.[]/, /^code\{/, /^\.mono\{/, /^textarea,input\[type=text\]/];
+const REPL = [['#c9510c', 'var(--acc)'], ['#a8420a', 'var(--acc2)'], ['#d85a12', 'var(--acc2)'], ['#2b3a55', 'var(--line)'], ['#0e1728', 'var(--surf2)'], ['var(--surf2,var(--surf2))', 'var(--surf2)'], ['var(--surf2,#0e1728)', 'var(--surf2)'], ['#dbe6ff', 'var(--ink)']];
+for (const f of process.argv.slice(2)) {
+  let s = fs.readFileSync(f, 'utf8');
+  s = s.replace(/<link rel="stylesheet" href="design\.css[^>]*>(<link rel="stylesheet" href="components\.css[^>]*>)?/, '');
+  s = s.replace(/<style>([\s\S]*?)<\/style>/, (m, css) => {
+    const keep = css.split('\n').filter(l => !OLD.has(l) && !/^:root\{--navy/.test(l) && !DROP.some(r => r.test(l)));
+    let own = keep.join('\n').replace(/\n{2,}/g, '\n').trim();
+    for (const [a, b] of REPL) own = own.split(a).join(b);
+    return designLink() + (own ? '<style>' + own + '</style>' : '');
+  });
+  s = s.replace(/<nav>[\s\S]*?<\/nav>/, navHtml(f));
+  fs.writeFileSync(f, s);
+  console.log('design applied to', f);
+}
