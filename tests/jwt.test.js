@@ -85,4 +85,33 @@ t('a lone JWK object parses too, and non-JWK JSON still hits the CBOM path', () 
   assert.ok(r2.errors.includes('not-cyclonedx'), 'keys without kty is not JWKS');
 });
 
+t('a header whose base64url length is 2 mod 4 is still decoded (padding bug)', () => {
+  // '==='.slice(2) is a single '=', which atob() refuses, so every header of this length used to be
+  // counted as unreadable. The payload and signature are irrelevant to this test.
+  const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  let seen = 0;
+  for (let i = 0; i < 40 && seen < 3; i++) {
+    const h = b64({ alg: 'none', typ: 'JWT', jti: 'z'.repeat(i) });
+    if (h.length % 4 !== 2) continue;
+    seen++;
+    assert.strictEqual(P.jwtAlgOf(h + '.e30.sig'), 'none', 'length ' + h.length);
+    const r = P.parseSource('Tokens\n' + h + '.e30.sig');
+    assert.ok(r.items.some(x => /JWT none/.test(x.text)), JSON.stringify(r.items));
+  }
+  assert.ok(seen > 0, 'found a header of that length');
+});
+
+t('a hostile line of "eyJ-" does not freeze the scan and says what it skipped', () => {
+  const line = 'eyJ-'.repeat(256 * 1024); // 1 MB on one line
+  const t0 = Date.now();
+  const r = P.parseSource(line);
+  const ms = Date.now() - t0;
+  assert.ok(ms < 500, 'scan took ' + ms + ' ms');
+  assert.ok(r.warnings.includes('jwt-scan-truncated'), JSON.stringify(r.warnings));
+  // The streaming reader reports the same notice through the items it returns.
+  const s = P.createTextScan(); s.push(line); const items = s.end();
+  assert.ok((items.warnings || []).includes('jwt-scan-truncated'));
+});
+
+
 console.log(n + ' jwt/jwk tests passed');
