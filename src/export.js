@@ -39,5 +39,35 @@
       }))
     }, null, 2);
   }
-  M.exporter = { toCSV, toJSON, toCBOM, COLS };
+  // SARIF 2.1.0 export: one result per asset, so GitHub code scanning and other SARIF readers can
+  // show the findings. The level follows the priority (P0 error, P1 warning, P2 and P3 note), and the
+  // location is the scan output the asset was read from, because that file is where the evidence is.
+  function toSARIF(a, date) {
+    const LV = { P0: 'error', P1: 'warning', P2: 'note', P3: 'note', M: 'none' };
+    const DESC = { P0: 'Broken or exposed today', P1: 'Urgent: migrate before the deadline', P2: 'Planned migration', P3: 'Later', M: 'Already quantum-resistant: nothing to migrate' };
+    const rules = ['P0', 'P1', 'P2', 'P3', 'M'].map(p => ({
+      id: 'tahsin/' + p, name: 'CryptoAsset' + p,
+      shortDescription: { text: DESC[p] },
+      defaultConfiguration: { level: LV[p] },
+      helpUri: 'https://tahsin-pqc.github.io/tahsin/checklist.html'
+    }));
+    const results = a.list.map(g => ({
+      ruleId: 'tahsin/' + g.pr,
+      level: LV[g.pr] || 'note',
+      message: { text: g.text + ' (' + g.type + ', ' + g.status + '): ' + (g.prWhy || ('priority ' + g.pr)) },
+      locations: [{ physicalLocation: { artifactLocation: { uri: String((g.wheres && g.wheres[0]) || 'scan-output.txt').replace(/\\/g, '/') }, region: { startLine: 1 } } }],
+      properties: { asset: g.text, priority: g.pr, status: g.status, family: g.family, source: g.src, effort_person_days: g.days }
+    }));
+    return JSON.stringify({
+      $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+      version: '2.1.0',
+      runs: [{
+        tool: { driver: { name: 'Tahsin', informationUri: 'https://tahsin-pqc.github.io/tahsin/', version: String(a.version.engine), rules } },
+        columnKind: 'utf16CodeUnits',
+        results,
+        properties: { generated: date, note: 'Planning aid, not an audit. The priorities are this tool assessment, not a compliance finding.' }
+      }]
+    }, null, 2);
+  }
+  M.exporter = { toCSV, toJSON, toCBOM, toSARIF, COLS };
 })(typeof window !== 'undefined' ? window : globalThis);
