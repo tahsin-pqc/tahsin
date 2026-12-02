@@ -1,0 +1,47 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "name": "web-cert",
+      "bom-ref": "c1",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "signatureAlgorithmRef": "sig1",
+          "subjectPublicKeyRef": "pk1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "edge/tls.conf"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "name": "RSA-2048",
+      "bom-ref": "pk1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "name": "SHA256-RSA",
+      "bom-ref": "sig1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        }
+      }
+    }
+  ]
+}
