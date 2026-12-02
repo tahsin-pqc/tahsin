@@ -71,7 +71,9 @@ textarea{width:100%;min-height:120px;font:12px/1.55 var(--fm);padding:12px;borde
 /* ---- top menu: same markup, same behaviour on every page (nav.js) ---- */
 nav{position:sticky;top:0;z-index:30;background:rgba(11,18,36,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line2)}
 nav .wrap{max-width:var(--navwrap);display:flex;align-items:center;gap:6px;min-height:62px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
-.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;margin-inline-end:14px;flex:none}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;margin-inline-end:14px;flex:0 1 auto;min-width:0}
+.lgtxt{display:block;min-width:0;white-space:nowrap}
+.lgn{display:none}
 .logo svg{width:30px;height:30px;flex:none;display:block}
 .logo small{display:block;font-weight:400;font-size:.72rem;color:var(--dim);line-height:1}
 .nl{display:flex;gap:2px;align-items:center;flex-wrap:wrap;min-width:0}
@@ -91,6 +93,20 @@ body[data-lang=ar] .lba,body[data-lang=en] .lbe{background:var(--acc);color:#fff
 .more .mm a{padding:8px 12px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:.9rem}
 .more .mm a:hover{background:var(--accbg)}.more .mm a.on{color:var(--acc2)}
 @media(max-width:1180px){.logo small{display:none}}
+/* Narrow phones: the full wordmark does not fit beside the language toggle and the menu button,
+   so only the active language's name is shown. Nothing is clipped and nothing overlaps. */
+@media(max-width:560px){
+  nav .wrap{gap:8px}
+  .logo{margin-inline-end:0;gap:8px;flex:1 1 auto;overflow:hidden}
+  .logo svg{width:26px;height:26px}
+  .lgw{display:none}
+  .lgn{display:inline}
+  .lang{order:3;flex:none}
+  .lang button{padding:6px 10px;font-size:.8rem}
+  .mbtn{padding:7px 10px}
+  .msr{display:none}
+}
+@media(max-width:380px){ .lang button{padding:5px 8px;font-size:.76rem} .logo span.lgtxt{font-size:.95rem} }
 @media(max-width:900px){
   nav .wrap{row-gap:0;padding-bottom:6px}
   .logo{order:1}.sp{order:2}.lang{order:3}
@@ -169,3 +185,45 @@ footer .sp{flex:1}
   .hero h1,.hero p{color:#000}.layout{margin:0;display:block}.card{box-shadow:none;break-inside:avoid;background:#fff;color:#000}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* top menu: one icon, one panel, both directions */
+nav .wrap{position:relative}
+.mbtn{display:inline-flex;align-items:center;gap:9px;background:transparent;border:1px solid var(--line);border-radius:11px;padding:8px 12px;color:var(--ink);cursor:pointer;font:inherit}
+.mbtn:hover,.mbtn:focus-visible{border-color:var(--acc);color:#fff;outline:none}
+.mico{display:grid;gap:3px}
+.mbar{display:block;width:18px;height:2px;border-radius:2px;background:currentColor}
+.msr{font-size:.82rem;color:var(--mut)}
+.mpanel{position:absolute;inset-inline-end:16px;top:calc(100% - 4px);display:none;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px;z-index:95;box-shadow:0 30px 60px -30px rgba(0,0,0,.8);width:min(880px,calc(100vw - 32px))}
+.mpanel.open{display:block}
+.mpanel-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px 24px}
+.mg{display:grid;gap:2px;align-content:start}
+.mg b{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.mg a{padding:5px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.92rem}
+.mg a:hover{background:rgba(242,106,27,.14);color:var(--acc2)}
+.mg a.on{color:var(--acc2)}
+@media(max-width:760px){.mpanel{inset-inline:8px;left:8px;right:8px;max-width:none;max-height:72vh;overflow:auto}.mpanel-in{grid-template-columns:1fr}.msr{display:none}}
+/* footer sitemap */
+.fgrid{flex:1 1 100%;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:18px 26px;padding:4px 0 18px}
+.fg{display:grid;gap:2px;align-content:start}
+.fg b{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#93a5c0;margin-bottom:4px}
+.fg a{color:#9fb0cc;text-decoration:none;padding:3px 0;font-size:.88rem}
+.fg a:hover,.fg a.on{color:#fff}
+.fbot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-top:1px solid rgba(255,255,255,.1);padding-top:14px;font-size:.85rem}
+.fnote{font-size:.8rem;color:#8fa0bb;margin-top:10px}
+
+/* ---- file inputs: the browser's own "Choose File / No file chosen" control is never shown.
+   Every file input is clipped (still focusable, still announced), and the visible trigger is the
+   site's own bilingual label or button. Chosen file names are shown by .fname. ---- */
+input[type=file]{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;line-height:0}
+label:focus-within{outline:2px solid var(--acc);outline-offset:3px;border-radius:10px}
+.fname{display:inline-block;max-width:min(320px,60vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:.8rem;color:var(--dim);margin-inline-start:8px}
+.fname:empty{display:none}
+
+/* ---- form controls stay inside their card on every width ---- */
+.discrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.discrow input[type=text],.discrow input[type=password],.discrow input:not([type]){flex:1 1 150px;min-width:0;max-width:100%}
+.discrow .btn,.discrow .fbtn,.discrow button{flex:none}
+@media(max-width:560px){.discrow input[type=password]{flex:1 1 90px;min-width:80px}.discrow{gap:6px}}
+.discrow .fname{flex:0 1 auto}
+input,textarea,select{max-width:100%;box-sizing:border-box}
+textarea{width:100%}
