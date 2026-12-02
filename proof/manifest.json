@@ -1,8 +1,8 @@
 {
   "schema": "tahsin-proof-1",
-  "release": "v1.20.7",
-  "commit": "bf4c32899de2081ad0c51fba456bd7adf13bcf94",
-  "built_at": "2026-12-02T19:40:21.066Z",
+  "release": "v1.20.9",
+  "commit": "04d6a9ef2a941955b90a5542a43d0acb8448e69b",
+  "built_at": "2026-12-02T20:33:08.869Z",
   "algorithm": "ML-DSA-65",
   "count": 17,
   "files": [
@@ -13,7 +13,7 @@
     },
     {
       "path": "SHA256SUMS.txt",
-      "sha256": "952edbaa87cf81657a5d58aa830cf03aec69fc991dd460a99cb1820d1fb1da5b",
+      "sha256": "a4a49c59d125fde2279aeca4b6caecb546ea455917cd81e365925d31c38a6cf2",
       "bytes": 1397
     },
     {
@@ -88,9 +88,9 @@
     },
     {
       "path": "trust.html",
-      "sha256": "86fd4b480583c176b3327d48c222c234b819c32a86a3ad118e4713ebef762940",
-      "bytes": 51916
+      "sha256": "9ec5eee1b50b5e1c69d4c62a9db8af64aa17f71a642bea42fccc91f839e35c23",
+      "bytes": 52229
     }
   ],
-  "root": "3e186b6651881eb847e7c9fe718d5636c83fbb8af0dc7cc2ee938d3197e488f3"
+  "root": "15cf1fe8fb078b81adbf82df86cf6acc27a1e474b57aabe72514f54e742cc5ff"
 }
