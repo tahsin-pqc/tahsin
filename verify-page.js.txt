@@ -1,0 +1,113 @@
+(function () {
+  var M = "__MANIFEST__", S = "__SIGNATURE__", K = "__PUBKEY__", LOG = "__LOG__";
+  var lang = function () { return (document.body.getAttribute('data-lang') || 'ar') === 'ar'; };
+  var T = function (ar, en) { return lang() ? ar : en; };
+  var segs = [].slice.call(document.querySelectorAll('#segs .seg'));
+  var tear = document.getElementById('tear'), sealEl = document.getElementById('seal');
+  var fp = document.getElementById('fp'), nEl = document.getElementById('n');
+  var el = function (id) { return document.getElementById(id); };
+  var byPath = {};
+  M.files.forEach(function (f) { byPath[f.path] = f; });
+  var closed = {}, count = 0, broken = false;
+
+  function hex(buf) {
+    var b = new Uint8Array(buf), s = '';
+    for (var i = 0; i < b.length; i++) s += ('0' + b[i].toString(16)).slice(-2);
+    return s;
+  }
+  function unb64(str) {
+    var bin = atob(str), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+  function enc(str) { return new TextEncoder().encode(str); }
+  function sha256(bytes) {
+    return crypto.subtle.digest('SHA-256', bytes).then(function (d) { return hex(d); });
+  }
+  function rows() {
+    return M.files.map(function (f) { return { path: f.path, sha256: f.sha256, bytes: f.bytes }; })
+      .sort(function (a, b) { return a.path < b.path ? -1 : a.path > b.path ? 1 : 0; });
+  }
+  function setCount() {
+    nEl.textContent = count + ' / ' + M.files.length;
+    if (count === M.files.length && !broken) fp.classList.add('on');
+  }
+  function close(i) {
+    if (closed[i]) return;
+    closed[i] = true; count++;
+    segs[i].classList.add('closed');
+    setCount();
+  }
+  function crack(i) {
+    if (broken) return;
+    broken = true;
+    segs[i].classList.add('cracked');
+    sealEl.classList.add('broken');
+    tear.setAttribute('transform', 'rotate(' + (-90 + (i + 0.5) * (360 / segs.length)) + ' 210 210)');
+    tear.classList.add('on');
+    setCount();
+  }
+
+  // 1. the signature, with the same verifier the repository publishes
+  var sigOk = false;
+  try {
+    sigOk = !!(globalThis.TAHSIN_DSA && TAHSIN_DSA.verify(unb64(S.signature),
+      enc('tahsin-proof-1|' + M.release + '|' + M.root), unb64(K.public_key)));
+  } catch (e) { sigOk = false; }
+  el('sig').textContent = sigOk ? T('صحيح', 'valid') : T('غير صحيح', 'invalid');
+  el('sig').className = sigOk ? 'ok' : 'bad';
+
+  // 2. the manifest root, recomputed from the list itself
+  sha256(enc(JSON.stringify(rows()))).then(function (root) {
+    var ok = root === M.root;
+    el('root').textContent = root.slice(0, 16) + '…';
+    el('root').className = ok ? 'ok' : 'bad';
+    document.getElementById('fpline').textContent = M.root.slice(0, 8) + ' ' + M.root.slice(8, 16);
+    if (!ok) crack(0);
+    if (ok && sigOk) fp.classList.add('on');
+  });
+
+  // 3. the log chain
+  var prev = '0'.repeat(64), chainOk = LOG.length > 0;
+  LOG.forEach(function (e, i) {
+    var body = JSON.stringify({ seq: e.seq, at: e.at, release: e.release, root: e.root,
+      manifest_sha256: e.manifest_sha256, signature_sha256: e.signature_sha256, prev: e.prev });
+    if (e.seq !== i + 1 || e.prev !== prev) chainOk = false;
+    prev = e.entry;
+  });
+  var last = LOG[LOG.length - 1];
+  if (!last || last.root !== M.root) chainOk = false;
+  el('log').textContent = chainOk ? T(LOG.length + ' سطر', LOG.length + ' entries') : T('مكسور', 'broken');
+  el('log').className = chainOk ? 'ok' : 'bad';
+
+  // 4. any file the reader hands the page
+  function handle(file) {
+    file.arrayBuffer().then(function (buf) {
+      return sha256(buf).then(function (h) {
+        var i = -1;
+        for (var k = 0; k < M.files.length; k++) if (M.files[k].path === file.name) { i = k; break; }
+        if (i < 0) {
+          // Not a published name: match by hash, so a renamed copy still counts.
+          for (var j = 0; j < M.files.length; j++) if (M.files[j].sha256 === h) { i = j; break; }
+        }
+        if (i < 0) return;
+        if (M.files[i].sha256 === h) close(i); else crack(i);
+      });
+    });
+  }
+  var input = el('file'), drop = el('drop');
+  input.addEventListener('change', function () {
+    [].slice.call(input.files).forEach(handle);
+  });
+  ['dragenter', 'dragover'].forEach(function (t) {
+    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (t) {
+    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    var items = e.dataTransfer && e.dataTransfer.files;
+    if (items) [].slice.call(items).forEach(handle);
+  });
+  setCount();
+})();
