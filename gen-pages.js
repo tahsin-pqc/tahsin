@@ -4,7 +4,7 @@ const cp = require('child_process');
 const REPO = 'https://github.com/tahsin-pqc/tahsin';
 const MARK = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg>';
 const NAV = [['dashboard.html', 'اللوحة', 'Dashboard'], ['index.html', 'الأداة', 'Tool'], ['tools.html', 'الأدوات', 'Tools'], ['verify.html', 'التحقق', 'Verify'], ['quantum.html', 'محاكي Shor', 'Shor demo'], ['docs.html', 'التوثيق', 'Docs'], ['checklist.html', 'قائمة الإصلاح', 'Checklist'], ['playbook.html', 'دليل الترحيل', 'Playbook'], ['trust.html', 'الثقة', 'Trust']];
-const MORE = [['developers.html', 'للمطوّرين', 'Developers'], ['api.html', 'واجهة البرمجة', 'API'], ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright'], ['sitemap.html', 'خريطة الموقع', 'Sitemap']];
+const MORE = [['commitment.html', 'الالتزام الموقّع', 'Signed commitment'], ['disclosure.html', 'الإفصاح الانتقائي', 'Selective disclosure'], ['scan-diff.html', 'مقارنة الفحص', 'Scan diff'], ['migration-plan.html', 'خطة الترحيل', 'Migration plan'], ['evidence-pack.html', 'حزمة الأدلة', 'Evidence pack'], ['readiness-badge.html', 'شارة الجاهزية', 'Readiness badge'], ['developers.html', 'للمطوّرين', 'Developers'], ['api.html', 'واجهة البرمجة', 'API'], ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright'], ['sitemap.html', 'خريطة الموقع', 'Sitemap']];
 const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
 const code = s => `<pre dir="ltr"><code>${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>`;
 const c = s => `<code dir="ltr">${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
@@ -120,15 +120,15 @@ var ar=document.body.dataset.lang==='ar';c.textContent=ar?('يُعرض '+n+' م�
       sec('index', 'الوحدات', 'The modules', `
 <div class="tools">
 <div class="tool"><span class="n">01</span><h3>${B('التقييم', 'Assessment')}</h3><p>${B('اقرأ مخرجات ماسحاتك، وصنّف كل أصل، وأخرج تقرير أولويات عربي وإنجليزي.', 'Read your scanner output, classify every asset, and produce a priority report in Arabic and English.')}</p><a class="go" href="index.html">${B('افتح الأداة ←', 'Open the tool →')}</a></div>
-<div class="tool"><span class="n">02</span><h3>${B('الالتزام الموقّع', 'Signed commitment')}</h3><p>${B('شجرة Merkle على سجلات الأصول، وجذر موقّع مع أعداد مجمّعة فقط.', 'A Merkle tree over the asset records, and a signed root with aggregate counts only.')}</p><span class="soon">${B('قيد البناء', 'Being built')}</span></div>
-<div class="tool"><span class="n">03</span><h3>${B('الإفصاح الانتقائي', 'Selective disclosure')}</h3><p>${B('إثبات أصل واحد أمام الجذر دون كشف الباقي.', 'Prove one asset against the root without revealing the rest.')}</p><span class="soon">${B('قيد البناء', 'Being built')}</span></div>
-<div class="tool"><span class="n">04</span><h3>${B('مقارنة الفحص', 'Scan diff')}</h3><p>${B('فحصان، وما تحسّن وما تراجع وما ظهر وما اختفى.', 'Two scans: what improved, what regressed, what is new and what is gone.')}</p><span class="soon">${B('قيد البناء', 'Being built')}</span></div>
-<div class="tool"><span class="n">05</span><h3>${B('خطة الترحيل', 'Migration plan')}</h3><p>${B('ترتيب زمني يحترم الاعتماديات: CA قبل الأوراق، وتبادل المفاتيح قبل التوقيعات.', 'A sequence that respects dependencies: CAs before leaves, key establishment before signatures.')}</p><span class="soon">${B('قيد البناء', 'Being built')}</span></div>
-<div class="tool"><span class="n">06</span><h3>${B('حزمة الأدلة', 'Evidence pack')}</h3><p>${B('لكل أصل: البند التنظيمي ومصدره وحالة النص وحالة الأصل، في حزمة موقّعة.', 'Per asset: the clause, its source, whether the official text was read, and the asset state, in a signed pack.')}</p><span class="soon">${B('قيد البناء', 'Being built')}</span></div>
+<div class="tool"><span class="n">02</span><h3>${B('الالتزام الموقّع', 'Signed commitment')}</h3><p>${B('شجرة Merkle على سجلات الأصول، وجذر موقّع مع أعداد مجمّعة فقط.', 'A Merkle tree over the asset records, and a signed root with aggregate counts only.')}</p><a class="go" href="commitment.html">${B('افتح ←', 'Open →')}</a></div>
+<div class="tool"><span class="n">03</span><h3>${B('الإفصاح الانتقائي', 'Selective disclosure')}</h3><p>${B('إثبات أصل واحد أمام الجذر دون كشف الباقي.', 'Prove one asset against the root without revealing the rest.')}</p><a class="go" href="disclosure.html">${B('افتح ←', 'Open →')}</a></div>
+<div class="tool"><span class="n">04</span><h3>${B('مقارنة الفحص', 'Scan diff')}</h3><p>${B('فحصان، وما تحسّن وما تراجع وما ظهر وما اختفى.', 'Two scans: what improved, what regressed, what is new and what is gone.')}</p><a class="go" href="scan-diff.html">${B('افتح ←', 'Open →')}</a></div>
+<div class="tool"><span class="n">05</span><h3>${B('خطة الترحيل', 'Migration plan')}</h3><p>${B('ترتيب زمني يحترم الاعتماديات: CA قبل الأوراق، وتبادل المفاتيح قبل التوقيعات.', 'A sequence that respects dependencies: CAs before leaves, key establishment before signatures.')}</p><a class="go" href="migration-plan.html">${B('افتح ←', 'Open →')}</a></div>
+<div class="tool"><span class="n">06</span><h3>${B('حزمة الأدلة', 'Evidence pack')}</h3><p>${B('لكل أصل: البند التنظيمي ومصدره وحالة النص وحالة الأصل، في حزمة موقّعة.', 'Per asset: the clause, its source, whether the official text was read, and the asset state, in a signed pack.')}</p><a class="go" href="evidence-pack.html">${B('افتح ←', 'Open →')}</a></div>
 <div class="tool"><span class="n">07</span><h3>${B('التحقق من الإصدار', 'Verify a release')}</h3><p>${B('توقيع الصفحات وجذر القائمة وسلسلة السجل وبصمة أي ملف، في متصفحك.', 'The page signature, the manifest root, the log chain and the hash of any file, in your browser.')}</p><a class="go" href="verify.html">${B('افتح التحقق ←', 'Open verify →')}</a></div>
-<div class="tool"><span class="n">08</span><h3>${B('شارة الجاهزية', 'Readiness badge')}</h3><p>${B('شارة SVG بتاريخ التقييم وعدد الأصول وبصمة التقرير، تُولَّد في المتصفح.', 'An SVG badge with the assessment date, the asset count and the report hash, generated in the browser.')}</p><span class="soon">${B('قيد البناء', 'Being built')}</span></div>
+<div class="tool"><span class="n">08</span><h3>${B('شارة الجاهزية', 'Readiness badge')}</h3><p>${B('شارة SVG بتاريخ التقييم وعدد الأصول وبصمة التقرير، تُولَّد في المتصفح.', 'An SVG badge with the assessment date, the asset count and the report hash, generated in the browser.')}</p><a class="go" href="readiness-badge.html">${B('افتح ←', 'Open →')}</a></div>
 </div>
-<p class="muted">${B('الأدوات التي لم تُبنَ بعد مكتوب عليها ذلك ولا تُفتح: لا رابط لصفحة غير موجودة.', 'The tools that are not built yet say so and do not open: there is no link to a page that does not exist.')}</p>`),
+<p class="muted">${B('الوحدات الثمانية مفتوحة الآن، وكل واحدة تعمل داخل متصفحك دون رفع أي شيء.', 'All eight modules are open now, and each one runs in your browser without uploading anything.')}</p>`),
     ],
   },
   'sitemap.html': {
@@ -141,6 +141,12 @@ var ar=document.body.dataset.lang==='ar';c.textContent=ar?('يُعرض '+n+' م�
         ['<a href="index.html">التقييم</a> — تقرأ الأداة مخرجات ماسحاتك وتصنّف كل أصل وتعطي أولوية وسطر سبب.', '<a href="index.html">Assessment</a> — read your scanner output, classify each asset, and get a priority and a reason line.'],
         ['<a href="dashboard.html">لوحة الجاهزية</a> — الأرقام في شاشة واحدة: الأصول، والمعرّضة، والجاهزية، وتوزيع الأولويات. بأرقام نموذجية معلَّمة.', '<a href="dashboard.html">Readiness dashboard</a> — the numbers in one screen: assets, exposed, readiness and the priority split, with sample numbers labelled as such.'],
         ['<a href="tools.html">فهرس الأدوات</a> — الوحدات الثمانية، وما هو مبنيّ منها وما هو قيد البناء.', '<a href="tools.html">Tools index</a> — the eight modules, which are built and which are being built.'],
+        ['<a href="commitment.html">الالتزام الموقّع</a> — الالتزام الموقّع.', '<a href="commitment.html">Signed commitment</a> — Signed commitment.'],
+        ['<a href="disclosure.html">الإفصاح الانتقائي</a> — الإفصاح الانتقائي.', '<a href="disclosure.html">Selective disclosure</a> — Selective disclosure.'],
+        ['<a href="scan-diff.html">مقارنة الفحص</a> — مقارنة الفحص.', '<a href="scan-diff.html">Scan diff</a> — Scan diff.'],
+        ['<a href="migration-plan.html">خطة الترحيل</a> — خطة الترحيل.', '<a href="migration-plan.html">Migration plan</a> — Migration plan.'],
+        ['<a href="evidence-pack.html">حزمة الأدلة</a> — حزمة الأدلة.', '<a href="evidence-pack.html">Evidence pack</a> — Evidence pack.'],
+        ['<a href="readiness-badge.html">شارة الجاهزية</a> — شارة الجاهزية.', '<a href="readiness-badge.html">Readiness badge</a> — Readiness badge.'],
         ['<a href="verify.html">التحقق من الإصدار</a> — توقيع الصفحات، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه الصفحة.', '<a href="verify.html">Verify a release</a> — the page signature, the manifest root, the log chain, and the hash of any file you hand it.'],
         ['<a href="quantum.html">محاكي Shor</a> — محاكاة قصيرة في المتصفح، ونتائج حقيقية مسجّلة من عتاد كمّي.', '<a href="quantum.html">Shor demo</a> — a short simulation in the browser, and real recorded results from quantum hardware.'],
       ])),
@@ -584,7 +590,8 @@ console.log('generated', Object.keys(PAGES).join(', '));
 
 const MAP = ['index.html', 'dashboard.html', 'tools.html', 'verify.html', 'quantum.html', 'docs.html',
   'checklist.html', 'playbook.html', 'glossary.html', 'faq.html', 'trust.html', 'developers.html',
-  'api.html', 'privacy.html', 'terms.html', 'copyright.html', 'sitemap.html'];
+  'api.html', 'privacy.html', 'terms.html', 'copyright.html', 'sitemap.html',
+  'commitment.html', 'disclosure.html', 'scan-diff.html', 'migration-plan.html', 'evidence-pack.html', 'readiness-badge.html'];
 fs.writeFileSync('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   MAP.map(f => '  <url><loc>' + (SITE || 'https://tahsin-pqc.github.io/tahsin/') + f + '</loc><lastmod>' + DATE + '</lastmod></url>').join('\n') +
