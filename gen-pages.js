@@ -3,7 +3,7 @@ const fs = require('fs');
 const cp = require('child_process');
 const REPO = 'https://github.com/tahsin-pqc/tahsin';
 const MARK = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg>';
-const { navHtml } = require('./nav.js');
+const { navHtml, footerHtml } = require('./nav.js');
 const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
 const code = s => `<pre dir="ltr"><code>${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>`;
 const c = s => `<code dir="ltr">${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
@@ -331,6 +331,38 @@ var ar=document.body.dataset.lang==='ar';c.textContent=ar?('يُعرض '+n+' م�
       sec('stable', 'الاستقرار', 'Stability', P('لا يوجد إصدار مستقر للواجهة الداخلية بعد. اعتمد على الإصدار الذي ثبّتَّه من المستودع.', 'The internal interface has no stability promise yet. Pin the version you take from the repository.'))
     ]
   },
+  'services.html': {
+    t: ['الخدمات', 'Services'],
+    lead: ['الأداة مجانية وتعمل في متصفحك. وحين تحتاج عملًا يُنجز معك، هذه ثلاثة أشكال للعمل، كل واحد بطلب منفصل ونطاق مكتوب قبل البدء.',
+      'The tool is free and runs in your browser. When you need the work done with you, there are three shapes of engagement, each requested separately with a written scope before it starts.'],
+    icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4z"/><path d="M9 8V5h6v3"/></svg>',
+    body: [
+      sec('plain', 'قبل أي شيء', 'Before anything', P('الثلاثة كلها عمل يُتفق عليه كتابةً: النطاق والمخرجات والمدة والسعر في عرض واحد قبل البدء. لا شيء هنا تلقائي ولا اشتراك ولا دفعة مقدمة من الموقع. الأداة تبقى مجانية، ولا يُطلب منك شراء أي شيء لاستخدامها.', 'All three are work agreed in writing: scope, deliverables, duration and price in one offer before anything starts. Nothing here is automatic, there is no subscription and no payment is taken on the site. The tool stays free, and nothing must be bought to use it.')),
+      sec('consult', 'استشارة', 'Consultation', UL([
+        ['<b>ما تغطيه:</b> جلسة محددة النطاق على وضعك الحالي وما تفعله أولًا: ما تملكه من تشفير، وما هو معرّض، وأي خطوة تسبق غيرها.', '<b>What it covers:</b> a scoped session on where you stand and what to do first: what cryptography you hold, what is exposed, and which step comes before which.'],
+        ['<b>لمن:</b> فريق صغير أو مسؤول واحد يريد ترتيب الأولويات قبل أن يبدأ أي عمل.', '<b>Who it is for:</b> a small team or a single owner who wants the priorities ordered before any work starts.'],
+        ['<b>ما تستلمه:</b> ملخص مكتوب لوضعك، وأول ثلاث خطوات مرتّبة بأسبابها، وقائمة ما ينقص من معلومات.', '<b>What you receive:</b> a written summary of where you stand, the first three steps in order with their reasons, and the list of information still missing.'],
+        ['<b>المدة:</b> تُكتب في العرض قبل البدء، لأنها تتبع عدد الأنظمة والأطراف.', '<b>How long:</b> stated in the offer before it starts, because it follows the number of systems and parties.'],
+      ]) + P('<a class="btn" href="' + REPO + '/issues/new?template=feedback.yml">اطلب استشارة</a>', '<a class="btn" href="' + REPO + '/issues/new?template=feedback.yml">Request a consultation</a>') + P('الزر يفتح نموذج طلب عامًّا على GitHub، ويلزم حساب GitHub لإرساله. لا يُنشر شيء حتى تضغط إرسال.', 'The button opens a public request form on GitHub, and a GitHub account is needed to send it. Nothing is posted until you press submit.')),
+      sec('audit', 'تدقيق', 'Audit', UL([
+        ['<b>ما يغطيه:</b> مراجعة جردك الفعلي للتشفير وإعداداتك مقابل اللوائح، بندًا ببند، مع حالة التحقق لكل بند: نص رسمي قُرئ، أو جزئي، أو غير متحقق.', '<b>What it covers:</b> a review of your actual cryptographic inventory and configuration against the regulations, item by item, with a verification state per item: official text read, partial, or unverified.'],
+        ['<b>لمن:</b> جهة تحتاج أن تعرف أين تقف مقابل متطلب مكتوب، لا أن تخمّن.', '<b>Who it is for:</b> an organisation that needs to know where it stands against a written requirement instead of guessing.'],
+        ['<b>ما تستلمه:</b> تقرير نتائج: لكل أصل البند ومصدره وحالة الأصل، والفجوات مرتّبة، وحزمة أدلة مختومة يمكنك تسليمها لغيرك.', '<b>What you receive:</b> a findings report: per asset the clause, its source and the asset state, the gaps in order, and a sealed evidence pack you can hand to someone else.'],
+        ['<b>المدة:</b> تُكتب في العرض قبل البدء.', '<b>How long:</b> stated in the offer before it starts.'],
+      ]) + P('<a class="btn" href="' + REPO + '/issues/new?template=feedback.yml">اطلب تدقيقًا</a>', '<a class="btn" href="' + REPO + '/issues/new?template=feedback.yml">Request an audit</a>') + P('التدقيق هنا مراجعة بشرية بمساعدتك، وليس شهادة اعتماد، ولا أُعلن أنني جهة معتمدة.', 'The audit here is a human review done with you. It is not an accreditation, and I do not claim to be an accredited body.')),
+      sec('transition', 'انتقال', 'Transition', UL([
+        ['<b>ما يغطيه:</b> تنفيذ خطة الانتقال معك: الترتيب الذي يحترم الاعتماديات، وما يُستبدل أولًا، وما يبقى مؤقتًا ولماذا.', '<b>What it covers:</b> running the transition plan with you: the ordering that respects dependencies, what is replaced first, and what stays for now and why.'],
+        ['<b>لمن:</b> من قرّر أن ينتقل ويحتاج أن يُنفَّذ ذلك بترتيب لا يقطع خدمة.', '<b>Who it is for:</b> anyone who has decided to move and needs it done in an order that does not break a service.'],
+        ['<b>ما تستلمه:</b> خطة مرتّبة منفَّذة معك، وحزمة الأدلة والالتزام الموقّع كمخرجات نهائية.', '<b>What you receive:</b> a sequenced plan executed with you, with the evidence pack and the signed commitment as the final deliverables.'],
+        ['<b>المدة:</b> تُكتب في العرض قبل البدء، لأنها تتبع عدد الأنظمة والاعتماديات بينها.', '<b>How long:</b> stated in the offer before it starts, because it follows the number of systems and the dependencies between them.'],
+      ]) + P('<a class="btn" href="' + REPO + '/issues/new?template=feedback.yml">اطلب انتقالًا</a>', '<a class="btn" href="' + REPO + '/issues/new?template=feedback.yml">Request a transition</a>')),
+      sec('not', 'ما لا تجده هنا', 'What you will not find here', UL([
+        ['لا شهادات ولا اعتمادات ولا شعارات عملاء ولا أرقام نتائج مُعلنة.', 'No certifications, accreditations, client logos or published result numbers.'],
+        ['لا وعد باجتياز أي متطلب، ولا استشارة قانونية.', 'No promise of passing any requirement, and no legal advice.'],
+        ['لا فريق مُعلن: العمل يُنجز معك مباشرة.', 'No advertised team: the work is done with you directly.'],
+      ])),
+    ],
+  },
   'privacy.html': {
     t: ['سياسة الخصوصية', 'Privacy policy'], lead: ['تحصين أداة تعمل في متصفحك. هذه الصفحة تصف بالضبط ما يحدث لبياناتك.', 'Tahsin runs in your browser. This page describes exactly what happens to your data.'],
     icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
@@ -443,7 +475,7 @@ ${require("./integrity").cssLink()}${require("./integrity").designLink()}
 ${navHtml(file)}
 <header class="hero"><div class="wrap"><div class="ic" aria-hidden="true">${p.icon}</div><h1>${B(p.t[0], p.t[1])}</h1><p>${B(p.lead[0], p.lead[1])}</p></div></header>
 <div class="wrap layout${file === '404.html' ? ' one' : ''}">${file === '404.html' ? '' : `<aside class="toc"><b>${B('في هذه الصفحة', 'On this page')}</b>${toc}</aside>`}<main>${secs.join('')}</main></div>
-<footer><div class="wrap"><span>Tahsin · تحصين</span><span>${B('أداة مجانية للاستخدام. كل المعالجة في متصفحك.', 'Free to use. All processing in your browser.')}</span><span class="sp"></span><a href="glossary.html">${B('المسرد', 'Glossary')}</a><a href="faq.html">${B('الأسئلة الشائعة', 'FAQ')}</a><a href="sitemap.html">${B('خريطة الموقع', 'Sitemap')}</a><a href="${REPO}">GitHub</a>${file === 'quantum.html' ? '<div style="flex-basis:100%;font-size:.85rem">' + B('الأجهزة الكمّية الحقيقية في هذه الصفحة توفّرها منصة Quantum Inspire (QuTech / جامعة دلفت). لا تؤيّد Quantum Inspire مشروع تحصين ولا ترعاه ولا تتحمّل أي مسؤولية عنه أو عن أي نشاط لطرف ثالث.','The real quantum hardware shown on this page is provided by Quantum Inspire (QuTech / TU Delft). Quantum Inspire does not endorse or sponsor Tahsin and takes no responsibility for Tahsin or any third-party activity.') + '</div>' : ''}</div></footer>
+${footerHtml(file)}
 <script>${JS}</script>${p.script ? '<script>' + p.script + '</script>' : ''}</body></html>`;
 }
 for (const f of Object.keys(PAGES)) fs.writeFileSync(f, require('./csp.js')(page(f, PAGES[f]), { base: f === '404.html' }));
@@ -451,7 +483,7 @@ console.log('generated', Object.keys(PAGES).join(', '));
 
 const MAP = ['index.html', 'dashboard.html', 'tools.html', 'verify.html', 'quantum.html', 'docs.html',
   'checklist.html', 'playbook.html', 'glossary.html', 'faq.html', 'trust.html', 'developers.html',
-  'api.html', 'privacy.html', 'terms.html', 'copyright.html', 'sitemap.html',
+  'api.html', 'privacy.html', 'terms.html', 'copyright.html', 'sitemap.html', 'services.html',
   'commitment.html', 'disclosure.html', 'scan-diff.html', 'migration-plan.html', 'evidence-pack.html', 'readiness-badge.html'];
 fs.writeFileSync('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
