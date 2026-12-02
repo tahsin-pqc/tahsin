@@ -19,6 +19,7 @@ jobs:
       - run: npm run build
       - run: node gen-pages.js
       - run: node hash-assets.js
+      - run: node scripts/make-bundle.mjs
       - name: Commit the regenerated files
         run: |
           git config user.name "github-actions[bot]"
