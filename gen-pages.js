@@ -3,7 +3,7 @@ const fs = require('fs');
 const cp = require('child_process');
 const REPO = 'https://github.com/tahsin-pqc/tahsin';
 const MARK = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg>';
-const NAV = [['index.html', 'الأداة', 'Tool'], ['quantum.html', 'محاكي Shor', 'Shor demo'], ['docs.html', 'التوثيق', 'Docs'], ['checklist.html', 'قائمة الإصلاح', 'Checklist'], ['playbook.html', 'دليل الترحيل', 'Playbook'], ['trust.html', 'الثقة', 'Trust'], ['developers.html', 'للمطوّرين', 'Developers'], ['api.html', 'واجهة البرمجة', 'API'], ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright']];
+const NAV = [['index.html', 'الأداة', 'Tool'], ['verify.html', 'التحقق', 'Verify'], ['quantum.html', 'محاكي Shor', 'Shor demo'], ['docs.html', 'التوثيق', 'Docs'], ['checklist.html', 'قائمة الإصلاح', 'Checklist'], ['playbook.html', 'دليل الترحيل', 'Playbook'], ['trust.html', 'الثقة', 'Trust'], ['developers.html', 'للمطوّرين', 'Developers'], ['api.html', 'واجهة البرمجة', 'API'], ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright']];
 const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
 const code = s => `<pre dir="ltr"><code>${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>`;
 const c = s => `<code dir="ltr">${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
@@ -48,7 +48,9 @@ function social(file, title, desc) {
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(title)}"><meta name="twitter:description" content="${e(desc)}"><meta name="twitter:image" content="${img}">`;
 }
+const VERIFYPAGE = require('./verify-page.js');
 const PAGES = {
+  'verify.html': VERIFYPAGE,
   'quantum.html': {
     t: ['محاكي Shor التعليمي', 'Shor simulator (educational)'], lead: ['شغّل خوارزمية Shor على أرقام صغيرة داخل متصفحك وشاهد كيف تكسر RSA الصغير، ولماذا تصنّف تحصين RSA كخطر كمّي.', 'Run Shor\'s algorithm on small numbers in your browser and see how it breaks tiny RSA, and why Tahsin classes RSA as quantum-vulnerable.'],
     icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/></svg>',
@@ -333,11 +335,37 @@ pre{background:var(--navy);color:#dbe6ff;border-radius:14px;padding:16px 18px;ov
 .qctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 16px}.qctl label{font-weight:700}.qctl input{width:96px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;direction:ltr}.qb{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}.qb.ghost{background:#eef1f7;color:var(--ink);padding:9px 14px}.run{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.run h3{margin:0 0 6px;font-size:1rem}.res{font-size:1.2rem}.note{background:#fff4ec;border:1px solid #ffd2b3;border-radius:10px;padding:10px 14px}.tw{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:start;vertical-align:top}th{background:#f4f6fa;font-weight:600}
 footer{background:var(--navy);color:#9fb0cc;padding:28px 0;font-size:.9rem}footer a{color:#ffb98a;display:inline-block;padding:4px 3px}.wrap a{overflow-wrap:anywhere}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}footer .sp{flex:1}
 .qihw{background:linear-gradient(180deg,#0b1220,#131f36);border-radius:18px;padding:18px 20px;color:#fff;margin:14px 0;box-shadow:0 22px 44px -30px rgba(11,18,32,.85)}.qihw h3{color:#fff;margin:18px 0 8px;font-size:1rem}.qihw p{color:#c3d0e4}.qihw a{color:#ffb98a}.qihw table{color:#c3d0e4}.qihw table td:nth-child(-n+4){white-space:nowrap}.qihw th{background:rgba(255,255,255,.07);color:#fff;border-color:rgba(255,255,255,.12)}.qihw td{border-color:rgba(255,255,255,.1)}.qihw-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.qibadge{display:inline-flex;align-items:center;gap:8px;background:rgba(242,106,27,.16);border:1px solid rgba(242,106,27,.45);color:#ffc9a6;font-size:.78rem;font-weight:600;padding:4px 12px;border-radius:999px}.qibadge:before{content:"";width:7px;height:7px;border-radius:50%;background:#f26a1b;flex:none}.qimeta{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:14px 0 12px;width:100%}.qimeta>div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px}.qimeta b{display:block;font-family:Inter,ui-monospace,monospace;font-size:1.02rem;color:#fff;line-height:1.3}.qimeta span{font-size:.72rem;color:#93a5c0}.qifig{margin:10px 0 4px}.qifig figcaption{color:#93a5c0;font-size:.78rem;margin-top:8px}.qistats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 2px}.qistat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 14px;min-width:92px}.qistat b{display:block;font-size:1.15rem;color:#fff;line-height:1.3}.qistat span{font-size:.72rem;color:#93a5c0}.qistat.good b{color:#8ad9a4}.qistat.bad{border-color:rgba(242,106,27,.4)}.qistat.bad b{color:#ffab7a}.qicredit{border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:14px;padding:16px 18px;background:#fffaf6;margin:16px 0 6px}.qicredit .qch{display:flex;align-items:center;gap:10px;font-weight:700;color:#1c2230;margin-bottom:8px}.qicredit .qch svg{width:22px;height:22px;flex:none;stroke:var(--acc);fill:none}.qicredit p{color:#2c3446;margin:0 0 8px;font-size:.95rem}.qichips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:10px 0 0}.qichips li{font-size:.76rem;background:#eef1f7;border-radius:999px;padding:3px 11px;color:#41506b}
-.layout.one{grid-template-columns:minmax(0,1fr)}nav .wrap{flex-wrap:nowrap}.nl{display:flex;gap:2px;align-items:center}nav a.l{white-space:nowrap;padding:7px 9px}.logo{flex:none}.lang{flex:none}
+.layout.one{grid-template-columns:minmax(0,1fr)}nav .wrap{flex-wrap:nowrap}.nl{display:flex;gap:2px;align-items:center;overflow-x:auto;scrollbar-width:none;min-width:0}.nl::-webkit-scrollbar{display:none}nav a.l{white-space:nowrap;padding:7px 9px}.logo{flex:none}.lang{flex:none}
 @media(max-width:820px){nav .wrap{flex-wrap:wrap;row-gap:0}.logo{order:1}.sp{order:2;flex:1}.lang{order:3}.nl{order:4;flex:0 0 100%;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.nl::-webkit-scrollbar{display:none}}
 @media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr);margin-top:-24px}.toc{position:static;display:none}.card{padding:20px 18px}nav a.l{padding:6px 8px;font-size:.84rem}.logo small{display:none}}
 @media(max-width:640px){.tw{overflow:visible}table.rt,table.rt tbody,table.rt tr,table.rt td{display:block;width:100%}table.rt thead{display:none}table.rt tr{border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin:0 0 12px}table.rt td{border:0;border-bottom:1px dashed var(--line);padding:7px 0;display:flex;gap:12px;justify-content:space-between;text-align:start}table.rt td:last-child{border-bottom:0}table.rt td:before{content:attr(data-l);color:var(--mut);font-size:.76rem;flex:none;max-width:40%;font-weight:600}}
-@media print{nav,.toc,footer{display:none}header.hero{background:none;color:#000;padding:10px 0}.hero p{color:#333}.layout{margin:0;display:block}.card{box-shadow:none;break-inside:avoid}}`;
+@media print{nav,.toc,footer{display:none}header.hero{background:none;color:#000;padding:10px 0}.hero p{color:#333}.layout{margin:0;display:block}.card{box-shadow:none;break-inside:avoid}}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:center;margin:8px 0 4px}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+.sealbox{display:grid;place-items:center}
+svg.seal{width:min(72vw,380px);height:auto;overflow:visible}
+.seg path{fill:rgba(196,98,63,.07);stroke:#c4623f;stroke-opacity:.3;stroke-width:1;transition:fill .18s ease,stroke-opacity .18s ease}
+.seg.closed path{fill:rgba(196,98,63,.16);stroke-opacity:.7}
+.seg.cracked path{fill:#fff;stroke-opacity:.22}
+.seal.broken .seg path{fill:rgba(28,34,48,.1);stroke:#1c2230;stroke-opacity:.45}
+.seal.broken .seg.cracked path{fill:#fff;stroke-opacity:.35}
+.seal.broken .fp{opacity:.45}
+.ring{fill:none;stroke:#e1e6ef;stroke-width:1;stroke-dasharray:2 5}
+.fp{opacity:0;transition:opacity .3s ease}.fp.on{opacity:1}
+.fp text{font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.14em;fill:#1c2230;direction:ltr;unicode-bidi:isolate}
+.fp .lbl{font:400 10.5px system-ui,sans-serif;letter-spacing:.04em;fill:#5d6677;direction:rtl;unicode-bidi:isolate}
+.tear{opacity:0;transition:opacity .22s ease .05s}.tear.on{opacity:1}
+.tear .cut{fill:#fff}.tear .lip{fill:none;stroke:#1c2230;stroke-opacity:.5;stroke-width:1.1;stroke-linejoin:round}
+.state{border:1px solid #e1e6ef;border-radius:12px;background:#fff;padding:12px 14px;font-size:.84rem;margin:12px 0}
+.state div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.state em{font-style:normal;color:#5d6677}
+.state b{font-variant-numeric:tabular-nums}
+.state b.ok{color:#2f6b41}.state b.bad{color:#b3261e}
+.drop{display:block;border:1px dashed #d5dbe6;border-radius:12px;padding:16px;text-align:center;cursor:pointer;background:#fbfcfe}
+.drop.over{border-color:#c9510c;background:#fdf1e8}
+.hint{color:#5d6677;font-size:.78rem;margin-top:8px}
+.muted{color:#5d6677;font-size:.84rem}
+@media(prefers-reduced-motion:reduce){.seg path,.fp,.tear{transition:none}}`;
 
 const JS = `(function(){var l='ar';try{var v=localStorage.getItem('tahsin.lang');l=(v==='ar'||v==='en')?v:(/^ar/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'')?'ar':'en')}catch(e){}
 function set(x,s){document.documentElement.lang=x;document.documentElement.dir=x==='ar'?'rtl':'ltr';document.body.dataset.lang=x;document.title=document.body.getAttribute('data-t-'+x);if(s)try{localStorage.setItem('tahsin.lang',x)}catch(e){}}
@@ -345,14 +373,15 @@ set(l,false);document.querySelectorAll('.lang button').forEach(function(b){b.onc
 
 function page(file, p) {
   const nav = NAV.map(n => `<a class="l${n[0] === file ? ' on' : ''}" href="${n[0]}">${B(n[1], n[2])}</a>`).join('');
-  const toc = p.body.map(s => { const id = /id="([^"]+)"/.exec(s)[1], h = /<h2>(.*?)<\/h2>/.exec(s)[1]; return `<a href="#${id}">${h}</a>`; }).join('');
+  const secs = Array.isArray(p.body) ? p.body : p.body.split(/(?=<section)/).filter(x => x.trim());
+  const toc = secs.map(s => { const id = /<section[^>]*id="([^"]+)"/.exec(s) || /id="([^"]+)"/.exec(s), h = /<h2>(.*?)<\/h2>/.exec(s); return id && h ? `<a href="#${id[1]}">${h[1]}</a>` : ''; }).filter(Boolean).join('');
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${file === '404.html' ? '<base href="/tahsin/"><meta name="robots" content="noindex">' : ''}<title>${p.t[0]} | تحصين</title>
 <meta name="description" content="${p.lead[1]}">${social(file, p.t[1] + ' | Tahsin · ' + p.t[0] + ' | تحصين', p.lead[1] + ' ' + p.lead[0])}
 ${require("./integrity").cssLink()}
 <style>${CSS}</style></head><body data-lang="ar" data-t-ar="${p.t[0]} | تحصين" data-t-en="${p.t[1]} | Tahsin">
 <nav><div class="wrap"><a class="logo" href="index.html">${MARK}<span>Tahsin · تحصين<small>${B('جاهزية التشفير الكمّي', 'Quantum readiness')}</small></span></a><div class="nl">${nav}</div><span class="sp"></span><div class="lang"><button class="lba" data-l="ar">عربي</button><button class="lbe" data-l="en">English</button></div></div></nav>
 <header class="hero"><div class="wrap"><div class="ic" aria-hidden="true">${p.icon}</div><h1>${B(p.t[0], p.t[1])}</h1><p>${B(p.lead[0], p.lead[1])}</p></div></header>
-<div class="wrap layout${file === '404.html' ? ' one' : ''}">${file === '404.html' ? '' : `<aside class="toc"><b>${B('في هذه الصفحة', 'On this page')}</b>${toc}</aside>`}<main>${p.body.join('')}</main></div>
+<div class="wrap layout${file === '404.html' ? ' one' : ''}">${file === '404.html' ? '' : `<aside class="toc"><b>${B('في هذه الصفحة', 'On this page')}</b>${toc}</aside>`}<main>${secs.join('')}</main></div>
 <footer><div class="wrap"><span>Tahsin · تحصين</span><span>${B('أداة مجانية للاستخدام. كل المعالجة في متصفحك.', 'Free to use. All processing in your browser.')}</span><span class="sp"></span><a href="glossary.html">${B('المسرد', 'Glossary')}</a><a href="faq.html">${B('الأسئلة الشائعة', 'FAQ')}</a><a href="${REPO}">GitHub</a>${file === 'quantum.html' ? '<div style="flex-basis:100%;font-size:.85rem">' + B('الأجهزة الكمّية الحقيقية في هذه الصفحة توفّرها منصة Quantum Inspire (QuTech / جامعة دلفت). لا تؤيّد Quantum Inspire مشروع تحصين ولا ترعاه ولا تتحمّل أي مسؤولية عنه أو عن أي نشاط لطرف ثالث.','The real quantum hardware shown on this page is provided by Quantum Inspire (QuTech / TU Delft). Quantum Inspire does not endorse or sponsor Tahsin and takes no responsibility for Tahsin or any third-party activity.') + '</div>' : ''}</div></footer>
 <script>${JS}</script>${p.script ? '<script>' + p.script + '</script>' : ''}</body></html>`;
 }
