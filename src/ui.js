@@ -133,6 +133,79 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     } finally { btn.disabled = false; }
   }
   const discGo = $('discGo'); if (discGo) discGo.onclick = runDiscovery;
+
+  // ---------- keystore (JKS / PKCS#12): certificates only, private keys never decrypted ----------
+  const KSNOTE = {
+    'empty': ['الملف فارغ.', 'The file is empty.'],
+    'too-large': ['الملف أكبر من 16 ميغابايت.', 'The file is larger than 16 MB.'],
+    'unknown-format': ['هذا ليس مخزن مفاتيح JKS ولا PKCS#12. الصيغة غير معروفة من أول بايتات الملف، ولم يُخمَّن.', 'This is neither a JKS nor a PKCS#12 keystore. The format is not recognised from the file header and was not guessed.'],
+    'not-jks': ['الملف ليس بصيغة JKS (التوقيع FEEDFEED غير موجود).', 'The file is not JKS (the FEEDFEED signature is absent).'],
+    'jks-damaged': ['الملف تالف أو مقطوع: البنية لا تكتمل. لم تُقرأ أي شهادة.', 'The file is damaged or truncated: its structure does not complete. No certificate was read.'],
+    'jks-integrity-failed': ['كلمة المرور لا تطابق بصمة المخزن (JKS). الشهادات المعروضة قد لا تكون من هذا الملف.', 'The password does not match the keystore digest (JKS). The certificates shown may not belong to this file.'],
+    'keystore-empty': ['لا توجد مدخلات في المخزن.', 'The keystore has no entries.'],
+    'keystore-no-certificates': ['لا توجد شهادات في هذا المخزن، فلا أصول تُصنَّف.', 'There are no certificates in this keystore, so there are no assets to classify.'],
+    'pkcs12-password-needed': ['المخزن مشفّر ويحتاج كلمة المرور. لم تُقرأ أي شهادة.', 'The keystore is encrypted and needs its password. No certificate was read.'],
+    'pbe-decrypt-failed': ['تعذّر فك تشفير المخزن بكلمة المرور هذه (PBES2/AES). لم تُقرأ أي شهادة.', 'The keystore could not be decrypted with that password (PBES2/AES). No certificate was read.'],
+    'kdf-unsupported': ['دالة اشتقاق المفاتيح في هذا المخزن غير PBKDF2، ولا تُنفَّذ هنا.', 'This keystore uses a key-derivation function other than PBKDF2, which is not implemented here.'],
+    'no-webcrypto': ['هذا المتصفح لا يوفّر WebCrypto، فلا يمكن فك تشفير المخزن.', 'This browser does not provide WebCrypto, so the keystore cannot be decrypted.'],
+    'pbes2-structure': ['بنية التشفير في الملف غير مكتملة.', 'The encryption structure in the file is incomplete.'],
+    'pbes2-no-content': ['لا يوجد محتوى مشفّر في الحاوية.', 'The container holds no encrypted content.'],
+    'no-iv': ['لا يوجد متجه تهيئة (IV) في وصف التشفير.', 'The encryption parameters carry no IV.'],
+    'pkcs12-no-certificates-read': ['المخزن فيه مفتاح خاص ولا شهادة مقروءة.', 'The keystore holds a private key and no certificate that could be read.']
+  };
+  const ksText = c => {
+    const s = String(c);
+    if (KSNOTE[s]) return KSNOTE[s][I()];
+    const m = /^pbe-legacy:(.*)$/.exec(s);
+    if (m) return T('هذا المخزن يستخدم تشفيرًا قديمًا (' + m[1] + ') لا يُنفَّذ هنا. أعد تصديره بـ AES (PBES2) أو صدّر الشهادات بصيغة PEM.', 'This keystore uses legacy encryption (' + m[1] + ') that is not implemented here. Re-export it with AES (PBES2), or export the certificates as PEM.');
+    const u = /^(cipher-unsupported|pkcs12-safe-unknown|pkcs12-bag-unknown|jks-version|jks-entry-tag|jks-too-many-entries|pkcs12-not-data|pkcs12-structure):(.*)$/.exec(s);
+    if (u) return T('بنية أو تشفير غير مدعوم في هذا الملف (' + u[2] + ').', 'Unsupported structure or encryption in this file (' + u[2] + ').');
+    return T('ملاحظة من المخزن لم تُفسَّر في هذه النسخة.', 'A notice from the keystore that this version does not explain.');
+  };
+  async function readKeystore() {
+    const el = $('ksOut'), btn = $('ksgo'), inp = $('ksf'), pw = $('ksp');
+    if (!el || !btn || !inp || !M.keystore) return;
+    const f = inp.files && inp.files[0];
+    if (!f) { el.innerHTML = '<span class="warn">' + esc(T('اختر ملف مخزن أولًا.', 'Choose a keystore file first.')) + '</span>'; return; }
+    if (f.size > M.keystore.LIMITS.bytes) { el.innerHTML = '<span class="warn">' + esc(ksText('too-large')) + '</span>'; return; }
+    el.textContent = T('جارٍ قراءة المخزن…', 'Reading the keystore…');
+    btn.disabled = true;
+    const password = pw ? pw.value : '';
+    try {
+      const buf = new Uint8Array(await f.arrayBuffer());
+      const r = await M.keystore.read(buf, password);
+      const lines = [];
+      lines.push('<b>' + esc(f.name) + '</b> · ' + esc(r.format || T('صيغة غير معروفة', 'unknown format')));
+      if (r.ok) {
+        lines.push(T('المدخلات: ' + r.entries.length + ' · مفاتيح خاصة: ' + r.privateKeys + ' (لم تُفك) · شهادات: ' + r.certificates.length, 'Entries: ' + r.entries.length + ' · private keys: ' + r.privateKeys + ' (not decrypted) · certificates: ' + r.certificates.length));
+        if (r.integrity && r.integrity !== 'not-checked') lines.push(T('بصمة المخزن: ', 'Keystore digest: ') + esc({ ok: T('مطابقة', 'matches'), failed: T('غير مطابقة', 'does not match'), absent: T('غير موجودة', 'absent') }[r.integrity] || r.integrity));
+        if (r.entries.length) lines.push(esc(r.entries.slice(0, 12).map(e => (e.alias || T('بلا اسم', 'no alias')) + ' (' + e.kind + ')').join(' · ')));
+      } else {
+        lines.push('<span class="warn">' + esc(T('لم يُفتح الملف: ', 'The file was not opened: ') + ksText(r.error || '')) + '</span>');
+      }
+      r.notes.forEach(n => lines.push('<span class="warn">' + esc(ksText(n)) + '</span>'));
+      const a = M.keystore.assetsFromStore(r);
+      a.warnings.forEach(w => { if (!r.notes.includes(w)) lines.push('<span class="warn">' + esc(ksText(w)) + '</span>'); });
+      if (a.items.length) {
+        if (S.length >= 10) lines.push(esc(errText('too-many')));
+        else {
+          const src = newSrc('Keystore: ' + f.name.slice(0, 80), '');
+          src.items = a.items; src.mode = 'keystore'; src.streamed = true;
+          src.note = T('من مخزن مفاتيح: ' + (a.items.length / 2) + ' شهادة. المفتاح الخاص لم يُفك ولم يُحفظ.', 'From a keystore: ' + (a.items.length / 2) + ' certificate(s). The private key was not decrypted or kept.');
+          S.push(src); renderSources();
+          lines.push(T('<b>أُضيف مصدر.</b> تابع إلى الافتراضات.', '<b>Source added.</b> Continue to the assumptions step.'));
+        }
+      }
+      el.innerHTML = lines.join('<br>');
+    } catch (e) {
+      el.innerHTML = '<span class="warn">' + esc(T('تعذّرت قراءة الملف في المتصفح.', 'The file could not be read in the browser.')) + '</span>';
+    } finally {
+      btn.disabled = false;
+      if (pw) pw.value = '';
+      inp.value = '';
+    }
+  }
+  const ksGo = $('ksgo'); if (ksGo) ksGo.onclick = readKeystore;
   const discInp = $('discDom'); if (discInp) discInp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); runDiscovery(); } };
   function showErr(codes, name) { $('errs').innerHTML = codes.map(c => `<div class="alert err">${name ? '<b>' + esc(name) + ':</b> ' : ''}${esc(errText(c))}</div>`).join(''); }
   function readFile(f) {
