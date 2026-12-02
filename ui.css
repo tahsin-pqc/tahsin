@@ -104,3 +104,4 @@ footer a{display:inline-block;padding:4px 3px}
 .tlb .tlr i.m{position:absolute;top:-3px;width:2px;height:16px;background:#b3261e;border-radius:1px;padding:0}
 .tlb b{flex:none;font-variant-numeric:tabular-nums;font-size:.82rem}
 @media(max-width:640px){.tlb .tln{flex-basis:46%}}
+.gain{margin-top:4px;color:var(--ink)}.gain b{color:var(--mut);font-weight:600}
