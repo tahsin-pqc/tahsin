@@ -1,0 +1,192 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-bnjixO/1RRQDbfgcWJMw8D2tCXSsMVIs4TPn/H/aqcA='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة الجاهزية | تحصين</title>
+<meta name="description" content="The institution in one screen: what you hold, what is exposed, and what to start with tomorrow. The numbers below are a sample and are labelled as one."><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/dashboard.html"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="Readiness dashboard | Tahsin · لوحة الجاهزية | تحصين"><meta property="og:description" content="The institution in one screen: what you hold, what is exposed, and what to start with tomorrow. The numbers below are a sample and are labelled as one. أرقام المؤسسة في شاشة واحدة: ما تملكه، وما هو معرّض، وما تبدأ به غدًا. الأرقام أدناه نموذجية ومعلَّمة بذلك."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/dashboard.html"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Readiness dashboard | Tahsin · لوحة الجاهزية | تحصين"><meta name="twitter:description" content="The institution in one screen: what you hold, what is exposed, and what to start with tomorrow. The numbers below are a sample and are labelled as one. أرقام المؤسسة في شاشة واحدة: ما تملكه، وما هو معرّض، وما تبدأ به غدًا. الأرقام أدناه نموذجية ومعلَّمة بذلك."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
+<link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
+<style>:root{--navy:#0b1224;--navy2:#0e1728;--acc:#f26a1b;--acc2:#ff9a5a;--ink:#e8edf7;--mut:#98a5bd;--bg:#0b1324;--surf:#111c31;--line:#22304a;--r:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:16px/1.75 "IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+body[data-lang=en]{font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;line-height:1.65}
+body[data-lang=en] .ar,body[data-lang=ar] .en{display:none!important}
+a{color:var(--acc2)}h1,h2{font-family:"Noto Naskh Arabic","Source Serif 4",Georgia,serif;margin:0}
+body[data-lang=en] h1,body[data-lang=en] h2{font-family:Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.01em}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:20;background:rgba(11,18,32,.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
+nav .wrap{display:flex;align-items:center;gap:6px;min-height:62px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;margin-inline-end:14px}.logo svg{width:30px;height:30px}.logo small{display:block;font-weight:400;font-size:.72rem;color:#9fb0cc;line-height:1}
+nav a.l{color:#b9c6dd;text-decoration:none;font-size:.9rem;padding:7px 11px;border-radius:10px}nav a.l:hover{color:#fff;background:rgba(255,255,255,.07)}nav a.l.on{color:#fff;background:rgba(242,106,27,.22)}
+.sp{flex:1}.lang{display:flex;border:1px solid rgba(255,255,255,.18);border-radius:11px;overflow:hidden}.lang button{background:transparent;color:#b9c6dd;border:0;padding:6px 13px;font:inherit;font-size:.82rem;cursor:pointer}
+body[data-lang=ar] .lba,body[data-lang=en] .lbe{background:var(--acc);color:#fff;font-weight:600}
+header.hero{background:radial-gradient(900px 380px at 80% -20%,rgba(242,106,27,.28),transparent 60%),linear-gradient(180deg,var(--navy),var(--navy2));color:#fff;padding:56px 0 64px;position:relative;overflow:hidden}
+header.hero:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(180deg,#000,transparent 85%);pointer-events:none}
+.hero .wrap{position:relative;z-index:1}.ic{width:54px;height:54px;border-radius:16px;background:rgba(242,106,27,.18);border:1px solid rgba(242,106,27,.4);display:grid;place-items:center;font-size:1.5rem;margin-bottom:18px}
+.hero h1{font-size:clamp(2rem,5vw,3rem);line-height:1.25;margin-bottom:12px}.hero p{color:#b9c6dd;max-width:640px;margin:0;font-size:1.08rem}
+.layout>*{min-width:0}.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;margin-top:-30px;position:relative;z-index:2;padding-bottom:60px}
+.toc{position:sticky;top:78px;align-self:start;background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:0 8px 24px -14px rgba(11,18,32,.25)}
+.toc b{display:block;font-size:.78rem;color:var(--mut);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}.toc a{display:block;color:var(--ink);text-decoration:none;font-size:.9rem;padding:5px 8px;border-radius:8px}.toc a:hover{background:rgba(242,106,27,.14);color:var(--acc2)}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.card{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:26px 28px;box-shadow:0 8px 24px -16px rgba(11,18,32,.25);scroll-margin-top:84px}
+.card h2{font-size:1.4rem;margin-bottom:12px;display:flex;align-items:center;gap:10px}.card h2:before{content:"";width:6px;height:22px;border-radius:4px;background:var(--acc);flex:none}
+.card p{margin:0 0 12px;color:var(--ink)}.card ul,.card ol{margin:0 0 12px;padding-inline-start:22px;color:var(--ink)}.card li{margin:5px 0}
+code{background:#eef1f7;border-radius:6px;padding:1px 6px;font:.88em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+dl.gl{margin:0 0 14px}dl.gl dt{font-weight:700;color:var(--ink);margin:14px 0 3px;padding-inline-start:12px;border-inline-start:3px solid var(--acc);line-height:1.5}dl.gl dt:first-child{margin-top:0}dl.gl dd{margin:0 0 0;padding-inline-start:15px;color:var(--ink);line-height:1.7}dl.gl dd a{overflow-wrap:anywhere}
+pre{background:var(--navy);color:#dbe6ff;border-radius:14px;padding:16px 18px;overflow:auto;font-size:.85rem;line-height:1.6;margin:12px 0;direction:ltr;text-align:left}pre code{background:none;padding:0;color:inherit}
+.qctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 16px}.qctl label{font-weight:700}.qctl input{width:96px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;direction:ltr}.qb{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}.qb.ghost{background:#eef1f7;color:var(--ink);padding:9px 14px}.run{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.run h3{margin:0 0 6px;font-size:1rem}.res{font-size:1.2rem}.note{background:var(--surf)4ec;border:1px solid #ffd2b3;border-radius:10px;padding:10px 14px}.tw{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:start;vertical-align:top}th{background:#f4f6fa;font-weight:600}
+footer{background:var(--navy);color:#9fb0cc;padding:28px 0;font-size:.9rem}footer a{color:#ffb98a;display:inline-block;padding:4px 3px}.wrap a{overflow-wrap:anywhere}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}footer .sp{flex:1}
+.qihw{background:linear-gradient(180deg,#0b1220,#131f36);border-radius:18px;padding:18px 20px;color:#fff;margin:14px 0;box-shadow:0 22px 44px -30px rgba(11,18,32,.85)}.qihw h3{color:#fff;margin:18px 0 8px;font-size:1rem}.qihw p{color:#c3d0e4}.qihw a{color:#ffb98a}.qihw table{color:#c3d0e4}.qihw table td:nth-child(-n+4){white-space:nowrap}.qihw th{background:rgba(255,255,255,.07);color:#fff;border-color:rgba(255,255,255,.12)}.qihw td{border-color:rgba(255,255,255,.1)}.qihw-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.qibadge{display:inline-flex;align-items:center;gap:8px;background:rgba(242,106,27,.16);border:1px solid rgba(242,106,27,.45);color:#ffc9a6;font-size:.78rem;font-weight:600;padding:4px 12px;border-radius:999px}.qibadge:before{content:"";width:7px;height:7px;border-radius:50%;background:#f26a1b;flex:none}.qimeta{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:14px 0 12px;width:100%}.qimeta>div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px}.qimeta b{display:block;font-family:Inter,ui-monospace,monospace;font-size:1.02rem;color:#fff;line-height:1.3}.qimeta span{font-size:.72rem;color:#93a5c0}.qifig{margin:10px 0 4px}.qifig figcaption{color:#93a5c0;font-size:.78rem;margin-top:8px}.qistats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 2px}.qistat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 14px;min-width:92px}.qistat b{display:block;font-size:1.15rem;color:#fff;line-height:1.3}.qistat span{font-size:.72rem;color:#93a5c0}.qistat.good b{color:#8ad9a4}.qistat.bad{border-color:rgba(242,106,27,.4)}.qistat.bad b{color:#ffab7a}.qicredit{border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:14px;padding:16px 18px;background:var(--surf)af6;margin:16px 0 6px}.qicredit .qch{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);margin-bottom:8px}.qicredit .qch svg{width:22px;height:22px;flex:none;stroke:var(--acc);fill:none}.qicredit p{color:var(--ink);margin:0 0 8px;font-size:.95rem}.qichips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:10px 0 0}.qichips li{font-size:.76rem;background:#eef1f7;border-radius:999px;padding:3px 11px;color:var(--mut)}
+.layout.one{grid-template-columns:minmax(0,1fr)}nav .wrap{flex-wrap:nowrap}.nl{display:flex;gap:2px;align-items:center;overflow-x:auto;scrollbar-width:none;min-width:0}.nl::-webkit-scrollbar{display:none}nav a.l{white-space:nowrap;padding:7px 9px}.logo{flex:none}.lang{flex:none}
+@media(max-width:820px){nav .wrap{flex-wrap:wrap;row-gap:0}.logo{order:1}.sp{order:2;flex:1}.lang{order:3}.nl{order:4;flex:0 0 100%;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.nl::-webkit-scrollbar{display:none}}
+@media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr);margin-top:-24px}.toc{position:static;display:none}.card{padding:20px 18px}nav a.l{padding:6px 8px;font-size:.84rem}.logo small{display:none}}
+@media(max-width:640px){.tw{overflow:visible}table.rt,table.rt tbody,table.rt tr,table.rt td{display:block;width:100%}table.rt thead{display:none}table.rt tr{border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin:0 0 12px}table.rt td{border:0;border-bottom:1px dashed var(--line);padding:7px 0;display:flex;gap:12px;justify-content:space-between;text-align:start}table.rt td:last-child{border-bottom:0}table.rt td:before{content:attr(data-l);color:var(--mut);font-size:.76rem;flex:none;max-width:40%;font-weight:600}}
+@media print{nav,.toc,footer{display:none}header.hero{background:none;color:#000;padding:10px 0}.hero p{color:#333}.layout{margin:0;display:block}.card{box-shadow:none;break-inside:avoid}}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:center;margin:8px 0 4px}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+.sealbox{display:grid;place-items:center}
+svg.seal{width:min(72vw,380px);height:auto;overflow:visible}
+.seg path{fill:rgba(242,106,27,.10);stroke:var(--acc);stroke-opacity:.3;stroke-width:1;transition:fill .18s ease,stroke-opacity .18s ease}
+.seg.closed path{fill:rgba(242,106,27,.34);stroke-opacity:.7}
+.seg.cracked path{fill:rgba(255,255,255,.05);stroke-opacity:.3}
+.seal.broken .seg path{fill:rgba(242,106,27,.08);stroke:var(--acc);stroke-opacity:.45}
+.seal.broken .seg.cracked path{fill:rgba(255,255,255,.05);stroke-opacity:.35}
+.seal.broken .fp{opacity:.45}
+.ring{fill:none;stroke:#e1e6ef;stroke-width:1;stroke-dasharray:2 5}
+.fp{opacity:0;transition:opacity .3s ease}.fp.on{opacity:1}
+.fp text{font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.14em;fill:#1c2230;direction:ltr;unicode-bidi:isolate}
+.fp .lbl{font:400 10.5px system-ui,sans-serif;letter-spacing:.04em;fill:#5d6677;direction:rtl;unicode-bidi:isolate}
+.tear{opacity:0;transition:opacity .22s ease .05s}.tear.on{opacity:1}
+.tear .cut{fill:#fff}.tear .lip{fill:none;stroke:var(--acc);stroke-opacity:.5;stroke-width:1.1;stroke-linejoin:round}
+.state{border:1px solid var(--line);border-radius:12px;background:var(--surf);padding:12px 14px;font-size:.84rem;margin:12px 0}
+.state div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.state em{font-style:normal;color:var(--mut)}
+.state b{font-variant-numeric:tabular-nums}
+.state b.ok{color:#5fbf85}.state b.bad{color:#b3261e}
+.drop{display:block;border:1px dashed #2b3a55;border-radius:12px;padding:16px;text-align:center;cursor:pointer;background:#0e1728}
+.drop.over{border-color:var(--acc2);background:rgba(242,106,27,.18)}
+.hint{color:var(--mut);font-size:.78rem;margin-top:8px}
+.muted{color:var(--mut);font-size:.84rem}
+@media(prefers-reduced-motion:reduce){.seg path,.fp,.tear{transition:none}}
+.warn{border:1px solid rgba(242,106,27,.45);background:rgba(242,106,27,.12);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:.84rem;line-height:1.55}
+.warn b{display:block;margin-bottom:4px}
+.alt{margin:12px 0;border-top:1px solid #e1e6ef;padding-top:10px}
+.alt summary{cursor:pointer;font-size:.85rem;color:var(--acc2);font-weight:600}
+.altbody{display:grid;gap:8px;margin-top:10px}
+.altbody .lbl2{font-size:.8rem;color:var(--mut)}
+.altbody textarea,.altbody input{width:100%;font:13px ui-monospace,Menlo,monospace;padding:8px 10px;border:1px solid #d5dbe6;border-radius:8px;background:var(--surf);color:var(--ink)}
+.altbody button{justify-self:start;font:600 .82rem system-ui,sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #c9510c;background:#c9510c;color:#fff;cursor:pointer}
+.altbody button:hover{background:#a8420a}
+.out{font-size:.8rem;color:#5fbf85}
+.out:empty{display:none}
+.pick{display:block;width:100%;min-height:48px;margin:14px 0 10px;font:700 1rem system-ui,sans-serif;border-radius:12px;border:1px solid #c9510c;background:#c9510c;color:#fff;cursor:pointer}
+.pick:hover{background:#a8420a}
+.log{margin-top:10px;display:grid;gap:6px}
+.log:empty{display:none}
+.lrow{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:.8rem;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.lrow.ok{border-color:rgba(95,191,133,.5);background:rgba(95,191,133,.14)}
+.lrow.bad,.lrow.none{border-color:#eecfc7;background:#fdf4f1}
+.lrow .lname{font-weight:600}
+.lrow .lstate{color:var(--mut)}
+.lrow code{font:11px ui-monospace,Menlo,monospace;color:var(--mut);word-break:break-all;direction:ltr}
+/* dark theme: the verify page blocks that are drawn by script */
+.fp text{fill:#dfe7f5}
+.seal text.lbl{fill:#93a5c0}
+.seg path{fill:rgba(242,106,27,.16);stroke:var(--acc);stroke-opacity:.55}
+.panel p,.sealbox+p{color:var(--ink)}
+.seal circle{stroke:rgba(242,106,27,.25)}
+
+/* dashboard and tools index */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:6px 0 18px}
+.kpi{background:var(--surf2,#0e1728);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi.hot{border-color:rgba(242,106,27,.55);box-shadow:inset 0 0 0 1px rgba(242,106,27,.12)}
+.kpi span.k{display:block;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.kpi b{display:block;font-size:2rem;line-height:1.15;margin:6px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi span.u{display:block;font-size:.78rem;color:var(--mut)}
+.kpi.hot b{color:var(--acc2)}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:8px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.donutwrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:center;margin:6px 0 18px}
+.donut{width:100%;max-width:200px;height:auto}
+.donut circle{fill:none;stroke-width:18}
+.donut .d0{stroke:rgba(255,255,255,.07)}
+.donut .d1{stroke:#f26a1b}.donut .d2{stroke:#e08a4a}.donut .d3{stroke:#8fa8cf}.donut .d4{stroke:#3f5578}
+.donut text{fill:var(--ink);text-anchor:middle;font-family:inherit}
+.donut .dn{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.donut .dl{font-size:10px;fill:var(--mut)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.legend div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.legend b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.legend div>span{display:block;font-size:.75rem;color:var(--mut)}
+.legend div>span:first-child{color:var(--ink);font-size:.8rem}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;vertical-align:middle}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:6px 0 14px}
+.filters label{display:block;font-size:.75rem;color:var(--mut)}
+.filters select{width:100%;margin-top:4px;background:var(--surf2,#0e1728);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:.86rem}
+table.rank{width:100%;min-width:520px;border-collapse:collapse;font-size:.86rem}
+.tw.ranks{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.rank th{background:transparent;text-align:start;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--line)}
+table.rank td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums}
+table.rank tr:last-child td{border-bottom:0}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.72rem;border:1px solid}
+.pill.p1{color:#ffb98a;border-color:rgba(242,106,27,.6);background:rgba(242,106,27,.14)}
+.pill.p2{color:#ffd0a8;border-color:rgba(242,106,27,.4);background:rgba(242,106,27,.09)}
+.pill.p3{color:#c3d0e4;border-color:rgba(195,208,228,.35)}
+.pill.p4{color:#9fb0cc;border-color:rgba(159,176,204,.28)}
+.sample{display:block;border:1px solid rgba(242,106,27,.45);background:rgba(242,106,27,.10);border-radius:12px;padding:12px 14px;font-size:.85rem;margin:0 0 16px}
+@media(max-width:820px){.donutwrap{grid-template-columns:minmax(0,1fr);gap:14px}.donut{margin:0 auto}.legend{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.tool{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surf2,#0e1728);min-height:170px}
+.tool .n{font-size:.74rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.tool h3{margin:6px 0 6px;font-size:1.02rem}
+.tool p{margin:0 0 10px;font-size:.85rem;color:var(--mut)}
+.tool .go{margin-top:auto;color:var(--acc2);text-decoration:none;font-size:.86rem}
+.tool .soon{margin-top:auto;color:var(--mut);font-size:.8rem}
+</style></head><body data-lang="ar" data-t-ar="لوحة الجاهزية | تحصين" data-t-en="Readiness dashboard | Tahsin">
+<nav><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg><span>Tahsin · تحصين<small><span class="ar">جاهزية التشفير الكمّي</span><span class="en">Quantum readiness</span></small></span></a><div class="nl"><a class="l on" href="dashboard.html"><span class="ar">اللوحة</span><span class="en">Dashboard</span></a><a class="l" href="index.html"><span class="ar">الأداة</span><span class="en">Tool</span></a><a class="l" href="tools.html"><span class="ar">الأدوات</span><span class="en">Tools</span></a><a class="l" href="verify.html"><span class="ar">التحقق</span><span class="en">Verify</span></a><a class="l" href="quantum.html"><span class="ar">محاكي Shor</span><span class="en">Shor demo</span></a><a class="l" href="docs.html"><span class="ar">التوثيق</span><span class="en">Docs</span></a><a class="l" href="checklist.html"><span class="ar">قائمة الإصلاح</span><span class="en">Checklist</span></a><a class="l" href="playbook.html"><span class="ar">دليل الترحيل</span><span class="en">Playbook</span></a><a class="l" href="trust.html"><span class="ar">الثقة</span><span class="en">Trust</span></a><a class="l" href="developers.html"><span class="ar">للمطوّرين</span><span class="en">Developers</span></a><a class="l" href="api.html"><span class="ar">واجهة البرمجة</span><span class="en">API</span></a><a class="l" href="privacy.html"><span class="ar">الخصوصية</span><span class="en">Privacy</span></a><a class="l" href="terms.html"><span class="ar">الشروط</span><span class="en">Terms</span></a><a class="l" href="copyright.html"><span class="ar">حقوق النشر</span><span class="en">Copyright</span></a></div><span class="sp"></span><div class="lang"><button class="lba" data-l="ar">عربي</button><button class="lbe" data-l="en">English</button></div></div></nav>
+<header class="hero"><div class="wrap"><div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></div><h1><span class="ar">لوحة الجاهزية</span><span class="en">Readiness dashboard</span></h1><p><span class="ar">أرقام المؤسسة في شاشة واحدة: ما تملكه، وما هو معرّض، وما تبدأ به غدًا. الأرقام أدناه نموذجية ومعلَّمة بذلك.</span><span class="en">The institution in one screen: what you hold, what is exposed, and what to start with tomorrow. The numbers below are a sample and are labelled as one.</span></p></div></header>
+<div class="wrap layout"><aside class="toc"><b><span class="ar">في هذه الصفحة</span><span class="en">On this page</span></b><a href="#board"><span class="ar">اللوحة</span><span class="en">The board</span></a><a href="#how"><span class="ar">من أين تأتي هذه الأرقام</span><span class="en">Where these numbers come from</span></a></aside><main><section class="card" id="board"><h2><span class="ar">اللوحة</span><span class="en">The board</span></h2>
+<span class="sample"><span class="ar">أرقام نموذجية من مجموعة مرفقة للتجربة، وليست فحصًا حقيقيًا لشبكة أحد. حين تُحمّل ملفاتك في <a href="index.html">الأداة</a> ترى أرقامك أنت هناك.</span><span class="en">Sample numbers from a bundled demo set, not a real scan of anyone's network. Load your own files in <a href='index.html'>the tool</a> and you see your own numbers there.</span></span>
+<div class="kpis">
+<div class="kpi"><span class="k"><span class="ar">الأصول المقيَّمة</span><span class="en">Assets assessed</span></span><b>420</b><span class="u"><span class="ar">نقاط TLS وSSH وX.509</span><span class="en">TLS, SSH and X.509 endpoints</span></span></div>
+<div class="kpi hot"><span class="k"><span class="ar">المعرّضة</span><span class="en">Exposed</span></span><b>67</b><span class="u"><span class="ar">P1 وP2 بلا إصلاح بعد</span><span class="en">P1 and P2 still open</span></span></div>
+<div class="kpi"><span class="k"><span class="ar">جاهزية ML-KEM-768</span><span class="en">ML-KEM-768 ready</span></span><b>84.0%</b><div class="bar"><i style="width:84%"></i></div><span class="u"><span class="ar">353 من 420 أصلًا</span><span class="en">353 of 420 assets</span></span></div>
+<div class="kpi"><span class="k"><span class="ar">آخر فحص</span><span class="en">Last scan</span></span><b dir="ltr" style="font-size:1.35rem">2 Dec 2026</b><span class="u" dir="ltr">sha256:9f84c…12a</span></div>
+</div>
+<div class="donutwrap">
+<svg class="donut" viewBox="0 0 140 140" role="img" aria-label="توزيع الأولويات / priority distribution">
+<g transform="rotate(-90 70 70)">
+<circle class="d0" cx="70" cy="70" r="54"></circle>
+<circle class="d1" cx="70" cy="70" r="54" stroke-dasharray="9.84 329.45" stroke-dashoffset="0"></circle>
+<circle class="d2" cx="70" cy="70" r="54" stroke-dasharray="44.45 294.84" stroke-dashoffset="-9.84"></circle>
+<circle class="d3" cx="70" cy="70" r="54" stroke-dasharray="113 226.29" stroke-dashoffset="-54.29"></circle>
+<circle class="d4" cx="70" cy="70" r="54" stroke-dasharray="172 167.29" stroke-dashoffset="-167.29"></circle>
+</g>
+<text class="dn" x="70" y="66">420</text><text class="dl ar" x="70" y="84">أصلًا</text><text class="dl en" x="70" y="84">assets</text>
+</svg>
+<div class="legend">
+<div><span class="dot" style="background:#f26a1b"></span><span>P1 · <span class="ar">حرج</span><span class="en">Critical</span></span><b>12</b><span>2.9% · <span class="ar">فورًا</span><span class="en">immediate</span></span></div>
+<div><span class="dot" style="background:#e08a4a"></span><span>P2 · <span class="ar">مرتفع</span><span class="en">High</span></span><b>55</b><span>13.1% · 2026-2027</span></div>
+<div><span class="dot" style="background:#8fa8cf"></span><span>P3 · <span class="ar">هجين</span><span class="en">Hybrid</span></span><b>140</b><span>33.3% · <span class="ar">انتقال</span><span class="en">transition</span></span></div>
+<div><span class="dot" style="background:#3f5578"></span><span>P4 · <span class="ar">جاهز</span><span class="en">Ready</span></span><b>213</b><span>50.7% · ML-KEM-768</span></div>
+</div>
+</div>
+<div class="filters">
+<label><span class="ar">الأولوية</span><span class="en">Priority</span><select id="fp"><option value="">الكل / All</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select></label>
+<label><span class="ar">الخوارزمية</span><span class="en">Algorithm</span><select id="fa"><option value="">الكل / All</option><option>SHA1</option><option>RSA</option><option>ECDHE</option><option>SSH</option></select></label>
+<label><span class="ar">سنة التعرّض</span><span class="en">Exposure year</span><select id="fy"><option value="">الكل / All</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option></select></label>
+</div>
+<p class="muted" id="fcount"><span class="ar">يُعرض 8 من 8 صفوف نموذجية</span><span class="en">Showing 8 of 8 sample rows</span></p>
+<div class="tw ranks"><table class="rank"><thead><tr><th><span class="ar">الأصل</span><span class="en">Asset</span></th><th><span class="ar">الخوارزمية</span><span class="en">Algorithm</span></th><th><span class="ar">الأولوية</span><span class="en">Priority</span></th><th><span class="ar">سنة التعرّض</span><span class="en">Exposure year</span></th><th><span class="ar">الحالة</span><span class="en">Status</span></th></tr></thead><tbody id="rows">
+<tr data-p="P1" data-a="SHA1" data-y="2026"><td dir="ltr">swift-gw-01.bank.internal</td><td dir="ltr">SHA1-RSA</td><td><span class="pill p1">P1</span></td><td dir="ltr">2026</td><td><span class="ar">معرّض</span><span class="en">Exposed</span></td></tr>
+<tr data-p="P1" data-a="RSA" data-y="2026"><td dir="ltr">iso20022-rtgs-edge.bank.internal</td><td dir="ltr">RSA-2048</td><td><span class="pill p1">P1</span></td><td dir="ltr">2026</td><td><span class="ar">معرّض</span><span class="en">Exposed</span></td></tr>
+<tr data-p="P1" data-a="RSA" data-y="2027"><td dir="ltr">card-auth-hsm-02.bank.internal</td><td dir="ltr">RSA-2048</td><td><span class="pill p1">P1</span></td><td dir="ltr">2027</td><td><span class="ar">قيد الهجرة</span><span class="en">Migrating</span></td></tr>
+<tr data-p="P2" data-a="ECDHE" data-y="2027"><td dir="ltr">fx-settlement-api.bank.internal</td><td dir="ltr">ECDHE-P256</td><td><span class="pill p2">P2</span></td><td dir="ltr">2027</td><td><span class="ar">معرّض</span><span class="en">Exposed</span></td></tr>
+<tr data-p="P2" data-a="SSH" data-y="2027"><td dir="ltr">core-ledger-ssh-01.bank.internal</td><td dir="ltr">SSH-RSA</td><td><span class="pill p2">P2</span></td><td dir="ltr">2027</td><td><span class="ar">قيد الهجرة</span><span class="en">Migrating</span></td></tr>
+<tr data-p="P2" data-a="ECDHE" data-y="2028"><td dir="ltr">openbanking-mtls-01.bank.internal</td><td dir="ltr">ECDHE-P256</td><td><span class="pill p2">P2</span></td><td dir="ltr">2028</td><td><span class="ar">مجدول</span><span class="en">Scheduled</span></td></tr>
+<tr data-p="P3" data-a="ECDHE" data-y="2028"><td dir="ltr">atm-switch-gw.bank.internal</td><td dir="ltr">ECDHE-P256</td><td><span class="pill p3">P3</span></td><td dir="ltr">2028</td><td><span class="ar">مجدول</span><span class="en">Scheduled</span></td></tr>
+<tr data-p="P4" data-a="RSA" data-y="2029"><td dir="ltr">treasury-portal.bank.internal</td><td dir="ltr">RSA-2048</td><td><span class="pill p4">P4</span></td><td dir="ltr">2029</td><td><span class="ar">مجدول</span><span class="en">Scheduled</span></td></tr>
+</tbody></table></div>
+<p class="muted"><span class="ar">الترتيب هنا لأغراض العرض. الترتيب الحقيقي يأتي من الأداة: الأولوية ثم أقرب سنة تعرّض، ومعه سطر السبب.</span><span class="en">The order here is for display. The real ranking comes from the tool: priority, then the earliest exposure year, with the reason line beside it.</span></p></section><section class="card" id="how"><h2><span class="ar">من أين تأتي هذه الأرقام</span><span class="en">Where these numbers come from</span></h2><ul><li><span class="ar"><b>نموذج.</b> الصفوف والأعداد في هذه الصفحة مكتوبة في ملف الصفحة نفسه، لا تأتي من فحص. لا توجد هنا أي قراءة لشبكتك ولا أي طلب شبكة.</span><span class="en"><b>A sample.</b> The rows and counts on this page are written into the page file itself; they do not come from a scan. Nothing here reads your network or makes a network request.</span></li><li><span class="ar"><b>أرقامك.</b> افتح <a href="index.html">الأداة</a> وحمّل مخرجات ماسحاتك: تحصل على الأولويات نفسها محسوبة من أصولك، مع سطر سبب لكل أصل وتصدير قابل للطباعة.</span><span class="en"><b>Your numbers.</b> Open <a href="index.html">the tool</a> and load your scanner output: the same priorities, computed from your own assets, with a reason line for each and a printable export.</span></li><li><span class="ar"><b>ما لا تعرضه اللوحة.</b> لا تجمع هذه الصفحة بيانات ولا تحفظها ولا ترسلها؛ ولا تعرف من زارها. وهي لا تقول إن مؤسسة ما جاهزة، ولا تقارنك بغيرك.</span><span class="en"><b>What the board does not do.</b> This page collects nothing, stores nothing and sends nothing, and it does not know who visited. It does not say an institution is ready, and it does not compare you with anyone else.</span></li></ul></section></main></div>
+<footer><div class="wrap"><span>Tahsin · تحصين</span><span><span class="ar">أداة مجانية للاستخدام. كل المعالجة في متصفحك.</span><span class="en">Free to use. All processing in your browser.</span></span><span class="sp"></span><a href="glossary.html"><span class="ar">المسرد</span><span class="en">Glossary</span></a><a href="faq.html"><span class="ar">الأسئلة الشائعة</span><span class="en">FAQ</span></a><a href="sitemap.html"><span class="ar">خريطة الموقع</span><span class="en">Sitemap</span></a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div></footer>
+<script>(function(){var l='ar';try{var v=localStorage.getItem('tahsin.lang');l=(v==='ar'||v==='en')?v:(/^ar/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'')?'ar':'en')}catch(e){}
+function set(x,s){document.documentElement.lang=x;document.documentElement.dir=x==='ar'?'rtl':'ltr';document.body.dataset.lang=x;document.title=document.body.getAttribute('data-t-'+x);if(s)try{localStorage.setItem('tahsin.lang',x)}catch(e){}}
+set(l,false);document.querySelectorAll('.lang button').forEach(function(b){b.onclick=function(){set(b.dataset.l,true)}})})();</script><script>(function(){var f=document.getElementById('fp'),a=document.getElementById('fa'),y=document.getElementById('fy'),rows=[].slice.call(document.querySelectorAll('#rows tr')),c=document.getElementById('fcount');
+function run(){var n=0;rows.forEach(function(r){var ok=(!f.value||r.dataset.p===f.value)&&(!a.value||r.dataset.a===a.value)&&(!y.value||r.dataset.y===y.value);r.style.display=ok?'':'none';if(ok)n++;});
+var ar=document.body.dataset.lang==='ar';c.textContent=ar?('يُعرض '+n+' من '+rows.length+' صفوف نموذجية'):('Showing '+n+' of '+rows.length+' sample rows');}
+[f,a,y].forEach(function(s){s.addEventListener('change',run)});run();})();</script></body></html>
