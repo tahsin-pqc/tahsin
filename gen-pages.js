@@ -348,7 +348,7 @@ function page(file, p) {
   const toc = p.body.map(s => { const id = /id="([^"]+)"/.exec(s)[1], h = /<h2>(.*?)<\/h2>/.exec(s)[1]; return `<a href="#${id}">${h}</a>`; }).join('');
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${file === '404.html' ? '<base href="/tahsin/"><meta name="robots" content="noindex">' : ''}<title>${p.t[0]} | تحصين</title>
 <meta name="description" content="${p.lead[1]}">${social(file, p.t[1] + ' | Tahsin · ' + p.t[0] + ' | تحصين', p.lead[1] + ' ' + p.lead[0])}
-<link rel="stylesheet" href="fonts/fonts.css">
+${require("./integrity").cssLink()}
 <style>${CSS}</style></head><body data-lang="ar" data-t-ar="${p.t[0]} | تحصين" data-t-en="${p.t[1]} | Tahsin">
 <nav><div class="wrap"><a class="logo" href="index.html">${MARK}<span>Tahsin · تحصين<small>${B('جاهزية التشفير الكمّي', 'Quantum readiness')}</small></span></a><div class="nl">${nav}</div><span class="sp"></span><div class="lang"><button class="lba" data-l="ar">عربي</button><button class="lbe" data-l="en">English</button></div></div></nav>
 <header class="hero"><div class="wrap"><div class="ic" aria-hidden="true">${p.icon}</div><h1>${B(p.t[0], p.t[1])}</h1><p>${B(p.lead[0], p.lead[1])}</p></div></header>
