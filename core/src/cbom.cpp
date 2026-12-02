@@ -62,11 +62,15 @@ std::vector<CbomAsset> readCbom(const std::string& text, std::string* error) {
     CbomAsset a;
     a.name = c->getString("name");
     if (a.name.empty()) continue;
+    a.assetType = cp0->getString("assetType");
+    // Only the three asset types the analysis understands. Key material, implementation and the
+    // rest are not assets here, and the Python parser skips them too.
+    if (!a.assetType.empty() && a.assetType != "algorithm" && a.assetType != "certificate" && a.assetType != "protocol")
+      continue;
     a.ref = c->getString("bom-ref");
     a.type = c->getString("type");
     ValuePtr cp = c->get("cryptoProperties");
     if (cp && cp->isObject()) {
-      a.assetType = cp->getString("assetType");
       ValuePtr ap = cp->get("algorithmProperties");
       if (ap && ap->isObject()) {
         a.primitive = ap->getString("primitive");
@@ -99,9 +103,11 @@ std::vector<CbomAsset> readCbom(const std::string& text, std::string* error) {
         std::string kind = pp->getString("type");
         for (auto& ch : kind) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
         CbomAsset base = a;
-        base.name = ver.empty() ? a.name : (kind.empty() ? std::string("TLS") : kind) + " " + ver;
+        base.name = (kind.empty() ? std::string("TLS") : kind) + " " + ver;
         ValuePtr suites = pp->get("cipherSuites");
-        out.push_back(base);
+        // A protocol with no version line names nothing the analysis can use; its suites are
+        // still read, exactly as the Python parser does.
+        if (!ver.empty()) out.push_back(base);
         if (suites && suites->isArray())
           for (const auto& cs : suites->arr)
             if (cs && cs->isObject()) emitExpanded(cs->getString("name"), a, &out);
