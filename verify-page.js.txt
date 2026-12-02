@@ -68,18 +68,53 @@
     if (ok && sigOk) fp.classList.add('on');
   });
 
-  // 3. the log chain
-  var prev = '0'.repeat(64), chainOk = LOG.length > 0;
-  LOG.forEach(function (e, i) {
-    var body = JSON.stringify({ seq: e.seq, at: e.at, release: e.release, root: e.root,
-      manifest_sha256: e.manifest_sha256, signature_sha256: e.signature_sha256, prev: e.prev });
-    if (e.seq !== i + 1 || e.prev !== prev) chainOk = false;
-    prev = e.entry;
+  // 3. the log chain: every entry's hash is recomputed from its own fields and compared with the
+  // hash it records, each entry must point at the one before it, and the last entry must describe
+  // the manifest and signature published here (the same checks as scripts/proof.mjs).
+  function arCount(n) { return n === 1 ? 'سطر واحد' : n === 2 ? 'سطران' : n <= 10 ? n + ' أسطر' : n + ' سطرًا'; }
+  function logResult(ok, why) {
+    el('log').textContent = ok ? T(arCount(LOG.length), LOG.length + (LOG.length === 1 ? ' entry' : ' entries')) : T('مكسور', 'broken');
+    el('log').className = ok ? 'ok' : 'bad';
+    if (!ok && why) el('log').title = why;
+  }
+  (function walkLog() {
+    if (!LOG.length) { logResult(false, 'empty'); return; }
+    var prev = '0'.repeat(64), bad = '', chain = Promise.resolve();
+    LOG.forEach(function (e, i) {
+      chain = chain.then(function () {
+        var body = JSON.stringify({ seq: e.seq, at: e.at, release: e.release, root: e.root,
+          manifest_sha256: e.manifest_sha256, signature_sha256: e.signature_sha256, prev: e.prev });
+        return sha256(enc(body)).then(function (h) {
+          if (!bad && e.seq !== i + 1) bad = 'entry ' + (i + 1) + ' has the wrong number';
+          if (!bad && e.prev !== prev) bad = 'entry ' + (i + 1) + ' does not point at the entry before it';
+          if (!bad && h !== e.entry) bad = 'entry ' + (i + 1) + ' has been altered';
+          prev = e.entry;
+        });
+      });
+    });
+    chain.then(function () {
+      var last = LOG[LOG.length - 1];
+      return Promise.all([
+        sha256(enc(JSON.stringify(M, null, 2) + '\n')),
+        sha256(unb64(S.signature))
+      ]).then(function (hs) {
+        if (!bad && (last.root !== M.root || last.release !== M.release)) bad = 'the last entry names another release';
+        if (!bad && last.manifest_sha256 !== hs[0]) bad = 'the last entry does not match the manifest published here';
+        if (!bad && last.signature_sha256 !== hs[1]) bad = 'the last entry does not match the signature published here';
+        logResult(!bad, bad);
+        if (bad) crack(0);
+      });
+    }).catch(function () { logResult(false, 'unreadable'); });
+  })();
+
+  // 3b. the key id must be the hash of the public key, as the command line checks it
+  sha256(unb64(K.public_key)).then(function (id) {
+    if (id !== S.key_id) {
+      el('sig').textContent = T('مفتاح مختلف', 'key differs');
+      el('sig').className = 'bad';
+      crack(0);
+    }
   });
-  var last = LOG[LOG.length - 1];
-  if (!last || last.root !== M.root) chainOk = false;
-  el('log').textContent = chainOk ? T(LOG.length + ' سطر', LOG.length + ' entries') : T('مكسور', 'broken');
-  el('log').className = chainOk ? 'ok' : 'bad';
 
   // 4. any file the reader hands the page: identified by its bytes, never by its name
   function addLog(name, h, state) {
@@ -102,7 +137,7 @@
       return o && o.schema === 'tahsin-bundle-1' && Array.isArray(o.files) ? o : null;
     } catch (e) { return null; }
   }
-  function handleBundle(obj) {
+  function handleBundle(obj, fname) {
     var matched = 0, missed = 0;
     return obj.files.reduce(function (p, e) {
       return p.then(function () {
@@ -119,7 +154,7 @@
         });
       });
     }, Promise.resolve()).then(function () {
-      addLog('verify-bundle.json', null, missed ? 'bad' : 'ok');
+      addLog(fname || 'bundle', null, missed ? 'bad' : 'ok');
       note(missed
         ? T('الملف الواحد فيه ' + missed + ' مدخلًا لا يطابق المنشور.', 'The single file holds ' + missed + ' entries that do not match what was published.')
         : T('الملف الواحد حمل ' + matched + ' ملفًا، وكلها مطابقة للمنشور.', 'The single file carried ' + matched + ' files, and every one matches what was published.'));
@@ -128,7 +163,7 @@
   function handle(file) {
     file.arrayBuffer().then(function (buf) {
       var b = tryBundle(buf);
-      if (b) { handleBundle(b); return; }
+      if (b) { handleBundle(b, file.name); return; }
       return sha256(buf).then(function (h) {
         var i = findHash(h), byName = -1;
         for (var k = 0; k < M.files.length; k++) if (M.files[k].path === file.name) { byName = k; break; }
