@@ -52,6 +52,7 @@
   $('to2').onclick = () => goStep(2); $('to1').onclick = () => goStep(1);
 
   // ---------- sources ----------
+  const sha256hex = async buf => { const d = await crypto.subtle.digest('SHA-256', buf); return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join(''); };
   function newSrc(label, text) { return { label: label || (T('مصدر ', 'Source ') + (S.length + 1)), text: text || '', life: 10, sens: 'high', impact: 'medium', longSig: false, note: '' }; }
   function renderSources() {
     const opt = (v, ar, en, cur) => `<option value="${v}"${cur === v ? ' selected' : ''}>${T(ar, en)}</option>`;
@@ -297,7 +298,10 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
         const r = await readFile(f); if (r.err) { bad.push([r.err, f.name]); continue; }
         const p = M.parsers.parseSource(r.text, { maxBytes: M.parsers.LIMITS.maxFileText });
         if (p.errors.length) { p.errors.forEach(e => bad.push([e, f.name])); continue; }
-        const s = newSrc(f.name.slice(0, 120), r.text); s.note = T('تمت قراءة ', 'Read ') + p.items.length + T(' أصل (' + p.mode + ')', ' assets (' + p.mode + ')') ; S.push(s);
+        const s = newSrc(f.name.slice(0, 120), r.text); s.note = T('تمت قراءة ', 'Read ') + p.items.length + T(' أصل (' + p.mode + ')', ' assets (' + p.mode + ')');
+        // Fingerprint the exact file bytes so a third party can confirm the report matches the file.
+        try { const buf = await f.arrayBuffer(); s.sha256 = await sha256hex(buf); s.bytes = buf.byteLength; } catch (e) { s.sha256 = ''; }
+        S.push(s);
         p.warnings.forEach(w => bad.push([w, f.name, 'warn']));
       } else {
         // Large line-oriented file: stream with bounded memory; content is not kept in the page.
@@ -337,7 +341,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
       units: { tls: v('u_tls'), cert: v('u_cert'), code: v('u_code'), other: v('u_other'), weak: v('u_weak') },
       juris: Array.from(document.querySelectorAll('#juris input:checked')).map(x => x.value),
       over: OV,
-      sources: S.filter(s => s.text.trim() || (s.items && s.items.length)).map(s => ({ label: s.label, text: s.text, items: s.items, mode: s.mode, life: s.life, sens: s.sens, impact: s.impact, longSig: s.longSig })) };
+      sources: S.filter(s => s.text.trim() || (s.items && s.items.length)).map(s => ({ label: s.label, text: s.text, items: s.items, mode: s.mode, life: s.life, sens: s.sens, impact: s.impact, longSig: s.longSig, sha256: s.sha256 || '', bytes: s.bytes || null })) };
   }
   function runAnalysis() {
     const st = settings(); if (!st.sources.length) { setStatus('none'); goStep(1); return; }
