@@ -115,3 +115,31 @@ test('timeline: rows are ordered by the earliest deadline', () => {
   const a = M.analyze.analyze({ Y: 5, Z: 15, now: 2026, sources: [{ label: 't', text: 'RSA-2048\nECDH-P256', life: 20 }], over: { 'ecdh-p256': { cl: 40 } } });
   assert.equal(a.timeline.assets[0].text, 'ECDH-P256');
 });
+
+// ---- cross-source conflicts ----
+test('the same asset with different values in two sources is reported, not merged', () => {
+  const a = M.analyze.analyze({ Y: 5, Z: 15, sources: [{ label: 'ct', text: 'RSA-2048', life: 20 }, { label: 'scan', text: 'RSA-2048', life: 5 }] });
+  assert.equal(a.conflicts.length, 1);
+  const c = a.conflicts[0];
+  assert.equal(c.asset, 'RSA-2048');
+  assert.equal(c.field, 'priority');
+  assert.equal(c.merged, false);
+  assert.deepEqual(c.sources, ['ct', 'scan']);
+  assert.equal(c.rows.find(r => r.src === 'ct').pr, 'P1');
+  assert.equal(c.rows.find(r => r.src === 'scan').pr, 'P2');
+  assert.equal(a.counts.conflicts, 1);
+});
+
+test('two sources that agree produce no conflict', () => {
+  const a = M.analyze.analyze({ Y: 5, Z: 15, sources: [{ label: 'ct', text: 'RSA-2048', life: 5 }, { label: 'scan', text: 'RSA-2048', life: 5 }] });
+  assert.equal(a.conflicts.length, 0);
+  assert.equal(a.counts.conflicts, 0);
+});
+
+test('a conflict names every source involved, and one asset seen once is never a conflict', () => {
+  const a = M.analyze.analyze({ Y: 5, Z: 15, sources: [{ label: 'a', text: 'RSA-2048', life: 20 }, { label: 'b', text: 'RSA-2048', life: 20 }, { label: 'c', text: 'RSA-2048', life: 5 }] });
+  assert.equal(a.conflicts.length, 1);
+  assert.deepEqual(a.conflicts[0].sources.sort(), ['a', 'b', 'c']);
+  const one = M.analyze.analyze({ Y: 5, Z: 15, sources: [{ label: 'a', text: 'RSA-2048', life: 20 }] });
+  assert.equal(one.conflicts.length, 0);
+});
