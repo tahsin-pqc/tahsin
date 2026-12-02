@@ -1,8 +1,8 @@
 {
   "schema": "tahsin-proof-1",
-  "release": "v1.20.13",
-  "commit": "03ef3c32e4753bc9566a1375f3cc5fe6de55af4a",
-  "built_at": "2026-12-02T22:44:27.189Z",
+  "release": "v1.20.14",
+  "commit": "145192c01b8e5c3efcfe625f9a56dc25ba9a3dd9",
+  "built_at": "2026-12-02T22:51:15.699Z",
   "algorithm": "ML-DSA-65",
   "count": 29,
   "files": [
@@ -13,7 +13,7 @@
     },
     {
       "path": "SHA256SUMS.txt",
-      "sha256": "f2b282e68ba4a84e47b9be42c5424419d81e640bee1f2871bc4cfeb14131f704",
+      "sha256": "e8a89507c1e2a2c152f32c5b522d41a021bdfcf0943878945785d402ef23a357",
       "bytes": 2373
     },
     {
@@ -83,8 +83,8 @@
     },
     {
       "path": "index.html",
-      "sha256": "813d0d3d6baa2922a57dda30274285f8b73d31e7b0f13ecceae3032ec6572e15",
-      "bytes": 422431
+      "sha256": "f47cdc1fd35d556a62a668a55bc3fc9fd7494dc43e97b0d51e04d2c86fd61571",
+      "bytes": 422695
     },
     {
       "path": "migration-plan.html",
@@ -98,8 +98,8 @@
     },
     {
       "path": "privacy.html",
-      "sha256": "c6e6ac85eb51499a3cb1f1f14b73240e269b8958ea47fc40ad604809b534b501",
-      "bytes": 16146
+      "sha256": "d7d3f527ed8c266611c8d78d72906cdc2f28f55c7935414e6e8d8e350b13a3f0",
+      "bytes": 17385
     },
     {
       "path": "quantum.html",
@@ -152,5 +152,5 @@
       "bytes": 40671
     }
   ],
-  "root": "583c220731fb0e5c6da0b90b09f503320775029a609b0bac8f3414d546052534"
+  "root": "2bf202de990d23245d7709e4642483988c25aae58439395ae98d561f1dc9cd4a"
 }
