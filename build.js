@@ -1,7 +1,7 @@
 const fs = require('fs');
 const s1 = fs.readFileSync('sample-cbom.json', 'utf8'), s2 = fs.readFileSync('sample-scan.txt', 'utf8');
 const css = fs.readFileSync('style.css','utf8') + fs.readFileSync('ui.css','utf8');
-const MODS = ['core','util','parsers','suites','stream','confscan','x509','discovery','algoinfo','agility','equations','regs','analyze','report','solutions','history','compare','export'].map(n => fs.readFileSync('src/' + n + '.js', 'utf8').replace(/<\/script/g, '<\\/script')).join('\n');
+const MODS = ['core','util','parsers','suites','stream','confscan','x509','discovery','algoinfo','keystore','agility','equations','regs','analyze','report','solutions','history','compare','export'].map(n => fs.readFileSync('src/' + n + '.js', 'utf8').replace(/<\/script/g, '<\\/script')).join('\n');
 const MARK = "<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Tahsin\"><defs><linearGradient id=\"gm\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff8f45\"/><stop offset=\"1\" stop-color=\"#e5500a\"/></linearGradient></defs><path d=\"M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z\" fill=\"url(#gm)\"/><path d=\"M32 3.5 56 12v18.5C56 45 46 56 32 61z\" fill=\"#000\" opacity=\".08\"/><circle cx=\"32\" cy=\"26\" r=\"9\" fill=\"#fff\"/><path d=\"M27.5 32h9l3 15h-15z\" fill=\"#fff\"/><circle cx=\"32\" cy=\"26\" r=\"3.6\" fill=\"#e5500a\"/><path d=\"M32 12.2a13.8 13.8 0 0 1 13.8 13.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.4\" stroke-linecap=\"round\" opacity=\".55\"/></svg>";
 
 const SITE = 'https://tahsin-pqc.github.io/tahsin/';
