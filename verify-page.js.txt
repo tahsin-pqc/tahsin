@@ -81,23 +81,35 @@
   el('log').textContent = chainOk ? T(LOG.length + ' سطر', LOG.length + ' entries') : T('مكسور', 'broken');
   el('log').className = chainOk ? 'ok' : 'bad';
 
-  // 4. any file the reader hands the page
+  // 4. any file the reader hands the page: identified by its bytes, never by its name
+  function addLog(name, h, state) {
+    var box = document.getElementById('log2'); if (!box) return;
+    var row = document.createElement('div');
+    row.className = 'lrow ' + state;
+    var nm = document.createElement('span'); nm.className = 'lname'; nm.textContent = name || '(unnamed)';
+    var st = document.createElement('span'); st.className = 'lstate';
+    if (state === 'ok') st.textContent = T('مطابق', 'matches');
+    else if (state === 'bad') st.textContent = T('مختلف عن المنشور', 'differs from the published file');
+    else st.textContent = T('ليس من ملفات هذه النسخة', 'not one of this release\'s files');
+    row.appendChild(nm); row.appendChild(st);
+    if (state !== 'ok' && h) { var hh = document.createElement('code'); hh.textContent = h; row.appendChild(hh); }
+    box.appendChild(row);
+  }
   function handle(file) {
     file.arrayBuffer().then(function (buf) {
       return sha256(buf).then(function (h) {
-        var i = -1;
-        for (var k = 0; k < M.files.length; k++) if (M.files[k].path === file.name) { i = k; break; }
-        if (i < 0) {
-          // Not a published name: match by hash, so a renamed copy still counts.
-          for (var j = 0; j < M.files.length; j++) if (M.files[j].sha256 === h) { i = j; break; }
-        }
-        if (i < 0) { note(T('هذا الملف ليس من ملفات هذه النسخة.', 'That file is not one of this release\'s files.')); return; }
-        note('');
-        if (M.files[i].sha256 === h) close(i); else crack(i);
+        var i = findHash(h), byName = -1;
+        for (var k = 0; k < M.files.length; k++) if (M.files[k].path === file.name) { byName = k; break; }
+        if (i >= 0) { close(i); note(''); addLog(M.files[i].path, h, 'ok'); return; }
+        if (byName >= 0) { crack(byName); addLog(file.name, h, 'bad'); return; }
+        note(T('هذا الملف ليس من ملفات هذه النسخة، وبصمته ظاهرة أدناه.', 'This file is not one of this release\'s files; its hash is below.'));
+        addLog(file.name, h, 'none');
       });
     });
   }
   var input = el('file'), drop = el('drop');
+  var pick = document.getElementById('pick');
+  if (pick) pick.addEventListener('click', function () { input.click(); });
   input.addEventListener('change', function () {
     [].slice.call(input.files).forEach(handle);
   });
