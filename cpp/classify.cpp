@@ -106,7 +106,7 @@ static void init() {
   R_OK[0] = compile("aes[- ]?128");
   R_OK[1] = compile("(aes[- ]?(192|256)|chacha20|mgf1|[a-z0-9]kdf|kdf[0-9-]|sha-?(256|384|512)|sha-?3|sha3|hmac|hkdf|argon2|pbkdf2|shake)");
   R_OK[2] = compile("tls[- ]?v?1\\.[23]");
-  R_PQC = compile("(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|(^|[^a-z])(xmss|lms|hss)([^a-z]|$)|falcon|fn-?dsa|hqc|sntrup)");
+  R_PQC = compile("(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|xmss|hss[\\/_ -]?lms|lms[\\/_ -]?(sha|m32)|hss[\\/_ -]?(sha|lms)|falcon|fn-?dsa|hqc|sntrup)");
   R_HYB = compile("((x25519|x448|secp\\d+r1|p-?256|p-?384|p-?521|curve25519|sntrup\\d*|ed25519|ecdsa|rsa)[-_ ]?(ml-?kem|mlkem|kyber|ml-?dsa|mldsa|dilithium)|(ml-?kem|mlkem|kyber)\\d*[-_ ]?(x25519|x448|secp\\d+r1|p-?256|p-?384|ecdh)|mlkem\\d+x25519|sntrup\\d+x25519)");
   R_STATIC = compile("^[ \t\r\n\f\v]*(aes|camellia|aria|seed)[0-9]*(-gcm)?-sha[0-9]*[ \t\r\n\f\v]*$");
 }
