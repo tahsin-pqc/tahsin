@@ -362,12 +362,57 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
   const LV = { none: ['لا بيانات', 'No data'], low: ['منخفض', 'Low'], medium: ['متوسط', 'Medium'], high: ['مرتفع', 'High'], critical: ['حرج', 'Critical'] };
   const LVC = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' };
   const I = () => lang === 'ar' ? 0 : 1;
+
+  // "Listen to the summary": the executive summary read by the device's own Arabic voice.
+  // Nothing is downloaded and no request leaves the page. If the device has no Arabic voice we say so
+  // and leave the text on screen: reading Arabic with an English voice would be worse than silence.
+  let spk = null;
+  function listenBox() {
+    const box = $('listen');
+    if (!box || !last) return;
+    const supported = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+    const voices = supported ? window.speechSynthesis.getVoices() : [];
+    const p = M.speech.plan({ supported: supported, voices: voices, text: M.report.execLines(last, 'ar').join(' ') });
+    const head = '<h3>' + T('اسمع الملخص', 'Listen to the summary') + '</h3>';
+    if (!p.can) {
+      const why = {
+        unsupported: T('المتصفح ده ما بيدعمش القراءة الصوتية. الملخص مكتوب فوق.', 'This browser has no speech support. The summary is on screen.'),
+        'no-arabic-voice': T('الجهاز مفيهوش صوت عربي، ومش هنقرا العربي بصوت إنجليزي. الملخص مكتوب فوق وتحت.', 'This device has no Arabic voice, and we will not read Arabic with an English one. The summary is on screen.'),
+        'no-text': T('مفيش ملخص للقراءة.', 'There is no summary to read.')
+      }[p.reason] || '';
+      box.innerHTML = head + '<p class="small muted">' + why + '</p>';
+      return;
+    }
+    const note = T('يتقرا بصوت الجهاز: ' + p.voice + ' (' + p.lang + '). مفيش تحميل ولا طلب شبكة من الصفحة؛ بعض المتصفحات بتستخدم أصوات أونلاين من عندها. الملخص بيتقرا بالعربي.', 'Read with the device voice ' + p.voice + ' (' + p.lang + '). Nothing is downloaded and no request leaves this page; some browsers use their own online voices. The summary is read in Arabic.');
+    box.innerHTML = head + '<div class="cta2"><button class="btn g" id="lst-p">' + T('تشغيل', 'Play') + '</button> <button class="btn g" id="lst-s" disabled>' + T('إيقاف مؤقت', 'Pause') + '</button> <button class="btn g" id="lst-x" disabled>' + T('إنهاء', 'Stop') + '</button></div><p class="small muted">' + note + '</p>';
+    const play = $('lst-p'), pause = $('lst-s'), stop = $('lst-x'), syn = window.speechSynthesis;
+    play.onclick = () => {
+      try { syn.cancel(); } catch (e) {}
+      const u = new window.SpeechSynthesisUtterance(p.text);
+      u.lang = p.lang; u.rate = 0.95;
+      const v = syn.getVoices().filter(x => x.name === p.voice)[0];
+      if (v) u.voice = v;
+      u.onend = u.onerror = () => { pause.disabled = true; stop.disabled = true; spk = null; };
+      spk = u; syn.speak(u);
+      pause.disabled = false; stop.disabled = false; pause.textContent = T('إيقاف مؤقت', 'Pause');
+    };
+    pause.onclick = () => {
+      if (syn.paused) { syn.resume(); pause.textContent = T('إيقاف مؤقت', 'Pause'); }
+      else { syn.pause(); pause.textContent = T('استئناف', 'Resume'); }
+    };
+    stop.onclick = () => { try { syn.cancel(); } catch (e) {} spk = null; pause.disabled = true; stop.disabled = true; };
+  }
+  // Some browsers fill the voice list asynchronously; re-render the control when it arrives.
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => { if (last) listenBox(); };
+  }
+
   function renderAll() { renderDash(); renderAssets(); syncRep(); renderFix(); renderHist(); }
   function bar(label, n, tot, col) { const w = tot ? Math.round(100 * n / tot) : 0; return `<div class="hb"><span>${label}</span><div class="tr"><i style="width:${w}%;background:${col}"></i></div><b>${n}</b></div>`; }
   function renderDash() {
     const a = last, c = a.counts, R = M.report, H = M.history.load().slice(0, 5);
     const k = (v, l, col, tp, cls) => `<div class="kpi"><b${cls ? ` class="${cls}"` : ''}${col ? ` style="color:${col}"` : ''}>${v}</b><span>${l}${tp || ''}</span></div>`;
-    let h = `<div class="kpis">${k(c.total, T('إجمالي الأصول', 'Total assets'))}${k(c.atRisk, T('معرّض أو مكسور', 'At risk or broken'), '#c2570c')}${k(c.P0, T('P0: مكسور اليوم', 'P0: broken today'), '#b3261e')}${k(c.P1, T('P1: عاجل', 'P1: urgent'), '#c2570c')}${k(a.progress == null ? '—' : a.progress + '%', T('التقدم نحو PQC', 'Progress toward PQC'), '', tip('(مقاوم + نصف الهجين) ÷ (ضعيف + مكسور + مقاوم + هجين). التشفير المتناظر وإصدار TLS 1.3 لا يُحتسبان جاهزية كمّية.', '(PQC + half of hybrid) ÷ (vulnerable + broken + PQC + hybrid). Symmetric crypto and the TLS 1.3 version are not counted as quantum-ready.'))}${k(LV[a.level][I()], T('مستوى الخطر', 'Risk level'), LVC[a.level], '', 'w')}${k(a.days + T(' يوم', ' d'), T('جهد تقديري (أيام-فرد)', 'Estimated effort (person-days)'))}</div>`;
+    let h = `<div class="box noprint" id="listen"></div><div class="kpis">${k(c.total, T('إجمالي الأصول', 'Total assets'))}${k(c.atRisk, T('معرّض أو مكسور', 'At risk or broken'), '#c2570c')}${k(c.P0, T('P0: مكسور اليوم', 'P0: broken today'), '#b3261e')}${k(c.P1, T('P1: عاجل', 'P1: urgent'), '#c2570c')}${k(a.progress == null ? '—' : a.progress + '%', T('التقدم نحو PQC', 'Progress toward PQC'), '', tip('(مقاوم + نصف الهجين) ÷ (ضعيف + مكسور + مقاوم + هجين). التشفير المتناظر وإصدار TLS 1.3 لا يُحتسبان جاهزية كمّية.', '(PQC + half of hybrid) ÷ (vulnerable + broken + PQC + hybrid). Symmetric crypto and the TLS 1.3 version are not counted as quantum-ready.'))}${k(LV[a.level][I()], T('مستوى الخطر', 'Risk level'), LVC[a.level], '', 'w')}${k(a.days + T(' يوم', ' d'), T('جهد تقديري (أيام-فرد)', 'Estimated effort (person-days)'))}</div>`;
     h += `<div class="two"><div class="box"><h3>${T('توزيع الأولويات', 'Priority distribution')}</h3>${bar(T('P0 الآن', 'P0 now'), c.P0, c.total, '#b3261e')}${bar(T('P1 عاجل', 'P1 urgent'), c.P1, c.total, '#c2570c')}${bar(T('P2 مخطط', 'P2 planned'), c.P2, c.total, '#a68a00')}${bar(T('P3 لاحقًا', 'P3 later'), c.P3, c.total, '#6b7685')}${bar(T('للمراجعة', 'Review'), c.R, c.total, '#8e6bbf')}${bar(T('PQC/هجين', 'PQC / hybrid'), c.pqc + c.hybrid, c.total, '#2e7d32')}</div>`;
     h += `<div class="box"><h3>${T('موسكا: ثلاثة سيناريوهات', 'Mosca: three scenarios')}${tip('X+Y>Z يعني أن البيانات قد تُسجَّل اليوم وتُفك لاحقًا. Z افتراض قابل للتعديل في الخطوة 2.', 'X+Y>Z means data could be recorded today and decrypted later. Z is an editable assumption in step 2.')}</h3>
 <table class="mt"><thead><tr><th>${T('السيناريو', 'Scenario')}</th><th>Z</th><th>X+Y</th><th>${T('الحالة', 'Status')}</th></tr></thead><tbody>${a.mosca.scenarios.map(s => `<tr><td>${{ optimistic: T('متفائل', 'Optimistic'), central: T('مركزي', 'Central'), conservative: T('متحفظ', 'Conservative') }[s.id]}</td><td>${s.Z}</td><td>${s.maxX + a.mosca.Y}</td><td><b style="color:${s.flag ? '#b3261e' : '#2e7d32'}">${s.flag ? T('معرّض', 'Exposed') : T('ضمن الهامش', 'Within margin')}</b> <span class="small">(${s.exposed}/${s.total})</span></td></tr>`).join('')}</tbody></table><p class="muted small">${T('افتراضات وليست تنبؤات.', 'Assumptions, not forecasts.')}</p></div></div>`;
@@ -394,6 +439,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     h += `<div class="box"><h3>${T('آخر عمليات التحليل على هذا الجهاز', 'Recent scans on this device')}</h3>${H.length ? H.map(x => `<div class="small">${esc(x.t)} · ${x.total} ${T('أصل', 'assets')} · P0 ${x.P0} · P1 ${x.P1} · ${x.progress == null ? '—' : x.progress + '%'}</div>`).join('') : '—'}</div>`;
     h += a.list.some(g => g.status === 'vulnerable' && /rsa/i.test(g.text)) ? `<div class="box"><p class="small" style="margin:0">${T('وُجد RSA بين النتائج. جرّب المحاكي التعليمي لترى كيف تكسر خوارزمية Shor أرقام RSA الصغيرة (محاكاة لعبية وليست جهازًا كمّيًا).', 'RSA was found in your results. Try the educational simulator to see how Shor\'s algorithm breaks tiny RSA numbers (a toy simulation, not quantum hardware).')} <a href="quantum.html">${T('افتح المحاكي', 'Open the simulator')}</a></p></div>` : '';
     $('tp-dash').innerHTML = h;
+    listenBox();
   }
 
   const COLS = [['text', 'الأصل', 'Asset'], ['type', 'النوع', 'Type'], ['cls', 'الفئة', 'Class'], ['src', 'المصدر', 'Source'], ['status', 'الخطورة', 'Severity'], ['life', 'عمر البيانات', 'Data lifetime'], ['pr', 'الأولوية', 'Priority'], ['mig', 'حالة الهجرة', 'Migration status']];
