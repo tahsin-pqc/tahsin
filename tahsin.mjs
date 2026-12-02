@@ -1150,7 +1150,8 @@
     opts = opts || {};
     const f = opts.fetch || (typeof fetch === 'function' ? fetch : null);
     if (!f) return { ok: false, status: 0, error: 'no-fetch' };
-    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const AC = typeof globalThis !== 'undefined' && typeof globalThis.AbortController === 'function' ? globalThis.AbortController : null;
+    const ctl = AC ? new AC() : null;
     const timer = ctl ? setTimeout(() => ctl.abort(), opts.ms || LIMITS.ms) : null;
     try {
       const r = await f(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined, headers: opts.headers });
