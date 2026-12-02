@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-OwAcpOix/KEwlD1guaT4wWf1Nb+FKq4nEbcmCQL9B1M=' 'sha256-GsQRFDpKKxKFcOtJBrt5RWhan1FBnMtThGvMfI5UQuI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-AgVYuKzVTyTNHAT3Jvx0lg6LzMoi0YiaiU4dFJgr40k=' 'sha256-oDlOmsE6/rrr4djYanFVnusP83NcUmvc9P0rAjNJtlc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر</title><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta property="og:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta name="twitter:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -302,6 +302,13 @@ footer a{display:inline-block;padding:4px 3px}
 <p class="muted small"><span class="ar">اقرأ الشهادات من مخزن مفاتيح لتُصنَّف مثل أي أصل آخر. الملف يُقرأ داخل متصفحك ولا يُرفع. كلمة المرور تُستخدم لفتح المخزن في هذه الصفحة فقط، ولا تُحفظ ولا تُرسل ولا تُسجَّل، وتُمحى من الحقل بعد القراءة. المفتاح الخاص لا يُفك ولا يُعرض ولا يُحفظ: يُذكر وجوده فقط. الصيغ المدعومة: JKS (النسختان 1 و2) وPKCS#12 غير المشفّر أو المشفّر بـ PBES2 مع AES-CBC وPBKDF2. أي تشفير آخر يُرفض باسمه، ولا يُخمَّن.</span><span class="en">Read certificates out of a keystore so they can be classified like any other asset. The file is read inside your browser and is not uploaded. The password opens the keystore in this page only: it is not stored, sent or logged, and the field is cleared after reading. Private keys are never decrypted, displayed or kept; only their presence is reported. Supported: JKS (versions 1 and 2), and PKCS#12 that is either unencrypted or encrypted with PBES2 using AES-CBC and PBKDF2. Any other encryption is refused by name, never guessed at.</span></p>
 <div class="discrow"><input type="file" id="ksf" accept=".jks,.keystore,.p12,.pfx,application/x-pkcs12" aria-label="keystore file"><input type="password" id="ksp" dir="ltr" autocomplete="off" maxlength="200" placeholder="password" aria-label="keystore password"><button class="btn s sm" id="ksgo" type="button"><span class="ar">اقرأ</span><span class="en">Read</span></button></div>
 <div id="ksOut" class="muted small" role="status" aria-live="polite"></div>
+</div>
+<div class="disc" id="jsc">
+<h4><span class="ar">تحليل ثابت لكود JavaScript وTypeScript — تلميحات لا إثبات</span><span class="en">Static scan of JavaScript and TypeScript — hints, not proof</span></h4>
+<p class="muted small"><span class="ar">اقرأ ملفات الكود أو الصق مقطعًا، فيُذكر كل سطر فيه استدعاء لتشفير: WebCrypto أو Node crypto أو توقيع JWT أو مكتبة معروفة، مع الخوارزمية المكتوبة حرفيًا في ذلك السطر ورقم السطر. هذا فحص نصي بالقواعد لا محلّل لغوي: لا يتبع المتغيرات ولا الاستيراد ولا الأنواع ولا الأسماء المستعارة، وقد يفوت ما هو مكتوب بطريقة غير مباشرة. لذلك كل نتيجة تلميح لتراجعه بنفسك وليست إثباتًا، وغياب النتيجة ليس إثباتًا للغياب. تُقرأ ملفات ‎.js و.mjs و.cjs و.jsx و.ts و.mts و.cts و.tsx فقط، ولا يُرفع أي ملف.</span><span class="en">Read code files or paste a snippet and every line that calls a crypto API is listed: WebCrypto, Node crypto, JWT signing or a known library, with the algorithm written literally on that line and the line number. This is a text scan by pattern, not a language parser: it does not follow variables, imports, types or aliases, and it can miss anything written indirectly. So every finding is a hint to check by hand, not proof, and a missing finding is not proof of absence. Only .js, .mjs, .cjs, .jsx, .ts, .mts, .cts and .tsx files are read, and no file is uploaded.</span></p>
+<div class="discrow"><input type="file" id="jsf" multiple accept=".js,.mjs,.cjs,.jsx,.ts,.mts,.cts,.tsx" aria-label="JavaScript or TypeScript files"><button class="btn s sm" id="jsgo" type="button"><span class="ar">افحص</span><span class="en">Scan</span></button></div>
+<textarea id="jst" rows="4" dir="ltr" spellcheck="false" placeholder="// or paste code here" aria-label="code to scan"></textarea>
+<div id="jsOut" class="muted small" role="status" aria-live="polite"></div>
 </div>
 <div class="alert warn" style="margin-top:16px"><span class="ar"><b>لا ترفع أسرارًا:</b> لا تُدخل مفاتيح خاصة أو كلمات مرور أو رموز API. الأداة لا تحتاجها، وترفض المصادر التي تبدو أنها تحويها. هذا الفحص بأفضل جهد وليس ضمانًا: أزل الأسرار بنفسك قبل الرفع. اختُبرت الأداة على ملفات أمثلة CycloneDX (1.6 و1.7) وأمثلة CBOMkit ومخرجات testssl.sh 3.3dev وOpenSSL 3.0.2 فقط. مخرجات الماسحات الأخرى لم تُختبر.</span><span class="en"><b>Do not upload secrets:</b> no private keys, passwords or API tokens. The tool never needs them and refuses sources that look like they contain them. This check is best effort, not a guarantee: remove secrets yourself before uploading. Tested only on CycloneDX 1.6/1.7 example files, CBOMkit examples, testssl.sh 3.3dev and OpenSSL 3.0.2 output. Output of other scanners is untested.</span></div>
 <div class="nav2"><span></span><button class="btn p" id="to2" type="button"><span class="ar">التالي: الافتراضات</span><span class="en">Next: assumptions</span></button></div></div></div>
@@ -2146,6 +2153,111 @@ footer a{display:inline-block;padding:4px 3px}
   if (typeof module !== 'undefined') module.exports = M.keystore;
 })(typeof window !== 'undefined' ? window : globalThis);
 
+// Static hints for crypto API calls in JavaScript and TypeScript, in the browser, with no parser and no data flow.
+// This is a text scan: it finds API names and algorithm literals on a line and reports the line number. It does not
+// follow variables, imports, types or minified aliases, so a finding is a hint to check by hand, never proof, and a
+// missing finding is not proof of absence. Only JavaScript and TypeScript files are read.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const LIMITS = { bytes: 4 * 1024 * 1024, lines: 200000, findings: 500 };
+  const EXT = /\.(js|mjs|cjs|jsx|ts|mts|cts|tsx)$/i;
+
+  // Every rule names the API it recognises. `needsAlg` marks the calls whose algorithm argument decides the finding.
+  const RULES = [
+    { id: 'webcrypto', api: 'WebCrypto subtle', re: /crypto\s*\.\s*subtle\s*\.\s*(generateKey|importKey|deriveKey|deriveBits|encrypt|decrypt|sign|verify|digest|wrapKey|unwrapKey)\s*\(/g, needsAlg: true },
+    { id: 'node-crypto', api: 'Node crypto', re: /\b(createCipheriv|createDecipheriv|createSign|createVerify|createHash|createHmac|generateKeyPair|generateKeyPairSync|generateKeySync|createDiffieHellman|createECDH|createPrivateKey|createPublicKey)\s*\(/g, needsAlg: true },
+    { id: 'jwt', api: 'JWT sign/verify', re: /\b(?:jwt\s*\.\s*)?(sign|verify)\s*\([^)]*algorithm\s*:\s*['"]([A-Za-z0-9_-]+)['"]/, algGroup: 2 },
+    { id: 'jwt-none', api: 'JWT without an algorithm', re: /algorithm\s*:\s*['"]none['"]/gi, fixedAlg: 'none' },
+    { id: 'forge-rsa', api: 'node-forge RSA', re: /forge\s*\.\s*pki\s*\.\s*rsa\s*\.\s*generateKeyPair/ },
+    { id: 'forge-aes', api: 'node-forge cipher', re: /forge\s*\.\s*cipher\s*\.\s*createCipher/ },
+    { id: 'bcrypt', api: 'bcrypt', re: /\bbcrypt(?:js)?\s*\.\s*(?:hash|hashSync|compare|compareSync)\s*\(/ },
+    { id: 'sodium', api: 'libsodium', re: /\bsodium\s*\.\s*(?:crypto_|generichash|secretbox|sign|box_)/ },
+    { id: 'math-random', api: 'Math.random', re: /Math\s*\.\s*random\s*\(\s*\)/, hint: 'weak-random' },
+    { id: 'tls-min', api: 'TLS minVersion', re: /minVersion\s*:\s*['"](TLSv1|TLSv1\.1|SSLv3)['"]/, hint: 'tls-old' },
+    { id: 'tls-noverify', api: 'rejectUnauthorized', re: /rejectUnauthorized\s*:\s*false/, hint: 'tls-no-verify' },
+    { id: 'crypto-random', api: 'crypto.randomBytes / getRandomValues', re: /\b(randomBytes|randomFillSync|getRandomValues|randomUUID)\s*\(/ }
+  ];
+
+  // Algorithm names that may appear as a quoted literal on a crypto line. Matching is on the literal, never inferred.
+  const ALG = /(['"])((?:[a-z0-9]+[-_])*(?:rsa|aes|des|3des|rc2|rc4|ecdsa|ecdh|ed25519|ed448|x25519|dh|dsa|md5|sha1|sha-?1|sha-?256|sha-?384|sha-?512|hmac|chacha20|ml-kem|mlkem|kyber|ml-dsa|mldsa|dilithium|slh-dsa|sphincs|rsa-oaep|rsassa-pkcs1-v1_5)(?:[-_][a-z0-9]+)*)\1/gi;
+
+  function algorithmsOn(line) {
+    const out = [];
+    let m;
+    ALG.lastIndex = 0;
+    while ((m = ALG.exec(line))) {
+      const v = m[2].toLowerCase();
+      if (!out.includes(v)) out.push(v);
+      if (out.length >= 6) break;
+    }
+    return out;
+  }
+
+  // Scans one file. Returns findings with line numbers and the algorithm literals found on the same line.
+  function scanText(text, name) {
+    const out = { file: name || '', ok: false, error: '', findings: [], items: [], notes: [], lines: 0 };
+    if (typeof text !== 'string' || !text.trim()) { out.error = 'empty'; return out; }
+    if (text.length > LIMITS.bytes) { out.error = 'too-large'; return out; }
+    if (name && !EXT.test(name)) { out.error = 'not-js'; return out; }
+    if (name && EXT.test(name) === false) { out.error = 'not-js'; return out; }
+    const lines = text.split(/\r?\n/);
+    out.lines = lines.length;
+    if (lines.length > LIMITS.lines) { out.error = 'too-many-lines'; return out; }
+    const seen = new Set();
+    lines.forEach((line, i) => {
+      if (line.length > 4000) line = line.slice(0, 4000);
+      if (/^\s*(\/\/|\*|\/\*)/.test(line)) return; // a comment line is not a call
+      for (const r of RULES) {
+        r.re.lastIndex = 0;
+        const m = r.re.exec(line);
+        if (!m) continue;
+        const alg = r.fixedAlg ? [r.fixedAlg] : (r.algGroup ? [String(m[r.algGroup] || '').toLowerCase()].filter(Boolean) : algorithmsOn(line));
+        const key = r.id + ':' + i;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const f = { line: i + 1, rule: r.id, api: r.api, algorithm: alg[0] || '', algorithms: alg, hint: r.hint || '' };
+        if (!alg.length && r.needsAlg) f.hint = f.hint || 'algorithm-dynamic';
+        out.findings.push(f);
+        alg.forEach(a => out.items.push({ text: a, type: 'code', where: (name || 'snippet') + ':' + (i + 1) }));
+        if (out.findings.length >= LIMITS.findings) return;
+      }
+    });
+    out.ok = true;
+    if (!out.findings.length) out.notes.push('js-no-crypto-calls');
+    if (out.findings.some(f => f.hint === 'algorithm-dynamic')) out.notes.push('js-dynamic-algorithm');
+    if (out.findings.some(f => f.rule === 'math-random')) out.notes.push('js-weak-random');
+    // Deduplicate assets by text so one algorithm repeated in a file is one asset with a count.
+    const byText = new Map();
+    out.items.forEach(it => {
+      const k = it.text;
+      const g = byText.get(k);
+      if (g) { g.count++; if (g.count <= 3) g.where += ', ' + it.where.split(':').pop(); }
+      else byText.set(k, { text: it.text, type: it.type, where: it.where, count: 1 });
+    });
+    out.items = [...byText.values()].map(g => ({ text: g.text, type: g.type, where: g.where + (g.count > 1 ? ' · ' + g.count + ' hits' : '') }));
+    return out;
+  }
+
+  function scanFiles(files) {
+    const out = { ok: false, error: '', findings: [], items: [], notes: [], files: [] };
+    if (!files || !files.length) { out.error = 'empty'; return out; }
+    files.forEach(f => {
+      const r = scanText(f.text, f.name);
+      out.files.push({ name: f.name, ok: r.ok, error: r.error, lines: r.lines, findings: r.findings.length });
+      if (!r.ok) { if (r.error) out.notes.push('js-file-failed:' + (f.name || 'snippet')); return; }
+      out.findings = out.findings.concat(r.findings.map(x => Object.assign({ file: f.name || '' }, x)));
+      out.items = out.items.concat(r.items);
+      out.notes = out.notes.concat(r.notes);
+    });
+    out.ok = out.findings.length > 0;
+    out.notes = [...new Set(out.notes)];
+    return out;
+  }
+
+  M.jscrypto = { scanText: scanText, scanFiles: scanFiles, algorithmsOn: algorithmsOn, RULES: RULES, LIMITS: LIMITS, EXT: EXT };
+  if (typeof module !== 'undefined') module.exports = M.jscrypto;
+})(typeof window !== 'undefined' ? window : globalThis);
+
 // Crypto-agility self-assessment (roadmap phase 2.6). Questions + score + recommendations.
 // Honest label: a self-assessment checklist, not an audit and not a certification.
 (function (root) {
@@ -3217,6 +3329,68 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     }
   }
   const ksGo = $('ksgo'); if (ksGo) ksGo.onclick = readKeystore;
+
+  // ---------- static hints for JS/TS crypto calls: a text scan, never a parser ----------
+  const JSNOTE = {
+    'js-no-crypto-calls': ['لم يُعثر على استدعاء تشفير معروف في هذا الملف. الغياب هنا ليس إثباتًا للغياب.', 'No known crypto call was found in this file. Absence here is not proof of absence.'],
+    'js-dynamic-algorithm': ['خوارزمية غير مكتوبة حرفيًا في السطر (متغير أو تعبير): سُجّل الاستدعاء دون تخمين الخوارزمية.', 'An algorithm not written literally on the line (a variable or an expression): the call was recorded without guessing the algorithm.'],
+    'js-weak-random': ['Math.random ليست مولّدًا عشوائيًا آمنًا؛ لا تُستخدم لمفاتيح أو رموز.', 'Math.random is not a secure random generator; it must not be used for keys or tokens.'],
+    'empty': ['لا يوجد كود لفحصه.', 'There is no code to scan.'],
+    'too-large': ['الملف أكبر من 4 ميغابايت.', 'The file is larger than 4 MB.'],
+    'too-many-lines': ['الملف أطول من 200 ألف سطر.', 'The file is longer than 200,000 lines.'],
+    'not-js': ['هذا ليس ملف JavaScript أو TypeScript. تُقرأ هذه الصيغ فقط.', 'This is not a JavaScript or TypeScript file. Only those are read.']
+  };
+  const jsText = c => {
+    const s = String(c);
+    if (JSNOTE[s]) return JSNOTE[s][I()];
+    const m = /^js-file-failed:(.*)$/.exec(s);
+    if (m) return T('لم يُقرأ الملف ' + m[1] + '.', 'The file ' + m[1] + ' was not read.');
+    return T('ملاحظة من الفحص لم تُفسَّر في هذه النسخة.', 'A notice from the scan that this version does not explain.');
+  };
+  async function scanJs() {
+    const el = $('jsOut'), btn = $('jsgo'), inp = $('jsf'), ta = $('jst');
+    if (!el || !btn || !M.jscrypto) return;
+    const files = [];
+    if (inp && inp.files && inp.files.length) {
+      for (const f of Array.prototype.slice.call(inp.files, 0, 5)) {
+        if (f.size > M.jscrypto.LIMITS.bytes) { files.push({ name: f.name, text: '', tooLarge: true }); continue; }
+        files.push({ name: f.name, text: await f.text() });
+      }
+    } else if (ta && ta.value.trim()) {
+      files.push({ name: 'pasted.js', text: ta.value });
+    }
+    if (!files.length) { el.innerHTML = '<span class="warn">' + esc(jsText('empty')) + '</span>'; return; }
+    el.textContent = T('جارٍ الفحص…', 'Scanning…');
+    btn.disabled = true;
+    try {
+      const r = M.jscrypto.scanFiles(files.filter(f => !f.tooLarge));
+      const lines = [];
+      files.filter(f => f.tooLarge).forEach(f => lines.push('<span class="warn">' + esc(f.name + ': ' + jsText('too-large')) + '</span>'));
+      r.files.forEach(f => lines.push(esc(f.name) + (f.ok ? ' · ' + f.findings + ' ' + T('نتيجة', 'finding(s)') + ' · ' + f.lines + ' ' + T('سطرًا', 'lines') : ' · ' + esc(jsText(f.error || '')))));
+      r.notes.forEach(n => lines.push('<span class="warn">' + esc(jsText(n)) + '</span>'));
+      if (r.findings.length) {
+        const head = r.findings.slice(0, 20).map(f => esc(f.file + ':' + f.line) + ' · ' + esc(f.api) + (f.algorithm ? ' · <b dir="ltr">' + esc(f.algorithm) + '</b>' : ' · ' + esc(T('خوارزمية غير مكتوبة', 'algorithm not written'))));
+        lines.push(T('النتائج (تلميحات): ', 'Findings (hints): ') + head.join('<br>') + (r.findings.length > 20 ? '<br>' + T('وأخرى…', 'and more…') : ''));
+      }
+      if (r.items.length) {
+        if (S.length >= 10) lines.push(esc(errText('too-many')));
+        else {
+          const src = newSrc('Code: ' + (files[0].name || 'snippet').slice(0, 80), '');
+          src.items = r.items; src.mode = 'code'; src.streamed = true;
+          src.note = T('من كود: ' + r.items.length + ' خوارزمية مكتوبة حرفيًا. تلميحات لمراجعتها، لا إثبات.', 'From code: ' + r.items.length + ' algorithm(s) written literally. Hints to check, not proof.');
+          S.push(src); renderSources();
+          lines.push(T('<b>أُضيف مصدر.</b> تابع إلى الافتراضات.', '<b>Source added.</b> Continue to the assumptions step.'));
+        }
+      }
+      el.innerHTML = lines.join('<br>');
+    } catch (e) {
+      el.innerHTML = '<span class="warn">' + esc(T('تعذّر فحص الكود في المتصفح.', 'The code could not be scanned in the browser.')) + '</span>';
+    } finally {
+      btn.disabled = false;
+      if (inp) inp.value = '';
+    }
+  }
+  const jsGo = $('jsgo'); if (jsGo) jsGo.onclick = scanJs;
   const discInp = $('discDom'); if (discInp) discInp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); runDiscovery(); } };
   function showErr(codes, name) { $('errs').innerHTML = codes.map(c => `<div class="alert err">${name ? '<b>' + esc(name) + ':</b> ' : ''}${esc(errText(c))}</div>`).join(''); }
   function readFile(f) {
