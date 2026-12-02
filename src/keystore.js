@@ -4,7 +4,7 @@
 // the reason, never as an empty success.
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
-  const LIMITS = { bytes: 16 * 1024 * 1024, entries: 500, certs: 200 };
+  const LIMITS = { bytes: 16 * 1024 * 1024, entries: 500, certs: 200, iterations: 1000000, salt: 1024 };
   // TextEncoder is read lazily: the module must load even where the environment provides it only at call time.
   const bytesOf = str => new (root.TextEncoder || TextEncoder)().encode(str);
 
@@ -209,6 +209,12 @@
     if (kp.length < 2) return { ok: false, error: 'kdf-unsupported' };
     const salt = kp[0].val;
     const iter = kp[1].val.reduce(function (a, x) { return a * 256 + x; }, 0);
+    // The iteration count and the salt come from the file, and PBKDF2 cost grows linearly with both:
+    // an unpatched 2.5 KB PKCS#12 with 16.7 million iterations held the tab for 2 s, and the same file
+    // with a 4-byte count (4.29 billion) would hold it for about nine minutes with no way to cancel.
+    if (!Number.isFinite(iter) || iter < 1) return { ok: false, error: 'kdf-iterations-invalid' };
+    if (iter > LIMITS.iterations) return { ok: false, error: 'kdf-iterations-too-large:' + iter };
+    if (salt.length > LIMITS.salt) return { ok: false, error: 'kdf-salt-too-large:' + salt.length };
     const schemeKids = w.kids(p2[1]);
     const schemeOid = oidOf(schemeKids[0]);
     const bits = schemeOid === '2.16.840.1.101.3.4.1.2' ? 128 : schemeOid === '2.16.840.1.101.3.4.1.22' ? 192 : schemeOid === '2.16.840.1.101.3.4.1.42' ? 256 : 0;
