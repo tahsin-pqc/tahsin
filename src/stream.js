@@ -82,7 +82,7 @@
       if (scan.count() >= cap) { truncated = true; break; }
     }
     const items = scan.end();
-    return { mode: 'scan', items: truncated ? items.slice(0, cap) : items, truncated, lines: lineNo };
+    return { mode: 'scan', items: truncated ? items.slice(0, cap) : items, truncated, lines: lineNo, warnings: items.warnings || [] };
   }
 
   M.stream = { CHUNK, OVERLAP, MAX_LINE, chunks, lines, scanSecrets, streamTextScan };
