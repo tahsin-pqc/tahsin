@@ -50,10 +50,15 @@
   }
 
   // 1. the signature, with the same verifier the repository publishes
+  // The signed message has two versions. tahsin-proof-2 signs the head of the log along with the
+  // release and the manifest root, so the entry this signature extends cannot be rewritten later;
+  // tahsin-proof-1 signed only the release and the root, and older releases still verify that way.
+  // Which one applies is read from the signature file, never guessed.
+  var head = (S.schema === 'tahsin-proof-2' && /^[0-9a-f]{64}$/.test(String(S.head || ''))) ? S.head : null;
+  var sigMsg = head ? 'tahsin-proof-2|' + M.release + '|' + M.root + '|' + head : 'tahsin-proof-1|' + M.release + '|' + M.root;
   var sigOk = false;
   try {
-    sigOk = !!(globalThis.TAHSIN_DSA && TAHSIN_DSA.verify(unb64(S.signature),
-      enc('tahsin-proof-1|' + M.release + '|' + M.root), unb64(K.public_key)));
+    sigOk = !!(globalThis.TAHSIN_DSA && TAHSIN_DSA.verify(unb64(S.signature), enc(sigMsg), unb64(K.public_key)));
   } catch (e) { sigOk = false; }
   el('sig').textContent = sigOk ? T('صحيح', 'valid') : T('غير صحيح', 'invalid');
   el('sig').className = sigOk ? 'ok' : 'bad';
@@ -101,6 +106,7 @@
         if (!bad && (last.root !== M.root || last.release !== M.release)) bad = 'the last entry names another release';
         if (!bad && last.manifest_sha256 !== hs[0]) bad = 'the last entry does not match the manifest published here';
         if (!bad && last.signature_sha256 !== hs[1]) bad = 'the last entry does not match the signature published here';
+        if (!bad && head && last.prev !== head) bad = 'the last entry does not extend the log head the signature names';
         logResult(!bad, bad);
         if (bad) crack(0);
       });
