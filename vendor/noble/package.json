@@ -1,0 +1,5 @@
+{
+  "name": "@tahsin/vendored-noble",
+  "private": true,
+  "type": "module"
+}
