@@ -41,3 +41,22 @@ test('CLI engine (core.analyze) and web engine give the same readiness %', () =>
     assert.equal(core.analyze(txt).ready, web.progress, f);
   }
 });
+
+test('a cleared assumption field falls back to its documented default, not to the minimum', () => {
+  // Number('') is 0, which used to clamp an empty input to min: a blank Z became 1 (everything at
+  // risk) and a blank Y became 0 (the harvest-now headline flipped to "not exposed").
+  const blank = M.analyze.analyze({ Z: '', Y: '', team: '', sources: [{ label: 's', text: 'RSA-2048', life: '' }] });
+  const d = M.analyze.defaults();
+  assert.equal(blank.st.Z, d.Z);
+  assert.equal(blank.st.Y, d.Y);
+  assert.equal(blank.st.team, d.team);
+  assert.equal(blank.srcInfo[0].life, 10, 'an unset data lifetime is the documented 10 years');
+  assert.equal(blank.mosca.exposed, true);
+  // An explicit zero is still zero, and a typed value still wins.
+  assert.equal(M.util.num(0, 1, 100, 10), 1);
+  assert.equal(M.util.num(' ', 1, 100, 10), 10);
+  assert.equal(M.util.num(null, 1, 100, 10), 10);
+  assert.equal(M.util.num('12', 1, 100, 10), 12);
+  assert.equal(M.util.num('abc', 1, 100, 10), 10);
+  assert.equal(M.analyze.analyze({ Z: 20, sources: [{ label: 's', text: 'RSA-2048' }] }).st.Z, 20);
+});
