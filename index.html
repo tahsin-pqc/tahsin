@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-rdhNUthEDteXa276bnZcz8KXsa8kQpd5aLNt5Bo5NZ8=' 'sha256-lrNbzYMTrp3WY9nC11WfULQqZwk0luv98xamJdPBOlQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-8tF3yu+csa4H6Dr1c/MFOqjpCxmmISsVsqByYDybfEs=' 'sha256-Wdo1i309VJGhiVdlraO7VdtUdqtsXLkDBqpKbm2Zfnk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر</title><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta property="og:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta name="twitter:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -2753,11 +2753,29 @@ footer a{display:inline-block;padding:4px 3px}
     const order = { P0: 0, P1: 1, P2: 2, P3: 3, R: 4, M: 5, none: 6 };
     const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || (b.cl + b.tl) - (a.cl + a.tl) || b.count - a.count || a.text.localeCompare(b.text));
     // Every total below counts UNIQUE assets (same name + same source merged into one row with a counter). counts.raw is the number of findings before merging.
+    // Cross-source conflicts: the same asset seen in two sources that disagree about its status
+    // or class. Nothing is merged and no winner is picked; the pair is reported as it stands.
+    const byAsset = {}, conflicts = [];
+    list.forEach(g => { const k = assetKey(g.text); (byAsset[k] = byAsset[k] || []).push(g); });
+    Object.keys(byAsset).forEach(k => {
+      const gs = byAsset[k], srcs = Array.from(new Set(gs.map(g => g.src)));
+      if (srcs.length < 2) return;
+      const sts = Array.from(new Set(gs.map(g => g.status))), cls2 = Array.from(new Set(gs.map(g => g.cls))), prs = Array.from(new Set(gs.map(g => g.pr)));
+      if (sts.length < 2 && cls2.length < 2 && prs.length < 2) return;
+      conflicts.push({
+        asset: gs[0].text, sources: srcs,
+        field: sts.length > 1 ? 'status' : cls2.length > 1 ? 'class' : 'priority',
+        rows: gs.map(g => ({ src: g.src, status: g.status, cls: g.cls, pr: g.pr, life: g.life, count: g.count, where: g.wheres.join(' | ') })),
+        merged: false
+      });
+    });
+    conflicts.sort((a, b) => a.asset.localeCompare(b.asset));
     const c = s => list.filter(i => i.status === s).length, p = s => list.filter(i => i.pr === s).length;
     const n = list.length;
     const counts = { raw: all.length, total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid'), P0: p('P0'), P1: p('P1'), P2: p('P2'), P3: p('P3'), R: p('R') };
     counts.atRisk = counts.vulnerable + counts.weak;
     counts.withContext = list.filter(i => i.ctx && (i.ctx.cl || i.ctx.tl || i.ctx.ce)).length;
+    counts.conflicts = conflicts.length;
     // Readiness = progress on assets that need migration. Symmetric/hash/TLS-version assets rated OK by name are NOT counted as quantum-ready.
     const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
     const progress = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
@@ -2782,7 +2800,7 @@ footer a{display:inline-block;padding:4px 3px}
       g.forEach(x => { const r = x.rules && x.rules[0]; if (r && !fixes.includes(r.id)) fixes.push(r.id); });
       return { pr, groups: g.length, assets: g.length, occurrences: g.reduce((a, x) => a + x.count, 0), days: d, weeks: d ? Math.ceil(d / st.team / 5) : 0, cost: st.rate ? d * st.rate : 0, rules: fixes };
     }).filter(Boolean);
-    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, timeline, version: VERSION };
+    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, version: VERSION };
   }
 
   M.analyze = { analyze, defaults, roleFromName, sanitize, assetKey, VERSION };
@@ -3165,7 +3183,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
       tool: 'Tahsin PQC readiness', engine: a.version.engine, rules_date: a.version.rules, generated: date,
       organisation: a.st.org, assumptions: { Y: a.st.Y, Z_central: a.st.Z, Z_optimistic: a.st.Zopt, Z_conservative: a.st.Zcons, team: a.st.team, units: a.st.units },
       summary: a.counts, progress_percent: a.progress, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
-      mosca: a.mosca.scenarios, timeline: a.timeline ? { as_of_year: a.timeline.now, Z: a.timeline.Z, Y: a.timeline.Y, readable_from_year: a.timeline.machineYear, migration_deadline_year: a.timeline.deadlineYear, exposed_assets: a.timeline.exposed, total_assets: a.timeline.total } : null, plan: a.plan, notices: a.issues,
+      conflicts: (a.conflicts || []).map(c => ({ asset: c.asset, field: c.field, sources: c.sources, merged: false, values: c.rows })), mosca: a.mosca.scenarios, timeline: a.timeline ? { as_of_year: a.timeline.now, Z: a.timeline.Z, Y: a.timeline.Y, readable_from_year: a.timeline.machineYear, migration_deadline_year: a.timeline.deadlineYear, exposed_assets: a.timeline.exposed, total_assets: a.timeline.total } : null, plan: a.plan, notices: a.issues,
       assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, priority_reason: g.prWhy ? g.prWhy : null, data_lifetime_years: g.life, confidentiality_lifetime_years: g.cl, trust_lifetime_years: g.tl, change_effort: g.ce || null, context_source: (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default', exposure_year: g.expYear || null, migration_deadline_year: g.expDeadline || null, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres }))
     }, null, 2);
   }
@@ -3574,6 +3592,10 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
           + (TL.exposed > 12 ? `<p class="small muted">${T('أول 12 من ' + TL.exposed + '؛ الباقي في التقرير والتصدير.', 'First 12 of ' + TL.exposed + '; the rest are in the report and the export.')}</p>` : '')
         : `<p class="muted">${T('لا أصل تتجاوز مدة سريته Z على هذه الافتراضات، فلا تاريخ تعرّض لعرضه.', 'No asset keeps its data secret past Z on these assumptions, so there is no exposure date to show.')}</p>`;
       h += `<p class="muted small">${T('كل تاريخ محسوب من Z وY ومدة الأصل، وليس من تنبؤ بعتاد كمّي.', 'Every date is computed from Z, Y and the asset lifetime, not from a forecast of quantum hardware.')}</p></div>`;
+    }
+    // Cross-source conflicts: shown as they stand. No value is picked for the reader.
+    if (a.conflicts && a.conflicts.length) {
+      h += `<div class="box"><h3>${T('تعارض بين المصادر', 'Sources disagree')}</h3><p class="small muted">${T('الأصل نفسه ظهر في أكثر من مصدر بقيم مختلفة. لم يُدمج أي رقم منهما ولم يُختر أحدهما: راجع أي مصدر يصف ما لديك فعلًا، ثم احذف الآخر أو صحّحه.', 'The same asset appears in more than one source with different values. Neither number was merged and neither was chosen: check which source describes what you actually run, then remove or correct the other.')}</p><div class="tw"><table class="mt"><thead><tr><th>${T('الأصل', 'Asset')}</th><th>${T('المصدر', 'Source')}</th><th>${T('الحالة', 'Status')}</th><th>${T('الأولوية', 'Priority')}</th><th>${T('عمر البيانات', 'Data lifetime')}</th></tr></thead><tbody>${a.conflicts.slice(0, 10).map(c => c.rows.map((r, i) => `<tr>${i === 0 ? `<td rowspan="${c.rows.length}" dir="ltr" class="mono">${esc(String(c.asset).slice(0, 40))}</td>` : ''}<td>${esc(r.src)}</td><td>${esc((M.report.SRCT[r.status] || ['—', '—', '#666'])[I()])}</td><td>${esc((M.report.PRN[r.pr] || M.report.PRN.none)[I()])}</td><td>${esc(r.life)} ${T('سنة', 'y')}</td></tr>`).join('')).join('')}</tbody></table></div>${a.conflicts.length > 10 ? `<p class="small muted">${T('أول 10 من ' + a.conflicts.length + '.', 'First 10 of ' + a.conflicts.length + '.')}</p>` : ''}<p class="small muted">${T('العدد الكلي للتعارضات: ' + a.conflicts.length + '. لا تدخل في أي دمج، وتبقى ظاهرة حتى تصحّحها.', 'Total conflicts: ' + a.conflicts.length + '. They are not merged into anything and stay visible until you correct them.')}</p></div>`;
     }
     h += `<div class="box"><h3>${T('خطة الهجرة المختصرة', 'Migration plan summary')}</h3>${a.plan.length ? a.plan.map(p => bar(`${p.pr} · ${p.assets} ${T('أصل', 'assets')}`, p.days, a.days || 1, '#F26A1B')).join('') + `<p class="muted small">${T('الأعمدة بأيام-فرد. المدة التقريبية: ', 'Bars in person-days. Rough duration: ')}${a.months} ${T('شهر بفريق من ', 'month(s) with a team of ')}${a.st.team}.</p>` : `<p class="muted">${T('لا أصول تحتاج هجرة.', 'No assets need migration.')}</p>`}</div>`;
     h += a.issues.length ? `<div class="box"><h3>${T('ملاحظات على المدخلات', 'Input notices')}</h3>${a.issues.map(i => `<div class="alert ${i.level === 'error' ? 'err' : 'warn'} small"><b>${esc(i.src)}:</b> ${esc(errText(i.code))}</div>`).join('')}</div>` : '';

@@ -2379,11 +2379,29 @@
     const order = { P0: 0, P1: 1, P2: 2, P3: 3, R: 4, M: 5, none: 6 };
     const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || (b.cl + b.tl) - (a.cl + a.tl) || b.count - a.count || a.text.localeCompare(b.text));
     // Every total below counts UNIQUE assets (same name + same source merged into one row with a counter). counts.raw is the number of findings before merging.
+    // Cross-source conflicts: the same asset seen in two sources that disagree about its status
+    // or class. Nothing is merged and no winner is picked; the pair is reported as it stands.
+    const byAsset = {}, conflicts = [];
+    list.forEach(g => { const k = assetKey(g.text); (byAsset[k] = byAsset[k] || []).push(g); });
+    Object.keys(byAsset).forEach(k => {
+      const gs = byAsset[k], srcs = Array.from(new Set(gs.map(g => g.src)));
+      if (srcs.length < 2) return;
+      const sts = Array.from(new Set(gs.map(g => g.status))), cls2 = Array.from(new Set(gs.map(g => g.cls))), prs = Array.from(new Set(gs.map(g => g.pr)));
+      if (sts.length < 2 && cls2.length < 2 && prs.length < 2) return;
+      conflicts.push({
+        asset: gs[0].text, sources: srcs,
+        field: sts.length > 1 ? 'status' : cls2.length > 1 ? 'class' : 'priority',
+        rows: gs.map(g => ({ src: g.src, status: g.status, cls: g.cls, pr: g.pr, life: g.life, count: g.count, where: g.wheres.join(' | ') })),
+        merged: false
+      });
+    });
+    conflicts.sort((a, b) => a.asset.localeCompare(b.asset));
     const c = s => list.filter(i => i.status === s).length, p = s => list.filter(i => i.pr === s).length;
     const n = list.length;
     const counts = { raw: all.length, total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid'), P0: p('P0'), P1: p('P1'), P2: p('P2'), P3: p('P3'), R: p('R') };
     counts.atRisk = counts.vulnerable + counts.weak;
     counts.withContext = list.filter(i => i.ctx && (i.ctx.cl || i.ctx.tl || i.ctx.ce)).length;
+    counts.conflicts = conflicts.length;
     // Readiness = progress on assets that need migration. Symmetric/hash/TLS-version assets rated OK by name are NOT counted as quantum-ready.
     const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
     const progress = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
@@ -2408,7 +2426,7 @@
       g.forEach(x => { const r = x.rules && x.rules[0]; if (r && !fixes.includes(r.id)) fixes.push(r.id); });
       return { pr, groups: g.length, assets: g.length, occurrences: g.reduce((a, x) => a + x.count, 0), days: d, weeks: d ? Math.ceil(d / st.team / 5) : 0, cost: st.rate ? d * st.rate : 0, rules: fixes };
     }).filter(Boolean);
-    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, timeline, version: VERSION };
+    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, version: VERSION };
   }
 
   M.analyze = { analyze, defaults, roleFromName, sanitize, assetKey, VERSION };
@@ -2791,7 +2809,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
       tool: 'Tahsin PQC readiness', engine: a.version.engine, rules_date: a.version.rules, generated: date,
       organisation: a.st.org, assumptions: { Y: a.st.Y, Z_central: a.st.Z, Z_optimistic: a.st.Zopt, Z_conservative: a.st.Zcons, team: a.st.team, units: a.st.units },
       summary: a.counts, progress_percent: a.progress, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
-      mosca: a.mosca.scenarios, timeline: a.timeline ? { as_of_year: a.timeline.now, Z: a.timeline.Z, Y: a.timeline.Y, readable_from_year: a.timeline.machineYear, migration_deadline_year: a.timeline.deadlineYear, exposed_assets: a.timeline.exposed, total_assets: a.timeline.total } : null, plan: a.plan, notices: a.issues,
+      conflicts: (a.conflicts || []).map(c => ({ asset: c.asset, field: c.field, sources: c.sources, merged: false, values: c.rows })), mosca: a.mosca.scenarios, timeline: a.timeline ? { as_of_year: a.timeline.now, Z: a.timeline.Z, Y: a.timeline.Y, readable_from_year: a.timeline.machineYear, migration_deadline_year: a.timeline.deadlineYear, exposed_assets: a.timeline.exposed, total_assets: a.timeline.total } : null, plan: a.plan, notices: a.issues,
       assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, priority_reason: g.prWhy ? g.prWhy : null, data_lifetime_years: g.life, confidentiality_lifetime_years: g.cl, trust_lifetime_years: g.tl, change_effort: g.ce || null, context_source: (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default', exposure_year: g.expYear || null, migration_deadline_year: g.expDeadline || null, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres }))
     }, null, 2);
   }
