@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-8tF3yu+csa4H6Dr1c/MFOqjpCxmmISsVsqByYDybfEs=' 'sha256-Wdo1i309VJGhiVdlraO7VdtUdqtsXLkDBqpKbm2Zfnk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zZKzLrWdqnhjH5acc6zYkqtR2nuE2Rh9IApy2+n/Tvg=' 'sha256-NVxQq9U1CIoivMjpBpWZkebQuuu2hQbz85H0FI1fh2w=' 'sha256-nh3QYs4iPKSH+ea9Y/BaMt2M2hiGVZrixyL5i4JMKeI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://crt.sh https://api.certspotter.com https://dns.google https://cloudflare-dns.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر</title><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta property="og:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta name="twitter:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -267,6 +267,7 @@ footer a{display:inline-block;padding:4px 3px}
 .tlb .tlr i.m{position:absolute;top:-3px;width:2px;height:16px;background:#b3261e;border-radius:1px;padding:0}
 .tlb b{flex:none;font-variant-numeric:tabular-nums;font-size:.82rem}
 @media(max-width:640px){.tlb .tln{flex-basis:46%}}
+.gain{margin-top:4px;color:var(--ink)}.gain b{color:var(--mut);font-weight:600}
 </style></head><body data-lang="ar">
 <nav class="top"><div class="wrap"><div class="logo"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tahsin"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61z" fill="#000" opacity=".08"/><circle cx="32" cy="26" r="9" fill="#fff"/><path d="M27.5 32h9l3 15h-15z" fill="#fff"/><circle cx="32" cy="26" r="3.6" fill="#e5500a"/><path d="M32 12.2a13.8 13.8 0 0 1 13.8 13.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg><span class="wm"><b><span class="ar">تحصين</span><span class="en">Tahsin</span></b><small><span class="ar">جاهزية التشفير الكمّي</span><span class="en">Quantum readiness</span></small></span></div>
 <a class="l" href="#tool"><span class="ar">الأداة</span><span class="en">Tool</span></a><a class="l" href="#reg"><span class="ar">اللوائح</span><span class="en">Regulation</span></a><a class="l" href="#how"><span class="ar">المنهجية</span><span class="en">Method</span></a><a class="l" href="checklist.html"><span class="ar">قائمة الإصلاح</span><span class="en">Checklist</span></a><a class="l" href="developers.html"><span class="ar">للمطوّرين</span><span class="en">Developers</span></a>
@@ -2270,6 +2271,62 @@ footer a{display:inline-block;padding:4px 3px}
   if (typeof module !== 'undefined') module.exports = M.jscrypto;
 })(typeof window !== 'undefined' ? window : globalThis);
 
+// "If this falls": what an adversary actually gains from one asset, in plain words.
+// Derived only from the primitive, its usage role and its status. Nothing is invented:
+// every line states a mechanism that follows from what the asset is, and the module says
+// plainly when it has nothing to claim.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const GAIN = {
+    decrypt: ['فك ما سُجّل من حركة المرور', 'recorded traffic decrypted'],
+    forge: ['تزوير توقيعات تُقبل على أنها صحيحة', 'signatures forged and accepted as genuine'],
+    impersonate: ['انتحال مضيف أو خدمة بشهادة مزوّرة', 'a host or service impersonated with a forged certificate'],
+    recover: ['استعادة المفتاح الخاص نفسه من المفتاح العام', 'the private key itself recovered from the public key'],
+    break_now: ['كسر الحماية اليوم بأدوات متاحة، بلا حاجة إلى حاسوب كمّي', 'protection broken today with available tools, no quantum computer needed'],
+    downgrade: ['إجبار الاتصال على إصدار أو شيفرة أضعف', 'a connection forced down to a weaker version or cipher'],
+    nothing: ['لا مكسب معروف من هذا الأصل اليوم', 'no known gain from this asset today']
+  };
+  const pick = (k, lang) => GAIN[k][lang === 'ar' ? 0 : 1];
+
+  // asset text lowercased, plus the item's role, status, class and type
+  function of(it) {
+    const t = String(it.text || '').toLowerCase();
+    const role = it.role || 'unknown', st = it.status, type = it.type || '';
+    const isCert = type === 'certificate' || /cert/.test(t);
+    const isKey = type === 'key' || /key/.test(type);
+    const rsaSmall = /rsa/.test(t) && /(512|1024|1023|768)/.test(t);
+    const weakNow = st === 'weak';
+    const quantum = st === 'vulnerable';
+    const lines = [];
+    const add = (k, why) => lines.push({ gain: k, ar: pick(k, 'ar'), en: pick(k, 'en'), why });
+    if (weakNow) {
+      if (/md5/.test(t)) add('forge', 'MD5 collisions allow two different inputs with the same digest, so a signature or certificate over one can be replayed over the other.');
+      else if (/(rc4|des|3des|tdea|rc2|blowfish)/.test(t)) add('decrypt', 'A broken or deprecated cipher: traffic captured today can be decrypted with ordinary tools.');
+      else if (/(sha-?1|sha1)/.test(t) && role === 'sig') add('forge', 'SHA-1 collisions are practical, so a signature over one document can be moved to another.');
+      else if (/(ssl|tlsv1\.0|tlsv1\.1|tlsv1$)/.test(t)) add('downgrade', 'An old protocol version that can be forced or attacked with known techniques.');
+      else add('break_now', 'Rated broken or deprecated by the classifier for this use.');
+      if (rsaSmall) add('recover', 'A 1024-bit or smaller RSA key can be factored with resources available today, so the private key itself is recoverable.');
+      if (isCert) add('impersonate', 'A certificate that can no longer be trusted to bind a name to a key.');
+    } else if (quantum) {
+      if (rsaSmall || (isKey && /rsa/.test(t))) add('recover', 'Shor\'s algorithm recovers the private key from the public key once a large enough quantum computer exists.');
+      if (role === 'sig' || isCert) {
+        add('forge', 'A signature scheme broken by a quantum computer: signatures can be forged for as long as the key is trusted.');
+        if (isCert) add('impersonate', 'With a forged signature, a certificate can be issued for a name the attacker does not own.');
+      }
+      if (role === 'conf' || role === 'unknown') add('decrypt', 'Key establishment broken by a quantum computer: traffic recorded today can be decrypted later.');
+    } else if (st === 'pqc' || st === 'hybrid') {
+      add('nothing', 'Already post-quantum or hybrid for this use.');
+    } else if (st === 'ok') {
+      add('nothing', 'No quantum break known for this primitive at this size.');
+    } else {
+      add('nothing', 'Not enough is known about this asset to state a gain, and none is claimed.');
+    }
+    const ar = lines.map(l => l.ar), en = lines.map(l => l.en);
+    return { keys: lines.map(l => l.gain), ar: ar.length ? ar : [GAIN.nothing[0]], en: en.length ? en : [GAIN.nothing[1]], lines };
+  }
+  M.impact = { of, GAIN };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 // Crypto-agility self-assessment (roadmap phase 2.6). Questions + score + recommendations.
 // Honest label: a self-assessment checklist, not an audit and not a certification.
 (function (root) {
@@ -2733,6 +2790,8 @@ footer a{display:inline-block;padding:4px 3px}
         it.expLife = lifeFor;
         it.expYear = (it.status === 'vulnerable' || it.status === 'weak') && lifeFor > st.Z ? st.now + st.Z : null;
         it.expDeadline = it.expYear ? it.expYear - st.Y : null;
+        // What an adversary gains if this asset falls, from the primitive and the role only.
+        it.gain = M.impact ? M.impact.of(it) : null;
         // Composite cipher suites and signature algorithms split into components (src/suites.js,
         // ported from the reviewed tahsin-pro engine). Parts are display-only: scoring is unchanged.
         // CBOM 'algorithm' assets are excluded: a bare 'AES256-GCM' there is an algorithm, not a suite.
@@ -3184,7 +3243,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
       organisation: a.st.org, assumptions: { Y: a.st.Y, Z_central: a.st.Z, Z_optimistic: a.st.Zopt, Z_conservative: a.st.Zcons, team: a.st.team, units: a.st.units },
       summary: a.counts, progress_percent: a.progress, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
       conflicts: (a.conflicts || []).map(c => ({ asset: c.asset, field: c.field, sources: c.sources, merged: false, values: c.rows })), mosca: a.mosca.scenarios, timeline: a.timeline ? { as_of_year: a.timeline.now, Z: a.timeline.Z, Y: a.timeline.Y, readable_from_year: a.timeline.machineYear, migration_deadline_year: a.timeline.deadlineYear, exposed_assets: a.timeline.exposed, total_assets: a.timeline.total } : null, plan: a.plan, notices: a.issues,
-      assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, priority_reason: g.prWhy ? g.prWhy : null, data_lifetime_years: g.life, confidentiality_lifetime_years: g.cl, trust_lifetime_years: g.tl, change_effort: g.ce || null, context_source: (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default', exposure_year: g.expYear || null, migration_deadline_year: g.expDeadline || null, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres }))
+      assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, priority_reason: g.prWhy ? g.prWhy : null, data_lifetime_years: g.life, confidentiality_lifetime_years: g.cl, trust_lifetime_years: g.tl, change_effort: g.ce || null, context_source: (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default', exposure_year: g.expYear || null, migration_deadline_year: g.expDeadline || null, adversary_gain: g.gain ? g.gain.en : null, adversary_gain_ar: g.gain ? g.gain.ar : null, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres }))
     }, null, 2);
   }
   // CycloneDX 1.6 CBOM export (roadmap phase 4.3). Every finding becomes one cryptographic-asset
@@ -3641,9 +3700,10 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
       return `<tr><td data-l="${lbl(0)}" dir="ltr" class="mono">${esc(g.text)}${g.count > 1 ? ' ×' + g.count : ''}</td><td data-l="${lbl(1)}">${esc(g.type)}</td><td data-l="${lbl(2)}">${esc((R.CLS[g.cls] || [g.cls, g.cls])[I()])}</td><td data-l="${lbl(3)}">${esc(g.src)}</td><td data-l="${lbl(4)}">${pill(R.SRCT[g.status] || ['—', '—', '#666'])}</td><td data-l="${lbl(5)}">${esc(g.cl)} ${T('سنة', 'y')}</td><td data-l="${lbl(6)}">${pill(R.PRN[g.pr] || R.PRN.none)}</td><td data-l="${lbl(7)}">${esc(migStatus(g)[I()])}</td></tr>` + (() => {
         const w = M.algoinfo && M.algoinfo.why ? M.algoinfo.why(g.text, lang) : null;
         const why = g.prWhy ? `<div>${esc(g.prWhy[I()])}</div>` : '';
+        const gain = g.gain ? `<div class="gain"><b>${T('إن سقط هذا الأصل:', 'If this asset falls:')}</b> ${esc((g.gain[I()] || []).join(' · '))}</div>` : '';
         const edit = editable ? ctxBox(g) : '';
-        if (!w && !why && !edit) return '';
-        return `<tr class="whyrow"><td colspan="8" class="small muted" style="padding-top:0;border-top:0">${w ? esc(w.text) + (w.cite ? ' — <a href="' + esc(w.cite.url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.cite.label) + '</a>' : '') : ''}${why}${edit}</td></tr>`;
+        if (!w && !why && !gain && !edit) return '';
+        return `<tr class="whyrow"><td colspan="8" class="small muted" style="padding-top:0;border-top:0">${w ? esc(w.text) + (w.cite ? ' — <a href="' + esc(w.cite.url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.cite.label) + '</a>' : '') : ''}${why}${gain}${edit}</td></tr>`;
       })();
     }).join('') || `<tr><td>${T('لا نتائج.', 'No results.')}</td></tr>`;
     // Changing a context field re-runs the analysis so the order and the reason line follow it.
