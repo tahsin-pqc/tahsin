@@ -1,0 +1,584 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-LswjcWaBBIINMR6W8lokV6h4W5iqmjL0XSDjqNUwqDc=' 'sha256-qRQjXWGdTsTL1wsqOrnbQKNknHsBbhkEcJb0ZGktyDI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الالتزام الموقّع | تحصين</title>
+<meta name="description" content="Build a Merkle tree over your asset records in the browser, publish only the root and counts, and sign the root with a key you hold. No records leave the browser."><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/commitment.html"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="Signed commitment | Tahsin · الالتزام الموقّع | تحصين"><meta property="og:description" content="Build a Merkle tree over your asset records in the browser, publish only the root and counts, and sign the root with a key you hold. No records leave the browser. ابنِ شجرة Merkle على سجلات أصولك في المتصفح، وانشر الجذر والأعداد فقط، ووقّع الجذر بمفتاح تملكه. لا تغادر السجلات متصفحك."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/commitment.html"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Signed commitment | Tahsin · الالتزام الموقّع | تحصين"><meta name="twitter:description" content="Build a Merkle tree over your asset records in the browser, publish only the root and counts, and sign the root with a key you hold. No records leave the browser. ابنِ شجرة Merkle على سجلات أصولك في المتصفح، وانشر الجذر والأعداد فقط، ووقّع الجذر بمفتاح تملكه. لا تغادر السجلات متصفحك."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
+<link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
+<style>:root{--navy:#0b1224;--navy2:#0e1728;--acc:#f26a1b;--acc2:#ff9a5a;--ink:#e8edf7;--mut:#98a5bd;--bg:#0b1324;--surf:#111c31;--line:#22304a;--r:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:16px/1.75 "IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+body[data-lang=en]{font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;line-height:1.65}
+body[data-lang=en] .ar,body[data-lang=ar] .en{display:none!important}
+a{color:var(--acc2)}h1,h2{font-family:"Noto Naskh Arabic","Source Serif 4",Georgia,serif;margin:0}
+body[data-lang=en] h1,body[data-lang=en] h2{font-family:Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.01em}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:20;background:rgba(11,18,32,.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
+nav .wrap{display:flex;align-items:center;gap:6px;min-height:62px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;margin-inline-end:14px}.logo svg{width:30px;height:30px}.logo small{display:block;font-weight:400;font-size:.72rem;color:#9fb0cc;line-height:1}
+nav a.l{color:#b9c6dd;text-decoration:none;font-size:.9rem;padding:7px 11px;border-radius:10px}nav a.l:hover{color:#fff;background:rgba(255,255,255,.07)}nav a.l.on{color:#fff;background:rgba(242,106,27,.22)}
+.sp{flex:1}.lang{display:flex;border:1px solid rgba(255,255,255,.18);border-radius:11px;overflow:hidden}.lang button{background:transparent;color:#b9c6dd;border:0;padding:6px 13px;font:inherit;font-size:.82rem;cursor:pointer}
+body[data-lang=ar] .lba,body[data-lang=en] .lbe{background:var(--acc);color:#fff;font-weight:600}
+header.hero{background:radial-gradient(900px 380px at 80% -20%,rgba(242,106,27,.28),transparent 60%),linear-gradient(180deg,var(--navy),var(--navy2));color:#fff;padding:56px 0 64px;position:relative;overflow:hidden}
+header.hero:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(180deg,#000,transparent 85%);pointer-events:none}
+.hero .wrap{position:relative;z-index:1}.ic{width:54px;height:54px;border-radius:16px;background:rgba(242,106,27,.18);border:1px solid rgba(242,106,27,.4);display:grid;place-items:center;font-size:1.5rem;margin-bottom:18px}
+.hero h1{font-size:clamp(2rem,5vw,3rem);line-height:1.25;margin-bottom:12px}.hero p{color:#b9c6dd;max-width:640px;margin:0;font-size:1.08rem}
+.layout>*{min-width:0}.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;margin-top:-30px;position:relative;z-index:2;padding-bottom:60px}
+.toc{position:sticky;top:78px;align-self:start;background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:0 8px 24px -14px rgba(11,18,32,.25)}
+.toc b{display:block;font-size:.78rem;color:var(--mut);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}.toc a{display:block;color:var(--ink);text-decoration:none;font-size:.9rem;padding:5px 8px;border-radius:8px}.toc a:hover{background:rgba(242,106,27,.14);color:var(--acc2)}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.card{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:26px 28px;box-shadow:0 8px 24px -16px rgba(11,18,32,.25);scroll-margin-top:84px}
+code{background:rgba(255,255,255,.07);color:var(--ink);border-radius:6px;padding:1px 5px}pre code{background:transparent;padding:0}
+input,select,textarea{color:var(--ink)}input[type=text],input[type=search],input[type=number],input[type=password]{background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.more{position:relative}.more>summary{list-style:none;cursor:pointer;color:var(--mut);font-size:.9rem;padding:6px 4px}.more>summary::-webkit-details-marker{display:none}.more[open]>summary{color:var(--acc2)}.more .mm{position:absolute;inset-inline-end:0;top:calc(100% + 8px);background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:8px;min-width:190px;display:grid;gap:2px;z-index:80;box-shadow:0 24px 48px -24px rgba(0,0,0,.7)}.more .mm a{padding:7px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:.9rem}.more .mm a:hover{background:rgba(242,106,27,.14)}.more .mm a.on{color:var(--acc2)}
+@media(max-width:760px){nav.top .wrap{flex-wrap:wrap;overflow:visible;row-gap:2px}nav.top a.l{white-space:nowrap;padding:4px 6px}}
+.card h2{font-size:1.4rem;margin-bottom:12px;display:flex;align-items:center;gap:10px}.card h2:before{content:"";width:6px;height:22px;border-radius:4px;background:var(--acc);flex:none}
+.card p{margin:0 0 12px;color:var(--ink)}.card ul,.card ol{margin:0 0 12px;padding-inline-start:22px;color:var(--ink)}.card li{margin:5px 0}
+code{background:rgba(255,255,255,.07);color:var(--ink);border-radius:6px;padding:1px 6px;font:.88em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+dl.gl{margin:0 0 14px}dl.gl dt{font-weight:700;color:var(--ink);margin:14px 0 3px;padding-inline-start:12px;border-inline-start:3px solid var(--acc);line-height:1.5}dl.gl dt:first-child{margin-top:0}dl.gl dd{margin:0 0 0;padding-inline-start:15px;color:var(--ink);line-height:1.7}dl.gl dd a{overflow-wrap:anywhere}
+pre{background:var(--navy);color:#dbe6ff;border-radius:14px;padding:16px 18px;overflow:auto;font-size:.85rem;line-height:1.6;margin:12px 0;direction:ltr;text-align:left}pre code{background:none;padding:0;color:inherit}
+.qctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 16px}.qctl label{font-weight:700}.qctl input{width:96px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;direction:ltr}.qb{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}.qb.ghost{background:rgba(255,255,255,.08);color:var(--ink);padding:9px 14px}.run{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.run h3{margin:0 0 6px;font-size:1rem}.res{font-size:1.2rem}.note{background:rgba(242,106,27,.10);border:1px solid rgba(242,106,27,.42);border-radius:10px;padding:10px 14px}.tw{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:start;vertical-align:top}th{background:rgba(255,255,255,.05);font-weight:600}
+footer{background:var(--navy);color:#9fb0cc;padding:28px 0;font-size:.9rem}footer a{color:#ffb98a;display:inline-block;padding:4px 3px}.wrap a{overflow-wrap:anywhere}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}footer .sp{flex:1}
+.qihw{background:linear-gradient(180deg,#0b1220,#131f36);border-radius:18px;padding:18px 20px;color:#fff;margin:14px 0;box-shadow:0 22px 44px -30px rgba(11,18,32,.85)}.qihw h3{color:#fff;margin:18px 0 8px;font-size:1rem}.qihw p{color:#c3d0e4}.qihw a{color:#ffb98a}.qihw table{color:#c3d0e4}.qihw table td:nth-child(-n+4){white-space:nowrap}.qihw th{background:rgba(255,255,255,.07);color:#fff;border-color:rgba(255,255,255,.12)}.qihw td{border-color:rgba(255,255,255,.1)}.qihw-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.qibadge{display:inline-flex;align-items:center;gap:8px;background:rgba(242,106,27,.16);border:1px solid rgba(242,106,27,.45);color:#ffc9a6;font-size:.78rem;font-weight:600;padding:4px 12px;border-radius:999px}.qibadge:before{content:"";width:7px;height:7px;border-radius:50%;background:#f26a1b;flex:none}.qimeta{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:14px 0 12px;width:100%}.qimeta>div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px}.qimeta b{display:block;font-family:Inter,ui-monospace,monospace;font-size:1.02rem;color:#fff;line-height:1.3}.qimeta span{font-size:.72rem;color:#93a5c0}.qifig{margin:10px 0 4px}.qifig figcaption{color:#93a5c0;font-size:.78rem;margin-top:8px}.qistats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 2px}.qistat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 14px;min-width:92px}.qistat b{display:block;font-size:1.15rem;color:#fff;line-height:1.3}.qistat span{font-size:.72rem;color:#93a5c0}.qistat.good b{color:#8ad9a4}.qistat.bad{border-color:rgba(242,106,27,.4)}.qistat.bad b{color:#ffab7a}.qicredit{border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:14px;padding:16px 18px;background:rgba(255,255,255,.04);margin:16px 0 6px}.qicredit .qch{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);margin-bottom:8px}.qicredit .qch svg{width:22px;height:22px;flex:none;stroke:var(--acc);fill:none}.qicredit p{color:var(--ink);margin:0 0 8px;font-size:.95rem}.qichips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:10px 0 0}.qichips li{font-size:.76rem;background:rgba(255,255,255,.07);border-radius:999px;padding:3px 11px;color:var(--mut)}
+.layout.one{grid-template-columns:minmax(0,1fr)}nav .wrap{flex-wrap:nowrap}.nl{display:flex;gap:2px;align-items:center;overflow-x:auto;scrollbar-width:none;min-width:0}.nl::-webkit-scrollbar{display:none}nav a.l{white-space:nowrap;padding:7px 9px}.logo{flex:none}.lang{flex:none}
+@media(max-width:820px){nav .wrap{flex-wrap:wrap;row-gap:0}.logo{order:1}.sp{order:2;flex:1}.lang{order:3}.nl{order:4;flex:0 0 100%;flex-wrap:wrap;overflow:visible;padding-bottom:4px}nav .wrap{height:auto;padding-bottom:6px}.nl::-webkit-scrollbar{display:none}}
+@media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr);margin-top:-24px}.toc{position:static;display:none}.card{padding:20px 18px}nav a.l{padding:6px 8px;font-size:.84rem}.logo small{display:none}}
+@media(max-width:640px){.tw{overflow:visible}table.rt,table.rt tbody,table.rt tr,table.rt td{display:block;width:100%}table.rt thead{display:none}table.rt tr{border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin:0 0 12px}table.rt td{border:0;border-bottom:1px dashed var(--line);padding:7px 0;display:flex;gap:12px;justify-content:space-between;text-align:start}table.rt td:last-child{border-bottom:0}table.rt td:before{content:attr(data-l);color:var(--mut);font-size:.76rem;flex:none;max-width:40%;font-weight:600}}
+@media print{nav,.toc,footer{display:none}header.hero{background:none;color:#000;padding:10px 0}.hero p{color:#333}.layout{margin:0;display:block}.card{box-shadow:none;break-inside:avoid}}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:center;margin:8px 0 4px}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+.sealbox{display:grid;place-items:center}
+svg.seal{width:min(72vw,380px);height:auto;overflow:visible}
+.seg path{fill:rgba(242,106,27,.10);stroke:var(--acc);stroke-opacity:.3;stroke-width:1;transition:fill .18s ease,stroke-opacity .18s ease}
+.seg.closed path{fill:rgba(242,106,27,.34);stroke-opacity:.7}
+.seg.cracked path{fill:rgba(255,255,255,.05);stroke-opacity:.3}
+.seal.broken .seg path{fill:rgba(242,106,27,.08);stroke:var(--acc);stroke-opacity:.45}
+.seal.broken .seg.cracked path{fill:rgba(255,255,255,.05);stroke-opacity:.35}
+.seal.broken .fp{opacity:.45}
+.ring{fill:none;stroke:#e1e6ef;stroke-width:1;stroke-dasharray:2 5}
+.fp{opacity:0;transition:opacity .3s ease}.fp.on{opacity:1}
+.fp text{font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.14em;fill:#1c2230;direction:ltr;unicode-bidi:isolate}
+.fp .lbl{font:400 10.5px system-ui,sans-serif;letter-spacing:.04em;fill:#5d6677;direction:rtl;unicode-bidi:isolate}
+.tear{opacity:0;transition:opacity .22s ease .05s}.tear.on{opacity:1}
+.tear .cut{fill:#fff}.tear .lip{fill:none;stroke:var(--acc);stroke-opacity:.5;stroke-width:1.1;stroke-linejoin:round}
+.state{border:1px solid var(--line);border-radius:12px;background:var(--surf);padding:12px 14px;font-size:.84rem;margin:12px 0}
+.state div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.state em{font-style:normal;color:var(--mut)}
+.state b{font-variant-numeric:tabular-nums}
+.state b.ok{color:#5fbf85}.state b.bad{color:#b3261e}
+.drop{display:block;border:1px dashed #2b3a55;border-radius:12px;padding:16px;text-align:center;cursor:pointer;background:#0e1728}
+.drop.over{border-color:var(--acc2);background:rgba(242,106,27,.18)}
+.hint{color:var(--mut);font-size:.78rem;margin-top:8px}
+.muted{color:var(--mut);font-size:.84rem}
+@media(prefers-reduced-motion:reduce){.seg path,.fp,.tear{transition:none}}
+.warn{border:1px solid rgba(242,106,27,.45);background:rgba(242,106,27,.12);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:.84rem;line-height:1.55}
+.warn b{display:block;margin-bottom:4px}
+.alt{margin:12px 0;border-top:1px solid #e1e6ef;padding-top:10px}
+.alt summary{cursor:pointer;font-size:.85rem;color:var(--acc2);font-weight:600}
+.altbody{display:grid;gap:8px;margin-top:10px}
+.altbody .lbl2{font-size:.8rem;color:var(--mut)}
+.altbody textarea,.altbody input{width:100%;font:13px ui-monospace,Menlo,monospace;padding:8px 10px;border:1px solid #d5dbe6;border-radius:8px;background:var(--surf);color:var(--ink)}
+.altbody button{justify-self:start;font:600 .82rem system-ui,sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #c9510c;background:#c9510c;color:#fff;cursor:pointer}
+.altbody button:hover{background:#a8420a}
+.out{font-size:.8rem;color:#5fbf85}
+.out:empty{display:none}
+.pick{display:block;width:100%;min-height:48px;margin:14px 0 10px;font:700 1rem system-ui,sans-serif;border-radius:12px;border:1px solid #c9510c;background:#c9510c;color:#fff;cursor:pointer}
+.pick:hover{background:#a8420a}
+.log{margin-top:10px;display:grid;gap:6px}
+.log:empty{display:none}
+.lrow{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:.8rem;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.lrow.ok{border-color:rgba(95,191,133,.5);background:rgba(95,191,133,.14)}
+.lrow.bad,.lrow.none{border-color:rgba(214,72,60,.45);background:rgba(214,72,60,.10)}
+.lrow .lname{font-weight:600}
+.lrow .lstate{color:var(--mut)}
+.lrow code{font:11px ui-monospace,Menlo,monospace;color:var(--mut);word-break:break-all;direction:ltr}
+/* dark theme: the verify page blocks that are drawn by script */
+.fp text{fill:#dfe7f5}
+.seal text.lbl{fill:#93a5c0}
+.seg path{fill:rgba(242,106,27,.16);stroke:var(--acc);stroke-opacity:.55}
+.panel p,.sealbox+p{color:var(--ink)}
+.seal circle{stroke:rgba(242,106,27,.25)}
+
+/* dashboard and tools index */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:6px 0 18px}
+.kpi{background:var(--surf2,#0e1728);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi.hot{border-color:rgba(242,106,27,.55);box-shadow:inset 0 0 0 1px rgba(242,106,27,.12)}
+.kpi span.k{display:block;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.kpi b{display:block;font-size:2rem;line-height:1.15;margin:6px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi span.u{display:block;font-size:.78rem;color:var(--mut)}
+.kpi.hot b{color:var(--acc2)}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:8px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.donutwrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:center;margin:6px 0 18px}
+.donut{width:100%;max-width:200px;height:auto}
+.donut circle{fill:none;stroke-width:18}
+.donut .d0{stroke:rgba(255,255,255,.07)}
+.donut .d1{stroke:#f26a1b}.donut .d2{stroke:#e08a4a}.donut .d3{stroke:#8fa8cf}.donut .d4{stroke:#3f5578}
+.donut text{fill:var(--ink);text-anchor:middle;font-family:inherit}
+.donut .dn{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.donut .dl{font-size:10px;fill:var(--mut)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.legend div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.legend b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.legend div>span{display:block;font-size:.75rem;color:var(--mut)}
+.legend div>span:first-child{color:var(--ink);font-size:.8rem}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;vertical-align:middle}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:6px 0 14px}
+.filters label{display:block;font-size:.75rem;color:var(--mut)}
+.filters select{width:100%;margin-top:4px;background:var(--surf2,#0e1728);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:.86rem}
+table.rank{width:100%;min-width:520px;border-collapse:collapse;font-size:.86rem}
+.tw.ranks{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.rank th{background:transparent;text-align:start;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--line)}
+table.rank td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums}
+table.rank tr:last-child td{border-bottom:0}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.72rem;border:1px solid}
+.pill.p1{color:#ffb98a;border-color:rgba(242,106,27,.6);background:rgba(242,106,27,.14)}
+.pill.p2{color:#ffd0a8;border-color:rgba(242,106,27,.4);background:rgba(242,106,27,.09)}
+.pill.p3{color:#c3d0e4;border-color:rgba(195,208,228,.35)}
+.pill.p4{color:#9fb0cc;border-color:rgba(159,176,204,.28)}
+.sample{display:block;border:1px solid rgba(242,106,27,.45);background:rgba(242,106,27,.10);border-radius:12px;padding:12px 14px;font-size:.85rem;margin:0 0 16px}
+@media(max-width:820px){.donutwrap{grid-template-columns:minmax(0,1fr);gap:14px}.donut{margin:0 auto}.legend{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.tool{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surf2,#0e1728);min-height:170px}
+.tool .n{font-size:.74rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.tool h3{margin:6px 0 6px;font-size:1.02rem}
+.tool p{margin:0 0 10px;font-size:.85rem;color:var(--mut)}
+.tool .go{margin-top:auto;color:var(--acc2);text-decoration:none;font-size:.86rem}
+.tool .soon{margin-top:auto;color:var(--mut);font-size:.8rem}
+
+/* ---- Signed commitment and Selective disclosure: components on top of the dashboard style ---- */
+code{background:rgba(255,255,255,.08);color:var(--acc2)}
+.card pre.code{background:var(--navy);border:1px solid var(--line);color:#dbe6ff;border-radius:12px;padding:12px 14px;margin:8px 0 14px;font:.82rem/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto}
+.card pre code{background:none;color:inherit}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.fl{display:block;font-weight:600;font-size:.9rem;margin:16px 0 6px}
+.in{display:block;width:100%;background:var(--surf2,#0e1728);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:.86rem/1.6 ui-monospace,Menlo,Consolas,monospace;min-height:44px}
+textarea.in{resize:vertical}select.in{padding:6px}select.in option{padding:6px 8px;border-radius:6px}
+.in:focus,.qb:focus-visible,.sibling:focus-visible,.filebtn:focus-within,.vh:focus-visible+*{outline:2px solid var(--acc);outline-offset:2px}
+.vh:focus-visible~.x{outline:2px solid var(--acc)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.qb{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.qb:disabled{opacity:.4;cursor:not-allowed}
+.qb.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.qb.ghost:hover:not(:disabled){border-color:var(--acc);color:var(--acc2)}
+.filebtn{cursor:pointer}
+.hash{direction:ltr;text-align:left;font:.84rem/1.6 ui-monospace,Menlo,Consolas,monospace;background:var(--navy);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow-wrap:anywhere;word-break:break-all;color:var(--acc2);margin:6px 0 14px;user-select:all}
+.msg{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:.9rem}
+.msg[hidden],.sample[hidden],#fields:empty{display:none}
+.msg.ok{border-color:rgba(138,217,164,.45);background:rgba(138,217,164,.08);color:#bfeacc}
+.msg.err{border-color:rgba(255,120,100,.55);background:rgba(255,120,100,.1);color:#ffc3b8}
+.msg.warn{border-color:rgba(242,106,27,.5);background:rgba(242,106,27,.1);color:#ffd0a8}
+.fgrp{margin:16px 0 4px}.fgrp p{margin:2px 0 8px}
+.fields{display:flex;flex-wrap:wrap;gap:8px 18px}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--acc);flex:none}
+.radios{display:flex;flex-wrap:wrap;gap:6px 22px;margin:8px 0}
+.aggt{margin:12px 0}.aggt>b{display:block;margin-bottom:4px}
+.private{border:1px solid rgba(242,106,27,.45);background:rgba(242,106,27,.08);border-radius:14px;padding:14px 16px;margin:18px 0}.private p{margin:4px 0 0;font-size:.9rem}
+.sibling{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:14px;padding:14px 18px;background:var(--surf2,#0e1728);text-decoration:none;color:var(--ink)}
+.sibling b{display:block}.sibling small{color:var(--mut);font-size:.84rem}.sibling i{font-style:normal;color:var(--acc2);font-size:1.3rem}.sibling:hover{border-color:var(--acc)}
+.verdict{border-radius:14px;padding:14px 18px;font-weight:700;margin:14px 0;border:1px solid}
+.verdict.ok{border-color:rgba(138,217,164,.5);background:rgba(138,217,164,.1);color:#bfeacc}
+.verdict.bad{border-color:rgba(255,120,100,.6);background:rgba(255,120,100,.12);color:#ffc3b8}
+ul.checks{list-style:none;padding:0;margin:0 0 12px}
+ul.checks li{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:.92rem}
+ul.checks i{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.85rem}
+ul.checks .ok i{background:rgba(138,217,164,.18);color:#8ad9a4}ul.checks .bad i{background:rgba(255,120,100,.2);color:#ff9a88}ul.checks .na i{background:rgba(255,255,255,.08);color:var(--mut)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.gd{border:1px solid var(--line);border-radius:14px;padding:4px 16px 12px;margin:14px 0;background:var(--surf2,#0e1728)}
+.gd summary{cursor:pointer;padding:10px 0;font-weight:600;min-height:44px;display:flex;align-items:center}
+.layout.one{grid-template-columns:minmax(0,1fr)}
+@media(max-width:640px){.row .qb{flex:1 1 100%}.sibling{padding:12px 14px}.card pre.code{max-height:180px}}
+</style></head><body data-lang="ar" data-t-ar="الالتزام الموقّع | تحصين" data-t-en="Signed commitment | Tahsin">
+<nav><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg><span>Tahsin · تحصين<small><span class="ar">جاهزية التشفير الكمّي</span><span class="en">Quantum readiness</span></small></span></a><div class="nl"><a class="l" href="dashboard.html"><span class="ar">اللوحة</span><span class="en">Dashboard</span></a><a class="l" href="index.html"><span class="ar">الأداة</span><span class="en">Tool</span></a><a class="l" href="tools.html"><span class="ar">الأدوات</span><span class="en">Tools</span></a><a class="l" href="verify.html"><span class="ar">التحقق</span><span class="en">Verify</span></a><a class="l" href="quantum.html"><span class="ar">محاكي Shor</span><span class="en">Shor demo</span></a><a class="l" href="docs.html"><span class="ar">التوثيق</span><span class="en">Docs</span></a><a class="l" href="checklist.html"><span class="ar">قائمة الإصلاح</span><span class="en">Checklist</span></a><a class="l" href="playbook.html"><span class="ar">دليل الترحيل</span><span class="en">Playbook</span></a><a class="l" href="trust.html"><span class="ar">الثقة</span><span class="en">Trust</span></a><details class="more"><summary><span class="ar">المزيد</span><span class="en">More</span></summary><div class="mm"><a href="developers.html"><span class="ar">للمطوّرين</span><span class="en">Developers</span></a><a href="api.html"><span class="ar">واجهة البرمجة</span><span class="en">API</span></a><a href="privacy.html"><span class="ar">الخصوصية</span><span class="en">Privacy</span></a><a href="terms.html"><span class="ar">الشروط</span><span class="en">Terms</span></a><a href="copyright.html"><span class="ar">حقوق النشر</span><span class="en">Copyright</span></a><a href="sitemap.html"><span class="ar">خريطة الموقع</span><span class="en">Sitemap</span></a></div></details></div><span class="sp"></span><div class="lang"><button class="lba" data-l="ar">عربي</button><button class="lbe" data-l="en">English</button></div></div></nav><header class="hero"><div class="wrap"><div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="3.5" cy="19.5" r="1.8"/><circle cx="8.5" cy="19.5" r="1.8"/><path d="M11 6.2 7 10.3M13 6.2l4 4.1M5 13.8l-1 4M7 13.8l1 4"/></svg></div><h1><span class="ar">الالتزام الموقّع</span><span class="en">Signed commitment</span></h1><p><span class="ar">التزم بقائمة أصولك دون نشرها: تُنشر بصمة واحدة (الجذر) وأعداد مجمّعة، وتوقّعها بمفتاحك. كل شيء يجري في متصفحك.</span><span class="en">Commit to your asset list without publishing it: you publish one fingerprint (the root) and aggregate counts, and sign it with your own key. Everything happens in your browser.</span></p></div></header><div class="wrap layout"><aside class="toc"><b><span class="ar">في هذه الصفحة</span><span class="en">On this page</span></b><a href="#what"><span class="ar">ما الذي يحدث</span><span class="en">What happens</span></a><a href="#records"><span class="ar">١ · السجلات</span><span class="en">1 · Records</span></a><a href="#treecard"><span class="ar">٢ · الالتزام</span><span class="en">2 · Commitment</span></a><a href="#signcard"><span class="ar">٣ · التوقيع</span><span class="en">3 · Sign</span></a><a href="#limits"><span class="ar">الافتراضات</span><span class="en">Assumptions</span></a></aside><main>
+<section class="card" id="what"><h2><span class="ar">ما الذي يحدث</span><span class="en">What happens</span></h2><div id="cryptoerr" class="msg err" hidden></div>
+<ul><li><span class="ar">تضع سجلات أصولك (CSV أو JSON). تُبنى <b>شجرة Merkle</b> هنا في الصفحة: بصمة لكل سجل، ثم بصمة لكل زوج، حتى جذر واحد من 64 خانة.</span><span class="en">You provide your asset records (CSV or JSON). A <b>Merkle tree</b> is built here in the page: a hash for each record, then a hash for each pair, up to one 64-character root.</span></li>
+<li><span class="ar"><b>ما تنشره:</b> الجذر، وعدد السجلات، وأعدادًا مجمّعة تختارها (مثل عدد الأصول لكل أولوية)، وتوقيعك على ذلك. <b>ما لا يُنشر:</b> أي سجل.</span><span class="en"><b>What you publish:</b> the root, the record count, aggregate counts you pick (for example assets per priority), and your signature on them. <b>What you do not publish:</b> any record.</span></li>
+<li><span class="ar">بعد ذلك تستطيع في <a href="disclosure.html">الإفصاح الانتقائي</a> أن تثبت أصلًا واحدًا أمام هذا الجذر دون كشف الباقي.</span><span class="en">Later, in <a href="disclosure.html">Selective disclosure</a>, you can prove one asset against this root without revealing the rest.</span></li></ul></section>
+<section class="card" id="records"><h2><span class="ar">١ · السجلات</span><span class="en">1 · Records</span></h2>
+<p><span class="ar">الصق السجلات أو افتح ملفًا. CSV بصف عناوين، أو JSON مصفوفة كائنات. يُقصّ النص ويُطبَّع إلى Unicode NFC، وتُحذف الصفوف الفارغة والمكررة. الحد الأقصى 50,000 سجل.</span><span class="en">Paste records or open a file. CSV with a header row, or a JSON array of objects. Text is trimmed and normalised to Unicode NFC; empty and duplicate rows are dropped. Limit: 50,000 records.</span></p>
+<span class="sample" id="samplenote" hidden><span class="ar">بيانات نموذجية للتجربة، ليست جردًا حقيقيًا لأحد.</span><span class="en">Sample data for trying the tool, not a real inventory.</span></span>
+<label class="fl" for="inp"><span class="ar">السجلات</span><span class="en">Records</span></label><textarea id="inp" class="in" rows="9" dir="ltr" spellcheck="false" placeholder="asset,algorithm,priority&#10;host-1.example,RSA-2048,P1"></textarea>
+<div class="row"><label class="qb ghost filebtn" for="file"><span class="ar">فتح ملف…</span><span class="en">Open a file…</span></label><input id="file" type="file" accept=".csv,.json,.txt,.tsv,text/csv,application/json,text/plain" class="vh"><button class="qb ghost" id="sample" type="button"><span class="ar">تحميل بيانات نموذجية</span><span class="en">Load sample data</span></button></div>
+<div id="pstat" class="msg" hidden></div>
+<div class="fgrp"><b><span class="ar">الأعداد المجمّعة المنشورة</span><span class="en">Aggregate counts to publish</span></b><p class="muted"><span class="ar">اختر الحقول التي يُنشر عدد القيم فيها. الحقول التي لكل سجل فيها قيمة مختلفة لا تظهر هنا.</span><span class="en">Pick the fields whose value counts get published. Fields where every record differs are not offered.</span></p><div id="fields" class="fields"></div></div>
+<label class="fl" for="label"><span class="ar">تسمية (اختيارية، تُنشر كما هي)</span><span class="en">Label (optional, published as typed)</span></label><input id="label" type="text" class="in" maxlength="120" dir="auto" autocomplete="off">
+<div class="row"><button class="qb" id="build" type="button" disabled><span class="ar">ابنِ الشجرة</span><span class="en">Build the tree</span></button></div></section>
+<section class="card" id="treecard" hidden><h2><span class="ar">٢ · الالتزام</span><span class="en">2 · The commitment</span></h2>
+<div class="kpis"><div class="kpi"><span class="k"><span class="ar">السجلات</span><span class="en">Records</span></span><b id="k_n">0</b><span class="u"><span class="ar">أوراق الشجرة</span><span class="en">leaves in the tree</span></span></div><div class="kpi"><span class="k"><span class="ar">ارتفاع الشجرة</span><span class="en">Tree height</span></span><b id="k_h">0</b><span class="u"><span class="ar">أقصى عدد خطوات في الدليل</span><span class="en">most steps in a proof</span></span></div><div class="kpi hot"><span class="k">SHA-256</span><b dir="ltr">256-bit</b><span class="u"><span class="ar">طول الجذر</span><span class="en">root length</span></span></div></div>
+<b><span class="ar">الجذر (هذا ما تنشره)</span><span class="en">Root (this is what you publish)</span></b><div class="hash" id="root" dir="ltr"></div>
+<div id="agg"></div><div id="small" class="msg warn" hidden><span class="ar">بعض المجموعات أقل من 3 سجلات، وقد تدل على أصل بعينه. فكّر قبل نشرها.</span><span class="en">Some groups have fewer than 3 records and can point at one asset. Think before publishing them.</span></div></section>
+<section class="card" id="signcard" hidden><h2><span class="ar">٣ · التوقيع</span><span class="en">3 · Sign the root</span></h2>
+<p><span class="ar">التوقيع بمفتاح ECDSA على P-256 ينفَّذ داخل المتصفح. المفتاح الخاص لا يُرسل ولا يُحفظ.</span><span class="en">The signature is ECDSA on P-256, made inside the browser. The private key is not sent or stored.</span></p>
+<div class="radios"><label class="chk"><input type="radio" name="km" value="gen" checked> <span class="ar">أنشئ مفتاحًا جديدًا الآن</span><span class="en">Generate a new key now</span></label><label class="chk"><input type="radio" name="km" value="own"> <span class="ar">استخدم مفتاحًا أملكه</span><span class="en">Use a key I hold</span></label></div>
+<div id="own" hidden><label class="fl" for="keyin"><span class="ar">مفتاح P-256 خاص: PKCS#8 PEM أو JWK</span><span class="en">P-256 private key: PKCS#8 PEM or JWK</span></label><textarea id="keyin" class="in" rows="5" dir="ltr" spellcheck="false" autocomplete="off" placeholder="-----BEGIN PRIVATE KEY-----"></textarea><p class="muted"><span class="ar">مثال لإنشائه: openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256. ألصقه هنا فقط على جهاز تثق به. يُفرَّغ الحقل بعد التوقيع.</span><span class="en">To make one: <code>openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256</code>. Paste it only on a device you trust. The field is cleared after signing.</span></p></div>
+<div class="row"><button class="qb" id="sign" type="button"><span class="ar">وقّع الجذر</span><span class="en">Sign the root</span></button></div><div id="signmsg" class="msg" hidden></div>
+<div id="signout" hidden><b><span class="ar">معرّف المفتاح (SHA-256 للمفتاح العام)</span><span class="en">Key ID (SHA-256 of the public key)</span></b><div class="hash" id="kid" dir="ltr"></div><p class="muted"><span class="ar">انشر هذا المعرّف عبر قناة موثوقة منفصلة، ليتحقق منه من يتلقى التزامك.</span><span class="en">Publish this ID over a separate, trusted channel so recipients can check it.</span></p>
+<label class="fl" for="signedjson"><span class="ar">الالتزام الموقّع (هذا ما تنشره)</span><span class="en">Signed commitment (this is what you publish)</span></label><textarea id="signedjson" class="in" rows="12" dir="ltr" readonly></textarea>
+<div class="row"><button class="qb" id="dlc" type="button"><span class="ar">تنزيل الالتزام الموقّع</span><span class="en">Download signed commitment</span></button><button class="qb ghost" id="cpc" type="button"><span class="ar">نسخ</span><span class="en">Copy</span></button></div>
+<div class="private"><b><span class="ar">ملفات خاصة. لا تنشرها.</span><span class="en">Private files. Do not publish them.</span></b><p><span class="ar"><b>الحزمة الخاصة</b> فيها كل سجل وملحه، وتحتاجها لإصدار أي دليل لاحقًا. <b>المفتاح</b> يحتاجه من يريد التوقيع باسمك.</span><span class="en">The <b>private bundle</b> holds every record and its salt, and you need it to issue any proof later. The <b>key</b> lets anyone sign as you.</span></p><div class="row"><button class="qb ghost" id="dlb" type="button"><span class="ar">تنزيل الحزمة الخاصة</span><span class="en">Download private bundle</span></button><button class="qb ghost" id="dlkey" type="button" hidden><span class="ar">تنزيل المفتاح الخاص (PEM)</span><span class="en">Download private key (PEM)</span></button></div></div>
+<a class="sibling" href="disclosure.html"><span><b><span class="ar">التالي: الإفصاح الانتقائي</span><span class="en">Next: Selective disclosure</span></b><small><span class="ar">أثبت أصلًا واحدًا أمام هذا الجذر.</span><span class="en">Prove one asset against this root.</span></small></span><i aria-hidden="true"><span class="ar">←</span><span class="en">→</span></i></a></div></section>
+<section class="card" id="limits"><h2><span class="ar">الافتراضات وما لا تفعله</span><span class="en">Assumptions and what this does not do</span></h2><ul>
+<li><span class="ar"><b>سجلاتك كما لصقتها.</b> الأداة لا تتحقق من أنها صحيحة أو كاملة أو حديثة.</span><span class="en"><b>Your records, as pasted.</b> The tool does not check that they are true, complete or current.</span></li>
+<li><span class="ar"><b>التجزئة:</b> SHA-256 من WebCrypto في متصفحك، بفصل نطاقات بين الأوراق (0x00) والعقد (0x01) وربط عدد السجلات بالجذر (0x02). لكل سجل ملح عشوائي من 16 بايت، فلا يمكن تخمين سجل قصير من بصمته. ملف الأملاح هو <b>الحزمة الخاصة</b>: بدونه لا يستطيع أحد، ولا أنت، إصدار دليل.</span><span class="en"><b>Hashing:</b> SHA-256 from your browser's WebCrypto, with separate prefixes for leaves (0x00), nodes (0x01) and the record count bound into the root (0x02). Each record has a random 16-byte salt, so a short record cannot be guessed from its hash. The salts live in the <b>private bundle</b>: without it nobody, you included, can issue a proof.</span></li>
+<li><span class="ar"><b>التوقيع ليس مقاومًا للحاسوب الكمّي.</b> هو ECDSA على P-256، أي من النوع الذي يستهدفه هذا الموقع كله. حاسوب كمّي كبير يستطيع تزويره. الجذر نفسه يعتمد على SHA-256 فقط. الصفحة تستعمل ECDSA المدمج في المتصفح ولا تقدّم توقيعًا مقاومًا للكمّ.</span><span class="en"><b>The signature is not post-quantum.</b> It is ECDSA on P-256, the kind of key this whole site is about retiring. A large enough quantum computer could forge it. The root itself relies on SHA-256 only. The page uses the ECDSA built into the browser and does not offer a post-quantum signature.</span></li>
+<li><span class="ar"><b>التاريخ</b> في الالتزام هو ساعة جهازك. لم يشهد عليه أحد، والتوقيع لا يثبت متى وُقّع. والتوقيع يثبت أن حامل المفتاح وقّع هذه البايتات، لا من هو. قارن معرّف المفتاح عبر قناة تثق بها.</span><span class="en"><b>The date</b> in the commitment is your device clock. Nobody witnessed it, and the signature does not prove when it was signed. A signature shows that a key holder signed these bytes, not who that is. Compare the key ID over a channel you trust.</span></li>
+<li><span class="ar"><b>الأعداد المجمّعة</b> موقّعة مع الجذر لكن الجذر لا يثبتها: لا يستطيع إثباتها إلا من يرى كل السجلات. وأي مجموعة أقل من 3 قد تدل على أصل بعينه.</span><span class="en"><b>Aggregate counts</b> are signed with the root but the root does not prove them: only someone who sees every record could. A group smaller than 3 can point at one asset.</span></li>
+<li><span class="ar"><b>ليس تدقيقًا ولا شهادة ولا دليل امتثال ولا ختمًا زمنيًا.</b> هو التزام تشفيري بقائمة وتوقيع عليه، لا أكثر.</span><span class="en"><b>This is not an audit, a certification, compliance evidence or a trusted timestamp.</b> It is a cryptographic commitment to a list and a signature on it, nothing more.</span></li>
+<li><span class="ar"><b>لا شيء يُحفظ.</b> السجلات والمفاتيح تبقى في ذاكرة هذه الصفحة فقط وتختفي بإغلاقها. يتذكر المتصفح اختيار اللغة فقط. لا طلبات شبكة، ولا رفع، ولا حساب.</span><span class="en"><b>Nothing is stored.</b> Records and keys stay in this page's memory and are gone when you close it. The browser remembers the language choice only. No network requests, no upload, no account.</span></li>
+</ul></section></main></div><footer><div class="wrap"><span>Tahsin · تحصين</span><span><span class="ar">أداة مجانية للاستخدام. كل المعالجة في متصفحك.</span><span class="en">Free to use. All processing in your browser.</span></span><span class="sp"></span><a href="glossary.html"><span class="ar">المسرد</span><span class="en">Glossary</span></a><a href="faq.html"><span class="ar">الأسئلة الشائعة</span><span class="en">FAQ</span></a><a href="sitemap.html"><span class="ar">خريطة الموقع</span><span class="en">Sitemap</span></a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div></footer><script>(function(){var l='ar';try{var v=localStorage.getItem('tahsin.lang');l=(v==='ar'||v==='en')?v:(/^ar/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'')?'ar':'en')}catch(e){}
+function set(x,s){document.documentElement.lang=x;document.documentElement.dir=x==='ar'?'rtl':'ltr';document.body.dataset.lang=x;document.title=document.body.getAttribute('data-t-'+x);if(s)try{localStorage.setItem('tahsin.lang',x)}catch(e){}}
+set(l,false);document.querySelectorAll('.lang button').forEach(function(b){b.onclick=function(){set(b.dataset.l,true)}})})();</script><script>// Shared tree and signing code for the Signed commitment and Selective disclosure pages.
+// Browser: exposes window.TahsinCommit. Node: module.exports (used by tests/commit-core.test.js).
+// No network, no storage. SHA-256 and ECDSA come from the platform WebCrypto implementation.
+// commit-build.js inlines this file, unchanged, into both pages.
+(function (root) {
+  'use strict';
+  var subtle, rnd;
+  if (root.crypto && root.crypto.subtle) { subtle = root.crypto.subtle; rnd = function (a) { return root.crypto.getRandomValues(a); }; }
+  else if (typeof require === 'function') { var nc = require('crypto'); subtle = nc.webcrypto.subtle; rnd = function (a) { return nc.webcrypto.getRandomValues(a); }; }
+  var enc = new TextEncoder();
+  var FORMAT = { commitment: 'tahsin-commitment/1', bundle: 'tahsin-commitment-private/1', proof: 'tahsin-proof/1' };
+  var MAX_RECORDS = 50000, SALT_BYTES = 16;
+  var PARAMS = {
+    hash: 'SHA-256',
+    leaf: 'SHA256(0x00 || salt[16] || UTF-8(canonical JSON of record))',
+    node: 'SHA256(0x01 || left || right)',
+    tree: 'RFC 6962 Merkle tree hash over leaves sorted by leaf hash',
+    root: 'SHA256(0x02 || count as 8-byte big-endian || tree hash)'
+  };
+
+  function hex(u8) { var s = ''; for (var i = 0; i < u8.length; i++) s += (u8[i] < 16 ? '0' : '') + u8[i].toString(16); return s; }
+  function unhex(h, len) {
+    if (typeof h !== 'string' || !/^[0-9a-f]*$/.test(h) || h.length % 2 || (len && h.length !== len * 2)) throw new Error('bad hex');
+    var u = new Uint8Array(h.length / 2); for (var i = 0; i < u.length; i++) u[i] = parseInt(h.substr(i * 2, 2), 16); return u;
+  }
+  function b64(u8) { var s = ''; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
+  function unb64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function cat() { var n = 0, i; for (i = 0; i < arguments.length; i++) n += arguments[i].length; var o = new Uint8Array(n), p = 0; for (i = 0; i < arguments.length; i++) { o.set(arguments[i], p); p += arguments[i].length; } return o; }
+  async function sha256(u8) { return new Uint8Array(await subtle.digest('SHA-256', u8)); }
+
+  // Sorted-key JSON. Strings are NFC-normalised. This is the byte form that gets hashed and signed.
+  function norm(v) {
+    if (typeof v === 'string') return v.normalize('NFC');
+    if (Array.isArray(v)) return v.map(norm);
+    if (v && typeof v === 'object') { var o = {}; Object.keys(v).sort().forEach(function (k) { o[k.normalize('NFC')] = norm(v[k]); }); return o; }
+    return v;
+  }
+  function canonical(v) { return JSON.stringify(norm(v)); }
+
+  // ---- input ----
+  function parseCSV(text) {
+    var delim = /\t/.test(text.split(/\r?\n/)[0]) && !/,/.test(text.split(/\r?\n/)[0]) ? '\t' : ',';
+    var rows = [], row = [], f = '', q = false, i = 0, c;
+    text = text.replace(/^\uFEFF/, '');
+    for (; i < text.length; i++) {
+      c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"' && f === '') q = true;
+      else if (c === delim) { row.push(f); f = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); f = ''; if (row.length > 1 || row[0] !== '') rows.push(row); row = []; }
+      else f += c;
+    }
+    if (f !== '' || row.length) { row.push(f); if (row.length > 1 || row[0] !== '') rows.push(row); }
+    return rows;
+  }
+  // Returns { records, fields, dropped:{empty,duplicate}, error? }. Records are plain objects, trimmed and NFC.
+  function parseRecords(text) {
+    text = String(text || '').trim();
+    var recs = [], err = null;
+    if (!text) return { records: [], fields: [], dropped: { empty: 0, duplicate: 0 }, error: 'empty' };
+    if (text[0] === '[' || text[0] === '{') {
+      var j; try { j = JSON.parse(text); } catch (e) { return { records: [], fields: [], dropped: { empty: 0, duplicate: 0 }, error: 'json' }; }
+      if (!Array.isArray(j)) { if (j && Array.isArray(j.records)) j = j.records; else return { records: [], fields: [], dropped: { empty: 0, duplicate: 0 }, error: 'json-shape' }; }
+      recs = j;
+    } else {
+      var rows = parseCSV(text);
+      if (rows.length < 2) return { records: [], fields: [], dropped: { empty: 0, duplicate: 0 }, error: 'csv-header' };
+      var head = rows[0].map(function (h) { return h.trim(); });
+      if (head.some(function (h) { return !h; }) || new Set(head).size !== head.length) return { records: [], fields: [], dropped: { empty: 0, duplicate: 0 }, error: 'csv-header' };
+      for (var r = 1; r < rows.length; r++) { var o = {}; head.forEach(function (h, k) { o[h] = rows[r][k] === undefined ? '' : rows[r][k]; }); recs.push(o); }
+    }
+    var seen = new Set(), out = [], dropped = { empty: 0, duplicate: 0 }, fields = new Set();
+    for (var n = 0; n < recs.length; n++) {
+      var x = recs[n];
+      if (!x || typeof x !== 'object' || Array.isArray(x)) return { records: [], fields: [], dropped: dropped, error: 'json-shape' };
+      var t = {}; Object.keys(x).forEach(function (k) { t[k.trim()] = typeof x[k] === 'string' ? x[k].trim() : x[k]; });
+      if (!Object.keys(t).some(function (k) { return t[k] !== '' && t[k] !== null; })) { dropped.empty++; continue; }
+      var cs = canonical(t); if (seen.has(cs)) { dropped.duplicate++; continue; } seen.add(cs);
+      out.push(norm(t)); Object.keys(t).forEach(function (k) { fields.add(k.normalize('NFC')); });
+    }
+    if (out.length > MAX_RECORDS) err = 'too-many';
+    return { records: out, fields: Array.from(fields), dropped: dropped, error: err };
+  }
+
+  // ---- tree ----
+  async function leafHash(record, saltHex) { return sha256(cat(new Uint8Array([0]), unhex(saltHex, SALT_BYTES), enc.encode(canonical(record)))); }
+  async function nodeHash(l, r) { return sha256(cat(new Uint8Array([1]), l, r)); }
+  async function bindRoot(count, treeHash) {
+    var c = new Uint8Array(8), v = new DataView(c.buffer); v.setUint32(0, Math.floor(count / 4294967296)); v.setUint32(4, count >>> 0);
+    return sha256(cat(new Uint8Array([2]), c, treeHash));
+  }
+  function split(n) { var k = 1; while (k * 2 < n) k *= 2; return k; } // largest power of two < n (n >= 2)
+
+  // Builds leaves with fresh random salts (or the supplied salts), sorts them by leaf hash, returns the tree.
+  async function build(records, salts) {
+    if (!records.length) throw new Error('no records');
+    if (records.length > MAX_RECORDS) throw new Error('too many records');
+    var items = [];
+    for (var i = 0; i < records.length; i++) {
+      var s = salts ? salts[i] : hex(rnd(new Uint8Array(SALT_BYTES)));
+      items.push({ record: norm(records[i]), salt: s, hash: await leafHash(records[i], s) });
+    }
+    items.sort(function (a, b) { var x = hex(a.hash), y = hex(b.hash); return x < y ? -1 : x > y ? 1 : 0; });
+    return fromItems(items);
+  }
+  async function fromItems(items) {
+    var memo = new Map();
+    async function mth(a, b) {
+      if (b - a === 1) return items[a].hash;
+      var key = a + ':' + b; if (memo.has(key)) return memo.get(key);
+      var k = split(b - a), v = await nodeHash(await mth(a, a + k), await mth(a + k, b));
+      memo.set(key, v); return v;
+    }
+    var treeHash = await mth(0, items.length);
+    return { items: items, count: items.length, root: hex(await bindRoot(items.length, treeHash)), treeRoot: hex(treeHash), mth: mth };
+  }
+  function height(n) { var h = 0, x = n - 1; while (x > 0) { h++; x >>= 1; } return h; }
+  // RFC 6962 audit path for leaf m, as hex strings, bottom to top.
+  async function auditPath(tree, m) {
+    var out = [];
+    async function path(m, a, b) {
+      if (b - a === 1) return;
+      var k = split(b - a);
+      if (m < a + k) { await path(m, a, a + k); out.push(hex(await tree.mth(a + k, b))); }
+      else { await path(m, a + k, b); out.push(hex(await tree.mth(a, a + k))); }
+    }
+    await path(m, 0, tree.count);
+    return out;
+  }
+  // RFC 9162 section 2.1.3.2 verification, with the position checked as well. Returns the tree hash it computed; verifyProof binds the count and compares.
+  async function verifyPath(leaf, index, size, path, rootHex) {
+    var steps = [];
+    if (!Number.isInteger(index) || !Number.isInteger(size) || size < 1 || index < 0 || index >= size) return { ok: false, reason: 'index', steps: steps };
+    if (!Array.isArray(path) || path.length > 64) return { ok: false, reason: 'path', steps: steps };
+    var fn = index, sn = size - 1, r = leaf, p;
+    for (var i = 0; i < path.length; i++) {
+      try { p = unhex(path[i], 32); } catch (e) { return { ok: false, reason: 'path', steps: steps }; }
+      if (sn === 0) return { ok: false, reason: 'path-length', steps: steps };
+      var right = (fn & 1) === 1 || fn === sn;
+      if (right) { r = await nodeHash(p, r); if (!(fn & 1)) { while (!(fn & 1) && fn !== 0) { fn >>= 1; sn >>= 1; } } }
+      else r = await nodeHash(r, p);
+      fn >>= 1; sn >>= 1;
+      steps.push({ sibling: path[i], side: right ? 'left' : 'right', hash: hex(r) });
+    }
+    if (sn !== 0) return { ok: false, reason: 'path-length', steps: steps };
+    return { ok: rootHex ? hex(r) === rootHex : true, reason: !rootHex || hex(r) === rootHex ? null : 'root', computed: hex(r), steps: steps };
+  }
+
+  // ---- aggregates ----
+  function aggregates(records, fields) {
+    var out = {}, small = false;
+    fields.forEach(function (f) {
+      var m = {};
+      records.forEach(function (r) { var v = r[f] === undefined || r[f] === null ? '(none)' : String(r[f]); m[v] = (m[v] || 0) + 1; });
+      var o = {}; Object.keys(m).sort().forEach(function (k) { o[k] = m[k]; if (m[k] < 3) small = true; });
+      out[f] = o;
+    });
+    return { counts: out, small: small };
+  }
+
+  // ---- statement and signature ----
+  function statement(o) {
+    return { format: FORMAT.commitment, hash: PARAMS.hash, leaf: PARAMS.leaf, node: PARAMS.node, tree: PARAMS.tree,
+      root: o.root, count: o.count, aggregate_fields: o.fields || [], aggregates: o.aggregates || {}, label: o.label || '', created: o.created || '' };
+  }
+  var ALG = { name: 'ECDSA', namedCurve: 'P-256' }, SIG = { name: 'ECDSA', hash: 'SHA-256' };
+  function pubJwk(j) { return { crv: 'P-256', kty: 'EC', x: j.x, y: j.y }; }
+  async function keyId(jwk) { return hex(await sha256(enc.encode(canonical(pubJwk(jwk))))); }
+  async function generateKey() {
+    var k = await subtle.generateKey(ALG, true, ['sign', 'verify']);
+    var priv = await subtle.exportKey('jwk', k.privateKey);
+    var pkcs8 = new Uint8Array(await subtle.exportKey('pkcs8', k.privateKey));
+    return { privateKey: k.privateKey, jwk: priv, pem: toPem(pkcs8) };
+  }
+  function toPem(u8) { var b = b64(u8).match(/.{1,64}/g).join('\n'); return '-----BEGIN PRIVATE KEY-----\n' + b + '\n-----END PRIVATE KEY-----\n'; }
+  // Accepts a PKCS#8 PEM ("BEGIN PRIVATE KEY") or a JWK JSON for an EC P-256 private key.
+  async function importPrivate(text) {
+    text = String(text || '').trim();
+    var key, jwk;
+    if (text[0] === '{') {
+      jwk = JSON.parse(text);
+      if (jwk.kty !== 'EC' || jwk.crv !== 'P-256' || !jwk.d) throw new Error('not a P-256 private JWK');
+      key = await subtle.importKey('jwk', jwk, ALG, true, ['sign']);
+    } else {
+      var m = /-----BEGIN PRIVATE KEY-----([\s\S]+?)-----END PRIVATE KEY-----/.exec(text);
+      if (!m) throw new Error('not a PKCS#8 PEM');
+      key = await subtle.importKey('pkcs8', unb64(m[1].replace(/\s+/g, '')), ALG, true, ['sign']);
+    }
+    var full = await subtle.exportKey('jwk', key);
+    return { privateKey: key, jwk: full };
+  }
+  async function sign(stmt, priv) {
+    var sig = new Uint8Array(await subtle.sign(SIG, priv.privateKey, enc.encode(canonical(stmt))));
+    var pj = pubJwk(priv.jwk);
+    var out = {}; Object.keys(stmt).forEach(function (k) { out[k] = stmt[k]; });
+    out.signature = { alg: 'ECDSA-P256-SHA256', encoding: 'raw r||s, base64', sig: b64(sig), public_key: pj, key_id: await keyId(pj) };
+    return out;
+  }
+  // Checks a signed commitment document. Does not say who holds the key: compare key_id out of band.
+  async function verifySigned(doc) {
+    if (!doc || doc.format !== FORMAT.commitment || !doc.signature || doc.signature.alg !== 'ECDSA-P256-SHA256') return { ok: false, reason: 'format' };
+    var stmt = {}; Object.keys(doc).forEach(function (k) { if (k !== 'signature') stmt[k] = doc[k]; });
+    try {
+      var pk = await subtle.importKey('jwk', pubJwk(doc.signature.public_key), ALG, false, ['verify']);
+      var ok = await subtle.verify(SIG, pk, unb64(doc.signature.sig), enc.encode(canonical(stmt)));
+      var kid = await keyId(doc.signature.public_key);
+      return { ok: ok, reason: ok ? null : 'signature', keyId: kid, keyIdMatches: kid === doc.signature.key_id, statement: stmt };
+    } catch (e) { return { ok: false, reason: 'key' }; }
+  }
+
+  // ---- private bundle and proof ----
+  function bundle(tree, label) {
+    return { format: FORMAT.bundle, note: 'PRIVATE. Contains every record and its salt. Anyone holding this file can read all of them.', root: tree.root, count: tree.count, label: label || '',
+      leaves: tree.items.map(function (it) { return { salt: it.salt, record: it.record }; }) };
+  }
+  async function treeFromBundle(b) {
+    if (!b || b.format !== FORMAT.bundle || !Array.isArray(b.leaves) || !b.leaves.length) throw new Error('not a private bundle');
+    if (b.leaves.length > MAX_RECORDS) throw new Error('too many records');
+    var items = [];
+    for (var i = 0; i < b.leaves.length; i++) { var l = b.leaves[i]; items.push({ record: norm(l.record), salt: l.salt, hash: await leafHash(l.record, l.salt) }); }
+    var t = await fromItems(items);
+    return t;
+  }
+  async function makeProof(tree, m) {
+    return { format: FORMAT.proof, hash: PARAMS.hash, leaf: PARAMS.leaf, node: PARAMS.node, tree: PARAMS.tree,
+      root: tree.root, count: tree.count, index: m, disclosed: { record: tree.items[m].record, salt: tree.items[m].salt }, path: await auditPath(tree, m) };
+  }
+  // Checks a proof against a root the verifier obtained separately.
+  async function verifyProof(proof, publishedRoot) {
+    if (!proof || proof.format !== FORMAT.proof || !proof.disclosed || typeof proof.disclosed.record !== 'object' || proof.disclosed.record === null) return { ok: false, reason: 'format' };
+    if (!/^[0-9a-f]{64}$/.test(publishedRoot || '')) return { ok: false, reason: 'root-format' };
+    var leaf;
+    try { leaf = await leafHash(proof.disclosed.record, proof.disclosed.salt); } catch (e) { return { ok: false, reason: 'salt' }; }
+    var v = await verifyPath(leaf, proof.index, proof.count, proof.path, null);
+    if (v.computed) { var bound = hex(await bindRoot(proof.count, unhex(v.computed, 32))); v.treeRoot = v.computed; v.computed = bound; v.ok = bound === publishedRoot; v.reason = v.ok ? null : 'root'; }
+    v.leaf = hex(leaf); v.claimedRootMatches = proof.root === publishedRoot;
+    return v;
+  }
+
+  var api = { FORMAT: FORMAT, PARAMS: PARAMS, MAX_RECORDS: MAX_RECORDS, hex: hex, unhex: unhex, b64: b64, unb64: unb64, sha256: sha256, canonical: canonical,
+    parseRecords: parseRecords, build: build, height: height, auditPath: auditPath, verifyPath: verifyPath, aggregates: aggregates, statement: statement,
+    generateKey: generateKey, importPrivate: importPrivate, sign: sign, verifySigned: verifySigned, keyId: keyId, bundle: bundle, treeFromBundle: treeFromBundle,
+    makeProof: makeProof, verifyProof: verifyProof, leafHash: leafHash, nodeHash: nodeHash };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TahsinCommit = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script><script>// Small helpers shared by the two commitment pages (inlined into each page by commit-build.js).
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function B(ar, en) { return '<span class="ar">' + esc(ar) + '</span><span class="en">' + esc(en) + '</span>'; }
+function msg(el, kind, ar, en) { el.className = 'msg ' + kind; el.innerHTML = B(ar, en); el.hidden = false; }
+function dl(name, text, mime) {
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime || 'application/json' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+}
+function readFile(input, cb) {
+  var f = input.files && input.files[0]; if (!f) return;
+  if (f.size > 40 * 1024 * 1024) { cb(null, 'size'); return; }
+  var r = new FileReader(); r.onload = function () { cb(String(r.result)); }; r.onerror = function () { cb(null, 'read'); }; r.readAsText(f);
+}
+function copy(text, btn) {
+  var done = function () { var o = btn.innerHTML; btn.innerHTML = B('نُسخ', 'Copied'); setTimeout(function () { btn.innerHTML = o; }, 1400); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { });
+}
+
+// Signed commitment page logic. Runs only in the browser; no network, no storage.
+(function () {
+  var C = TahsinCommit;
+  var SAMPLE = 'asset,algorithm,priority,exposure_year\n' +
+    'swift-gw-01.sample.test,SHA1-RSA,P1,2026\niso20022-edge.sample.test,RSA-2048,P1,2026\ncard-auth-02.sample.test,RSA-2048,P1,2027\n' +
+    'fx-api.sample.test,ECDHE-P256,P2,2027\nledger-ssh-01.sample.test,SSH-RSA,P2,2027\nopenbanking-01.sample.test,ECDHE-P256,P2,2028\n' +
+    'atm-switch.sample.test,ECDHE-P256,P3,2028\ntreasury-portal.sample.test,RSA-2048,P4,2029\nhr-portal.sample.test,ML-KEM-768,P4,2029\n' +
+    'docs.sample.test,ML-KEM-768,P4,2029\nmail-gw.sample.test,ECDHE-P256,P3,2028\nbackup-vault.sample.test,RSA-2048,P3,2028';
+  var st = { parsed: null, tree: null, sample: false, key: null, signed: null };
+  var inp = $('inp'), status = $('pstat');
+  var ERR = { empty: ['لا توجد سجلات بعد.', 'No records yet.'], json: ['JSON غير صالح.', 'That is not valid JSON.'], 'json-shape': ['يجب أن يكون JSON مصفوفة من الكائنات.', 'JSON must be an array of objects.'],
+    'csv-header': ['يحتاج CSV إلى صف عناوين بأسماء فريدة وصف بيانات واحد على الأقل.', 'CSV needs a header row with unique names and at least one data row.'], 'too-many': ['أكثر من 50,000 سجل. قسّمها إلى عدة التزامات.', 'More than 50,000 records. Split them into several commitments.'] };
+
+  var FN = { algorithm: ['الخوارزمية', 'Algorithm'], priority: ['الأولوية', 'Priority'], status: ['الحالة', 'Status'], exposure_year: ['سنة التعرّض', 'Exposure year'], asset: ['الأصل', 'Asset'], type: ['النوع', 'Type'], owner: ['المالك', 'Owner'], system: ['النظام', 'System'] };
+  function fname(k) { var f = FN[k.toLowerCase()]; return f ? B(f[0], f[1]) + ' <span class="muted" dir="ltr">(' + esc(k) + ')</span>' : '<span dir="ltr">' + esc(k) + '</span>'; }
+  function invalidateSigned() { st.signed = null; $('signout').hidden = true; }
+  function parse() {
+    var r = C.parseRecords(inp.value); st.parsed = r; st.tree = null; $('treecard').hidden = true; $('signcard').hidden = true; invalidateSigned();
+    $('build').disabled = true; $('fields').innerHTML = '';
+    if (r.error) { if (r.error === 'empty') status.hidden = true; else msg(status, 'err', ERR[r.error][0], ERR[r.error][1]); return; }
+    var ar = r.records.length + ' سجل جاهز', en = r.records.length + ' records ready';
+    if (r.dropped.duplicate || r.dropped.empty) { ar += ' (حُذف ' + r.dropped.duplicate + ' مكرر و' + r.dropped.empty + ' فارغ)'; en += ' (' + r.dropped.duplicate + ' duplicate and ' + r.dropped.empty + ' empty dropped)'; }
+    msg(status, 'ok', ar + '.', en + '.');
+    if (!r.records.length) return;
+    $('build').disabled = false;
+    var h = '';
+    r.fields.forEach(function (f) {
+      var d = new Set(r.records.map(function (x) { return String(x[f]); })).size;
+      if (d > 20 || d >= r.records.length && r.records.length > 1) return;
+      var on = /^(priority|algorithm|status)$/i.test(f) ? ' checked' : '';
+      h += '<label class="chk"><input type="checkbox" data-f="' + esc(f) + '"' + on + '> ' + fname(f) + ' <span class="muted">(' + d + ')</span></label>';
+    });
+    $('fields').innerHTML = h || '<span class="muted">' + B('لا يوجد حقل مناسب للتجميع. سيُنشر العدد الكلي فقط.', 'No field is suitable for counting. Only the total will be published.') + '</span>';
+  }
+  function chosen() { return [].slice.call(document.querySelectorAll('#fields input:checked')).map(function (c) { return c.dataset.f; }); }
+  function renderAgg() {
+    if (!st.tree) return;
+    var f = chosen(), g = C.aggregates(st.parsed.records, f), h = '';
+    f.forEach(function (k) {
+      h += '<div class="aggt"><b>' + fname(k) + '</b><div class="tw ranks"><table class="rank"><thead><tr><th>' + B('القيمة', 'Value') + '</th><th>' + B('العدد', 'Count') + '</th></tr></thead><tbody>';
+      Object.keys(g.counts[k]).forEach(function (v) { h += '<tr><td dir="ltr">' + esc(v) + '</td><td dir="ltr">' + g.counts[k][v] + '</td></tr>'; });
+      h += '</tbody></table></div></div>';
+    });
+    $('agg').innerHTML = h || '<p class="muted">' + B('لن يُنشر سوى العدد الكلي.', 'Only the total count will be published.') + '</p>';
+    $('small').hidden = !g.small;
+  }
+  async function build() {
+    var b = $('build'); b.disabled = true; invalidateSigned();
+    msg(status, 'ok', 'جارٍ بناء الشجرة…', 'Building the tree…');
+    try {
+      st.tree = await C.build(st.parsed.records);
+    } catch (e) { msg(status, 'err', 'تعذّر البناء: ' + e.message, 'Could not build: ' + e.message); b.disabled = false; return; }
+    b.disabled = false; parse_keep();
+    $('k_n').textContent = st.tree.count; $('k_h').textContent = C.height(st.tree.count); $('root').textContent = st.tree.root;
+    $('treecard').hidden = false; $('signcard').hidden = false; renderAgg();
+    $('treecard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function parse_keep() { msg(status, 'ok', st.tree.count + ' سجل جاهز.', st.tree.count + ' records ready.'); }
+
+  inp.addEventListener('input', function () { st.sample = false; $('samplenote').hidden = true; parse(); });
+  $('file').addEventListener('change', function () {
+    readFile($('file'), function (t, e) { if (e) { msg(status, 'err', 'تعذّرت قراءة الملف.', 'Could not read the file.'); return; } inp.value = t; st.sample = false; $('samplenote').hidden = true; parse(); });
+  });
+  $('sample').addEventListener('click', function () { inp.value = SAMPLE; st.sample = true; $('samplenote').hidden = false; $('label').value = 'SAMPLE, not a real inventory'; parse(); });
+  $('build').addEventListener('click', build);
+  $('fields').addEventListener('change', function () { renderAgg(); invalidateSigned(); });
+  $('label').addEventListener('input', invalidateSigned);
+  document.querySelectorAll('input[name=km]').forEach(function (r) { r.addEventListener('change', function () { $('own').hidden = document.querySelector('input[name=km]:checked').value !== 'own'; }); });
+
+  $('sign').addEventListener('click', async function () {
+    var out = $('signmsg'), mode = document.querySelector('input[name=km]:checked').value, key, gen = null;
+    $('sign').disabled = true;
+    try {
+      if (mode === 'gen') { gen = await C.generateKey(); key = gen; }
+      else { key = await C.importPrivate($('keyin').value); }
+    } catch (e) { msg(out, 'err', 'تعذّر قراءة المفتاح. المطلوب مفتاح EC P-256 خاص بصيغة PKCS#8 PEM أو JWK.', 'Could not read the key. It must be an EC P-256 private key as PKCS#8 PEM or JWK.'); $('sign').disabled = false; return; }
+    var f = chosen(), g = C.aggregates(st.parsed.records, f);
+    var s = C.statement({ root: st.tree.root, count: st.tree.count, fields: f, aggregates: g.counts, label: $('label').value.trim(), created: new Date().toISOString() });
+    var doc = await C.sign(s, key), v = await C.verifySigned(JSON.parse(JSON.stringify(doc)));
+    $('sign').disabled = false;
+    if (!v.ok) { msg(out, 'err', 'فشل التحقق الذاتي من التوقيع. لا تستخدم هذا الملف.', 'The self-check of the signature failed. Do not use this file.'); return; }
+    st.signed = doc; st.key = gen; $('keyin').value = '';
+    $('signedjson').value = JSON.stringify(doc, null, 2); $('kid').textContent = doc.signature.key_id; $('signout').hidden = false;
+    $('dlkey').hidden = !gen;
+    msg(out, 'ok', 'وُقّع الالتزام والتحقق الذاتي نجح. حقل المفتاح فُرِّغ.', 'The commitment is signed and the self-check passed. The key field was cleared.');
+  });
+  $('dlc').addEventListener('click', function () { if (st.signed) dl('tahsin-commitment.json', JSON.stringify(st.signed, null, 2)); });
+  $('cpc').addEventListener('click', function () { if (st.signed) copy(JSON.stringify(st.signed, null, 2), $('cpc')); });
+  $('dlb').addEventListener('click', function () { if (st.tree) dl('tahsin-commitment-private.json', JSON.stringify(C.bundle(st.tree, $('label').value.trim()), null, 2)); });
+  $('dlkey').addEventListener('click', function () { if (st.key) dl('tahsin-signing-key.pem', st.key.pem, 'application/x-pem-file'); });
+  parse();
+  if (!window.crypto || !window.crypto.subtle) msg($('cryptoerr'), 'err', 'متصفحك لا يوفّر WebCrypto في هذا السياق (يلزم https أو localhost).', 'Your browser does not offer WebCrypto in this context (https or localhost is required).');
+})();
+</script></body></html>
