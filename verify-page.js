@@ -53,6 +53,7 @@ const body = [
 <label class="drop" id="drop"><input type="file" id="file" multiple hidden>
 <span>${B('أعطِ الصفحة ملفات هذا الموقع هنا، أو اخترها، فيكتمل الختم', 'Hand the page this site\'s files here, or choose them, and the seal fills')}</span></label>
 <div class="hint">${B('الملفات تُقرأ داخل المتصفح فقط ولا تُرسل إلى أي مكان.', 'Files are read in the browser only and are never sent anywhere.')}</div>
+<div class="hint" id="note" aria-live="polite"></div>
 </div></div>
 <p class="muted">${B('الختم يبدأ مفتوحًا: أعطِ الصفحة ملفات الموقع، فيُغلق كل ملف تتحقق منه قطعته، وحين تُفحص السبعة عشر يُغلق كاملًا. والملف الذي تغيّر يكسر الختم عند موضعه ويبقى مكسورًا.', 'The seal starts open. Hand the page this site\'s files: each one it checks closes its segment, and when all 17 are checked it closes whole. A file that changed breaks the seal at its place and it stays broken.')}</p></section>`,
   `<section class="card" id="what"><h2>${B('ما تفحصه هذه الصفحة', 'What this page checks')}</h2>
