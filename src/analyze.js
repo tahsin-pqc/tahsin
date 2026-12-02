@@ -39,6 +39,7 @@
     st.units = {}; keys.forEach(k => st.units[k] = num(u[k], 0, 365, 1));
     st.Y = num(st.Y, 0, 50, 5); st.Z = num(st.Z, 1, 100, 15); st.Zopt = num(st.Zopt, 1, 100, 25); st.Zcons = num(st.Zcons, 1, 100, 10);
     st.team = Math.round(num(st.team, 1, 1000, 2)); st.rate = num(st.rate, 0, 1e7, 0);
+    st.now = Math.round(num(st.now, 2000, 2200, new Date().getFullYear()));
     st.org = String(st.org || '').slice(0, 120);
     st.juris = Array.isArray(st.juris) ? st.juris.map(String) : [];
     st.sources = Array.isArray(st.sources) ? st.sources : [];
@@ -121,6 +122,14 @@
         } else if (it.status === 'review') pr = 'R';
         else if (it.status === 'pqc' || it.status === 'hybrid') pr = 'M';
         it.pr = pr; it.days = (it.status === 'weak' || it.status === 'vulnerable') ? st.units[unitKey(it)] : 0;
+        // Exposure timeline: data protected by this asset and captured today is readable in the
+        // year the machine is assumed to arrive (st.now + Z), but only if it is still secret then,
+        // i.e. the confidentiality lifetime reaches past Z. Signatures use the trust lifetime the
+        // same way. Z is the user's assumption, not a forecast.
+        const lifeFor = role === 'sig' ? it.tl : it.cl;
+        it.expLife = lifeFor;
+        it.expYear = (it.status === 'vulnerable' || it.status === 'weak') && lifeFor > st.Z ? st.now + st.Z : null;
+        it.expDeadline = it.expYear ? it.expYear - st.Y : null;
         // Composite cipher suites and signature algorithms split into components (src/suites.js,
         // ported from the reviewed tahsin-pro engine). Parts are display-only: scoring is unchanged.
         // CBOM 'algorithm' assets are excluded: a bare 'AES256-GCM' there is an algorithm, not a suite.
@@ -159,6 +168,10 @@
     const scen = (id, Z) => ({ id, Z, exposed: conf.filter(i => i.life + st.Y > Z).length, total: conf.length, maxX, flag: maxX + st.Y > Z });
     const scenarios = [scen('optimistic', st.Zopt), scen('central', st.Z), scen('conservative', st.Zcons)];
     const mosca = Object.assign({ X: maxX, Y: st.Y, Z: st.Z, exposed: maxX + st.Y > st.Z, threshold: st.Z - st.Y }, { scenarios });
+    // Timeline summary: one row per asset that is exposed on this assumption, earliest deadline first.
+    const tl = list.filter(i => i.expYear).map(i => ({ text: i.text, src: i.src, pr: i.pr, life: i.expLife, year: i.expYear, deadline: i.expDeadline, role: i.role }))
+      .sort((a, b) => a.deadline - b.deadline || a.text.localeCompare(b.text));
+    const timeline = { now: st.now, Z: st.Z, Y: st.Y, machineYear: st.now + st.Z, deadlineYear: st.now + st.Z - st.Y, exposed: tl.length, total: n, assets: tl.slice(0, 60) };
     // Migration plan by priority
     const plan = ['P0', 'P1', 'P2', 'P3'].map(pr => {
       const g = list.filter(x => x.pr === pr); if (!g.length) return null;
@@ -166,7 +179,7 @@
       g.forEach(x => { const r = x.rules && x.rules[0]; if (r && !fixes.includes(r.id)) fixes.push(r.id); });
       return { pr, groups: g.length, assets: g.length, occurrences: g.reduce((a, x) => a + x.count, 0), days: d, weeks: d ? Math.ceil(d / st.team / 5) : 0, cost: st.rate ? d * st.rate : 0, rules: fixes };
     }).filter(Boolean);
-    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, version: VERSION };
+    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, ready: progress, level, days, months, byType, mosca, plan, timeline, version: VERSION };
   }
 
   M.analyze = { analyze, defaults, roleFromName, sanitize, assetKey, VERSION };
