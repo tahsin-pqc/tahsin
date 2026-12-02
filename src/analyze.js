@@ -72,7 +72,7 @@
       (ps.unparsed || []).forEach(u => { if (unparsed.length < 200) unparsed.push(Object.assign({ src: label }, u)); }); nonCrypto += ps.nonCrypto || 0;
       ps.errors.forEach(c => issues.push({ src: label, code: c, level: 'error' }));
       ps.warnings.forEach(c => issues.push({ src: label, code: c, level: 'warning' }));
-      const life = num(s.life, 0, 100, 10), sens = ['high', 'medium', 'low'].includes(s.sens) ? s.sens : 'high', impact = ['high', 'medium', 'low'].includes(s.impact) ? s.impact : 'medium';
+      const lifeGiven = !(s.life == null || s.life === ''), life = num(s.life, 0, 100, 10), sens = ['high', 'medium', 'low'].includes(s.sens) ? s.sens : 'high', impact = ['high', 'medium', 'low'].includes(s.impact) ? s.impact : 'medium';
       const items = ps.items.map(i => {
         const c = P.classify(i.cname || i.text);
         const role = i.roleHint || roleFromName(i.text);
@@ -122,8 +122,8 @@
             ar.push('جهد التغيير تحديث مكتبة، ولم يغيّر الترتيب');
             en.push('the change effort is a library update, which did not change the priority');
           }
-          if (ar.length) it.prWhy = [ar.join('، ') + '.', en.join('; ') + '.'];
-          else if (!it.ctx.cl && !it.ctx.tl && !it.ctx.ce) it.prWhy = ['الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة المصدر ' + life + ' سنة. الترتيب عملي وليس حكمًا نهائيًا.', 'Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the source lifetime of ' + life + ' years was used. The position is a working order, not a verdict.'];
+          if (ar.length) it.prWhy = ['من مجموعة البيانات «' + label + '»: ' + ar.join('، ') + '.', 'From the data set "' + label + '": ' + en.join('; ') + '.'];
+          else if (!it.ctx.cl && !it.ctx.tl && !it.ctx.ce) it.prWhy = ['الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «' + label + '» ' + life + ' سنة ' + (lifeGiven ? 'التي أدخلتها لها' : '(الافتراضية، إذ لم تُدخل لها مدة)') + '. الترتيب عملي وليس حكمًا نهائيًا.', 'Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set "' + label + '" lifetime of ' + life + ' years was used (' + (lifeGiven ? 'the value you entered for that data set' : 'the default, because no lifetime was entered for it') + '). The position is a working order, not a verdict.'];
         } else if (it.status === 'review') pr = 'R';
         else if (it.status === 'pqc' || it.status === 'hybrid') pr = 'M';
         it.pr = pr; it.days = (it.status === 'weak' || it.status === 'vulnerable') ? st.units[unitKey(it)] : 0;
