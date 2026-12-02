@@ -4,7 +4,7 @@
 //   node hash-assets.js --check  fail if the committed SHA256SUMS.txt is stale (CI runs this)
 const fs = require('fs'), crypto = require('crypto');
 const version = require('./package.json').version;
-const files = ['index.html', 'tahsin.mjs', 'tahsin-' + version + '.mjs', 'docs.html', 'trust.html',
+const files = ['index.html', 'verify.html', 'tahsin.mjs', 'tahsin-' + version + '.mjs', 'docs.html', 'trust.html',
   'developers.html', 'api.html', 'quantum.html', 'checklist.html', 'playbook.html', 'glossary.html',
   'faq.html', 'privacy.html', 'terms.html', 'copyright.html', '404.html'];
 const rows = files.filter(f => fs.existsSync(f))
