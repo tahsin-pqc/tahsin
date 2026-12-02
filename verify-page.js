@@ -54,6 +54,21 @@ const body = [
 <span>${B('أعطِ الصفحة ملفات هذا الموقع هنا، أو اخترها، فيكتمل الختم', 'Hand the page this site\'s files here, or choose them, and the seal fills')}</span></label>
 <div class="hint">${B('الملفات تُقرأ داخل المتصفح فقط ولا تُرسل إلى أي مكان.', 'Files are read in the browser only and are never sent anywhere.')}</div>
 <div class="hint" id="note" aria-live="polite"></div>
+<div class="warn" id="webview" hidden>
+<b>${B('أنت تفتح هذه الصفحة داخل متصفح تطبيق، وهو كثيرًا ما يمنع اختيار الملفات.', 'You are reading this inside an app\'s built-in browser, which often blocks file picking.')}</b>
+<span>${B('افتح الصفحة في متصفح هاتفك: في واتساب اضغط ⋯ ثم «فتح في المتصفح»؛ في إنستغرام أو فيسبوك اضغط ⋮ ثم «فتح في متصفح النظام»؛ في تيليجرام اضغط ⋮ ثم «فتح في المتصفح». وإن لم يظهر الخيار، انسخ الرابط وافتحه في متصفحك.', 'Open it in your phone\'s browser: WhatsApp, tap ⋯ then "Open in browser"; Instagram or Facebook, tap ⋮ then "Open in system browser"; Telegram, tap ⋮ then "Open in browser". If the option is missing, copy the address and open it in your browser.')}</span>
+</div>
+<details class="alt" id="alt">
+<summary>${B('لا يفتح منتقي الملفات؟ تحقّق بالنسخ واللصق', 'The file picker does not open? Check by copying and pasting')}</summary>
+<div class="altbody">
+<label class="lbl2" for="paste">${B('الصق محتوى ملف منشور، ويُحسب كما هو', 'Paste the contents of a published file, hashed as pasted')}</label>
+<textarea id="paste" rows="4" dir="ltr" spellcheck="false" placeholder="<!doctype html>…"></textarea>
+<button id="pasteGo" type="button">${B('تحقّق من النص', 'Check the text')}</button> <span id="pasteOut" class="out" aria-live="polite"></span>
+<label class="lbl2" for="hashIn">${B('أو الصق بصمة SHA-256 كما هي (64 حرفًا)', 'Or paste a SHA-256 hash (64 hex characters)')}</label>
+<input id="hashIn" dir="ltr" spellcheck="false" placeholder="3d36affb…">
+<button id="hashGo" type="button">${B('تحقّق من البصمة', 'Check the hash')}</button> <span id="hashOut" class="out" aria-live="polite"></span>
+<p class="hint">${B('اللصق لا يعمل إلا على الملفات النصية، ويُحسب النص كما لصقته تمامًا؛ فإن أضاف محرّرك سطرًا أو غيّر نهايات الأسطر فلن يطابق. البصمة وحدها لا تتأثر بذلك.', 'Pasting works for text files only, and the text is hashed exactly as pasted; if your editor adds a line or changes line endings it will not match. The hash alone is unaffected.')}</p>
+</div></details>
 </div></div>
 <p class="muted">${B('الختم يبدأ مفتوحًا: أعطِ الصفحة ملفات الموقع، فيُغلق كل ملف تتحقق منه قطعته، وحين تُفحص السبعة عشر يُغلق كاملًا. والملف الذي تغيّر يكسر الختم عند موضعه ويبقى مكسورًا.', 'The seal starts open. Hand the page this site\'s files: each one it checks closes its segment, and when all 17 are checked it closes whole. A file that changed breaks the seal at its place and it stays broken.')}</p></section>`,
   `<section class="card" id="what"><h2>${B('ما تفحصه هذه الصفحة', 'What this page checks')}</h2>
