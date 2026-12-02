@@ -50,10 +50,12 @@ const body = [
 <div><em>${B('السجل', 'log')}</em><b id="log">…</b></div>
 <div><em>${B('الجذر', 'manifest root')}</em><b id="root" dir="ltr">…</b></div>
 </div>
+<button id="pick" type="button" class="pick">${B('اختر الملفات', 'Choose files')}</button>
 <label class="drop" id="drop"><input type="file" id="file" multiple hidden>
 <span>${B('أعطِ الصفحة ملفات هذا الموقع هنا، أو اخترها، فيكتمل الختم', 'Hand the page this site\'s files here, or choose them, and the seal fills')}</span></label>
 <div class="hint">${B('الملفات تُقرأ داخل المتصفح فقط ولا تُرسل إلى أي مكان.', 'Files are read in the browser only and are never sent anywhere.')}</div>
 <div class="hint" id="note" aria-live="polite"></div>
+<div class="log" id="log2" aria-live="polite"></div>
 <div class="warn" id="webview" hidden>
 <b>${B('أنت تفتح هذه الصفحة داخل متصفح تطبيق، وهو كثيرًا ما يمنع اختيار الملفات.', 'You are reading this inside an app\'s built-in browser, which often blocks file picking.')}</b>
 <span>${B('افتح الصفحة في متصفح هاتفك: في واتساب اضغط ⋯ ثم «فتح في المتصفح»؛ في إنستغرام أو فيسبوك اضغط ⋮ ثم «فتح في متصفح النظام»؛ في تيليجرام اضغط ⋮ ثم «فتح في المتصفح». وإن لم يظهر الخيار، انسخ الرابط وافتحه في متصفحك.', 'Open it in your phone\'s browser: WhatsApp, tap ⋯ then "Open in browser"; Instagram or Facebook, tap ⋮ then "Open in system browser"; Telegram, tap ⋮ then "Open in browser". If the option is missing, copy the address and open it in your browser.')}</span>
