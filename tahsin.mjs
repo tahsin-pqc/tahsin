@@ -320,7 +320,16 @@
   const M = root.PQCM = root.PQCM || {};
   // Escape every character that can start markup or break out of an attribute.
   const esc = s => String(s == null ? '' : s).replace(/[&<>"'`]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
-  const num = (v, min, max, def) => { v = Number(v); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def; };
+  // A field the user cleared is "not given", not zero: Number('') and Number(null) are both 0, which
+  // used to clamp an empty input to the minimum (a blank Z became 1, a blank Y became 0) and put a
+  // made-up assumption into the report without saying so.
+  const num = (v, min, max, def) => {
+    if (v == null) return def;
+    if (typeof v === 'string' && v.trim() === '') return def;
+    if (typeof v !== 'number' && typeof v !== 'string') return def;
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
+  };
   // CSV cell with spreadsheet formula-injection guard (cells starting with = + - @ are prefixed).
   const csvCell = v => { let s = String(v == null ? '' : v).replace(/\r?\n/g, ' '); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   M.util = { esc, num, csvCell };
@@ -353,8 +362,12 @@
   // A JWT is three base64url segments; the header alone is decoded for its "alg" and the token is
   // then dropped. The payload and signature are never copied into items, wheres, notices or logs.
   const JWTPAT = /\beyJ[A-Za-z0-9_-]{2,4000}\.[A-Za-z0-9_-]{0,4000}\.[A-Za-z0-9_-]{0,4000}/g;
+  // base64url padding: a length of 2 mod 4 needs two '=' and 3 mod 4 needs one. '==='.slice(p) gave a
+  // single '=' for p=2, so atob() refused the string and every header of that length was counted as
+  // an unreadable header instead of having its alg read (a quarter of all header lengths).
   function b64url(s) {
-    s = String(s).replace(/-/g, '+').replace(/_/g, '/'); const p = s.length % 4; if (p) s += '==='.slice(p);
+    s = String(s).replace(/-/g, '+').replace(/_/g, '/'); const p = s.length % 4;
+    if (p === 2) s += '=='; else if (p === 3) s += '=';
     try { return atob(s); } catch (e) { return null; }
   }
   // Returns the alg string, or null when the header cannot be decoded as JSON.
@@ -379,9 +392,21 @@
     if (bad) out.push({ text: 'JWT (unreadable header)', type: 'key', where: bad + ' token(s) with an undecodable header; discarded' });
     return out;
   }
+  // The pattern rescans up to 4000 characters from every "eyJ" start, and '-' both sits inside the
+  // character class and counts as a word boundary, so a line of "eyJ-" costs about a thousand steps
+  // per byte: 1 MB took ~2 s of blocked main thread, and a streamed file has no size cap (a 16 MB
+  // line, the maximum a single line may be, took about half a minute). A maximal token is 12 KB, so
+  // the scan is confined to a fixed window per line and the rest of the line is left as it was.
+  const JWT_WINDOW = 16 * 1024;
   function collectJwt(state, line) {
     if (line.indexOf('eyJ') < 0) return line;
-    return line.replace(JWTPAT, m => { const a = jwtAlgOf(m); if (a === null) state.jwtBad++; else state.jwt.set(a, (state.jwt.get(a) || 0) + 1); return ' '; });
+    const scan = m => { const a = jwtAlgOf(m); if (a === null) state.jwtBad++; else state.jwt.set(a, (state.jwt.get(a) || 0) + 1); return ' '; };
+    if (line.length <= JWT_WINDOW) return line.replace(JWTPAT, scan);
+    if (line.indexOf('eyJ', JWT_WINDOW) >= 0 && !state.jwtCut) {
+      state.jwtCut = true;
+      if (state.warnings) state.warnings.push('jwt-scan-truncated');
+    }
+    return line.slice(0, JWT_WINDOW).replace(JWTPAT, scan) + line.slice(JWT_WINDOW);
   }
   const cleanTok = (v, n) => String(v == null ? '' : v).replace(/[^A-Za-z0-9_.-]/g, '').slice(0, n || 24);
   // JWK public metadata only: kty/crv/RSA bit length. n/e/x/y/k values are never copied out.
@@ -427,11 +452,16 @@
   }
   // Stateful streaming scanner: push lines, end() flushes and returns items.
   function createTextScan() {
-    const state = { out: [], lastRsa: null, jwt: new Map(), jwtBad: 0 }; let prev = null;
+    const state = { out: [], lastRsa: null, jwt: new Map(), jwtBad: 0, jwtCut: false, warnings: [] }; let prev = null;
     return {
       push(line) { if (prev !== null) textScanLine(state, prev, line); prev = line; },
       count() { return state.out.length; },
-      end() { if (prev !== null) { textScanLine(state, prev, ''); prev = null; } state.out.push(...jwtItems(state.jwt, state.jwtBad)); return state.out; }
+      end() {
+        if (prev !== null) { textScanLine(state, prev, ''); prev = null; }
+        state.out.push(...jwtItems(state.jwt, state.jwtBad));
+        state.out.warnings = state.warnings; // scan notices (e.g. jwt-scan-truncated) travel with the items
+        return state.out;
+      }
     };
   }
   function textScanLines(iter) { const s = createTextScan(); for (const line of iter) s.push(line); return s.end(); }
@@ -554,7 +584,7 @@
     if (clean.length >= 256 && nonPrintableRatio(clean) > 0.02) { res.mode = 'error'; res.errors.push('binary-input'); return res; }
     const t = clean.trim();
     // JWT audit: read each token's header alg, drop the token, keep only the aggregated result.
-    const jwtAcc = { jwt: new Map(), jwtBad: 0 };
+    const jwtAcc = { jwt: new Map(), jwtBad: 0, jwtCut: false, warnings: res.warnings };
     const stripped = collectJwt(jwtAcc, clean);
     const jwtExtra = jwtItems(jwtAcc.jwt, jwtAcc.jwtBad);
     if (/^(<\?xml|<!--|<!|<nmaprun|<)/i.test(t)) return finish(nmapScan(stripped), jwtExtra);
@@ -804,7 +834,7 @@
       if (scan.count() >= cap) { truncated = true; break; }
     }
     const items = scan.end();
-    return { mode: 'scan', items: truncated ? items.slice(0, cap) : items, truncated, lines: lineNo };
+    return { mode: 'scan', items: truncated ? items.slice(0, cap) : items, truncated, lines: lineNo, warnings: items.warnings || [] };
   }
 
   M.stream = { CHUNK, OVERLAP, MAX_LINE, chunks, lines, scanSecrets, streamTextScan };
@@ -1531,7 +1561,7 @@
 // the reason, never as an empty success.
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
-  const LIMITS = { bytes: 16 * 1024 * 1024, entries: 500, certs: 200 };
+  const LIMITS = { bytes: 16 * 1024 * 1024, entries: 500, certs: 200, iterations: 1000000, salt: 1024 };
   // TextEncoder is read lazily: the module must load even where the environment provides it only at call time.
   const bytesOf = str => new (root.TextEncoder || TextEncoder)().encode(str);
 
@@ -1736,6 +1766,12 @@
     if (kp.length < 2) return { ok: false, error: 'kdf-unsupported' };
     const salt = kp[0].val;
     const iter = kp[1].val.reduce(function (a, x) { return a * 256 + x; }, 0);
+    // The iteration count and the salt come from the file, and PBKDF2 cost grows linearly with both:
+    // an unpatched 2.5 KB PKCS#12 with 16.7 million iterations held the tab for 2 s, and the same file
+    // with a 4-byte count (4.29 billion) would hold it for about nine minutes with no way to cancel.
+    if (!Number.isFinite(iter) || iter < 1) return { ok: false, error: 'kdf-iterations-invalid' };
+    if (iter > LIMITS.iterations) return { ok: false, error: 'kdf-iterations-too-large:' + iter };
+    if (salt.length > LIMITS.salt) return { ok: false, error: 'kdf-salt-too-large:' + salt.length };
     const schemeKids = w.kids(p2[1]);
     const schemeOid = oidOf(schemeKids[0]);
     const bits = schemeOid === '2.16.840.1.101.3.4.1.2' ? 128 : schemeOid === '2.16.840.1.101.3.4.1.22' ? 192 : schemeOid === '2.16.840.1.101.3.4.1.42' ? 256 : 0;
@@ -1903,7 +1939,12 @@
     out.lines = lines.length;
     if (lines.length > LIMITS.lines) { out.error = 'too-many-lines'; return out; }
     const seen = new Set();
+    // The cap is a cap on the work and on the report. It used to sit inside the per-line rule loop and
+    // returned from that one rule, so the next line carried on adding findings and a file could report
+    // any number of them. Now the scan stops at the cap and says that it stopped.
+    let full = false;
     lines.forEach((line, i) => {
+      if (full) return;
       if (line.length > 4000) line = line.slice(0, 4000);
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) return; // a comment line is not a call
       for (const r of RULES) {
@@ -1918,10 +1959,11 @@
         if (!alg.length && r.needsAlg) f.hint = f.hint || 'algorithm-dynamic';
         out.findings.push(f);
         alg.forEach(a => out.items.push({ text: a, type: 'code', where: (name || 'snippet') + ':' + (i + 1) }));
-        if (out.findings.length >= LIMITS.findings) return;
+        if (out.findings.length >= LIMITS.findings) { full = true; break; }
       }
     });
     out.ok = true;
+    if (full) out.notes.push('js-findings-truncated');
     if (!out.findings.length) out.notes.push('js-no-crypto-calls');
     if (out.findings.some(f => f.hint === 'algorithm-dynamic')) out.notes.push('js-dynamic-algorithm');
     if (out.findings.some(f => f.rule === 'math-random')) out.notes.push('js-weak-random');
@@ -2613,6 +2655,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'cert-parse-failed': ['تعذّر تحليل شهادة (بنية DER غير سليمة أو غير مدعومة). تُركت ولم تدخل النتائج.', 'A certificate could not be parsed (malformed or unsupported DER). It was skipped and is not in the results.'],
     'cert-too-large': ['شهادة أكبر من المتوقع (أكثر من ~500 كيلوبايت)؛ تُركت.', 'A certificate larger than expected (over ~500 KB); it was skipped.'],
     'too-many-certs': ['أكثر من 100 شهادة في الملف؛ حُلّلت أول 100 فقط.', 'More than 100 certificates in the file; only the first 100 were analysed.'],
+    'jwt-scan-truncated': ['سطر واحد أطول من 16 كيلوبايت وفيه رمز JWT بعد هذا الحد: بُحث عن الرموز في أول 16 كيلوبايت من السطر فقط، حمايةً من تعليق الصفحة. راجع هذا السطر يدويًا.', 'A single line is longer than 16 KB and holds a JWT beyond that point: tokens were looked for in the first 16 KB of the line only, to keep the page from freezing. Check that line by hand.'],
     'tls13-missing': ['لم يُفعَّل TLS 1.3 في هذا الإعداد. TLS 1.3 نفسه ليس مقاومًا للكمّي، لكنه أساس تبادل المفاتيح الهجين (مثل X25519MLKEM768) أثناء الانتقال. فعّله حيثما يدعمه الخادم.', 'TLS 1.3 is not enabled in this config. TLS 1.3 itself is not post-quantum, but it is the base for hybrid key exchange (e.g. X25519MLKEM768) during the transition. Enable it where the server supports it.'],
     'tls-expr-not-expanded': ['قائمة التشفير تحوي تعبيرات OpenSSL (مثل HIGH أو !aNULL أو @STRENGTH) لا تُفكَّك هنا. حُلّلت الخوارزميات المكتوبة بالاسم فقط؛ نفّذ openssl ciphers -v على الخادم لمعرفة القائمة الفعلية وأعد تحليلها.', 'The cipher list contains OpenSSL expressions (like HIGH, !aNULL or @STRENGTH) that are not expanded here. Only suites written by name were analysed; run openssl ciphers -v on the server for the effective list and analyse that.'],
     'ssh-relative-list': ['قائمة خوارزميات SSH بادئة نسبية (+ أو - أو ^): المجموعة الفعلية تعتمد على القائمة الافتراضية لإصدار OpenSSH. حُلّلت الأسماء المذكورة صراحة فقط.', 'An SSH algorithm list uses a relative prefix (+, - or ^): the effective set depends on your OpenSSH version defaults. Only the names listed explicitly were analysed.'],
@@ -2771,7 +2814,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
       T('لا يفحص شبكة ولا يتحقق من الخوادم: ما يقدمه الاكتشاف أسماء من سجلات عامة (شفافية الشهادات وDNS) لنطاق تكتبه. جودة النتيجة من جودة مخرجات الماسحات المدخلة، والأصول التي فاتت الماسح غير موجودة هنا.', 'It does not scan a network or check servers: discovery only suggests names from public records (Certificate Transparency and DNS) for a domain you type. Quality depends on the scanner output provided, and assets the scanner missed are not here.'),
       T('الخوارزميات غير المعروفة تُعلَّم "للمراجعة" وليست "آمنة". دور الخوارزمية (توقيع أم تبادل مفاتيح) يُستنتج من الاسم وقد يخطئ.', 'Unknown algorithms are marked "review", not "safe". The role of an algorithm (signature vs key exchange) is inferred from its name and can be wrong.'),
       T('نسبة التقدم = (أصول PQC + نصف الهجين) ÷ الأصول التي تحتاج انتقالًا أو أنجزته. أصول AES-256 وSHA-256 وإصدار TLS 1.3 لا تُحتسب "جاهزة كمّيًا" تلقائيًا (تُعرض كـ"كلاسيكي")، لأن جاهزيتها تتوقف على التنفيذ وإدارة المفاتيح وتبادل المفاتيح داخل البروتوكول. ليست درجة معتمدة.', 'Progress = (PQC assets + half of hybrid) / assets that need migration or already migrated. AES-256, SHA-256 and the TLS 1.3 version are not counted as "quantum-ready" automatically (shown as "classical"): that depends on implementation, key management and the key exchange inside the protocol. Not a certified score.'),
-      T('جميع البيانات تُعالج داخل متصفحك ولا تُرسل إلى أي خادم.', 'All data is processed in your browser and sent to no server.')].map(x => `<li>${x}</li>`).join('')}</ul><p class="muted">${T('تاريخ التقرير', 'Report date')}: ${esc(date)} · ${T('إصدار المحرك', 'Engine version')} ${esc(a.version.engine)} · ${T('قواعد بتاريخ', 'rules dated')} ${esc(a.version.rules)}</p></section></article>`;
+      T('تُعالج الملفات والنصوص داخل متصفحك ولا تُرسل إلى أي خادم لنا؛ لا يوجد خادم لنا. الاستثناء الوحيد: عند ضغطك زر الاكتشاف تُرسل أسماء النطاقات التي تكتبها إلى أربع خدمات عامة (crt.sh وapi.certspotter.com وdns.google وcloudflare-dns.com) ويُقرأ ردّها؛ لا يُرسل أي ملف ولا أي محتوى آخر، ولا يحدث أي طلب إن لم تضغط الزر.', 'Files and text are processed in your browser and are not sent to any server of ours; we run no server. The one exception: when you press Discover, the domain names you type are sent to four public services (crt.sh, api.certspotter.com, dns.google and cloudflare-dns.com) and their answer is read; no file and no other content is sent, and no request happens if you do not press the button.')].map(x => `<li>${x}</li>`).join('')}</ul><p class="muted">${T('تاريخ التقرير', 'Report date')}: ${esc(date)} · ${T('إصدار المحرك', 'Engine version')} ${esc(a.version.engine)} · ${T('قواعد بتاريخ', 'rules dated')} ${esc(a.version.rules)}</p></section></article>`;
     return labelTables(h);
   }
 
@@ -2843,16 +2886,25 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
     });
     return out;
   }
+  // Service requests go by email to the published address. The GitHub form is the fallback.
+  const REQUEST_EMAIL = 'farloko19@gmail.com';
   const CONSULT = 'https://github.com/tahsin-pqc/tahsin/issues/new';
-  function mailto(a, lang, date) {
+  function requestBody(a, lang, date) {
     const ar = lang === 'ar', c = a.counts;
-    const subject = ar ? 'طلب استشارة: تقرير تحصين' : 'Consultation request: Tahsin report';
-    const body = ar
-      ? `مرحبًا،\n\nأرغب في استشارة بخصوص جاهزية التشفير المقاوم للكمّي.\nملخص التقرير (${date}): ${c.total} أصل، ${c.atRisk} معرّض أو مكسور، P0=${c.P0}، P1=${c.P1}، مستوى الخطر: ${a.level}.\n\nالجهة:\nأفضل وقت للتواصل:\nتفاصيل إضافية:\n`
-      : `Hello,\n\nI would like to ask for a consultation about post-quantum cryptography readiness.\nReport summary (${date}): ${c.total} assets, ${c.atRisk} at-risk or broken, P0=${c.P0}, P1=${c.P1}, risk level: ${a.level}.\n\nOrganisation:\nBest time to reach me:\nAdditional details:\n`;
-    return CONSULT + '?template=feedback.yml&title=' + encodeURIComponent(subject) + '&what=' + encodeURIComponent(body);
+    return ar
+      ? `مرحبًا،\n\nأرغب في استشارة بخصوص جاهزية التشفير المقاوم للكمّي.\nملخص التقرير (${date}): ${c.total} أصل، ${c.atRisk} معرّض أو مكسور، P0=${c.P0}، P1=${c.P1}، مستوى الخطر: ${a.level}.\n\nالاسم:\nالجهة:\nطريقة التواصل المفضلة:\nما يشمله العمل عندنا:\nالموعد الذي تحتاجه:\nتفاصيل إضافية:\n`
+      : `Hello,\n\nI would like to ask for a consultation about post-quantum cryptography readiness.\nReport summary (${date}): ${c.total} assets, ${c.atRisk} at-risk or broken, P0=${c.P0}, P1=${c.P1}, risk level: ${a.level}.\n\nName:\nOrganisation:\nPreferred contact:\nWhat it would cover on our side:\nWhen you need it:\nAdditional details:\n`;
   }
-  M.solutions = { GUIDES: G, relevant, mailto, CONSULT };
+  function requestSubject(lang) {
+    return lang === 'ar' ? 'طلب استشارة - تحصين' : 'Consultation request - Tahsin';
+  }
+  function mailto(a, lang, date) {
+    return 'mailto:' + REQUEST_EMAIL + '?subject=' + encodeURIComponent(requestSubject(lang)) + '&body=' + encodeURIComponent(requestBody(a, lang, date));
+  }
+  function githubFallback(a, lang, date) {
+    return CONSULT + '?template=feedback.yml&title=' + encodeURIComponent(requestSubject(lang)) + '&what=' + encodeURIComponent(requestBody(a, lang, date));
+  }
+  M.solutions = { GUIDES: G, relevant, mailto, githubFallback, REQUEST_EMAIL, CONSULT };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 // Scan history kept in the browser (localStorage) only. Nothing leaves the device. Stores aggregate numbers, never asset names.
