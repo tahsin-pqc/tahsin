@@ -111,5 +111,31 @@
     var items = e.dataTransfer && e.dataTransfer.files;
     if (items) [].slice.call(items).forEach(handle);
   });
+  // In-app browsers (WhatsApp, Instagram, Facebook, Telegram) often block the file picker.
+  var ua = navigator.userAgent || '';
+  if (/WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Telegram|Line\/|Snapchat/i.test(ua)) {
+    var wv = document.getElementById('webview'); if (wv) wv.hidden = false;
+    var al = document.getElementById('alt'); if (al) al.open = true;
+  }
+  function findHash(h) { for (var k = 0; k < M.files.length; k++) if (M.files[k].sha256 === h) return k; return -1; }
+  function out(id, t) { var e = document.getElementById(id); if (e) e.textContent = t; }
+  var pb = document.getElementById('pasteGo');
+  if (pb) pb.addEventListener('click', function () {
+    var txt = (document.getElementById('paste').value || '');
+    if (!txt) { out('pasteOut', T('الصق محتوى ملف أولًا.', 'Paste a file\'s contents first.')); return; }
+    sha256(enc(txt)).then(function (h) {
+      var i = findHash(h);
+      if (i < 0) { out('pasteOut', T('لا يطابق أي ملف منشور في هذه النسخة.', 'It matches no published file in this release.')); return; }
+      close(i); out('pasteOut', T('مطابق: ', 'Matches: ') + M.files[i].path);
+    });
+  });
+  var hb = document.getElementById('hashGo');
+  if (hb) hb.addEventListener('click', function () {
+    var h = (document.getElementById('hashIn').value || '').trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(h)) { out('hashOut', T('البصمة 64 حرفًا سداسيًا.', 'A hash is 64 hex characters.')); return; }
+    var i = findHash(h);
+    if (i < 0) { out('hashOut', T('ليست بصمة أي ملف منشور في هذه النسخة.', 'Not the hash of any file published in this release.')); return; }
+    close(i); out('hashOut', T('مطابق: ', 'Matches: ') + M.files[i].path);
+  });
   setCount();
 })();
