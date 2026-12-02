@@ -130,6 +130,8 @@
         it.expLife = lifeFor;
         it.expYear = (it.status === 'vulnerable' || it.status === 'weak') && lifeFor > st.Z ? st.now + st.Z : null;
         it.expDeadline = it.expYear ? it.expYear - st.Y : null;
+        // What an adversary gains if this asset falls, from the primitive and the role only.
+        it.gain = M.impact ? M.impact.of(it) : null;
         // Composite cipher suites and signature algorithms split into components (src/suites.js,
         // ported from the reviewed tahsin-pro engine). Parts are display-only: scoring is unchanged.
         // CBOM 'algorithm' assets are excluded: a bare 'AES256-GCM' there is an algorithm, not a suite.
