@@ -143,3 +143,41 @@ test('a conflict names every source involved, and one asset seen once is never a
   const one = M.analyze.analyze({ Y: 5, Z: 15, sources: [{ label: 'a', text: 'RSA-2048', life: 20 }] });
   assert.equal(one.conflicts.length, 0);
 });
+
+// Ranking honesty: the defaults, the exposure predicate and the at-risk count must agree with each other.
+test('the default Z is the conservative assumption, not a reassuring one', () => {
+  const { M } = require('./helpers');
+  const d = M.analyze.defaults();
+  assert.equal(d.Z, 10, 'default Z');
+  assert.equal(d.Zcons, d.Z, 'default Z equals the conservative scenario');
+});
+
+test('the timeline and the ranking use the same exposure predicate', () => {
+  const { M } = require('./helpers');
+  const a = M.analyze.analyze({ sources: [{ label: 's', text: 'RSA-2048\nECDSA-P256', life: 8 }] });
+  for (const it of a.list) {
+    const exposed = (it.status === 'vulnerable' || it.status === 'weak') && (it.role === 'sig' ? it.tl : it.cl) + a.st.Y > a.st.Z;
+    assert.equal(!!it.expYear, exposed, it.text + ' timeline disagrees with the ranking');
+  }
+});
+
+test('the at-risk count is the Mosca set, not every broken asset', () => {
+  const { M } = require('./helpers');
+  const a = M.analyze.analyze({ sources: [{ label: 's', text: 'RSA-2048\nMD5\nSHA-1', life: 8 }] });
+  assert.ok(a.counts.atRisk <= a.mosca.scenarios.find(s => s.Z === a.st.Z).total, 'at-risk must not exceed the Mosca set');
+  assert.equal(a.counts.brokenNow, a.counts.weak, 'broken today is reported separately');
+});
+
+test('a root CA or a firmware key does not sit at P3 by default', () => {
+  const { M } = require('./helpers');
+  const a = M.analyze.analyze({ sources: [{ label: 's', text: 'Root CA RSA-4096\nfirmware signing key ECDSA-P256', life: 8 }] });
+  for (const it of a.list) assert.notEqual(it.pr, 'P3', it.text + ' is ' + it.pr);
+});
+
+test('the printed report carries migrated / need, not a percentage headline', () => {
+  const { M } = require('./helpers');
+  const a = M.analyze.analyze({ sources: [{ label: 's', text: 'RSA-2048\nML-KEM-768', life: 8 }] });
+  const html = M.report.report(a, 'en', '2026-12-02');
+  assert.ok(html.includes(a.migrated + ' / ' + a.need), 'numerator and denominator shown');
+  assert.ok(!/Progress toward PQC<\/span>/.test(html), 'the percentage KPI is gone');
+});
