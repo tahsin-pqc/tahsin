@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tahsin-pqc.github.io/tahsin/docs/schema/tahsin-report-1.0.schema.json",
+  "title": "Tahsin analysis report, version 1.0",
+  "description": "The JSON export of a Tahsin analysis. Tahsin is a planning aid, not an audit: the priorities and the readiness indicator are this tool's own assessment, not a compliance finding.",
+  "type": "object",
+  "required": ["tool", "engine", "rules_date", "generated", "assumptions", "summary", "assets"],
+  "additionalProperties": true,
+  "properties": {
+    "tool": { "type": "string" },
+    "engine": { "type": "string", "description": "Version of the analysis engine that produced the report." },
+    "rules_date": { "type": "string", "description": "Date the classification rules were last changed." },
+    "generated": { "type": "string", "description": "Date the report was generated, YYYY-MM-DD." },
+    "organisation": { "type": ["string", "null"] },
+    "assumptions": {
+      "type": "object",
+      "required": ["Y", "Z_central", "Z_optimistic", "Z_conservative"],
+      "additionalProperties": true,
+      "properties": {
+        "Y": { "type": "number", "description": "Years assumed to migrate." },
+        "Z_central": { "type": "number" },
+        "Z_optimistic": { "type": "number" },
+        "Z_conservative": { "type": "number" },
+        "team": { "type": "number" },
+        "units": { "type": "string" }
+      }
+    },
+    "summary": { "type": "object", "additionalProperties": true },
+    "progress_percent": { "type": "number" },
+    "risk_level": { "type": "string" },
+    "effort_person_days": { "type": "number" },
+    "inputs": {
+      "type": "array",
+      "description": "One entry per input file, with its SHA-256 so the report can be tied to the exact bytes analysed.",
+      "items": {
+        "type": "object",
+        "required": ["label", "format"],
+        "properties": {
+          "label": { "type": "string" },
+          "format": { "type": "string" },
+          "bytes": { "type": ["integer", "null"] },
+          "sha256": { "type": ["string", "null"] },
+          "assets": { "type": "integer" }
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["asset", "type", "priority"],
+        "additionalProperties": true,
+        "properties": {
+          "asset": { "type": "string" },
+          "type": { "type": "string" },
+          "class": { "type": ["string", "null"] },
+          "family": { "type": ["string", "null"] },
+          "status": { "type": ["string", "null"] },
+          "priority": { "type": "string", "enum": ["P0", "P1", "P2", "P3", "M"], "description": "P0 to P3 are migration priorities; M marks an asset that is already quantum-resistant." },
+          "priority_reason": { "type": ["string", "null"] },
+          "data_lifetime_years": { "type": ["number", "null"] },
+          "migration_deadline_year": { "type": ["integer", "null"] },
+          "effort_person_days": { "type": "number" },
+          "locations": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "plan": { "type": "array" },
+    "notices": { "type": "array" }
+  }
+}
