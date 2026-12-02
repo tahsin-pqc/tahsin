@@ -25,4 +25,11 @@ fs.writeFileSync('tahsin.mjs', out);
 // The version-pinned copy never changes for a released version; the site pins it and its hash.
 const pinned = 'tahsin-' + version + '.mjs';
 fs.writeFileSync(pinned, out);
-console.log('tahsin.mjs and ' + pinned + ',', fs.statSync('tahsin.mjs').size, 'bytes');
+// Publish the hash of what was just built: the page builders print it in the footer, and
+// hash-assets.js puts it in the release manifest. Written before the pages are built.
+const crypto = require('crypto');
+const sha256 = crypto.createHash('sha256').update(out).digest('hex');
+const sha384 = 'sha384-' + crypto.createHash('sha384').update(out).digest('base64');
+fs.mkdirSync('data', { recursive: true });
+fs.writeFileSync('data/module-hash.json', JSON.stringify({ file: 'tahsin.mjs', pinned, version, sha256, sha384, bytes: Buffer.byteLength(out) }, null, 2) + '\n');
+console.log('tahsin.mjs and ' + pinned + ',', fs.statSync('tahsin.mjs').size, 'bytes, sha256 ' + sha256);
