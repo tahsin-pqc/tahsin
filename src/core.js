@@ -25,7 +25,7 @@
       why: ['Collisions are practical today. Not safe for signatures.', 'التصادمات عملية اليوم. غير آمنة للتوقيعات.'],
       fix: ['SHA-256/384 or SHA-3.', 'SHA-256/384 أو SHA-3.'] },
     { id: 'sshrsa', re: /(^|[^a-z])ssh-rsa([^a-z]|$)/, kind: 'weak', sev: 4, name: 'ssh-rsa (RSA/SHA-1)',
-      why: ['ssh-rsa signs with SHA-1. RFC 9142 (2022) moved it to MUST NOT sign and SHOULD NOT verify because SHA-1 collisions exist. A classical weakness, not a quantum one.', 'ssh-rsa يوقّع بـ SHA-1. قرار RFC 9142 (2022) جعله MUST NOT للتوقيع وSHOULD NOT للتحقق لوجود تصادمات عملية في SHA-1. ضعف كلاسيكي وليس كمّيًا.'],
+      why: ['ssh-rsa means the ssh-rsa signature algorithm, which hashes with SHA-1. RFC 8332 defines the rsa-sha2-256/512 replacements, OpenSSH 8.8 (2021) disabled ssh-rsa by default, and NIST SP 800-131A Rev.2 disallows SHA-1 for digital signatures. A classical weakness, not a quantum one.', 'ssh-rsa يعني خوارزمية التوقيع ssh-rsa التي تستخدم SHA-1. RFC 8332 يعرّف البديلين rsa-sha2-256/512، وOpenSSH 8.8 (2021) عطّل ssh-rsa افتراضيًا، وNIST SP 800-131A Rev.2 تمنع SHA-1 في التوقيعات الرقمية. ضعف كلاسيكي وليس كمّيًا.'],
       fix: ['Enable rsa-sha2-256/512, ssh-ed25519 or ECDSA host and user keys instead; plan for ML-DSA signatures when OpenSSH supports them.', 'فعّل rsa-sha2-256/512 أو مفاتيح ssh-ed25519 أو ECDSA بدلًا منها؛ وخطط لتوقيعات ML-DSA عندما يدعمها OpenSSH.'] },
     { id: 'sshdss', re: /(^|[^a-z])ssh-dss([^a-z]|$)/, kind: 'weak', sev: 4, name: 'ssh-dss (1024-bit DSA/SHA-1)',
       why: ['ssh-dss is fixed at 1024-bit DSA with SHA-1; OpenSSH disabled it by default in 2015 (release 7.0). Broken classically, and DSA is also quantum-vulnerable.', 'ssh-dss ثابت على DSA بحجم 1024 بت مع SHA-1؛ عطّله OpenSSH افتراضيًا عام 2015 (الإصدار 7.0). مكسور كلاسيكيًا، وDSA أيضًا ضعيف كمّيًا.'],
@@ -46,7 +46,7 @@
       why: ['Considered quantum-resistant at this size.', 'تُعتبر مقاومة للكمّي بهذا الحجم.'], fix: ['No action.', 'لا إجراء.'] },
     { id: 'tls', re: /tls[- ]?v?1\.[23]/, kind: 'ok', sev: 0, name: 'TLS 1.2/1.3',
       why: ['Modern protocol version. Key exchange inside it is assessed separately.', 'إصدار بروتوكول حديث. تبادل المفاتيح بداخله يُقيَّم بشكل منفصل.'], fix: ['No action.', 'لا إجراء.'] },
-    { id: 'pqc', re: /(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|(^|[^a-z])(xmss|lms|hss)([^a-z]|$)|falcon|fn-?dsa|hqc|sntrup)/, kind: 'pqc', sev: 0, name: 'Post-quantum',
+    { id: 'pqc', re: /(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|xmss|hss[\/_ -]?lms|lms[\/_ -]?(sha|m32)|hss[\/_ -]?(sha|lms)|falcon|fn-?dsa|hqc|sntrup)/, kind: 'pqc', sev: 0, name: 'Post-quantum',
       why: ['NIST post-quantum standard or hash-based signature.', 'معيار NIST للتشفير المقاوم للكمّي أو توقيع قائم على الهاش.'], fix: ['No action.', 'لا إجراء.'] }
   ];
   const norm = s => String(s || '').toLowerCase().replace(/_/g, '-');
@@ -115,11 +115,14 @@
     let std = m ? m[2] : '', pq = null;
     // PQC naming status. Does not change the readiness class; only labels the name. FIPS 203-205 are final (Aug 2024).
     if (c.status === 'pqc' || c.status === 'hybrid') {
-      const fin = /(ml-?kem|mlkem|ml-?dsa|mldsa|slh-?dsa)/.test(t) || /(^|[^a-z])(xmss|lms|hss)([^a-z]|$)/.test(t);
-      if (/draft|kyber|dilithium|sphincs/.test(t) && !/ml-?kem|ml-?dsa|slh-?dsa/.test(t)) pq = 'pre-standard';
+      const stateful = /xmss|hss[\/_ -]?lms|lms[\/_ -]?(sha|m32)|hss[\/_ -]?(sha|lms)/.test(t);
+      const fin = /(ml-?kem|mlkem|ml-?dsa|mldsa|slh-?dsa)/.test(t);
+      if (stateful) pq = 'stateful';
+      else if (/draft|kyber|dilithium|sphincs/.test(t) && !fin) pq = 'pre-standard';
       else if (/falcon|fn-?dsa|hqc|sntrup/.test(t) && !fin) pq = 'not-final';
       else if (fin) pq = 'final';
-      if (pq === 'pre-standard') std = 'Pre-standard name (Kyber/Dilithium/SPHINCS+ or a draft hybrid). The final NIST standards are ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205); plan a migration to those. https://csrc.nist.gov/pubs/fips/203/final';
+      if (pq === 'stateful') std = 'NIST SP 800-208 stateful hash-based signatures (XMSS/LMS/HSS). Approved for narrow uses where the private key state can be managed; not FIPS 203/204/205 and not a stateless signature. https://csrc.nist.gov/pubs/sp/800/208/final';
+      else if (pq === 'pre-standard') std = 'Pre-standard name (Kyber/Dilithium/SPHINCS+ or a draft hybrid). The final NIST standards are ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205); plan a migration to those. https://csrc.nist.gov/pubs/fips/203/final';
       else if (pq === 'not-final') std = 'Not one of the final FIPS 203-205 algorithms. FN-DSA (Falcon, planned FIPS 206) and HQC (planned FIPS 207) were not published as final standards when last checked; sntrup is not a NIST standard. Check https://csrc.nist.gov/projects/post-quantum-cryptography before relying on it.';
     }
     return Object.assign(c, { cls, family: family(t), standard: std, pqStatus: pq, lastReviewed: '2026-11-30' });
