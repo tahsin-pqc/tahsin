@@ -28,6 +28,7 @@
     return M.files.map(function (f) { return { path: f.path, sha256: f.sha256, bytes: f.bytes }; })
       .sort(function (a, b) { return a.path < b.path ? -1 : a.path > b.path ? 1 : 0; });
   }
+  function note(t) { var n = document.getElementById('note'); if (n) n.textContent = t; }
   function setCount() {
     nEl.textContent = count + ' / ' + M.files.length;
     if (count === M.files.length && !broken) fp.classList.add('on');
@@ -90,7 +91,8 @@
           // Not a published name: match by hash, so a renamed copy still counts.
           for (var j = 0; j < M.files.length; j++) if (M.files[j].sha256 === h) { i = j; break; }
         }
-        if (i < 0) return;
+        if (i < 0) { note(T('هذا الملف ليس من ملفات هذه النسخة.', 'That file is not one of this release\'s files.')); return; }
+        note('');
         if (M.files[i].sha256 === h) close(i); else crack(i);
       });
     });
