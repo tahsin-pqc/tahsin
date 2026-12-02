@@ -15,6 +15,9 @@
   const RFC8446 = { label: 'RFC 8446', url: 'https://www.rfc-editor.org/rfc/rfc8446' };
   const F203 = { label: 'NIST FIPS 203 (ML-KEM)', url: 'https://csrc.nist.gov/pubs/fips/203/final' };
   const F204 = { label: 'NIST FIPS 204 (ML-DSA)', url: 'https://csrc.nist.gov/pubs/fips/204/final' };
+  const F205 = { label: 'NIST FIPS 205 (SLH-DSA)', url: 'https://csrc.nist.gov/pubs/fips/205/final' };
+  const SP208 = { label: 'NIST SP 800-208 (stateful hash-based signatures)', url: 'https://csrc.nist.gov/pubs/sp/800/208/final' };
+  const RFC8332 = { label: 'RFC 8332', url: 'https://www.rfc-editor.org/rfc/rfc8332' };
 
   // status: 'dep2030-dis2035' | 'not-approved-new' | 'disallowed-sig' | 'not-approved' | 'approved'
   //       | 'rfc-deprecated' | 'final-standard' | 'no-algorithm'
@@ -103,9 +106,13 @@
 
   const QUANTUM = {
     shor: ['مكسور أمام حاسوب كمّي كبير (خوارزمية Shor)، والبيانات الملتقطة اليوم تُفك لاحقًا', 'broken by a large quantum computer (Shor), so data captured today can be decrypted later'],
+    shorsig: ['مكسور أمام حاسوب كمّي كبير (خوارزمية Shor): الخطر تزوير التوقيع ما دام المفتاح موثوقًا، وليس فك بيانات التُقطت اليوم (HNDL يخص تبادل المفاتيح، NIST IR 8547 §3)', 'broken by a large quantum computer (Shor): the risk is forgery while the key is still trusted, not decryption of data captured today (HNDL applies to key establishment, NIST IR 8547 §3)'],
     grover: ['تنخفض هامش القوة إلى النصف (Grover) ولا يُكسر', 'Grover halves the strength margin; it is not broken'],
     none: ['لا كسر كمّي معروف عند هذا الحجم', 'no known quantum break at this size'],
-    proto: ['إصدار بروتوكول؛ تبادل المفاتيح والشهادة يُقيَّمان منفصلين', 'a protocol version; key exchange and certificates are assessed separately']
+    proto: ['إصدار بروتوكول؛ تبادل المفاتيح والشهادة يُقيَّمان منفصلين', 'a protocol version; key exchange and certificates are assessed separately'],
+    hybrid: ['يجمع مكوّنًا كلاسيكيًا مع PQC، ويبقى آمنًا ما دام أحد المكوّنين آمنًا (NIST IR 8547 §3.2.1)؛ يُخطَّط لانتقال ثانٍ إلى PQC وحده', 'combines a classical component with PQC and stays secure while at least one component is secure (NIST IR 8547 §3.2.1); plan a second transition to PQC-only'],
+    stateful: ['توقيع قائم على الهاش بحالة مفتاح: مقاوم للكمّي، وخطر التشغيل هو إعادة استخدام حالة المفتاح الخاص', 'hash-based signature with key state: quantum-resistant, and its operational risk is private-key state reuse'],
+    sweet32: ['3DES له بلوك 64 بت: هجوم Sweet32 يكسر الجلسات الطويلة، وهو متقادم وممنوع بعد 2023 في معايير NIST؛ ليس مكسورًا بالطريقة نفسها التي كُسر بها DES وRC4', '3DES has a 64-bit block: the Sweet32 birthday attack breaks long-lived sessions; it is deprecated and disallowed after 2023 in NIST standards, and it is not broken in the same way DES and RC4 are']
   };
 
   function nistLine(nist) {
@@ -113,11 +120,17 @@
     if (s === 'dep2030-dis2035') return ['NIST IR 8547: يُوقف استحسان الاستخدام بعد 2030 ويُمنع بعد 2035 (تواريخ NIST وليست مواعيد قانونية خليجية)', 'NIST IR 8547: deprecated after 2030 and disallowed after 2035 (NIST dates, not Gulf legal deadlines)'];
     if (s === 'not-approved-new') return ['FIPS 186-5 لم تعد تعتمد DSA لتوقيعات جديدة', 'FIPS 186-5 no longer approves DSA for new signatures'];
     if (s === 'disallowed-sig') return ['NIST SP 800-131A Rev.2 تمنع SHA-1 في التوقيعات الرقمية (HMAC-SHA1 استخدام مختلف)', 'NIST SP 800-131A Rev.2 disallows SHA-1 for digital signatures (HMAC-SHA1 is a different use)'];
-    if (s === 'rfc-must-not') return ['RFC 9142 جعل التوقيع بـ SHA-1 ممنوعًا (MUST NOT)', 'RFC 9142 makes signing with SHA-1 a MUST NOT'];
     if (s === 'not-approved') return ['غير معتمدة لدى NIST', 'not NIST-approved'];
     if (s === 'approved') return ['معتمدة لدى NIST اليوم', 'NIST-approved today'];
     if (s === 'rfc-deprecated') return ['RFC 8996 أعلن إهمال TLS 1.0 و1.1', 'RFC 8996 deprecates TLS 1.0 and 1.1'];
-    if (s === 'final-standard') return ['معيار نهائي منشور (FIPS 203/204/205، أغسطس 2024)', 'published final standard (FIPS 203/204/205, August 2024)'];
+    if (s === 'final-standard') return ['معيار نهائي منشور من NIST (FIPS 203/204/205، أغسطس 2024)', 'published final NIST standard (FIPS 203/204/205, August 2024)'];
+    if (s === 'stateful-standard') return ['NIST SP 800-208: توقيعات حالة (XMSS/LMS/HSS) معتمدة لاستخدامات محدودة تشترط إدارة حالة المفتاح؛ ليست FIPS 203/204/205', 'NIST SP 800-208 stateful hash-based signatures (XMSS/LMS/HSS): approved for narrow uses that require key-state management; not FIPS 203/204/205'];
+    if (s === 'pre-standard') return ['اسم ما قبل المعيار: Kyber وDilithium وSPHINCS+ تغيّرت أسماؤها ومقاييسها قبل النشر؛ المعايير النهائية هي ML-KEM (FIPS 203) وML-DSA (FIPS 204) وSLH-DSA (FIPS 205)', 'pre-standard name: Kyber, Dilithium and SPHINCS+ changed before publication; the final standards are ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205)'];
+    if (s === 'not-final') return ['ليس معيارًا نهائيًا: Falcon هو FN-DSA (مسودة FIPS 206)، وHQC اختير للتوحيد ولم يُنشر بعد، وsntrup ليس خطة NIST', 'not a final standard: Falcon is FN-DSA (draft FIPS 206), HQC was selected for standardization and is not published yet, and sntrup is not a NIST scheme'];
+    if (s === 'hybrid-composite') return ['NIST IR 8547 §3.2.1: التركيب الهجين مسموح حتى لو كان أحد المدخلين غير معتمد، ويبقى آمنًا ما دام أحد المكوّنين آمنًا؛ ويُخطَّط لانتقال ثانٍ إلى PQC وحده', 'NIST IR 8547 §3.2.1: the composite is allowed even if one input is not approved, and stays secure while at least one component is secure; plan a second transition to PQC-only'];
+    if (s === 'no-nist-date') return ['NIST IR 8547 لا يعطي تاريخًا لهذه الخوارزمية (جداوله تذكر ECDH/MQV وRSA)؛ هي مكسورة أمام Shor بلا موعد رسمي', 'NIST IR 8547 gives no transition date for this algorithm (its tables cover ECDH/MQV and RSA); it is broken by Shor with no official date'];
+    if (s === 'hmac-md5') return ['RFC 6151 §2: ليس عاجلًا التوقف عن MD5 في HMAC-MD5، لكن التصاميم الجديدة يجب ألا تستخدمه (وMD5 ممنوع في التوقيعات)', 'RFC 6151 §2: it is not urgent to stop using MD5 in HMAC-MD5, but new protocol designs should not employ it (and MD5 must not be used for signatures)'];
+    if (s === 'ssh-rsa-sha1') return ['RFC 8332 يعرّف rsa-sha2-256/512، وOpenSSH 8.8 (2021) عطّل ssh-rsa افتراضيًا، وSP 800-131A Rev.2 تمنع SHA-1 في التوقيعات', 'RFC 8332 defines rsa-sha2-256/512, OpenSSH 8.8 (2021) disabled ssh-rsa by default, and SP 800-131A Rev.2 disallows SHA-1 for signatures'];
     if (s === 'no-algorithm') return ['لا خوارزمية أصلًا: التوقيع لا يُتحقق منه', 'no algorithm at all: the signature is not verified'];
     return null;
   }
@@ -134,28 +147,72 @@
     return '';
   }
 
-  function infoFor(text) {
+  const STATE = /xmss|hss[\/_ -]?lms|lms[\/_ -]?(sha|m32)|hss[\/_ -]?(sha|lms)/;
+  const SOFT3 = /(3des|tdea|triple-?des|des-?ede|cbc3)/;
+
+  // NIST status for a PQC name comes from core's pqStatus, never from the rule id.
+  function pqcNist(c, t) {
+    if (STATE.test(t)) return { status: 'stateful-standard', cite: SP208, disallow: '' };
+    if (c.pqStatus === 'pre-standard') return { status: 'pre-standard', cite: F203, disallow: '' };
+    if (c.pqStatus === 'not-final') return { status: 'not-final', cite: null, disallow: '' };
+    if (c.pqStatus === 'final') return { status: 'final-standard', cite: F203, disallow: '' };
+    return { status: 'not-final', cite: null, disallow: '' };
+  }
+
+  function hybridInfo(c, role) {
+    return {
+      id: 'hybrid',
+      primitive: ['تركيب هجين: خوارزمية كلاسيكية مع خوارزمية مقاومة للكمّي', 'hybrid: a classical algorithm combined with a post-quantum one'],
+      quantum: 'hybrid',
+      nist: { status: 'hybrid-composite', cite: IR, disallow: '' },
+      replace: ['أبقِ الهجين كخطوة انتقال، ثم انتقل إلى PQC وحده (ML-KEM للتشفير وML-DSA أو SLH-DSA للتوقيع) عندما يدعمه الطرفان', 'Keep the hybrid as the transition step, then move to PQC-only (ML-KEM for key establishment, ML-DSA or SLH-DSA for signatures) once both ends support it'],
+      size: '', cls: c.cls, status: c.status, role: role || ''
+    };
+  }
+
+  function infoFor(text, role) {
     const c = M.core.classify(text);
+    const t = String(text || '').toLowerCase();
+    if (c.status === 'hybrid') return hybridInfo(c, role);
     const id = (c.rules && c.rules[0] && c.rules[0].id) || '';
     const a = A[id];
     if (!a) return null;
-    return { id: id, primitive: a.primitive, quantum: a.quantum, nist: a.nist, replace: a.replace, size: sizeOf(text, id), cls: c.cls, status: c.status };
+    let nist = a.nist, quantum = a.quantum, primitive = a.primitive, replace = a.replace;
+    if (id === 'pqc') {
+      nist = pqcNist(c, t);
+      if (nist.status === 'stateful-standard') {
+        quantum = 'stateful';
+        replace = ['أبقِه حيث يمكن إدارة حالة المفتاح الخاص؛ ليس بديلًا عامًا عن التوقيعات عديمة الحالة (ML-DSA/SLH-DSA)', 'Keep it where private-key state can be managed; it is not a general replacement for stateless signatures (ML-DSA/SLH-DSA)'];
+      }
+      if (nist.status === 'pre-standard') replace = ['انتقل إلى المعيار النهائي: ML-KEM (FIPS 203) لتبادل المفاتيح، وML-DSA (FIPS 204) أو SLH-DSA (FIPS 205) للتوقيع', 'Move to the final standard: ML-KEM (FIPS 203) for key establishment, ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures'];
+      if (nist.status === 'not-final') replace = ['لا تعتمد عليه كمعيار نهائي؛ استخدم ML-KEM أو ML-DSA أو SLH-DSA، وتحقّق من حالة التوحيد قبل أي التزام', 'Do not treat it as a final standard; use ML-KEM, ML-DSA or SLH-DSA and check the standardization status before committing'];
+    }
+    if (id === 'elgamal') nist = { status: 'no-nist-date', cite: null, disallow: '' };
+    if (id === 'md5' && /hmac/.test(t)) { nist = { status: 'hmac-md5', cite: RFC6151, disallow: '' }; quantum = 'none'; }
+    if (id === 'sshrsa') nist = { status: 'ssh-rsa-sha1', cite: RFC8332, disallow: '' };
+    if (id === 'des' && SOFT3.test(t)) {
+      quantum = 'sweet32';
+      primitive = ['تشفير متناظر (3DES)', 'symmetric encryption (3DES)'];
+    }
+    return { id: id, primitive: primitive, quantum: quantum, nist: nist, replace: replace, size: sizeOf(text, id), cls: c.cls, status: c.status, role: role || '' };
   }
 
   // One reasoning line per asset, in the requested language, plus the citation to link.
-  function why(text, lang) {
+  // role: 'sig' | 'conf' | 'unknown' as the report uses it, so the sentence matches the risk model.
+  function why(text, lang, role) {
     const i = lang === 'ar' ? 0 : 1;
-    const info = infoFor(text);
+    const info = infoFor(text, role);
     if (!info) return null;
     const nl = nistLine(info.nist);
+    const q = info.quantum === 'shor' && role === 'sig' ? QUANTUM.shorsig : QUANTUM[info.quantum];
     const parts = [];
     parts.push(info.primitive[i] + (info.size ? ' ' + info.size : ''));
-    parts.push(QUANTUM[info.quantum][i]);
+    if (q) parts.push(q[i]);
     if (nl) parts.push(nl[i]);
     parts.push((i === 0 ? 'البديل: ' : 'Replace with: ') + info.replace[i]);
     return { id: info.id, text: parts.join(' · '), cite: info.nist.cite, reviewed: REVIEWED };
   }
 
-  M.algoinfo = { why: why, infoFor: infoFor, table: A, sizeOf: sizeOf, nistLine: nistLine, REVIEWED: REVIEWED };
+  M.algoinfo = { why: why, infoFor: infoFor, table: A, sizeOf: sizeOf, nistLine: nistLine, pqcNist: pqcNist, REVIEWED: REVIEWED };
   if (typeof module !== 'undefined') module.exports = M.algoinfo;
 })(typeof window !== 'undefined' ? window : globalThis);
