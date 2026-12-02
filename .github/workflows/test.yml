@@ -24,3 +24,13 @@ jobs:
       - run: npm run build:wasm
       - run: npm test
       - run: npm run test:py
+      # The C++ core is the engine everything else will call, so its parity tests run on every
+      # push: a core that drifts from the Python parser is a broken core, not a warning.
+      - name: Build the C++ core
+        run: |
+          cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build core/build -j
+      - name: Core parity tests
+        run: |
+          pip install pytest
+          python3 -m pytest core/tests -q
