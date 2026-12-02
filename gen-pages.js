@@ -3,7 +3,7 @@ const fs = require('fs');
 const cp = require('child_process');
 const REPO = 'https://github.com/tahsin-pqc/tahsin';
 const MARK = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg>';
-const NAV = [['index.html', 'الأداة', 'Tool'], ['verify.html', 'التحقق', 'Verify'], ['quantum.html', 'محاكي Shor', 'Shor demo'], ['docs.html', 'التوثيق', 'Docs'], ['checklist.html', 'قائمة الإصلاح', 'Checklist'], ['playbook.html', 'دليل الترحيل', 'Playbook'], ['trust.html', 'الثقة', 'Trust'], ['developers.html', 'للمطوّرين', 'Developers'], ['api.html', 'واجهة البرمجة', 'API'], ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright']];
+const NAV = [['dashboard.html', 'اللوحة', 'Dashboard'], ['index.html', 'الأداة', 'Tool'], ['tools.html', 'الأدوات', 'Tools'], ['verify.html', 'التحقق', 'Verify'], ['quantum.html', 'محاكي Shor', 'Shor demo'], ['docs.html', 'التوثيق', 'Docs'], ['checklist.html', 'قائمة الإصلاح', 'Checklist'], ['playbook.html', 'دليل الترحيل', 'Playbook'], ['trust.html', 'الثقة', 'Trust'], ['developers.html', 'للمطوّرين', 'Developers'], ['api.html', 'واجهة البرمجة', 'API'], ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright']];
 const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
 const code = s => `<pre dir="ltr"><code>${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>`;
 const c = s => `<code dir="ltr">${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
@@ -50,6 +50,118 @@ function social(file, title, desc) {
 }
 const VERIFYPAGE = require('./verify-page.js');
 const PAGES = {
+  'dashboard.html': {
+    t: ['لوحة الجاهزية', 'Readiness dashboard'],
+    lead: ['أرقام المؤسسة في شاشة واحدة: ما تملكه، وما هو معرّض، وما تبدأ به غدًا. الأرقام أدناه نموذجية ومعلَّمة بذلك.',
+      'The institution in one screen: what you hold, what is exposed, and what to start with tomorrow. The numbers below are a sample and are labelled as one.'],
+    icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+    body: [
+      sec('board', 'اللوحة', 'The board', `
+<span class="sample">${B('أرقام نموذجية من مجموعة مرفقة للتجربة، وليست فحصًا حقيقيًا لشبكة أحد. حين تُحمّل ملفاتك في <a href="index.html">الأداة</a> ترى أرقامك أنت هناك.', "Sample numbers from a bundled demo set, not a real scan of anyone's network. Load your own files in <a href='index.html'>the tool</a> and you see your own numbers there.")}</span>
+<div class="kpis">
+<div class="kpi"><span class="k">${B('الأصول المقيَّمة', 'Assets assessed')}</span><b>420</b><span class="u">${B('نقاط TLS وSSH وX.509', 'TLS, SSH and X.509 endpoints')}</span></div>
+<div class="kpi hot"><span class="k">${B('المعرّضة', 'Exposed')}</span><b>67</b><span class="u">${B('P1 وP2 بلا إصلاح بعد', 'P1 and P2 still open')}</span></div>
+<div class="kpi"><span class="k">${B('جاهزية ML-KEM-768', 'ML-KEM-768 ready')}</span><b>84.0%</b><div class="bar"><i style="width:84%"></i></div><span class="u">${B('353 من 420 أصلًا', '353 of 420 assets')}</span></div>
+<div class="kpi"><span class="k">${B('آخر فحص', 'Last scan')}</span><b dir="ltr" style="font-size:1.35rem">2 Dec 2026</b><span class="u" dir="ltr">sha256:9f84c…12a</span></div>
+</div>
+<div class="donutwrap">
+<svg class="donut" viewBox="0 0 140 140" role="img" aria-label="توزيع الأولويات / priority distribution">
+<g transform="rotate(-90 70 70)">
+<circle class="d0" cx="70" cy="70" r="54"></circle>
+<circle class="d1" cx="70" cy="70" r="54" stroke-dasharray="9.84 329.45" stroke-dashoffset="0"></circle>
+<circle class="d2" cx="70" cy="70" r="54" stroke-dasharray="44.45 294.84" stroke-dashoffset="-9.84"></circle>
+<circle class="d3" cx="70" cy="70" r="54" stroke-dasharray="113 226.29" stroke-dashoffset="-54.29"></circle>
+<circle class="d4" cx="70" cy="70" r="54" stroke-dasharray="172 167.29" stroke-dashoffset="-167.29"></circle>
+</g>
+<text class="dn" x="70" y="66">420</text><text class="dl ar" x="70" y="84">أصلًا</text><text class="dl en" x="70" y="84">assets</text>
+</svg>
+<div class="legend">
+<div><span class="dot" style="background:#f26a1b"></span><span>P1 · ${B('حرج', 'Critical')}</span><b>12</b><span>2.9% · ${B('فورًا', 'immediate')}</span></div>
+<div><span class="dot" style="background:#e08a4a"></span><span>P2 · ${B('مرتفع', 'High')}</span><b>55</b><span>13.1% · 2026-2027</span></div>
+<div><span class="dot" style="background:#8fa8cf"></span><span>P3 · ${B('هجين', 'Hybrid')}</span><b>140</b><span>33.3% · ${B('انتقال', 'transition')}</span></div>
+<div><span class="dot" style="background:#3f5578"></span><span>P4 · ${B('جاهز', 'Ready')}</span><b>213</b><span>50.7% · ML-KEM-768</span></div>
+</div>
+</div>
+<div class="filters">
+<label>${B('الأولوية', 'Priority')}<select id="fp"><option value="">الكل / All</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select></label>
+<label>${B('الخوارزمية', 'Algorithm')}<select id="fa"><option value="">الكل / All</option><option>SHA1</option><option>RSA</option><option>ECDHE</option><option>SSH</option></select></label>
+<label>${B('سنة التعرّض', 'Exposure year')}<select id="fy"><option value="">الكل / All</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option></select></label>
+</div>
+<p class="muted" id="fcount">${B('يُعرض 8 من 8 صفوف نموذجية', 'Showing 8 of 8 sample rows')}</p>
+<div class="tw ranks"><table class="rank"><thead><tr><th>${B('الأصل', 'Asset')}</th><th>${B('الخوارزمية', 'Algorithm')}</th><th>${B('الأولوية', 'Priority')}</th><th>${B('سنة التعرّض', 'Exposure year')}</th><th>${B('الحالة', 'Status')}</th></tr></thead><tbody id="rows">
+<tr data-p="P1" data-a="SHA1" data-y="2026"><td dir="ltr">swift-gw-01.bank.internal</td><td dir="ltr">SHA1-RSA</td><td><span class="pill p1">P1</span></td><td dir="ltr">2026</td><td><span class="ar">معرّض</span><span class="en">Exposed</span></td></tr>
+<tr data-p="P1" data-a="RSA" data-y="2026"><td dir="ltr">iso20022-rtgs-edge.bank.internal</td><td dir="ltr">RSA-2048</td><td><span class="pill p1">P1</span></td><td dir="ltr">2026</td><td><span class="ar">معرّض</span><span class="en">Exposed</span></td></tr>
+<tr data-p="P1" data-a="RSA" data-y="2027"><td dir="ltr">card-auth-hsm-02.bank.internal</td><td dir="ltr">RSA-2048</td><td><span class="pill p1">P1</span></td><td dir="ltr">2027</td><td><span class="ar">قيد الهجرة</span><span class="en">Migrating</span></td></tr>
+<tr data-p="P2" data-a="ECDHE" data-y="2027"><td dir="ltr">fx-settlement-api.bank.internal</td><td dir="ltr">ECDHE-P256</td><td><span class="pill p2">P2</span></td><td dir="ltr">2027</td><td><span class="ar">معرّض</span><span class="en">Exposed</span></td></tr>
+<tr data-p="P2" data-a="SSH" data-y="2027"><td dir="ltr">core-ledger-ssh-01.bank.internal</td><td dir="ltr">SSH-RSA</td><td><span class="pill p2">P2</span></td><td dir="ltr">2027</td><td><span class="ar">قيد الهجرة</span><span class="en">Migrating</span></td></tr>
+<tr data-p="P2" data-a="ECDHE" data-y="2028"><td dir="ltr">openbanking-mtls-01.bank.internal</td><td dir="ltr">ECDHE-P256</td><td><span class="pill p2">P2</span></td><td dir="ltr">2028</td><td><span class="ar">مجدول</span><span class="en">Scheduled</span></td></tr>
+<tr data-p="P3" data-a="ECDHE" data-y="2028"><td dir="ltr">atm-switch-gw.bank.internal</td><td dir="ltr">ECDHE-P256</td><td><span class="pill p3">P3</span></td><td dir="ltr">2028</td><td><span class="ar">مجدول</span><span class="en">Scheduled</span></td></tr>
+<tr data-p="P4" data-a="RSA" data-y="2029"><td dir="ltr">treasury-portal.bank.internal</td><td dir="ltr">RSA-2048</td><td><span class="pill p4">P4</span></td><td dir="ltr">2029</td><td><span class="ar">مجدول</span><span class="en">Scheduled</span></td></tr>
+</tbody></table></div>
+<p class="muted">${B('الترتيب هنا لأغراض العرض. الترتيب الحقيقي يأتي من الأداة: الأولوية ثم أقرب سنة تعرّض، ومعه سطر السبب.', 'The order here is for display. The real ranking comes from the tool: priority, then the earliest exposure year, with the reason line beside it.')}</p>`),
+      sec('how', 'من أين تأتي هذه الأرقام', 'Where these numbers come from', UL([
+        ['<b>نموذج.</b> الصفوف والأعداد في هذه الصفحة مكتوبة في ملف الصفحة نفسه، لا تأتي من فحص. لا توجد هنا أي قراءة لشبكتك ولا أي طلب شبكة.', '<b>A sample.</b> The rows and counts on this page are written into the page file itself; they do not come from a scan. Nothing here reads your network or makes a network request.'],
+        ['<b>أرقامك.</b> افتح <a href="index.html">الأداة</a> وحمّل مخرجات ماسحاتك: تحصل على الأولويات نفسها محسوبة من أصولك، مع سطر سبب لكل أصل وتصدير قابل للطباعة.', '<b>Your numbers.</b> Open <a href="index.html">the tool</a> and load your scanner output: the same priorities, computed from your own assets, with a reason line for each and a printable export.'],
+        ['<b>ما لا تعرضه اللوحة.</b> لا تجمع هذه الصفحة بيانات ولا تحفظها ولا ترسلها؛ ولا تعرف من زارها. وهي لا تقول إن مؤسسة ما جاهزة، ولا تقارنك بغيرك.', '<b>What the board does not do.</b> This page collects nothing, stores nothing and sends nothing, and it does not know who visited. It does not say an institution is ready, and it does not compare you with anyone else.'],
+      ])),
+    ],
+    script: `(function(){var f=document.getElementById('fp'),a=document.getElementById('fa'),y=document.getElementById('fy'),rows=[].slice.call(document.querySelectorAll('#rows tr')),c=document.getElementById('fcount');
+function run(){var n=0;rows.forEach(function(r){var ok=(!f.value||r.dataset.p===f.value)&&(!a.value||r.dataset.a===a.value)&&(!y.value||r.dataset.y===y.value);r.style.display=ok?'':'none';if(ok)n++;});
+var ar=document.body.dataset.lang==='ar';c.textContent=ar?('يُعرض '+n+' من '+rows.length+' صفوف نموذجية'):('Showing '+n+' of '+rows.length+' sample rows');}
+[f,a,y].forEach(function(s){s.addEventListener('change',run)});run();})();`,
+  },
+  'tools.html': {
+    t: ['الأدوات', 'Tools'],
+    lead: ['كل وحدة على صفحتها: التقييم، والالتزام الموقّع، والإفصاح الانتقائي، ومقارنة الفحص، وخطة الترحيل، وحزمة الأدلة، والتحقق من الإصدار، وشارة الجاهزية.',
+      'One page per module: assessment, signed commitment, selective disclosure, scan diff, migration plan, evidence pack, verify a release, and the readiness badge.'],
+    icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
+    body: [
+      sec('index', 'الوحدات', 'The modules', `
+<div class="tools">
+<div class="tool"><span class="n">01</span><h3>${B('التقييم', 'Assessment')}</h3><p>${B('اقرأ مخرجات ماسحاتك، وصنّف كل أصل، وأخرج تقرير أولويات عربي وإنجليزي.', 'Read your scanner output, classify every asset, and produce a priority report in Arabic and English.')}</p><a class="go" href="index.html">${B('افتح الأداة ←', 'Open the tool →')}</a></div>
+<div class="tool"><span class="n">02</span><h3>${B('الالتزام الموقّع', 'Signed commitment')}</h3><p>${B('شجرة Merkle على سجلات الأصول، وجذر موقّع مع أعداد مجمّعة فقط.', 'A Merkle tree over the asset records, and a signed root with aggregate counts only.')}</p><span class="soon">${B('قيد البناء', 'Being built')}</span></div>
+<div class="tool"><span class="n">03</span><h3>${B('الإفصاح الانتقائي', 'Selective disclosure')}</h3><p>${B('إثبات أصل واحد أمام الجذر دون كشف الباقي.', 'Prove one asset against the root without revealing the rest.')}</p><span class="soon">${B('قيد البناء', 'Being built')}</span></div>
+<div class="tool"><span class="n">04</span><h3>${B('مقارنة الفحص', 'Scan diff')}</h3><p>${B('فحصان، وما تحسّن وما تراجع وما ظهر وما اختفى.', 'Two scans: what improved, what regressed, what is new and what is gone.')}</p><span class="soon">${B('قيد البناء', 'Being built')}</span></div>
+<div class="tool"><span class="n">05</span><h3>${B('خطة الترحيل', 'Migration plan')}</h3><p>${B('ترتيب زمني يحترم الاعتماديات: CA قبل الأوراق، وتبادل المفاتيح قبل التوقيعات.', 'A sequence that respects dependencies: CAs before leaves, key establishment before signatures.')}</p><span class="soon">${B('قيد البناء', 'Being built')}</span></div>
+<div class="tool"><span class="n">06</span><h3>${B('حزمة الأدلة', 'Evidence pack')}</h3><p>${B('لكل أصل: البند التنظيمي ومصدره وحالة النص وحالة الأصل، في حزمة موقّعة.', 'Per asset: the clause, its source, whether the official text was read, and the asset state, in a signed pack.')}</p><span class="soon">${B('قيد البناء', 'Being built')}</span></div>
+<div class="tool"><span class="n">07</span><h3>${B('التحقق من الإصدار', 'Verify a release')}</h3><p>${B('توقيع الصفحات وجذر القائمة وسلسلة السجل وبصمة أي ملف، في متصفحك.', 'The page signature, the manifest root, the log chain and the hash of any file, in your browser.')}</p><a class="go" href="verify.html">${B('افتح التحقق ←', 'Open verify →')}</a></div>
+<div class="tool"><span class="n">08</span><h3>${B('شارة الجاهزية', 'Readiness badge')}</h3><p>${B('شارة SVG بتاريخ التقييم وعدد الأصول وبصمة التقرير، تُولَّد في المتصفح.', 'An SVG badge with the assessment date, the asset count and the report hash, generated in the browser.')}</p><span class="soon">${B('قيد البناء', 'Being built')}</span></div>
+</div>
+<p class="muted">${B('الأدوات التي لم تُبنَ بعد مكتوب عليها ذلك ولا تُفتح: لا رابط لصفحة غير موجودة.', 'The tools that are not built yet say so and do not open: there is no link to a page that does not exist.')}</p>`),
+    ],
+  },
+  'sitemap.html': {
+    t: ['خريطة الموقع', 'Sitemap'],
+    lead: ['كل صفحة على هذا الموقع، في مكان واحد. والملف الآلي نفسه على <a href="sitemap.xml" dir="ltr">sitemap.xml</a>.',
+      'Every page on this site in one place. The machine-readable version is <a href="sitemap.xml" dir="ltr">sitemap.xml</a>.'],
+    icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.5"/><circle cx="4.5" cy="12" r="1.5"/><circle cx="4.5" cy="18" r="1.5"/></svg>',
+    body: [
+      sec('tools', 'الأدوات', 'The tools', UL([
+        ['<a href="index.html">التقييم</a> — تقرأ الأداة مخرجات ماسحاتك وتصنّف كل أصل وتعطي أولوية وسطر سبب.', '<a href="index.html">Assessment</a> — read your scanner output, classify each asset, and get a priority and a reason line.'],
+        ['<a href="dashboard.html">لوحة الجاهزية</a> — الأرقام في شاشة واحدة: الأصول، والمعرّضة، والجاهزية، وتوزيع الأولويات. بأرقام نموذجية معلَّمة.', '<a href="dashboard.html">Readiness dashboard</a> — the numbers in one screen: assets, exposed, readiness and the priority split, with sample numbers labelled as such.'],
+        ['<a href="tools.html">فهرس الأدوات</a> — الوحدات الثمانية، وما هو مبنيّ منها وما هو قيد البناء.', '<a href="tools.html">Tools index</a> — the eight modules, which are built and which are being built.'],
+        ['<a href="verify.html">التحقق من الإصدار</a> — توقيع الصفحات، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه الصفحة.', '<a href="verify.html">Verify a release</a> — the page signature, the manifest root, the log chain, and the hash of any file you hand it.'],
+        ['<a href="quantum.html">محاكي Shor</a> — محاكاة قصيرة في المتصفح، ونتائج حقيقية مسجّلة من عتاد كمّي.', '<a href="quantum.html">Shor demo</a> — a short simulation in the browser, and real recorded results from quantum hardware.'],
+      ])),
+      sec('learn', 'المعرفة', 'Learn', UL([
+        ['<a href="docs.html">التوثيق</a> — كيف تعمل الأداة، وما تقرأه من الملفات، وما لا تفعله.', '<a href="docs.html">Docs</a> — how the tool works, what it reads, and what it does not do.'],
+        ['<a href="checklist.html">قائمة الإصلاح</a> — خطوات مرتبة لفحص ما تملكه والانتقال.', '<a href="checklist.html">Checklist</a> — ordered steps to inventory what you hold and move.'],
+        ['<a href="playbook.html">دليل الترحيل</a> — الاعتماديات، والترتيب، والأخطاء الشائعة.', '<a href="playbook.html">Playbook</a> — dependencies, ordering and common mistakes.'],
+        ['<a href="glossary.html">المسرد</a> — المصطلحات بالعربية والإنجليزية.', '<a href="glossary.html">Glossary</a> — the terms in Arabic and English.'],
+        ['<a href="faq.html">الأسئلة الشائعة</a> — أسئلة متكررة بإجابات قصيرة.', '<a href="faq.html">FAQ</a> — common questions with short answers.'],
+      ])),
+      sec('trust', 'الثقة والشفافية', 'Trust and transparency', UL([
+        ['<a href="trust.html">الثقة</a> — من يبني هذا، وكيف يُوقّع كل إصدار، وما لا يستطيع الموقع إثباته.', '<a href="trust.html">Trust</a> — who builds this, how every release is signed, and what the site cannot prove.'],
+        ['<a href="developers.html">للمطوّرين</a> — كيف تبني وتشغّل وتختبر محليًا.', '<a href="developers.html">Developers</a> — how to build, run and test it locally.'],
+        ['<a href="api.html">واجهة البرمجة</a> — الدوال المتاحة للاستخدام من صفحتك.', '<a href="api.html">API</a> — the functions you can call from your own page.'],
+      ])),
+      sec('legal', 'القانون', 'Legal', UL([
+        ['<a href="privacy.html">الخصوصية</a> — لا حساب، ولا رفع، ولا حفظ، ولا تتبّع.', '<a href="privacy.html">Privacy</a> — no account, no upload, no storage, no tracking.'],
+        ['<a href="terms.html">الشروط</a> — استخدام حر، وبلا ضمان.', '<a href="terms.html">Terms</a> — free to use, no warranty.'],
+        ['<a href="copyright.html">حقوق النشر</a> — الترخيص، والخطوط، والعتاد الكمّي.', '<a href="copyright.html">Copyright</a> — the licence, the fonts and the quantum hardware.'],
+      ])),
+    ],
+  },
   'verify.html': VERIFYPAGE,
   'quantum.html': {
     t: ['محاكي Shor التعليمي', 'Shor simulator (educational)'], lead: ['شغّل خوارزمية Shor على أرقام صغيرة داخل متصفحك وشاهد كيف تكسر RSA الصغير، ولماذا تصنّف تحصين RSA كخطر كمّي.', 'Run Shor\'s algorithm on small numbers in your browser and see how it breaks tiny RSA, and why Tahsin classes RSA as quantum-vulnerable.'],
@@ -307,7 +419,7 @@ const PAGES = {
   ...require('./learn-pages.js')({ sec, P, UL, B, REPO }),
 };
 
-const CSS = `:root{--navy:#0b1220;--navy2:#111b30;--acc:#f26a1b;--acc2:#c9510c;--ink:#1c2230;--mut:#5d6677;--bg:#f4f6fa;--line:#e1e6ef;--r:18px}
+const CSS = `:root{--navy:#0b1224;--navy2:#0e1728;--acc:#f26a1b;--acc2:#ff9a5a;--ink:#e8edf7;--mut:#98a5bd;--bg:#0b1324;--surf:#111c31;--line:#22304a;--r:18px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:16px/1.75 "IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
 body[data-lang=en]{font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;line-height:1.65}
 body[data-lang=en] .ar,body[data-lang=ar] .en{display:none!important}
@@ -325,17 +437,17 @@ header.hero:after{content:"";position:absolute;inset:0;background-image:linear-g
 .hero .wrap{position:relative;z-index:1}.ic{width:54px;height:54px;border-radius:16px;background:rgba(242,106,27,.18);border:1px solid rgba(242,106,27,.4);display:grid;place-items:center;font-size:1.5rem;margin-bottom:18px}
 .hero h1{font-size:clamp(2rem,5vw,3rem);line-height:1.25;margin-bottom:12px}.hero p{color:#b9c6dd;max-width:640px;margin:0;font-size:1.08rem}
 .layout>*{min-width:0}.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;margin-top:-30px;position:relative;z-index:2;padding-bottom:60px}
-.toc{position:sticky;top:78px;align-self:start;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:0 8px 24px -14px rgba(11,18,32,.25)}
-.toc b{display:block;font-size:.78rem;color:var(--mut);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}.toc a{display:block;color:var(--ink);text-decoration:none;font-size:.9rem;padding:5px 8px;border-radius:8px}.toc a:hover{background:#fff3ea;color:var(--acc2)}
-main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:26px 28px;box-shadow:0 8px 24px -16px rgba(11,18,32,.25);scroll-margin-top:84px}
+.toc{position:sticky;top:78px;align-self:start;background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:0 8px 24px -14px rgba(11,18,32,.25)}
+.toc b{display:block;font-size:.78rem;color:var(--mut);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}.toc a{display:block;color:var(--ink);text-decoration:none;font-size:.9rem;padding:5px 8px;border-radius:8px}.toc a:hover{background:rgba(242,106,27,.14);color:var(--acc2)}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.card{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:26px 28px;box-shadow:0 8px 24px -16px rgba(11,18,32,.25);scroll-margin-top:84px}
 .card h2{font-size:1.4rem;margin-bottom:12px;display:flex;align-items:center;gap:10px}.card h2:before{content:"";width:6px;height:22px;border-radius:4px;background:var(--acc);flex:none}
-.card p{margin:0 0 12px;color:#2c3446}.card ul,.card ol{margin:0 0 12px;padding-inline-start:22px;color:#2c3446}.card li{margin:5px 0}
+.card p{margin:0 0 12px;color:var(--ink)}.card ul,.card ol{margin:0 0 12px;padding-inline-start:22px;color:var(--ink)}.card li{margin:5px 0}
 code{background:#eef1f7;border-radius:6px;padding:1px 6px;font:.88em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
-dl.gl{margin:0 0 14px}dl.gl dt{font-weight:700;color:var(--ink);margin:14px 0 3px;padding-inline-start:12px;border-inline-start:3px solid var(--acc);line-height:1.5}dl.gl dt:first-child{margin-top:0}dl.gl dd{margin:0 0 0;padding-inline-start:15px;color:#2c3446;line-height:1.7}dl.gl dd a{overflow-wrap:anywhere}
+dl.gl{margin:0 0 14px}dl.gl dt{font-weight:700;color:var(--ink);margin:14px 0 3px;padding-inline-start:12px;border-inline-start:3px solid var(--acc);line-height:1.5}dl.gl dt:first-child{margin-top:0}dl.gl dd{margin:0 0 0;padding-inline-start:15px;color:var(--ink);line-height:1.7}dl.gl dd a{overflow-wrap:anywhere}
 pre{background:var(--navy);color:#dbe6ff;border-radius:14px;padding:16px 18px;overflow:auto;font-size:.85rem;line-height:1.6;margin:12px 0;direction:ltr;text-align:left}pre code{background:none;padding:0;color:inherit}
-.qctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 16px}.qctl label{font-weight:700}.qctl input{width:96px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;direction:ltr}.qb{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}.qb.ghost{background:#eef1f7;color:var(--ink);padding:9px 14px}.run{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.run h3{margin:0 0 6px;font-size:1rem}.res{font-size:1.2rem}.note{background:#fff4ec;border:1px solid #ffd2b3;border-radius:10px;padding:10px 14px}.tw{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:start;vertical-align:top}th{background:#f4f6fa;font-weight:600}
+.qctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 16px}.qctl label{font-weight:700}.qctl input{width:96px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;direction:ltr}.qb{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}.qb.ghost{background:#eef1f7;color:var(--ink);padding:9px 14px}.run{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.run h3{margin:0 0 6px;font-size:1rem}.res{font-size:1.2rem}.note{background:var(--surf)4ec;border:1px solid #ffd2b3;border-radius:10px;padding:10px 14px}.tw{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:start;vertical-align:top}th{background:#f4f6fa;font-weight:600}
 footer{background:var(--navy);color:#9fb0cc;padding:28px 0;font-size:.9rem}footer a{color:#ffb98a;display:inline-block;padding:4px 3px}.wrap a{overflow-wrap:anywhere}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}footer .sp{flex:1}
-.qihw{background:linear-gradient(180deg,#0b1220,#131f36);border-radius:18px;padding:18px 20px;color:#fff;margin:14px 0;box-shadow:0 22px 44px -30px rgba(11,18,32,.85)}.qihw h3{color:#fff;margin:18px 0 8px;font-size:1rem}.qihw p{color:#c3d0e4}.qihw a{color:#ffb98a}.qihw table{color:#c3d0e4}.qihw table td:nth-child(-n+4){white-space:nowrap}.qihw th{background:rgba(255,255,255,.07);color:#fff;border-color:rgba(255,255,255,.12)}.qihw td{border-color:rgba(255,255,255,.1)}.qihw-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.qibadge{display:inline-flex;align-items:center;gap:8px;background:rgba(242,106,27,.16);border:1px solid rgba(242,106,27,.45);color:#ffc9a6;font-size:.78rem;font-weight:600;padding:4px 12px;border-radius:999px}.qibadge:before{content:"";width:7px;height:7px;border-radius:50%;background:#f26a1b;flex:none}.qimeta{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:14px 0 12px;width:100%}.qimeta>div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px}.qimeta b{display:block;font-family:Inter,ui-monospace,monospace;font-size:1.02rem;color:#fff;line-height:1.3}.qimeta span{font-size:.72rem;color:#93a5c0}.qifig{margin:10px 0 4px}.qifig figcaption{color:#93a5c0;font-size:.78rem;margin-top:8px}.qistats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 2px}.qistat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 14px;min-width:92px}.qistat b{display:block;font-size:1.15rem;color:#fff;line-height:1.3}.qistat span{font-size:.72rem;color:#93a5c0}.qistat.good b{color:#8ad9a4}.qistat.bad{border-color:rgba(242,106,27,.4)}.qistat.bad b{color:#ffab7a}.qicredit{border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:14px;padding:16px 18px;background:#fffaf6;margin:16px 0 6px}.qicredit .qch{display:flex;align-items:center;gap:10px;font-weight:700;color:#1c2230;margin-bottom:8px}.qicredit .qch svg{width:22px;height:22px;flex:none;stroke:var(--acc);fill:none}.qicredit p{color:#2c3446;margin:0 0 8px;font-size:.95rem}.qichips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:10px 0 0}.qichips li{font-size:.76rem;background:#eef1f7;border-radius:999px;padding:3px 11px;color:#41506b}
+.qihw{background:linear-gradient(180deg,#0b1220,#131f36);border-radius:18px;padding:18px 20px;color:#fff;margin:14px 0;box-shadow:0 22px 44px -30px rgba(11,18,32,.85)}.qihw h3{color:#fff;margin:18px 0 8px;font-size:1rem}.qihw p{color:#c3d0e4}.qihw a{color:#ffb98a}.qihw table{color:#c3d0e4}.qihw table td:nth-child(-n+4){white-space:nowrap}.qihw th{background:rgba(255,255,255,.07);color:#fff;border-color:rgba(255,255,255,.12)}.qihw td{border-color:rgba(255,255,255,.1)}.qihw-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.qibadge{display:inline-flex;align-items:center;gap:8px;background:rgba(242,106,27,.16);border:1px solid rgba(242,106,27,.45);color:#ffc9a6;font-size:.78rem;font-weight:600;padding:4px 12px;border-radius:999px}.qibadge:before{content:"";width:7px;height:7px;border-radius:50%;background:#f26a1b;flex:none}.qimeta{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:14px 0 12px;width:100%}.qimeta>div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px}.qimeta b{display:block;font-family:Inter,ui-monospace,monospace;font-size:1.02rem;color:#fff;line-height:1.3}.qimeta span{font-size:.72rem;color:#93a5c0}.qifig{margin:10px 0 4px}.qifig figcaption{color:#93a5c0;font-size:.78rem;margin-top:8px}.qistats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 2px}.qistat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 14px;min-width:92px}.qistat b{display:block;font-size:1.15rem;color:#fff;line-height:1.3}.qistat span{font-size:.72rem;color:#93a5c0}.qistat.good b{color:#8ad9a4}.qistat.bad{border-color:rgba(242,106,27,.4)}.qistat.bad b{color:#ffab7a}.qicredit{border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:14px;padding:16px 18px;background:var(--surf)af6;margin:16px 0 6px}.qicredit .qch{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);margin-bottom:8px}.qicredit .qch svg{width:22px;height:22px;flex:none;stroke:var(--acc);fill:none}.qicredit p{color:var(--ink);margin:0 0 8px;font-size:.95rem}.qichips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:10px 0 0}.qichips li{font-size:.76rem;background:#eef1f7;border-radius:999px;padding:3px 11px;color:var(--mut)}
 .layout.one{grid-template-columns:minmax(0,1fr)}nav .wrap{flex-wrap:nowrap}.nl{display:flex;gap:2px;align-items:center;overflow-x:auto;scrollbar-width:none;min-width:0}.nl::-webkit-scrollbar{display:none}nav a.l{white-space:nowrap;padding:7px 9px}.logo{flex:none}.lang{flex:none}
 @media(max-width:820px){nav .wrap{flex-wrap:wrap;row-gap:0}.logo{order:1}.sp{order:2;flex:1}.lang{order:3}.nl{order:4;flex:0 0 100%;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.nl::-webkit-scrollbar{display:none}}
 @media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr);margin-top:-24px}.toc{position:static;display:none}.card{padding:20px 18px}nav a.l{padding:6px 8px;font-size:.84rem}.logo small{display:none}}
@@ -345,49 +457,103 @@ footer{background:var(--navy);color:#9fb0cc;padding:28px 0;font-size:.9rem}foote
 @media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
 .sealbox{display:grid;place-items:center}
 svg.seal{width:min(72vw,380px);height:auto;overflow:visible}
-.seg path{fill:rgba(196,98,63,.07);stroke:#c4623f;stroke-opacity:.3;stroke-width:1;transition:fill .18s ease,stroke-opacity .18s ease}
-.seg.closed path{fill:rgba(196,98,63,.16);stroke-opacity:.7}
-.seg.cracked path{fill:#fff;stroke-opacity:.22}
-.seal.broken .seg path{fill:rgba(28,34,48,.1);stroke:#1c2230;stroke-opacity:.45}
-.seal.broken .seg.cracked path{fill:#fff;stroke-opacity:.35}
+.seg path{fill:rgba(242,106,27,.10);stroke:var(--acc);stroke-opacity:.3;stroke-width:1;transition:fill .18s ease,stroke-opacity .18s ease}
+.seg.closed path{fill:rgba(242,106,27,.34);stroke-opacity:.7}
+.seg.cracked path{fill:rgba(255,255,255,.05);stroke-opacity:.3}
+.seal.broken .seg path{fill:rgba(242,106,27,.08);stroke:var(--acc);stroke-opacity:.45}
+.seal.broken .seg.cracked path{fill:rgba(255,255,255,.05);stroke-opacity:.35}
 .seal.broken .fp{opacity:.45}
 .ring{fill:none;stroke:#e1e6ef;stroke-width:1;stroke-dasharray:2 5}
 .fp{opacity:0;transition:opacity .3s ease}.fp.on{opacity:1}
 .fp text{font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.14em;fill:#1c2230;direction:ltr;unicode-bidi:isolate}
 .fp .lbl{font:400 10.5px system-ui,sans-serif;letter-spacing:.04em;fill:#5d6677;direction:rtl;unicode-bidi:isolate}
 .tear{opacity:0;transition:opacity .22s ease .05s}.tear.on{opacity:1}
-.tear .cut{fill:#fff}.tear .lip{fill:none;stroke:#1c2230;stroke-opacity:.5;stroke-width:1.1;stroke-linejoin:round}
-.state{border:1px solid #e1e6ef;border-radius:12px;background:#fff;padding:12px 14px;font-size:.84rem;margin:12px 0}
+.tear .cut{fill:#fff}.tear .lip{fill:none;stroke:var(--acc);stroke-opacity:.5;stroke-width:1.1;stroke-linejoin:round}
+.state{border:1px solid var(--line);border-radius:12px;background:var(--surf);padding:12px 14px;font-size:.84rem;margin:12px 0}
 .state div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
-.state em{font-style:normal;color:#5d6677}
+.state em{font-style:normal;color:var(--mut)}
 .state b{font-variant-numeric:tabular-nums}
-.state b.ok{color:#2f6b41}.state b.bad{color:#b3261e}
-.drop{display:block;border:1px dashed #d5dbe6;border-radius:12px;padding:16px;text-align:center;cursor:pointer;background:#fbfcfe}
-.drop.over{border-color:#c9510c;background:#fdf1e8}
-.hint{color:#5d6677;font-size:.78rem;margin-top:8px}
-.muted{color:#5d6677;font-size:.84rem}
+.state b.ok{color:#5fbf85}.state b.bad{color:#b3261e}
+.drop{display:block;border:1px dashed #2b3a55;border-radius:12px;padding:16px;text-align:center;cursor:pointer;background:#0e1728}
+.drop.over{border-color:var(--acc2);background:rgba(242,106,27,.18)}
+.hint{color:var(--mut);font-size:.78rem;margin-top:8px}
+.muted{color:var(--mut);font-size:.84rem}
 @media(prefers-reduced-motion:reduce){.seg path,.fp,.tear{transition:none}}
-.warn{border:1px solid #f0c9b3;background:#fdf3ec;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:.84rem;line-height:1.55}
+.warn{border:1px solid rgba(242,106,27,.45);background:rgba(242,106,27,.12);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:.84rem;line-height:1.55}
 .warn b{display:block;margin-bottom:4px}
 .alt{margin:12px 0;border-top:1px solid #e1e6ef;padding-top:10px}
-.alt summary{cursor:pointer;font-size:.85rem;color:#c9510c;font-weight:600}
+.alt summary{cursor:pointer;font-size:.85rem;color:var(--acc2);font-weight:600}
 .altbody{display:grid;gap:8px;margin-top:10px}
-.altbody .lbl2{font-size:.8rem;color:#5d6677}
-.altbody textarea,.altbody input{width:100%;font:13px ui-monospace,Menlo,monospace;padding:8px 10px;border:1px solid #d5dbe6;border-radius:8px;background:#fff;color:#1c2230}
+.altbody .lbl2{font-size:.8rem;color:var(--mut)}
+.altbody textarea,.altbody input{width:100%;font:13px ui-monospace,Menlo,monospace;padding:8px 10px;border:1px solid #d5dbe6;border-radius:8px;background:var(--surf);color:var(--ink)}
 .altbody button{justify-self:start;font:600 .82rem system-ui,sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #c9510c;background:#c9510c;color:#fff;cursor:pointer}
 .altbody button:hover{background:#a8420a}
-.out{font-size:.8rem;color:#2f6b41}
+.out{font-size:.8rem;color:#5fbf85}
 .out:empty{display:none}
 .pick{display:block;width:100%;min-height:48px;margin:14px 0 10px;font:700 1rem system-ui,sans-serif;border-radius:12px;border:1px solid #c9510c;background:#c9510c;color:#fff;cursor:pointer}
 .pick:hover{background:#a8420a}
 .log{margin-top:10px;display:grid;gap:6px}
 .log:empty{display:none}
-.lrow{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:.8rem;padding:7px 10px;border-radius:8px;background:#f7f8fa;border:1px solid #e1e6ef}
-.lrow.ok{border-color:#bcd8c5;background:#f2f8f4}
+.lrow{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:.8rem;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.lrow.ok{border-color:rgba(95,191,133,.5);background:rgba(95,191,133,.14)}
 .lrow.bad,.lrow.none{border-color:#eecfc7;background:#fdf4f1}
 .lrow .lname{font-weight:600}
-.lrow .lstate{color:#5d6677}
-.lrow code{font:11px ui-monospace,Menlo,monospace;color:#5d6677;word-break:break-all;direction:ltr}`;
+.lrow .lstate{color:var(--mut)}
+.lrow code{font:11px ui-monospace,Menlo,monospace;color:var(--mut);word-break:break-all;direction:ltr}
+/* dark theme: the verify page blocks that are drawn by script */
+.fp text{fill:#dfe7f5}
+.seal text.lbl{fill:#93a5c0}
+.seg path{fill:rgba(242,106,27,.16);stroke:var(--acc);stroke-opacity:.55}
+.panel p,.sealbox+p{color:var(--ink)}
+.seal circle{stroke:rgba(242,106,27,.25)}
+
+/* dashboard and tools index */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:6px 0 18px}
+.kpi{background:var(--surf2,#0e1728);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi.hot{border-color:rgba(242,106,27,.55);box-shadow:inset 0 0 0 1px rgba(242,106,27,.12)}
+.kpi span.k{display:block;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.kpi b{display:block;font-size:2rem;line-height:1.15;margin:6px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi span.u{display:block;font-size:.78rem;color:var(--mut)}
+.kpi.hot b{color:var(--acc2)}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:8px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.donutwrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:center;margin:6px 0 18px}
+.donut{width:100%;max-width:200px;height:auto}
+.donut circle{fill:none;stroke-width:18}
+.donut .d0{stroke:rgba(255,255,255,.07)}
+.donut .d1{stroke:#f26a1b}.donut .d2{stroke:#e08a4a}.donut .d3{stroke:#8fa8cf}.donut .d4{stroke:#3f5578}
+.donut text{fill:var(--ink);text-anchor:middle;font-family:inherit}
+.donut .dn{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.donut .dl{font-size:10px;fill:var(--mut)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.legend div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.legend b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.legend div>span{display:block;font-size:.75rem;color:var(--mut)}
+.legend div>span:first-child{color:var(--ink);font-size:.8rem}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;vertical-align:middle}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:6px 0 14px}
+.filters label{display:block;font-size:.75rem;color:var(--mut)}
+.filters select{width:100%;margin-top:4px;background:var(--surf2,#0e1728);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:.86rem}
+table.rank{width:100%;min-width:520px;border-collapse:collapse;font-size:.86rem}
+.tw.ranks{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.rank th{background:transparent;text-align:start;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--line)}
+table.rank td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums}
+table.rank tr:last-child td{border-bottom:0}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.72rem;border:1px solid}
+.pill.p1{color:#ffb98a;border-color:rgba(242,106,27,.6);background:rgba(242,106,27,.14)}
+.pill.p2{color:#ffd0a8;border-color:rgba(242,106,27,.4);background:rgba(242,106,27,.09)}
+.pill.p3{color:#c3d0e4;border-color:rgba(195,208,228,.35)}
+.pill.p4{color:#9fb0cc;border-color:rgba(159,176,204,.28)}
+.sample{display:block;border:1px solid rgba(242,106,27,.45);background:rgba(242,106,27,.10);border-radius:12px;padding:12px 14px;font-size:.85rem;margin:0 0 16px}
+@media(max-width:820px){.donutwrap{grid-template-columns:minmax(0,1fr);gap:14px}.donut{margin:0 auto}.legend{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.tool{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surf2,#0e1728);min-height:170px}
+.tool .n{font-size:.74rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.tool h3{margin:6px 0 6px;font-size:1.02rem}
+.tool p{margin:0 0 10px;font-size:.85rem;color:var(--mut)}
+.tool .go{margin-top:auto;color:var(--acc2);text-decoration:none;font-size:.86rem}
+.tool .soon{margin-top:auto;color:var(--mut);font-size:.8rem}
+`;
 
 const JS = `(function(){var l='ar';try{var v=localStorage.getItem('tahsin.lang');l=(v==='ar'||v==='en')?v:(/^ar/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'')?'ar':'en')}catch(e){}
 function set(x,s){document.documentElement.lang=x;document.documentElement.dir=x==='ar'?'rtl':'ltr';document.body.dataset.lang=x;document.title=document.body.getAttribute('data-t-'+x);if(s)try{localStorage.setItem('tahsin.lang',x)}catch(e){}}
@@ -404,8 +570,17 @@ ${require("./integrity").cssLink()}
 <nav><div class="wrap"><a class="logo" href="index.html">${MARK}<span>Tahsin · تحصين<small>${B('جاهزية التشفير الكمّي', 'Quantum readiness')}</small></span></a><div class="nl">${nav}</div><span class="sp"></span><div class="lang"><button class="lba" data-l="ar">عربي</button><button class="lbe" data-l="en">English</button></div></div></nav>
 <header class="hero"><div class="wrap"><div class="ic" aria-hidden="true">${p.icon}</div><h1>${B(p.t[0], p.t[1])}</h1><p>${B(p.lead[0], p.lead[1])}</p></div></header>
 <div class="wrap layout${file === '404.html' ? ' one' : ''}">${file === '404.html' ? '' : `<aside class="toc"><b>${B('في هذه الصفحة', 'On this page')}</b>${toc}</aside>`}<main>${secs.join('')}</main></div>
-<footer><div class="wrap"><span>Tahsin · تحصين</span><span>${B('أداة مجانية للاستخدام. كل المعالجة في متصفحك.', 'Free to use. All processing in your browser.')}</span><span class="sp"></span><a href="glossary.html">${B('المسرد', 'Glossary')}</a><a href="faq.html">${B('الأسئلة الشائعة', 'FAQ')}</a><a href="${REPO}">GitHub</a>${file === 'quantum.html' ? '<div style="flex-basis:100%;font-size:.85rem">' + B('الأجهزة الكمّية الحقيقية في هذه الصفحة توفّرها منصة Quantum Inspire (QuTech / جامعة دلفت). لا تؤيّد Quantum Inspire مشروع تحصين ولا ترعاه ولا تتحمّل أي مسؤولية عنه أو عن أي نشاط لطرف ثالث.','The real quantum hardware shown on this page is provided by Quantum Inspire (QuTech / TU Delft). Quantum Inspire does not endorse or sponsor Tahsin and takes no responsibility for Tahsin or any third-party activity.') + '</div>' : ''}</div></footer>
+<footer><div class="wrap"><span>Tahsin · تحصين</span><span>${B('أداة مجانية للاستخدام. كل المعالجة في متصفحك.', 'Free to use. All processing in your browser.')}</span><span class="sp"></span><a href="glossary.html">${B('المسرد', 'Glossary')}</a><a href="faq.html">${B('الأسئلة الشائعة', 'FAQ')}</a><a href="sitemap.html">${B('خريطة الموقع', 'Sitemap')}</a><a href="${REPO}">GitHub</a>${file === 'quantum.html' ? '<div style="flex-basis:100%;font-size:.85rem">' + B('الأجهزة الكمّية الحقيقية في هذه الصفحة توفّرها منصة Quantum Inspire (QuTech / جامعة دلفت). لا تؤيّد Quantum Inspire مشروع تحصين ولا ترعاه ولا تتحمّل أي مسؤولية عنه أو عن أي نشاط لطرف ثالث.','The real quantum hardware shown on this page is provided by Quantum Inspire (QuTech / TU Delft). Quantum Inspire does not endorse or sponsor Tahsin and takes no responsibility for Tahsin or any third-party activity.') + '</div>' : ''}</div></footer>
 <script>${JS}</script>${p.script ? '<script>' + p.script + '</script>' : ''}</body></html>`;
 }
 for (const f of Object.keys(PAGES)) fs.writeFileSync(f, require('./csp.js')(page(f, PAGES[f]), { base: f === '404.html' }));
 console.log('generated', Object.keys(PAGES).join(', '));
+
+const MAP = ['index.html', 'dashboard.html', 'tools.html', 'verify.html', 'quantum.html', 'docs.html',
+  'checklist.html', 'playbook.html', 'glossary.html', 'faq.html', 'trust.html', 'developers.html',
+  'api.html', 'privacy.html', 'terms.html', 'copyright.html', 'sitemap.html'];
+fs.writeFileSync('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+  MAP.map(f => '  <url><loc>' + (SITE || 'https://tahsin-pqc.github.io/tahsin/') + f + '</loc><lastmod>' + DATE + '</lastmod></url>').join('\n') +
+  '\n</urlset>\n');
+console.log('generated sitemap.xml (' + MAP.length + ' urls)');
