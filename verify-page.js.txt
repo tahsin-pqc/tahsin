@@ -111,7 +111,7 @@
         for (var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
         return sha256(u).then(function (h) {
           var i = findHash(h);
-          if (i >= 0) { close(i); matched++; return; }
+          if (i >= 0) { closeAll(h); matched++; return; }
           var byPath = -1;
           for (var j = 0; j < M.files.length; j++) if (M.files[j].path === e.path) { byPath = j; break; }
           if (byPath >= 0) crack(byPath);
@@ -132,7 +132,7 @@
       return sha256(buf).then(function (h) {
         var i = findHash(h), byName = -1;
         for (var k = 0; k < M.files.length; k++) if (M.files[k].path === file.name) { byName = k; break; }
-        if (i >= 0) { close(i); note(''); addLog(M.files[i].path, h, 'ok'); return; }
+        if (i >= 0) { closeAll(h); note(''); addLog(M.files[i].path, h, 'ok'); return; }
         if (byName >= 0) { crack(byName); addLog(file.name, h, 'bad'); return; }
         note(T('هذا الملف ليس من ملفات هذه النسخة، وبصمته ظاهرة أدناه.', 'This file is not one of this release\'s files; its hash is below.'));
         addLog(file.name, h, 'none');
@@ -162,6 +162,9 @@
     var al = document.getElementById('alt'); if (al) al.open = true;
   }
   function findHash(h) { for (var k = 0; k < M.files.length; k++) if (M.files[k].sha256 === h) return k; return -1; }
+  // Two published files can hold the same bytes (a versioned copy and its current name), so one
+  // hash can match more than one segment: close every entry that carries it.
+  function closeAll(h) { for (var k = 0; k < M.files.length; k++) if (M.files[k].sha256 === h) close(k); }
   function out(id, t) { var e = document.getElementById(id); if (e) e.textContent = t; }
   var pb = document.getElementById('pasteGo');
   if (pb) pb.addEventListener('click', function () {
