@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-lGEkVp+69rY2QrE6QZK3uE9CnpEpg4O17MC6u9ka0ts='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>التحقق من التوقيع | تحصين</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-n9nAPtVxYL/sbCf/E9mY6APeG6nGXApgtecJfjso8Fc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>التحقق من التوقيع | تحصين</title>
 <meta name="description" content="Check this site's signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser."><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/verify.html"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="Verify the signature | Tahsin · التحقق من التوقيع | تحصين"><meta property="og:description" content="Check this site's signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser. افحص توقيع هذا الموقع بنفسك: التوقيع، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه للصفحة. كل شيء داخل متصفحك."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/verify.html"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Verify the signature | Tahsin · التحقق من التوقيع | تحصين"><meta name="twitter:description" content="Check this site's signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser. افحص توقيع هذا الموقع بنفسك: التوقيع، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه للصفحة. كل شيء داخل متصفحك."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -85,6 +85,22 @@ svg.seal{width:min(72vw,380px);height:auto;overflow:visible}
 <label class="drop" id="drop"><input type="file" id="file" multiple hidden>
 <span><span class="ar">أعطِ الصفحة ملفات هذا الموقع هنا، أو اخترها، فيكتمل الختم</span><span class="en">Hand the page this site's files here, or choose them, and the seal fills</span></span></label>
 <div class="hint"><span class="ar">الملفات تُقرأ داخل المتصفح فقط ولا تُرسل إلى أي مكان.</span><span class="en">Files are read in the browser only and are never sent anywhere.</span></div>
+<div class="hint" id="note" aria-live="polite"></div>
+<div class="warn" id="webview" hidden>
+<b><span class="ar">أنت تفتح هذه الصفحة داخل متصفح تطبيق، وهو كثيرًا ما يمنع اختيار الملفات.</span><span class="en">You are reading this inside an app's built-in browser, which often blocks file picking.</span></b>
+<span><span class="ar">افتح الصفحة في متصفح هاتفك: في واتساب اضغط ⋯ ثم «فتح في المتصفح»؛ في إنستغرام أو فيسبوك اضغط ⋮ ثم «فتح في متصفح النظام»؛ في تيليجرام اضغط ⋮ ثم «فتح في المتصفح». وإن لم يظهر الخيار، انسخ الرابط وافتحه في متصفحك.</span><span class="en">Open it in your phone's browser: WhatsApp, tap ⋯ then "Open in browser"; Instagram or Facebook, tap ⋮ then "Open in system browser"; Telegram, tap ⋮ then "Open in browser". If the option is missing, copy the address and open it in your browser.</span></span>
+</div>
+<details class="alt" id="alt">
+<summary><span class="ar">لا يفتح منتقي الملفات؟ تحقّق بالنسخ واللصق</span><span class="en">The file picker does not open? Check by copying and pasting</span></summary>
+<div class="altbody">
+<label class="lbl2" for="paste"><span class="ar">الصق محتوى ملف منشور، ويُحسب كما هو</span><span class="en">Paste the contents of a published file, hashed as pasted</span></label>
+<textarea id="paste" rows="4" dir="ltr" spellcheck="false" placeholder="<!doctype html>…"></textarea>
+<button id="pasteGo" type="button"><span class="ar">تحقّق من النص</span><span class="en">Check the text</span></button> <span id="pasteOut" class="out" aria-live="polite"></span>
+<label class="lbl2" for="hashIn"><span class="ar">أو الصق بصمة SHA-256 كما هي (64 حرفًا)</span><span class="en">Or paste a SHA-256 hash (64 hex characters)</span></label>
+<input id="hashIn" dir="ltr" spellcheck="false" placeholder="3d36affb…">
+<button id="hashGo" type="button"><span class="ar">تحقّق من البصمة</span><span class="en">Check the hash</span></button> <span id="hashOut" class="out" aria-live="polite"></span>
+<p class="hint"><span class="ar">اللصق لا يعمل إلا على الملفات النصية، ويُحسب النص كما لصقته تمامًا؛ فإن أضاف محرّرك سطرًا أو غيّر نهايات الأسطر فلن يطابق. البصمة وحدها لا تتأثر بذلك.</span><span class="en">Pasting works for text files only, and the text is hashed exactly as pasted; if your editor adds a line or changes line endings it will not match. The hash alone is unaffected.</span></p>
+</div></details>
 </div></div>
 <p class="muted"><span class="ar">الختم يبدأ مفتوحًا: أعطِ الصفحة ملفات الموقع، فيُغلق كل ملف تتحقق منه قطعته، وحين تُفحص السبعة عشر يُغلق كاملًا. والملف الذي تغيّر يكسر الختم عند موضعه ويبقى مكسورًا.</span><span class="en">The seal starts open. Hand the page this site's files: each one it checks closes its segment, and when all 17 are checked it closes whole. A file that changed breaks the seal at its place and it stays broken.</span></p></section><section class="card" id="what"><h2><span class="ar">ما تفحصه هذه الصفحة</span><span class="en">What this page checks</span></h2>
 <ul>
@@ -5260,6 +5276,7 @@ globalThis.TAHSIN_DSA = {
     return M.files.map(function (f) { return { path: f.path, sha256: f.sha256, bytes: f.bytes }; })
       .sort(function (a, b) { return a.path < b.path ? -1 : a.path > b.path ? 1 : 0; });
   }
+  function note(t) { var n = document.getElementById('note'); if (n) n.textContent = t; }
   function setCount() {
     nEl.textContent = count + ' / ' + M.files.length;
     if (count === M.files.length && !broken) fp.classList.add('on');
@@ -5322,7 +5339,8 @@ globalThis.TAHSIN_DSA = {
           // Not a published name: match by hash, so a renamed copy still counts.
           for (var j = 0; j < M.files.length; j++) if (M.files[j].sha256 === h) { i = j; break; }
         }
-        if (i < 0) return;
+        if (i < 0) { note(T('هذا الملف ليس من ملفات هذه النسخة.', 'That file is not one of this release\'s files.')); return; }
+        note('');
         if (M.files[i].sha256 === h) close(i); else crack(i);
       });
     });
@@ -5340,6 +5358,32 @@ globalThis.TAHSIN_DSA = {
   drop.addEventListener('drop', function (e) {
     var items = e.dataTransfer && e.dataTransfer.files;
     if (items) [].slice.call(items).forEach(handle);
+  });
+  // In-app browsers (WhatsApp, Instagram, Facebook, Telegram) often block the file picker.
+  var ua = navigator.userAgent || '';
+  if (/WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Telegram|Line\/|Snapchat/i.test(ua)) {
+    var wv = document.getElementById('webview'); if (wv) wv.hidden = false;
+    var al = document.getElementById('alt'); if (al) al.open = true;
+  }
+  function findHash(h) { for (var k = 0; k < M.files.length; k++) if (M.files[k].sha256 === h) return k; return -1; }
+  function out(id, t) { var e = document.getElementById(id); if (e) e.textContent = t; }
+  var pb = document.getElementById('pasteGo');
+  if (pb) pb.addEventListener('click', function () {
+    var txt = (document.getElementById('paste').value || '');
+    if (!txt) { out('pasteOut', T('الصق محتوى ملف أولًا.', 'Paste a file\'s contents first.')); return; }
+    sha256(enc(txt)).then(function (h) {
+      var i = findHash(h);
+      if (i < 0) { out('pasteOut', T('لا يطابق أي ملف منشور في هذه النسخة.', 'It matches no published file in this release.')); return; }
+      close(i); out('pasteOut', T('مطابق: ', 'Matches: ') + M.files[i].path);
+    });
+  });
+  var hb = document.getElementById('hashGo');
+  if (hb) hb.addEventListener('click', function () {
+    var h = (document.getElementById('hashIn').value || '').trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(h)) { out('hashOut', T('البصمة 64 حرفًا سداسيًا.', 'A hash is 64 hex characters.')); return; }
+    var i = findHash(h);
+    if (i < 0) { out('hashOut', T('ليست بصمة أي ملف منشور في هذه النسخة.', 'Not the hash of any file published in this release.')); return; }
+    close(i); out('hashOut', T('مطابق: ', 'Matches: ') + M.files[i].path);
   });
   setCount();
 })();
