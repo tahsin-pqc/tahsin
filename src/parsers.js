@@ -25,8 +25,12 @@
   // A JWT is three base64url segments; the header alone is decoded for its "alg" and the token is
   // then dropped. The payload and signature are never copied into items, wheres, notices or logs.
   const JWTPAT = /\beyJ[A-Za-z0-9_-]{2,4000}\.[A-Za-z0-9_-]{0,4000}\.[A-Za-z0-9_-]{0,4000}/g;
+  // base64url padding: a length of 2 mod 4 needs two '=' and 3 mod 4 needs one. '==='.slice(p) gave a
+  // single '=' for p=2, so atob() refused the string and every header of that length was counted as
+  // an unreadable header instead of having its alg read (a quarter of all header lengths).
   function b64url(s) {
-    s = String(s).replace(/-/g, '+').replace(/_/g, '/'); const p = s.length % 4; if (p) s += '==='.slice(p);
+    s = String(s).replace(/-/g, '+').replace(/_/g, '/'); const p = s.length % 4;
+    if (p === 2) s += '=='; else if (p === 3) s += '=';
     try { return atob(s); } catch (e) { return null; }
   }
   // Returns the alg string, or null when the header cannot be decoded as JSON.
@@ -51,9 +55,21 @@
     if (bad) out.push({ text: 'JWT (unreadable header)', type: 'key', where: bad + ' token(s) with an undecodable header; discarded' });
     return out;
   }
+  // The pattern rescans up to 4000 characters from every "eyJ" start, and '-' both sits inside the
+  // character class and counts as a word boundary, so a line of "eyJ-" costs about a thousand steps
+  // per byte: 1 MB took ~2 s of blocked main thread, and a streamed file has no size cap (a 16 MB
+  // line, the maximum a single line may be, took about half a minute). A maximal token is 12 KB, so
+  // the scan is confined to a fixed window per line and the rest of the line is left as it was.
+  const JWT_WINDOW = 16 * 1024;
   function collectJwt(state, line) {
     if (line.indexOf('eyJ') < 0) return line;
-    return line.replace(JWTPAT, m => { const a = jwtAlgOf(m); if (a === null) state.jwtBad++; else state.jwt.set(a, (state.jwt.get(a) || 0) + 1); return ' '; });
+    const scan = m => { const a = jwtAlgOf(m); if (a === null) state.jwtBad++; else state.jwt.set(a, (state.jwt.get(a) || 0) + 1); return ' '; };
+    if (line.length <= JWT_WINDOW) return line.replace(JWTPAT, scan);
+    if (line.indexOf('eyJ', JWT_WINDOW) >= 0 && !state.jwtCut) {
+      state.jwtCut = true;
+      if (state.warnings) state.warnings.push('jwt-scan-truncated');
+    }
+    return line.slice(0, JWT_WINDOW).replace(JWTPAT, scan) + line.slice(JWT_WINDOW);
   }
   const cleanTok = (v, n) => String(v == null ? '' : v).replace(/[^A-Za-z0-9_.-]/g, '').slice(0, n || 24);
   // JWK public metadata only: kty/crv/RSA bit length. n/e/x/y/k values are never copied out.
@@ -99,11 +115,16 @@
   }
   // Stateful streaming scanner: push lines, end() flushes and returns items.
   function createTextScan() {
-    const state = { out: [], lastRsa: null, jwt: new Map(), jwtBad: 0 }; let prev = null;
+    const state = { out: [], lastRsa: null, jwt: new Map(), jwtBad: 0, jwtCut: false, warnings: [] }; let prev = null;
     return {
       push(line) { if (prev !== null) textScanLine(state, prev, line); prev = line; },
       count() { return state.out.length; },
-      end() { if (prev !== null) { textScanLine(state, prev, ''); prev = null; } state.out.push(...jwtItems(state.jwt, state.jwtBad)); return state.out; }
+      end() {
+        if (prev !== null) { textScanLine(state, prev, ''); prev = null; }
+        state.out.push(...jwtItems(state.jwt, state.jwtBad));
+        state.out.warnings = state.warnings; // scan notices (e.g. jwt-scan-truncated) travel with the items
+        return state.out;
+      }
     };
   }
   function textScanLines(iter) { const s = createTextScan(); for (const line of iter) s.push(line); return s.end(); }
@@ -226,7 +247,7 @@
     if (clean.length >= 256 && nonPrintableRatio(clean) > 0.02) { res.mode = 'error'; res.errors.push('binary-input'); return res; }
     const t = clean.trim();
     // JWT audit: read each token's header alg, drop the token, keep only the aggregated result.
-    const jwtAcc = { jwt: new Map(), jwtBad: 0 };
+    const jwtAcc = { jwt: new Map(), jwtBad: 0, jwtCut: false, warnings: res.warnings };
     const stripped = collectJwt(jwtAcc, clean);
     const jwtExtra = jwtItems(jwtAcc.jwt, jwtAcc.jwtBad);
     if (/^(<\?xml|<!--|<!|<nmaprun|<)/i.test(t)) return finish(nmapScan(stripped), jwtExtra);
