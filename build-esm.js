@@ -3,7 +3,7 @@
 // concatenates them in dependency order (same order as src/index.js) and adds exports.
 // Run: node build-esm.js   (CI re-runs it and fails if the committed file differs)
 const fs = require('fs');
-const MODS = ['core', 'util', 'parsers', 'suites', 'stream', 'confscan', 'x509', 'discovery','algoinfo','keystore','jscrypto', 'agility', 'equations', 'regs', 'analyze', 'report', 'solutions', 'history', 'compare', 'export'];
+const MODS = ['core', 'util', 'parsers', 'suites', 'stream', 'confscan', 'x509', 'discovery','algoinfo','keystore','jscrypto', 'impact', 'agility', 'equations', 'regs', 'analyze', 'report', 'solutions', 'history', 'compare', 'export'];
 const version = require('./package.json').version;
 const parts = MODS.map(n => fs.readFileSync('src/' + n + '.js', 'utf8').replace(/<\/script/g, '<\\/script'));
 const header = `// tahsin.mjs - Tahsin analysis core as an ES module. MIT licence, Copyright (c) 2026 Osama Mohamed; see LICENSE.
