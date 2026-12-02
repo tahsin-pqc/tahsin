@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-Tmv3ohpMaUvNonmEXsVwnRclvC0BWCeGiHqSUMnhMFA='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>التحقق من التوقيع | تحصين</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-hsW8j0donfx+ilxYfysTxkPDiBbtKwsg0f5RiPFCQKQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>التحقق من التوقيع | تحصين</title>
 <meta name="description" content="Check this site's signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser."><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/verify.html"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="Verify the signature | Tahsin · التحقق من التوقيع | تحصين"><meta property="og:description" content="Check this site's signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser. افحص توقيع هذا الموقع بنفسك: التوقيع، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه للصفحة. كل شيء داخل متصفحك."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/verify.html"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Verify the signature | Tahsin · التحقق من التوقيع | تحصين"><meta name="twitter:description" content="Check this site's signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser. افحص توقيع هذا الموقع بنفسك: التوقيع، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه للصفحة. كل شيء داخل متصفحك."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -5383,7 +5383,7 @@ globalThis.TAHSIN_DSA = {
         for (var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
         return sha256(u).then(function (h) {
           var i = findHash(h);
-          if (i >= 0) { close(i); matched++; return; }
+          if (i >= 0) { closeAll(h); matched++; return; }
           var byPath = -1;
           for (var j = 0; j < M.files.length; j++) if (M.files[j].path === e.path) { byPath = j; break; }
           if (byPath >= 0) crack(byPath);
@@ -5404,7 +5404,7 @@ globalThis.TAHSIN_DSA = {
       return sha256(buf).then(function (h) {
         var i = findHash(h), byName = -1;
         for (var k = 0; k < M.files.length; k++) if (M.files[k].path === file.name) { byName = k; break; }
-        if (i >= 0) { close(i); note(''); addLog(M.files[i].path, h, 'ok'); return; }
+        if (i >= 0) { closeAll(h); note(''); addLog(M.files[i].path, h, 'ok'); return; }
         if (byName >= 0) { crack(byName); addLog(file.name, h, 'bad'); return; }
         note(T('هذا الملف ليس من ملفات هذه النسخة، وبصمته ظاهرة أدناه.', 'This file is not one of this release\'s files; its hash is below.'));
         addLog(file.name, h, 'none');
@@ -5434,6 +5434,9 @@ globalThis.TAHSIN_DSA = {
     var al = document.getElementById('alt'); if (al) al.open = true;
   }
   function findHash(h) { for (var k = 0; k < M.files.length; k++) if (M.files[k].sha256 === h) return k; return -1; }
+  // Two published files can hold the same bytes (a versioned copy and its current name), so one
+  // hash can match more than one segment: close every entry that carries it.
+  function closeAll(h) { for (var k = 0; k < M.files.length; k++) if (M.files[k].sha256 === h) close(k); }
   function out(id, t) { var e = document.getElementById(id); if (e) e.textContent = t; }
   var pb = document.getElementById('pasteGo');
   if (pb) pb.addEventListener('click', function () {
