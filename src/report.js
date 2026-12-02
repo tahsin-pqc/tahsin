@@ -94,20 +94,6 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
       return '<table class="rt">' + head + b + '</table>';
     });
   }
-  // The executive summary as plain sentences: the page reads these aloud and the report prints them,
-  // so there is one source of truth for both.
-  function execLines(a, lang) {
-    const ar = lang === 'ar', T = (x, y) => ar ? x : y;
-    const c = a.counts, m = a.mosca, st = a.st;
-    const lv = { none: T('لا بيانات', 'No data'), low: T('منخفض', 'Low'), medium: T('متوسط', 'Medium'), high: T('مرتفع', 'High'), critical: T('حرج', 'Critical') }[a.level];
-    const sc = m.scenarios;
-    return [
-      T(`حُلّل ${c.total} أصلًا فريدًا (${c.raw} نتيجة خام قبل دمج المكرر) من ${a.srcInfo.length} مصدر.‏ منها ${c.weak} مكسورة أو متقادمة اليوم، و${c.vulnerable} ضعيفة أمام الحاسوب الكمّي، و${c.review} ${needAr(c.review)} مراجعة يدوية، و${c.pqc + c.hybrid} تستخدم تشفيرًا مقاومًا للكمّي أو هجينًا.`, `${c.total} unique cryptographic assets (${c.raw} raw findings before merging duplicates) were analysed from ${a.srcInfo.length} source(s). ${c.weak} are broken or deprecated today, ${c.vulnerable} are quantum-vulnerable, ${c.review} ${needEn(c.review)} manual review, and ${c.pqc + c.hybrid} use post-quantum or hybrid cryptography.`),
-      T(`مستوى الخطر الإجمالي: ${lv}. أولوية P0 (الآن): ${c.P0}. أولوية P1 (عاجل): ${c.P1}.`, `Overall risk: ${lv}. P0 (now): ${c.P0}. P1 (urgent): ${c.P1}.`),
-      T(`التعرّض لخطر "الجمع الآن وفك التشفير لاحقًا": ${sc.map(x => x.exposed + ' من ' + x.total).join(' / ')} أصلًا لتبادل المفاتيح في السيناريوهات (متفائل / مركزي / متحفظ). هذه افتراضات وليست تنبؤات.`, `Harvest-now-decrypt-later exposure: ${sc.map(x => x.exposed + ' of ' + x.total).join(' / ')} key-exchange assets in the optimistic / central / conservative scenarios. These are assumptions, not forecasts.`),
-      T(`تقدير الجهد: ${a.days} يوم-فرد (≈${a.months} ${monthsAr(a.months)}) بأرقام افتراضية قابلة للتعديل.${st.rate ? ' التكلفة التقريبية: ' + (a.days * st.rate).toLocaleString('en-US') + ' (بحسب سعر اليوم الذي أدخلته).' : ''}`, `Effort estimate: ${a.days} person-days (≈${a.months} ${monthsEn(a.months) === 'month' ? 'mo.' : 'mo.'}) using editable placeholder numbers.${st.rate ? ' Indicative cost: ' + (a.days * st.rate).toLocaleString('en-US') + ' (from the day rate you entered).' : ''}`)
-    ];
-  }
   function report(a, lang, date) {
     const ar = lang === 'ar', T = (x, y) => ar ? x : y, I = k => ar ? 0 : 1; const st = a.st, c = a.counts, m = a.mosca;
     const col = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' }[a.level];
@@ -117,7 +103,11 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     h += `<header class="rh"><h1>${T('تقرير جاهزية التشفير المقاوم للكمّي (PQC)', 'Post-Quantum Cryptography Readiness Report')}</h1><p class="muted">${st.org ? esc(st.org) + ' · ' : ''}${T('تاريخ الإنشاء', 'Generated')}: ${esc(date)} · ${T('أداة مساعدة للتخطيط وليست تدقيقًا', 'Planning aid, not an audit')}</p></header>`;
     h += `<div class="cards"><div class="card"><b style="color:${col}">${a.progress == null ? '—' : a.progress + '%'}</b><span>${T('التقدم نحو التشفير المقاوم للكمّي', 'Progress toward PQC')}</span></div><div class="card"><b>${c.atRisk}</b><span>${T('أصول معرّضة أو مكسورة', 'At-risk assets')}</span></div><div class="card"><b>${c.total}</b><span>${T(`أصول فريدة (من ${c.raw} نتيجة خام بعد دمج المكرر)`, `Unique assets (from ${c.raw} raw findings, duplicates merged)`)}</span></div><div class="card"><b class="w" style="color:${col}">${lv}</b><span>${T('مستوى الخطر', 'Overall risk')}</span></div><div class="card"><b><bdi dir="ltr">${c.P0} / ${c.P1}</bdi></b><span>${T('P0 الآن / P1 عاجل', 'P0 now / P1 urgent')}</span></div><div class="card"><b>${a.days}</b><span>${T('أيام-فرد تقديرية', 'Est. person-days')} (≈${a.months} ${T('شهر', 'months')})</span></div></div>`;
     // executive summary
-    h += `<section><h2>${T('الملخص التنفيذي', 'Executive summary')}</h2><ul>${execLines(a, lang).map(x => '<li>' + x + '</li>').join('')}</ul></section>`;
+    h += `<section><h2>${T('الملخص التنفيذي', 'Executive summary')}</h2><ul>`;
+    h += `<li>${T(`حُلّل ${c.total} أصلًا فريدًا (${c.raw} نتيجة خام قبل دمج المكرر) من ${a.srcInfo.length} مصدر.‏ منها ${c.weak} مكسورة أو متقادمة اليوم، و${c.vulnerable} ضعيفة أمام الحاسوب الكمّي، و${c.review} ${needAr(c.review)} مراجعة يدوية، و${c.pqc + c.hybrid} تستخدم تشفيرًا مقاومًا للكمّي أو هجينًا.`, `${c.total} unique cryptographic assets (${c.raw} raw findings before merging duplicates) were analysed from ${a.srcInfo.length} source(s). ${c.weak} are broken or deprecated today, ${c.vulnerable} are quantum-vulnerable, ${c.review} ${needEn(c.review)} manual review, and ${c.pqc + c.hybrid} use post-quantum or hybrid cryptography.`)}</li>`;
+    h += `<li>${T(`مستوى الخطر الإجمالي: ${lv}. أولوية P0 (الآن): ${c.P0}. أولوية P1 (عاجل): ${c.P1}.`, `Overall risk: ${lv}. P0 (now): ${c.P0}. P1 (urgent): ${c.P1}.`)}</li>`;
+    const sc = m.scenarios; h += `<li>${T(`التعرّض لخطر "الجمع الآن وفك التشفير لاحقًا": ${sc.map(x => x.exposed + ' من ' + x.total).join(' / ')} أصلًا لتبادل المفاتيح في السيناريوهات (متفائل / مركزي / متحفظ). هذه افتراضات وليست تنبؤات.`, `Harvest-now-decrypt-later exposure: ${sc.map(x => x.exposed + ' of ' + x.total).join(' / ')} key-exchange assets in the optimistic / central / conservative scenarios. These are assumptions, not forecasts.`)}</li>`;
+    h += `<li>${T(`تقدير الجهد: ${a.days} يوم-فرد (≈${a.months} ${monthsAr(a.months)}) بأرقام افتراضية قابلة للتعديل.${st.rate ? ' التكلفة التقريبية: ' + (a.days * st.rate).toLocaleString('en-US') + ' (بحسب سعر اليوم الذي أدخلته).' : ''}`, `Effort estimate: ${a.days} person-days (≈${a.months} ${monthsEn(a.months) === 'month' ? 'mo.' : 'mo.'}) using editable placeholder numbers.${st.rate ? ' Indicative cost: ' + (a.days * st.rate).toLocaleString('en-US') + ' (from the day rate you entered).' : ''}`)}</li></ul></section>`;
     // HNDL
     h += `<section><h2>${T('خطر "الجمع الآن وفك التشفير لاحقًا"', 'Harvest-now-decrypt-later exposure')}</h2>`;
     h += `<p>${T('القاعدة (معادلة موسكا): إذا كان عمر سرّية البيانات X + زمن الانتقال Y أكبر من الزمن Z حتى يظهر حاسوب كمّي قادر على كسر RSA/ECC، فالبيانات معرّضة الآن.', 'Rule (Mosca inequality): if the years data must stay secret (X) plus your migration time (Y) exceed the years until a quantum computer can break RSA/ECC (Z), the data is exposed today.')}</p>`;
@@ -253,5 +243,5 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
 </style></head><body>${body}</body></html>`;
   }
 
-  M.report = { report, execLines, exec, ST, SRCT, PRN, ISSUE, issueText, CLS };
+  M.report = { report, exec, ST, SRCT, PRN, ISSUE, issueText, CLS };
 })(typeof window !== 'undefined' ? window : globalThis);
