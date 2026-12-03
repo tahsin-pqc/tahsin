@@ -143,3 +143,21 @@ test('hygiene: certificate dates, hostname, SCSV and legacy-protocol checks cite
   s = await fake(sh(true)); r = await H.downgrade('127.0.0.1', s.address().port, ['TLSv1.3'], 2000); s.close(); assert.equal(st(r, 'downgrade-marker'), 'ok');
   assert.equal(st(await H.downgrade('127.0.0.1', 1, ['TLSv1.2'], 500), 'fallback-scsv'), 'not-assessed');
 });
+test('web: crawl is same-origin, obeys robots.txt and the page cap, flags only content-matched paths (soft 404 is not a finding), and cites evidence', async () => {
+  const W = require('../cli/lib/web'), http = require('http'); const hits = [];
+  const srv = http.createServer((q, r) => { hits.push(q.method + ' ' + q.url); const u = q.url.split('?')[0];
+    if (u === '/robots.txt') { r.setHeader('content-type', 'text/plain'); return r.end('User-agent: *\nDisallow: /private\n'); }
+    if (u === '/.git/HEAD') { r.setHeader('content-type', 'text/plain'); return r.end('ref: refs/heads/main\n'); }
+    if (u === '/backup.zip') return r.end('<html>soft 404 with status 200</html>');
+    r.setHeader('content-type', 'text/html'); r.setHeader('Set-Cookie', 'sessionid=1; Path=/'); r.setHeader('Server', 'nginx/1.18.0');
+    r.end('<a href="/a">a</a><a href="/private/x">p</a><a href="http://other.example/">o</a><form method="post" action="/f"><input type="password" name="p"></form>'); }).listen(0, '127.0.0.1', async () => {});
+  await new Promise(r => srv.on('listening', r)); const o = 'http://127.0.0.1:' + srv.address().port;
+  const res = await W.scan(o, { maxPages: 10, delayMs: 1, timeout: 2000 }); const ids = res.findings.map(f => f.id);
+  assert.ok(ids.includes('exposed-path')); assert.deepEqual(res.path_checks.matched, ['/.git/HEAD']); assert.ok(!hits.some(h => /private\/x/.test(h)), 'robots.txt was ignored'); assert.ok(res.skipped.robots_disallowed >= 1);
+  assert.ok(hits.every(h => h.startsWith('GET ')), 'a non-GET request was sent'); assert.ok(!hits.some(h => /other\.example/.test(h)));
+  assert.ok(ids.includes('cookie-no-httponly') && ids.includes('server-version') && ids.includes('form-password-http') && !ids.includes('hsts-missing'));
+  res.findings.forEach(f => { assert.ok(f.reference && f.instances.length && f.instances[0].evidence && f.instances[0].url); });
+  const capped = await W.scan(o, { maxPages: 1, delayMs: 1, paths: false, timeout: 2000 }); assert.equal(capped.pages_fetched, 1); assert.ok(capped.skipped.left_in_queue_at_cap >= 1);
+  const ign = await W.scan(o, { maxPages: 10, delayMs: 1, ignoreRobots: true, paths: false, timeout: 2000 }); assert.equal(ign.options.robots_obeyed, false); assert.ok(hits.some(h => /private\/x/.test(h)));
+  srv.close(); assert.equal(W.NOT_COVERED.length > 5, true);
+});

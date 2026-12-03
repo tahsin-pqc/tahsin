@@ -18,6 +18,9 @@ function html(doc, ver, fp) {
   if (r.pq_handshake && r.pq_handshake.length) { o.push('<table><tr><th>host</th><th>result</th></tr>' + r.pq_handshake.map(p => row([e(p.host + ':' + p.port), e(p.verdict)])).join('') + '</table><p class="note">This shows what the server chooses when offered a group. It does not show a key exchange completing: the probe holds no private half.</p>'); }
   else o.push('<p>NOT PERFORMED in this run. Imported files show what a server negotiated, not whether it accepts a post-quantum-only offer.</p>');
   o.push('<h2>Configuration checks</h2>' + (r.risk_checks ? '<table><tr><th>endpoint</th><th>result</th><th>check</th><th>evidence</th></tr>' + r.risk_checks.map(c => row([e(c.where), c.status === 'finding' ? '<b class="bad">RISK</b>' : c.status === 'ok' ? '<span class="ok">ok</span>' : 'not assessed', e(c.line), e(c.evidence)])).join('') + '</table>' : '<p>NOT PERFORMED in this run. These need a live handshake with a declared host.</p>'));
+  if (r.web) { const w = r.web; o.push('<h2>Web checks on ' + e(w.origin) + '</h2><p>' + e(w.pages_fetched) + ' pages, ' + e(w.requests) + ' GET requests, ' + e(w.options.delay_ms) + ' ms between requests, robots.txt ' + (w.options.robots_obeyed ? 'obeyed' : '<b class="bad">NOT obeyed (operator override)</b>') + '. Passive and read-only. Severity is pqcheck\'s own rating, not CVSS.</p>');
+    o.push(w.findings.length ? '<table><tr><th>severity</th><th>finding</th><th>count</th><th>evidence (first instances)</th><th>reference</th></tr>' + w.findings.map(f => row([e(f.severity), e(f.title) + '<br><code>' + e(f.id) + '</code>', e(f.count), f.instances.map(i => '<code>' + e(i.url) + '</code><br>' + e(i.evidence)).join('<hr>'), e(f.reference)])).join('') + '</table>' : '<p>These checks found nothing. That does not show the site is secure.</p>');
+    o.push('<h3>Not covered</h3><ul>' + (w.not_covered || []).map(m => '<li>' + e(m) + '</li>').join('') + '</ul>'); }
   o.push('<h2>Findings</h2><table><tr><th>pri</th><th>status</th><th>asset</th><th>type</th><th>where</th></tr>' + r.findings.map(f => row([e(f.priority), e(f.status), e(f.asset), e(f.type), e((f.where || []).join(', '))])).join('') + '</table>');
   o.push('<h2>Exposure window</h2><p>' + e(r.exposure.method) + '</p>');
   (r.exposure.hosts || []).forEach(h => {
@@ -31,4 +34,16 @@ function html(doc, ver, fp) {
   o.push('<h2>Limits</h2><ul>' + r.limits.map(m => '<li>' + e(m) + '</li>').join('') + '</ul></body></html>');
   return o.join('\n');
 }
-module.exports = { html };
+function md(doc, ver, fp) {
+  const r = doc.report, s = doc.signature, o = [], t = x => String(x == null ? '' : x).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+  o.push('# Post-quantum and web security report', '', r.generated_at + ' | pqcheck ' + r.tool.version + ' | operator ' + (r.operator || 'not stated'), '', '## Signature', '', (ver.ok ? 'ML-DSA-65 signature verifies.' : '**SIGNATURE DID NOT VERIFY. Do not rely on this report.**') + ' key_id `' + s.key_id + '`, fingerprint `' + fp + '`, supersedes `' + (r.supersedes || 'none') + '`. The key is self-issued: compare key_id by another route.', '');
+  if (r.web) { const w = r.web; o.push('## Web checks on ' + w.origin, '', w.pages_fetched + ' pages, ' + w.requests + ' GET requests, robots.txt ' + (w.options.robots_obeyed ? 'obeyed' : '**NOT obeyed (operator override)**') + '. Severity is pqcheck\'s own rating, not CVSS.', '');
+    if (w.findings.length) { o.push('| severity | finding | count | evidence | reference |', '|---|---|---|---|---|'); w.findings.forEach(f => o.push('| ' + [f.severity, f.title + ' (`' + f.id + '`)', f.count, f.instances.map(i => i.url + ': ' + i.evidence).join(' ; '), f.reference].map(t).join(' | ') + ' |')); } else o.push('These checks found nothing. That does not show the site is secure.');
+    o.push('', '### Not covered', '', ...(w.not_covered || []).map(m => '- ' + m), ''); }
+  if (r.risk_checks) { o.push('## Configuration checks', '', '| endpoint | result | check | evidence |', '|---|---|---|---|'); r.risk_checks.forEach(c => o.push('| ' + [c.where, c.status === 'finding' ? 'RISK' : c.status === 'ok' ? 'ok' : 'not assessed', c.line, c.evidence].map(t).join(' | ') + ' |')); o.push(''); }
+  o.push('## Post-quantum handshake', ''); if (r.pq_handshake) r.pq_handshake.forEach(p => o.push('- ' + p.host + ':' + p.port + ': ' + p.verdict)); else o.push('NOT PERFORMED in this run.');
+  o.push('', 'This shows what the server chooses when offered a group, not a completed key exchange.', '', '## Findings', '', '| priority | status | asset | type | where |', '|---|---|---|---|---|'); r.findings.forEach(f => o.push('| ' + [f.priority, f.status, f.asset, f.type, (f.where || []).join(', ')].map(t).join(' | ') + ' |'));
+  o.push('', '## Evidence not collected', '', ...(r.evidence_missing.length ? r.evidence_missing.map(m => '- ' + m) : ['none']), '', '## Limits', '', ...r.limits.map(m => '- ' + m), '');
+  return o.join('\n');
+}
+module.exports = { html, md };
