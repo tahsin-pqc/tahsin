@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-50SkSu2f+UlUcE4s5/d0TxrTXAqcSdWJ3ORjvRJCLkU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شارة الجاهزية | تحصين</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-XVCeKjxDji/VNxeClfuPFAOTPV62AJ+2ntRvk5hEgWM='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شارة الجاهزية | تحصين</title>
 <meta name="description" content="An SVG badge made in your browser: assessment date, asset count and report hash. Paste it anywhere without pointing back at this site."><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/readiness-badge.html"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="Readiness badge | Tahsin · شارة الجاهزية | تحصين"><meta property="og:description" content="An SVG badge with assessment date, asset count and report hash, made locally and pasted anywhere. شارة SVG بتاريخ التقييم وعدد الأصول وبصمة التقرير، تُصنع محليًا وتُلصق في أي مكان."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/readiness-badge.html"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
@@ -28,6 +28,7 @@
 <label><span class="ar">عدد الأصول</span><span class="en">Asset count</span><input id="vcount" type="number" min="0" step="1" value="38"></label>
 <label style="grid-column:1/-1"><span class="ar">بصمة التقرير (SHA-256، تُعرض أول 10 خانات)</span><span class="en">Report hash (SHA-256; the first 10 characters are shown)</span><input id="vhash" type="text" class="mono" dir="ltr" maxlength="64" placeholder="a1b2c3d4e5f6..."></label>
 </div>
+<p class="warn" id="vmsg" hidden></p>
 <p class="hint2" id="hashhint"><span class="ar">الشارة أدناه نموذجية حتى تلصق بصمة تقريرك الحقيقية (SHA-256، 64 خانة سداسية عشرية). التنزيل والنسخ يعملان بعد ذلك فقط.</span><span class="en">The badge below is a sample until you paste your real report hash (SHA-256, 64 hex characters). Download and copy unlock after that.</span></p>
 </section>
 <section class="card" id="preview"><h2><span class="ar">المعاينة</span><span class="en">Preview</span></h2>
@@ -100,23 +101,41 @@ function lang(){return document.body.dataset.lang==='en'?'en':'ar'}
 var vd=document.getElementById('vdate'),vc=document.getElementById('vcount'),vh=document.getElementById('vhash');
 vd.value=new Date().toISOString().slice(0,10);
 var cur='',pmode='manual';
-function h10(){
- var v=vh.value.trim().toLowerCase();
- var ok=/^[0-9a-f]{64}$/.test(v);
- vh.classList.toggle('bad',!ok&&v.length>0);
- return ok?v.slice(0,10):(v.length?null:'a1b2c3d4e5');
-}
+var VMSG={
+ date:['لم تُدخل تاريخ التقييم.','No assessment date.'],
+ future:['التاريخ في المستقبل؛ الشارة تصف تقييمًا جرى فعلًا.','The date is in the future; a badge describes an assessment that already happened.'],
+ count:['عدد الأصول يجب أن يكون عددًا صحيحًا أكبر من صفر.','The asset count must be a whole number greater than zero.'],
+ hash:['البصمة يجب أن تكون 64 خانة سداسية عشرية (SHA-256).','The hash must be 64 hexadecimal characters (SHA-256).']
+};
+function wholeNum(v){var n=Number(v);return Number.isInteger(n)&&n>0?n:null}
 function build(){
- var d=vd.value||'0000-00-00';
- var n=Math.max(0,parseInt(vc.value,10)||0);
- var h=h10(),sample=!vh.value.trim()&&pmode!=='pack',valid=pmode==='pack'||(h!==null&&!sample&&!!vd.value);
- var mode=pmode==='pack'?'pack':(sample?'sample':'manual');
- var full=pmode==='pack'?vh.value.trim().toLowerCase():null;
- cur=badgeSvg({date:d,count:n,hash10:h===null?'??????????':h,fullHash:full,mode:mode});
- document.getElementById('pbox').innerHTML=cur;
+ var L=lang()==='ar'?0:1,today=new Date().toISOString().slice(0,10);
+ var dv=(vd.value||'').trim(),cv=(vc.value||'').trim(),hv=vh.value.trim().toLowerCase();
+ var pack=pmode==='pack',sample=!pack&&!hv,probs=[],n=null,h=null;
+ if(!pack){
+  if(!dv){if(!sample)probs.push(VMSG.date)}else if(dv>today)probs.push(VMSG.future);
+  n=wholeNum(cv);if(cv&&!n)probs.push(VMSG.count);else if(!cv&&!sample)probs.push(VMSG.count);
+  if(hv){if(/^[0-9a-f]{64}$/.test(hv))h=hv.slice(0,10);else probs.push(VMSG.hash)}
+ }
+ vd.classList.toggle('bad',!pack&&!!dv&&dv>today);
+ vc.classList.toggle('bad',!pack&&!!cv&&!wholeNum(cv));
+ vh.classList.toggle('bad',!pack&&!!hv&&!/^[0-9a-f]{64}$/.test(hv));
+ var valid=pack||(!sample&&probs.length===0);
+ var mode=pack?'pack':(sample?'sample':'manual');
+ if(pack){n=wholeNum(cv)||((vc.value&&Number(vc.value))||0);h=hv?hv.slice(0,10):'??????????'}
+ var shownDate=(dv&&dv<=today)?dv:today, shownCount=n==null?(sample?38:0):n;
+ if(valid||sample){
+  cur=badgeSvg({date:shownDate,count:shownCount,hash10:h||'a1b2c3d4e5',fullHash:pack?hv:null,mode:mode});
+  document.getElementById('pbox').innerHTML=cur;
+ }else{
+  cur='';
+  document.getElementById('pbox').innerHTML='<p class="muted">'+(L?'No badge yet.':'لا شارة بعد.')+'</p>';
+ }
+ var vm=document.getElementById('vmsg');vm.hidden=!probs.length;
+ vm.textContent=probs.map(function(x){return x[L]}).join(' ');
  ['dl','csvg','cmd'].forEach(function(id){document.getElementById(id).disabled=!valid});
- var alt=lang()==='ar'?('شارة جاهزية PQC: '+n+' أصول، تقييم '+d+'، بصمة '+(h===null?'??????????':h)+'، '+(mode==='pack'?'حزمة مختومة ذاتية الختم':(mode==='sample'?'نموذج':'ذاتية الإبلاغ'))):('PQC readiness badge: '+n+' assets, assessed '+d+', hash '+(h===null?'??????????':h)+', '+(mode==='pack'?'sealed pack, self-sealed':(mode==='sample'?'sample':'self-reported')));
- document.getElementById('mdline').value='!['+alt+'](tahsin-readiness-badge.svg)';
+ var alt=lang()==='ar'?('شارة جاهزية PQC: '+shownCount+' أصول، تقييم '+shownDate+'، بصمة '+(h||'??????????')+'، '+(mode==='pack'?'حزمة مختومة ذاتية الختم':(mode==='sample'?'نموذج':'ذاتية الإبلاغ'))):('PQC readiness badge: '+shownCount+' assets, assessed '+shownDate+', hash '+(h||'??????????')+', '+(mode==='pack'?'sealed pack, self-sealed':(mode==='sample'?'sample':'self-reported')));
+ document.getElementById('mdline').value=valid?'!['+alt+'](tahsin-readiness-badge.svg)':'';
  var pn=document.getElementById('packnote');pn.hidden=mode!=='pack';document.getElementById('manualnote').hidden=mode==='pack';document.getElementById('hashhint').hidden=mode==='pack';document.getElementById('selfnote').hidden=mode==='pack';
 }
 [vd,vc,vh].forEach(function(i){i.addEventListener('input',build);i.addEventListener('change',build)});
