@@ -6,6 +6,10 @@
   var tear = document.getElementById('tear'), sealEl = document.getElementById('seal');
   var fp = document.getElementById('fp'), nEl = document.getElementById('n');
   var el = function (id) { return document.getElementById(id); };
+  // Every value this check writes is language-dependent. They are painted from stored state, so a
+  // reader who switches language after the check ran sees the new language, not the one it ran in.
+  var paints = [];
+  window.TAHSIN_ONLANG = function () { paints.forEach(function (f) { try { f(); } catch (e) {} }); };
   var byPath = {};
   M.files.forEach(function (f) { byPath[f.path] = f; });
   var closed = {}, count = 0, broken = false;
@@ -60,8 +64,12 @@
   try {
     sigOk = !!(globalThis.TAHSIN_DSA && TAHSIN_DSA.verify(unb64(S.signature), enc(sigMsg), unb64(K.public_key)));
   } catch (e) { sigOk = false; }
-  el('sig').textContent = sigOk ? T('صحيح', 'valid') : T('غير صحيح', 'invalid');
-  el('sig').className = sigOk ? 'ok' : 'bad';
+  var sigState = sigOk ? 'ok' : 'bad';
+  function paintSig() {
+    el('sig').textContent = sigState === 'ok' ? T('صحيح', 'valid') : sigState === 'key' ? T('مفتاح مختلف', 'key differs') : T('غير صحيح', 'invalid');
+    el('sig').className = sigState === 'ok' ? 'ok' : 'bad';
+  }
+  paints.push(paintSig); paintSig();
 
   // 2. the manifest root, recomputed from the list itself
   sha256(enc(JSON.stringify(rows()))).then(function (root) {
@@ -77,11 +85,15 @@
   // hash it records, each entry must point at the one before it, and the last entry must describe
   // the manifest and signature published here (the same checks as scripts/proof.mjs).
   function arCount(n) { return n === 1 ? 'سطر واحد' : n === 2 ? 'سطران' : n <= 10 ? n + ' أسطر' : n + ' سطرًا'; }
-  function logResult(ok, why) {
-    el('log').textContent = ok ? T(arCount(LOG.length), LOG.length + (LOG.length === 1 ? ' entry' : ' entries')) : T('مكسور', 'broken');
-    el('log').className = ok ? 'ok' : 'bad';
-    if (!ok && why) el('log').title = why;
+  var logState = null;
+  function paintLog() {
+    if (!logState) return;
+    el('log').textContent = logState.ok ? T(arCount(logState.n), logState.n + (logState.n === 1 ? ' entry' : ' entries')) : T('مكسور', 'broken');
+    el('log').className = logState.ok ? 'ok' : 'bad';
+    if (!logState.ok && logState.why) el('log').title = logState.why;
   }
+  paints.push(paintLog);
+  function logResult(ok, why) { logState = { ok: ok, n: LOG.length, why: why }; paintLog(); }
   (function walkLog() {
     if (!LOG.length) { logResult(false, 'empty'); return; }
     var prev = '0'.repeat(64), bad = '', chain = Promise.resolve();
@@ -116,26 +128,31 @@
   // 3b. the key id must be the hash of the public key, as the command line checks it
   sha256(unb64(K.public_key)).then(function (id) {
     if (id !== S.key_id) {
-      el('sig').textContent = T('مفتاح مختلف', 'key differs');
-      el('sig').className = 'bad';
+      sigState = 'key'; paintSig();
       crack(0);
     }
   });
 
   // 4. any file the reader hands the page: identified by its bytes, never by its name
-  function addLog(name, h, state) {
+  var dropped = [];
+  function paintDropped() {
     var box = document.getElementById('log2'); if (!box) return;
-    var row = document.createElement('div');
-    row.className = 'lrow ' + state;
-    var nm = document.createElement('span'); nm.className = 'lname'; nm.textContent = name || '(unnamed)';
-    var st = document.createElement('span'); st.className = 'lstate';
-    if (state === 'ok') st.textContent = T('مطابق', 'matches');
-    else if (state === 'bad') st.textContent = T('مختلف عن المنشور', 'differs from the published file');
-    else st.textContent = T('ليس من ملفات هذه النسخة', 'not one of this release\'s files');
-    row.appendChild(nm); row.appendChild(st);
-    if (state !== 'ok' && h) { var hh = document.createElement('code'); hh.textContent = h; row.appendChild(hh); }
-    box.appendChild(row);
+    box.innerHTML = '';
+    dropped.forEach(function (e) {
+      var row = document.createElement('div');
+      row.className = 'lrow ' + e.state;
+      var nm = document.createElement('span'); nm.className = 'lname'; nm.textContent = e.name || '(unnamed)';
+      var st = document.createElement('span'); st.className = 'lstate';
+      if (e.state === 'ok') st.textContent = T('مطابق', 'matches');
+      else if (e.state === 'bad') st.textContent = T('مختلف عن المنشور', 'differs from the published file');
+      else st.textContent = T('ليس من ملفات هذه النسخة', 'not one of this release\'s files');
+      row.appendChild(nm); row.appendChild(st);
+      if (e.state !== 'ok' && e.h) { var hh = document.createElement('code'); hh.textContent = e.h; row.appendChild(hh); }
+      box.appendChild(row);
+    });
   }
+  paints.push(paintDropped);
+  function addLog(name, h, state) { dropped.push({ name: name, h: h, state: state }); paintDropped(); }
   function tryBundle(buf) {
     if (buf.byteLength < 64) return null;
     var txt = new TextDecoder().decode(buf);
