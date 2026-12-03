@@ -94,13 +94,10 @@ function publishedFiles() {
     // dropped by the filter below, since they are not files this repository serves.
     for (const m of html.matchAll(/<link\b[^>]*\bhref="([^"]+)"[^>]*>/gi)) refs.add(local(m[1]));
   }
-  const fixed = ['sitemap.xml',
-    // The files a reviewer needs to check the release with openssl instead of our code, and the
-    // worked examples /verify points at. They are published, so they are in the manifest too.
-    'proof/message.txt', 'proof/signature.b64', 'proof/public-key.pem',
-    'proof/examples/commitment.json', 'proof/examples/commitment-statement.json',
-    'proof/examples/commitment.sig.der', 'proof/examples/commitment-pub.pem',
-    'proof/examples/disclosure.json'];
+  // The proof files are not here, and must not be: signing rewrites them, so a manifest that listed
+  // them would be stale the moment it was signed and the signing job could never pass its own check.
+  // What covers them is the signature chain itself, and verify.html says they are outside the set.
+  const fixed = ['sitemap.xml'];
   // verify.html prints the manifest, so it cannot be a file the manifest lists: its own bytes would
   // change the root it is showing. It is therefore the one page outside the signed set, and it says
   // so on the page. Its scripts and stylesheets are still collected above and stay in the set.
