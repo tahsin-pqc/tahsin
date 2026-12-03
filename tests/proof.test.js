@@ -135,24 +135,18 @@ test('a second, different key cannot take over an existing proof', async () => {
   assert.throws(() => signTree(dir, { release: 'v9.9.10', seed: seedB() }), /differs from the one published/);
 });
 
-test('the proof committed to this repository verifies, when there is one', async () => {
+test('the proof committed to this repository verifies', async () => {
   const { verifyTree } = await load();
-  if (!fs.existsSync(path.join(repo, 'proof', 'manifest.json'))) {
-    console.log('note: no proof/manifest.json in this working copy yet; checked when present');
-    return;
-  }
+  // proof/ is committed. If it is missing, the release is unsigned and the suite must say so, not skip.
+  assert.ok(fs.existsSync(path.join(repo, 'proof', 'manifest.json')), 'proof/manifest.json is missing from this working copy: the release is unsigned');
   const r = verifyTree(repo);
   assert.equal(r.ok, true, JSON.stringify(r.checks));
 });
 
 test('the vendored library is what MANIFEST.json says it is', async () => {
   const dir = path.join(repo, 'vendor', 'noble');
-  if (!fs.existsSync(path.join(dir, 'MANIFEST.json'))) {
-    // The tree is produced by scripts/vendor-noble.mjs, which needs network; a working copy that has
-    // not run it yet says so instead of passing silently.
-    console.log('note: vendor/noble is not in this working copy; run node scripts/vendor-noble.mjs to check it');
-    return;
-  }
+  // The vendored tree is committed. Its absence means the verifier cannot be built, which is a failure.
+  assert.ok(fs.existsSync(path.join(dir, 'MANIFEST.json')), 'vendor/noble/MANIFEST.json is missing from this working copy');
   const man = JSON.parse(fs.readFileSync(path.join(dir, 'MANIFEST.json'), 'utf8'));
   for (const f of man.files) {
     assert.equal(sha(fs.readFileSync(path.join(dir, f.path))), f.sha256, f.path + ' does not match its recorded hash');
@@ -167,7 +161,8 @@ test('the bundled verifier checks a real published signature', async () => {
   // This is the exact code the /verify page will run: the vendored tree bundled into one script.
   const vm = require('node:vm');
   const bundlePath = path.join(repo, 'vendor', 'noble', 'tahsin-dsa.bundle.js');
-  if (!fs.existsSync(bundlePath)) { console.log('note: no bundle in this working copy; run node scripts/bundle-verify.mjs'); return; }
+  // The bundle is committed and is what /verify runs. A missing bundle must fail the suite.
+  assert.ok(fs.existsSync(bundlePath), 'vendor/noble/tahsin-dsa.bundle.js is missing: run node scripts/bundle-verify.mjs');
   const ctx = { TextEncoder, TextDecoder, Uint8Array, console, crypto: require('node:crypto').webcrypto };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
@@ -178,7 +173,7 @@ test('the bundled verifier checks a real published signature', async () => {
   const sigPath = path.join(repo, 'proof', 'signature.json');
   const manPath = path.join(repo, 'proof', 'manifest.json');
   const pubPath = path.join(repo, 'proof', 'public-key.json');
-  if (!fs.existsSync(sigPath)) { console.log('note: no proof/ in this working copy; checked with a fresh key instead'); return; }
+  assert.ok(fs.existsSync(sigPath), 'proof/signature.json is missing from this working copy: nothing published can be checked');
   const sig = JSON.parse(fs.readFileSync(sigPath, 'utf8'));
   const man = JSON.parse(fs.readFileSync(manPath, 'utf8'));
   const pub = JSON.parse(fs.readFileSync(pubPath, 'utf8'));

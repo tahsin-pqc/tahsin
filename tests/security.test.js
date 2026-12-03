@@ -78,6 +78,10 @@ test('every built page carries a CSP whose script hashes match its inline script
     }
     assert.ok(/object-src 'none'/.test(m[1]) && /form-action 'none'/.test(m[1]), f);
     assert.ok(/name="referrer" content="no-referrer"/.test(h), f);
-    for (const s of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) assert.ok(m[1].includes("'sha256-" + crypto.createHash('sha256').update(s[1], 'utf8').digest('base64') + "'"), f + ' script hash missing');
+    // An inline script is governed by its hash; a script loaded with src= is governed by 'self'.
+    // So the hash list is checked against the page's inline scripts, and a page that loads an
+    // external script has to allow 'self' for it to run at all.
+    if (/<script[^>]*\ssrc=/.test(h)) assert.ok(/'self'/.test(m[1]), f + " loads a src/ script but script-src has no 'self'");
+    for (const s of h.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)) assert.ok(m[1].includes("'sha256-" + crypto.createHash('sha256').update(s[1], 'utf8').digest('base64') + "'"), f + ' script hash missing');
   }
 });

@@ -41,3 +41,16 @@ ul.checks .ok i{background:rgba(138,217,164,.18);color:#8ad9a4}ul.checks .bad i{
 .gd summary{cursor:pointer;padding:10px 0;font-weight:600;min-height:44px;display:flex;align-items:center}
 .layout.one{grid-template-columns:minmax(0,1fr)}
 @media(max-width:640px){.row .qb{flex:1 1 100%}.sibling{padding:12px 14px}.card pre.code{max-height:180px}}
+.checks{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px}
+.checks li{display:flex;gap:9px;align-items:flex-start;font-size:.9rem;line-height:1.5}
+.checks li i{font-style:normal;flex:none;width:1.1em;text-align:center;font-weight:700}
+.checks li.ok i{color:#8ad9a4}.checks li.bad i{color:#ff7864}.checks li.na i{color:var(--mut)}
+.checks li.bad span{color:#ffc3b8}
+.verdict.warn{border-color:rgba(242,106,27,.55);background:rgba(242,106,27,.1);color:#ffd0a8}
+.twocols{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin:14px 0}
+.twocols b{display:block;margin-bottom:4px}
+.twocols ul{margin:0;padding-inline-start:18px;font-size:.88rem;line-height:1.6}
+.chk.long{display:flex;align-items:flex-start;gap:10px;min-height:44px;font-size:.88rem;line-height:1.5;margin:10px 0}
+.chk.long input{margin-top:3px}
+@media(max-width:760px){.twocols{grid-template-columns:1fr}}
+@media print{nav,footer,.toc,.hero,#records,#treecard,#signcard,#prove,.actbar,.row,.qb,.chk,details{display:none!important}.card{border:0;box-shadow:none;background:#fff!important;color:#000!important}.verdict,.checks li,.hash,.kpis,.twocols{color:#000!important}.checks li.bad span{color:#a30000!important}.hash{background:#fff!important;border-color:#999!important}}

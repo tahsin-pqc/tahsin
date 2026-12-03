@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-ScImryFYTxcPB6WkxgvQe88RoCcpopEyYzzEEnaOr1w=' 'sha256-nbauMsviVcHDkVUYQQC5ZhyyN68vk2sK69bDRYWyxIE='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الإفصاح الانتقائي | تحصين</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-BxfpcEm2Qv1JqRBDIBh6cyYdrg/rz/cxsGwmMyT3Pxg=' 'sha256-35veZPGLhxvpM8VLWB8gR+ul3f4pjsQxPzj73ojGVP8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الإفصاح الانتقائي | تحصين</title>
 <meta name="description" content="Prove one asset against a published root without revealing the rest of the tree, and check a proof against the root, all in the browser."><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/disclosure.html"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="Selective disclosure | Tahsin · الإفصاح الانتقائي | تحصين"><meta property="og:description" content="Prove one asset against a published root without revealing the rest of the tree, and check a proof against the root, all in the browser. أثبت أصلًا واحدًا أمام جذر منشور دون كشف بقية الشجرة، وتحقق من الدليل مقابل الجذر، كل ذلك في المتصفح."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/disclosure.html"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Selective disclosure | Tahsin · الإفصاح الانتقائي | تحصين"><meta name="twitter:description" content="Prove one asset against a published root without revealing the rest of the tree, and check a proof against the root, all in the browser. أثبت أصلًا واحدًا أمام جذر منشور دون كشف بقية الشجرة، وتحقق من الدليل مقابل الجذر، كل ذلك في المتصفح."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -39,7 +39,20 @@ ul.checks .ok i{background:rgba(138,217,164,.18);color:#8ad9a4}ul.checks .bad i{
 .gd{border:1px solid var(--line);border-radius:14px;padding:4px 16px 12px;margin:14px 0;background:var(--surf2)}
 .gd summary{cursor:pointer;padding:10px 0;font-weight:600;min-height:44px;display:flex;align-items:center}
 .layout.one{grid-template-columns:minmax(0,1fr)}
-@media(max-width:640px){.row .qb{flex:1 1 100%}.sibling{padding:12px 14px}.card pre.code{max-height:180px}}</style></head><body data-lang="ar" data-t-ar="الإفصاح الانتقائي | تحصين" data-t-en="Selective disclosure | Tahsin">
+@media(max-width:640px){.row .qb{flex:1 1 100%}.sibling{padding:12px 14px}.card pre.code{max-height:180px}}
+.checks{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px}
+.checks li{display:flex;gap:9px;align-items:flex-start;font-size:.9rem;line-height:1.5}
+.checks li i{font-style:normal;flex:none;width:1.1em;text-align:center;font-weight:700}
+.checks li.ok i{color:#8ad9a4}.checks li.bad i{color:#ff7864}.checks li.na i{color:var(--mut)}
+.checks li.bad span{color:#ffc3b8}
+.verdict.warn{border-color:rgba(242,106,27,.55);background:rgba(242,106,27,.1);color:#ffd0a8}
+.twocols{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin:14px 0}
+.twocols b{display:block;margin-bottom:4px}
+.twocols ul{margin:0;padding-inline-start:18px;font-size:.88rem;line-height:1.6}
+.chk.long{display:flex;align-items:flex-start;gap:10px;min-height:44px;font-size:.88rem;line-height:1.5;margin:10px 0}
+.chk.long input{margin-top:3px}
+@media(max-width:760px){.twocols{grid-template-columns:1fr}}
+@media print{nav,footer,.toc,.hero,#records,#treecard,#signcard,#prove,.actbar,.row,.qb,.chk,details{display:none!important}.card{border:0;box-shadow:none;background:#fff!important;color:#000!important}.verdict,.checks li,.hash,.kpis,.twocols{color:#000!important}.checks li.bad span{color:#a30000!important}.hash{background:#fff!important;border-color:#999!important}}</style></head><body data-lang="ar" data-t-ar="الإفصاح الانتقائي | تحصين" data-t-en="Selective disclosure | Tahsin">
 <nav><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg><span class="lgtxt"><span class="lgw">Tahsin · تحصين</span><span class="lgn ar">تحصين</span><span class="lgn en">Tahsin</span><small><span class="ar">جاهزية التشفير الكمّي</span><span class="en">Quantum readiness</span></small></span></a><button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="mpanel" aria-label="القائمة Menu"><span class="mico"><span class="mbar"></span><span class="mbar"></span><span class="mbar"></span></span><span class="msr"><span class="ar">القائمة</span><span class="en">Menu</span></span></button><span class="sp"></span><div class="lang"><button class="lba" data-l="ar">عربي</button><button class="lbe" data-l="en">English</button></div><div class="mpanel" id="mpanel" role="dialog" aria-label="القائمة Menu"><div class="mpanel-in"><div class="mg"><b><span class="ar">الأداة والعمل</span><span class="en">Tool and work</span></b><a href="index.html"><span class="ar">الأداة</span><span class="en">Tool</span></a><a href="dashboard.html"><span class="ar">اللوحة</span><span class="en">Dashboard</span></a><a href="tools.html"><span class="ar">الأدوات</span><span class="en">Tools</span></a><a href="services.html"><span class="ar">الخدمات</span><span class="en">Services</span></a><a href="verify.html"><span class="ar">التحقق</span><span class="en">Verify</span></a><a href="quantum.html"><span class="ar">محاكي Shor</span><span class="en">Shor demo</span></a></div><div class="mg"><b><span class="ar">الوحدات الستّ</span><span class="en">The six modules</span></b><a href="commitment.html"><span class="ar">الالتزام الموقّع</span><span class="en">Signed commitment</span></a><a class="on" href="disclosure.html"><span class="ar">الإفصاح الانتقائي</span><span class="en">Selective disclosure</span></a><a href="scan-diff.html"><span class="ar">مقارنة الفحص</span><span class="en">Scan diff</span></a><a href="migration-plan.html"><span class="ar">خطة الترحيل</span><span class="en">Migration plan</span></a><a href="evidence-pack.html"><span class="ar">حزمة الأدلة</span><span class="en">Evidence pack</span></a><a href="readiness-badge.html"><span class="ar">شارة الجاهزية</span><span class="en">Readiness badge</span></a></div><div class="mg"><b><span class="ar">المعرفة</span><span class="en">Learn</span></b><a href="docs.html"><span class="ar">التوثيق</span><span class="en">Docs</span></a><a href="checklist.html"><span class="ar">قائمة الإصلاح</span><span class="en">Checklist</span></a><a href="playbook.html"><span class="ar">دليل الترحيل</span><span class="en">Playbook</span></a><a href="glossary.html"><span class="ar">المسرد</span><span class="en">Glossary</span></a><a href="faq.html"><span class="ar">الأسئلة الشائعة</span><span class="en">FAQ</span></a></div><div class="mg"><b><span class="ar">الثقة والحقوق</span><span class="en">Trust and legal</span></b><a href="trust.html"><span class="ar">الثقة</span><span class="en">Trust</span></a><a href="developers.html"><span class="ar">للمطوّرين</span><span class="en">Developers</span></a><a href="api.html"><span class="ar">واجهة البرمجة</span><span class="en">API</span></a><a href="privacy.html"><span class="ar">الخصوصية</span><span class="en">Privacy</span></a><a href="terms.html"><span class="ar">الشروط</span><span class="en">Terms</span></a><a href="copyright.html"><span class="ar">حقوق النشر</span><span class="en">Copyright</span></a><a href="sitemap.html"><span class="ar">خريطة الموقع</span><span class="en">Sitemap</span></a></div></div></div></div></nav><script>(function(){var b=document.getElementById('mbtn'),p=document.getElementById('mpanel');if(!b||!p)return;function set(o){p.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');}function close(){set(false);}b.addEventListener('click',function(e){e.stopPropagation();set(!p.classList.contains('open'));});document.addEventListener('click',function(e){if(p.classList.contains('open')&&!p.contains(e.target)&&e.target!==b&&!b.contains(e.target))close();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&p.classList.contains('open')){close();b.focus();}});p.querySelectorAll('a').forEach(function(a){a.addEventListener('click',close);});})()</script><script>(function(){function name(el){var f=el.files,i,n=[];if(f)for(i=0;i<f.length;i++)n.push(f[i].name);return n.join('، ');}function bind(el){if(el.__fn)return;el.__fn=1;el.addEventListener('change',function(){var s=el.parentNode&&el.parentNode.querySelector('.fname');if(!s){s=document.createElement('span');s.className='fname';el.parentNode&&el.parentNode.appendChild(s);}s.textContent=name(el);s.title=name(el);});}function scan(r){if(!r.querySelectorAll)return;r.querySelectorAll('input[type=file]').forEach(bind);}if(document.readyState!=='loading')scan(document);else document.addEventListener('DOMContentLoaded',function(){scan(document);});try{new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes&&m.addedNodes.forEach(function(x){if(x.nodeType===1){if(x.matches&&x.matches('input[type=file]'))bind(x);scan(x);}});});}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})()</script><header class="hero"><div class="wrap"><div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div><h1><span class="ar">الإفصاح الانتقائي</span><span class="en">Selective disclosure</span></h1><p><span class="ar">أثبت أن أصلًا واحدًا ضمن ما التزمتَ به دون كشف الباقي، وليتحقق الطرف الآخر منه مقابل الجذر المنشور.</span><span class="en">Prove that one asset was among what you committed to, without revealing the rest, and let the other side check it against the published root.</span></p></div></header><div class="wrap layout"><aside class="toc"><b><span class="ar">في هذه الصفحة</span><span class="en">On this page</span></b><a href="#what"><span class="ar">ما الذي يحدث</span><span class="en">What happens</span></a><a href="#prove"><span class="ar">١ · أثبت أصلًا</span><span class="en">1 · Prove an asset</span></a><a href="#verifycard"><span class="ar">٢ · تحقق من دليل</span><span class="en">2 · Check a proof</span></a><a href="#limits"><span class="ar">الافتراضات</span><span class="en">Assumptions</span></a></aside><main>
 <section class="card" id="what"><h2><span class="ar">ما الذي يحدث</span><span class="en">What happens</span></h2><div id="cryptoerr" class="msg err" hidden></div>
 <ul><li><span class="ar">الدليل هو السجل المكشوف وملحه وعدد من البصمات (واحدة لكل مستوى من الشجرة). من يملك الجذر المنشور يعيد حساب الطريق من السجل إلى الجذر.</span><span class="en">A proof is the disclosed record, its salt and a short list of hashes (one per level of the tree). Whoever holds the published root recomputes the path from the record up to the root.</span></li>
@@ -67,6 +80,7 @@ ul.checks .ok i{background:rgba(138,217,164,.18);color:#8ad9a4}ul.checks .bad i{
 <details class="gd"><summary><span class="ar">اختياري: فحص التوقيع</span><span class="en">Optional: check the signature</span></summary><div class="row"><label class="qb ghost filebtn" for="vdfile"><span class="ar">فتح الالتزام الموقّع…</span><span class="en">Open signed commitment…</span></label><input id="vdfile" type="file" accept=".json,application/json,text/plain" class="vh"><span class="fname"><span class="ar">لم يتم اختيار ملف</span><span class="en">No file chosen</span></span></div>
 <label class="fl" for="vdoc"><span class="ar">الالتزام الموقّع</span><span class="en">Signed commitment</span></label><textarea id="vdoc" class="in" rows="6" dir="ltr" spellcheck="false"></textarea>
 <label class="fl" for="vkid"><span class="ar">معرّف المفتاح المتوقع (من قناة موثوقة)</span><span class="en">Expected key ID (from a trusted channel)</span></label><input id="vkid" type="text" class="in" dir="ltr" spellcheck="false" autocomplete="off"></details>
+<label class="chk long" for="vconf"><input type="checkbox" id="vconf"> <span class="ar">أؤكد أن هذا الجذر جاء من مصدر مستقل: الالتزام الموقّع المنشور أو قناة أخرى، لا من الدليل نفسه.</span><span class="en">I confirm this root came from an independent source: the published signed commitment or another channel, not from the proof itself.</span></label>
 <div class="row"><button class="qb" id="vgo" type="button"><span class="ar">تحقق</span><span class="en">Check</span></button></div><div id="vmsg" class="msg" hidden></div><div id="vout" hidden></div>
 <a class="sibling" href="commitment.html"><span><b><span class="ar">السابق: الالتزام الموقّع</span><span class="en">Previous: Signed commitment</span></b><small><span class="ar">ابنِ الشجرة ووقّع الجذر.</span><span class="en">Build the tree and sign the root.</span></small></span><i aria-hidden="true"><span class="ar">←</span><span class="en">→</span></i></a></section>
 <section class="card" id="limits"><h2><span class="ar">الافتراضات وما لا تفعله</span><span class="en">Assumptions and what this does not do</span></h2><ul>
@@ -77,7 +91,7 @@ ul.checks .ok i{background:rgba(138,217,164,.18);color:#8ad9a4}ul.checks .bad i{
 <li><span class="ar"><b>الأعداد المجمّعة</b> موقّعة مع الجذر لكن الجذر لا يثبتها: لا يستطيع إثباتها إلا من يرى كل السجلات. وأي مجموعة أقل من 3 قد تدل على أصل بعينه.</span><span class="en"><b>Aggregate counts</b> are signed with the root but the root does not prove them: only someone who sees every record could. A group smaller than 3 can point at one asset.</span></li>
 <li><span class="ar"><b>ليس تدقيقًا ولا شهادة ولا دليل امتثال ولا ختمًا زمنيًا.</b> هو التزام تشفيري بقائمة وتوقيع عليه، لا أكثر.</span><span class="en"><b>This is not an audit, a certification, compliance evidence or a trusted timestamp.</b> It is a cryptographic commitment to a list and a signature on it, nothing more.</span></li>
 <li><span class="ar"><b>لا شيء يُحفظ.</b> السجلات والمفاتيح تبقى في ذاكرة هذه الصفحة فقط وتختفي بإغلاقها. يتذكر المتصفح اختيار اللغة فقط. لا طلبات شبكة، ولا رفع، ولا حساب.</span><span class="en"><b>Nothing is stored.</b> Records and keys stay in this page's memory and are gone when you close it. The browser remembers the language choice only. No network requests, no upload, no account.</span></li>
-</ul></section></main></div><footer><div class="wrap"><div class="fgrid"><div class="fg"><b><span class="ar">الأداة والعمل</span><span class="en">Tool and work</span></b><a href="index.html"><span class="ar">الأداة</span><span class="en">Tool</span></a><a class="on" href="dashboard.html"><span class="ar">اللوحة</span><span class="en">Dashboard</span></a><a href="tools.html"><span class="ar">الأدوات</span><span class="en">Tools</span></a><a href="services.html"><span class="ar">الخدمات</span><span class="en">Services</span></a><a href="verify.html"><span class="ar">التحقق</span><span class="en">Verify</span></a><a href="quantum.html"><span class="ar">محاكي Shor</span><span class="en">Shor demo</span></a></div><div class="fg"><b><span class="ar">الوحدات الستّ</span><span class="en">The six modules</span></b><a href="commitment.html"><span class="ar">الالتزام الموقّع</span><span class="en">Signed commitment</span></a><a href="disclosure.html"><span class="ar">الإفصاح الانتقائي</span><span class="en">Selective disclosure</span></a><a href="scan-diff.html"><span class="ar">مقارنة الفحص</span><span class="en">Scan diff</span></a><a href="migration-plan.html"><span class="ar">خطة الترحيل</span><span class="en">Migration plan</span></a><a href="evidence-pack.html"><span class="ar">حزمة الأدلة</span><span class="en">Evidence pack</span></a><a href="readiness-badge.html"><span class="ar">شارة الجاهزية</span><span class="en">Readiness badge</span></a></div><div class="fg"><b><span class="ar">المعرفة</span><span class="en">Learn</span></b><a href="docs.html"><span class="ar">التوثيق</span><span class="en">Docs</span></a><a href="checklist.html"><span class="ar">قائمة الإصلاح</span><span class="en">Checklist</span></a><a href="playbook.html"><span class="ar">دليل الترحيل</span><span class="en">Playbook</span></a><a href="glossary.html"><span class="ar">المسرد</span><span class="en">Glossary</span></a><a href="faq.html"><span class="ar">الأسئلة الشائعة</span><span class="en">FAQ</span></a></div><div class="fg"><b><span class="ar">الثقة والحقوق</span><span class="en">Trust and legal</span></b><a href="trust.html"><span class="ar">الثقة</span><span class="en">Trust</span></a><a href="developers.html"><span class="ar">للمطوّرين</span><span class="en">Developers</span></a><a href="api.html"><span class="ar">واجهة البرمجة</span><span class="en">API</span></a><a href="privacy.html"><span class="ar">الخصوصية</span><span class="en">Privacy</span></a><a href="terms.html"><span class="ar">الشروط</span><span class="en">Terms</span></a><a href="copyright.html"><span class="ar">حقوق النشر</span><span class="en">Copyright</span></a><a href="sitemap.html"><span class="ar">خريطة الموقع</span><span class="en">Sitemap</span></a></div></div><div class="fbot"><span>Tahsin · تحصين</span><span><span class="ar">أداة مجانية للاستخدام. كل المعالجة في متصفحك.</span><span class="en">Free to use. All processing in your browser.</span></span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div></div></footer><script>(function(){var l='ar';try{var v=localStorage.getItem('tahsin.lang');l=(v==='ar'||v==='en')?v:(/^ar/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'')?'ar':'en')}catch(e){}
+</ul></section></main></div><footer><div class="wrap"><div class="fgrid"><div class="fg"><b><span class="ar">الأداة والعمل</span><span class="en">Tool and work</span></b><a href="index.html"><span class="ar">الأداة</span><span class="en">Tool</span></a><a class="on" href="dashboard.html"><span class="ar">اللوحة</span><span class="en">Dashboard</span></a><a href="tools.html"><span class="ar">الأدوات</span><span class="en">Tools</span></a><a href="services.html"><span class="ar">الخدمات</span><span class="en">Services</span></a><a href="verify.html"><span class="ar">التحقق</span><span class="en">Verify</span></a><a href="quantum.html"><span class="ar">محاكي Shor</span><span class="en">Shor demo</span></a></div><div class="fg"><b><span class="ar">الوحدات الستّ</span><span class="en">The six modules</span></b><a href="commitment.html"><span class="ar">الالتزام الموقّع</span><span class="en">Signed commitment</span></a><a href="disclosure.html"><span class="ar">الإفصاح الانتقائي</span><span class="en">Selective disclosure</span></a><a href="scan-diff.html"><span class="ar">مقارنة الفحص</span><span class="en">Scan diff</span></a><a href="migration-plan.html"><span class="ar">خطة الترحيل</span><span class="en">Migration plan</span></a><a href="evidence-pack.html"><span class="ar">حزمة الأدلة</span><span class="en">Evidence pack</span></a><a href="readiness-badge.html"><span class="ar">شارة الجاهزية</span><span class="en">Readiness badge</span></a></div><div class="fg"><b><span class="ar">المعرفة</span><span class="en">Learn</span></b><a href="docs.html"><span class="ar">التوثيق</span><span class="en">Docs</span></a><a href="checklist.html"><span class="ar">قائمة الإصلاح</span><span class="en">Checklist</span></a><a href="playbook.html"><span class="ar">دليل الترحيل</span><span class="en">Playbook</span></a><a href="glossary.html"><span class="ar">المسرد</span><span class="en">Glossary</span></a><a href="faq.html"><span class="ar">الأسئلة الشائعة</span><span class="en">FAQ</span></a></div><div class="fg"><b><span class="ar">الثقة والحقوق</span><span class="en">Trust and legal</span></b><a href="trust.html"><span class="ar">الثقة</span><span class="en">Trust</span></a><a href="developers.html"><span class="ar">للمطوّرين</span><span class="en">Developers</span></a><a href="api.html"><span class="ar">واجهة البرمجة</span><span class="en">API</span></a><a href="privacy.html"><span class="ar">الخصوصية</span><span class="en">Privacy</span></a><a href="terms.html"><span class="ar">الشروط</span><span class="en">Terms</span></a><a href="copyright.html"><span class="ar">حقوق النشر</span><span class="en">Copyright</span></a><a href="sitemap.html"><span class="ar">خريطة الموقع</span><span class="en">Sitemap</span></a></div></div><div class="fbot"><span>Tahsin · تحصين</span><span><span class="ar">أداة مجانية للاستخدام. ملفاتك تُعالج في متصفحك.</span><span class="en">Free to use. Your files are processed in your browser.</span></span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div></div></footer><script>(function(){var l='ar';try{var v=localStorage.getItem('tahsin.lang');l=(v==='ar'||v==='en')?v:(/^ar/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'')?'ar':'en')}catch(e){}
 function set(x,s){document.documentElement.lang=x;document.documentElement.dir=x==='ar'?'rtl':'ltr';document.body.dataset.lang=x;document.title=document.body.getAttribute('data-t-'+x);if(s)try{localStorage.setItem('tahsin.lang',x)}catch(e){}}
 set(l,false);document.querySelectorAll('.lang button').forEach(function(b){b.onclick=function(){set(b.dataset.l,true)}})})();</script><script>// Shared tree and signing code for the Signed commitment and Selective disclosure pages.
 // Browser: exposes window.TahsinCommit. Node: module.exports (used by tests/commit-core.test.js).
@@ -294,6 +308,86 @@ set(l,false);document.querySelectorAll('.lang button').forEach(function(b){b.onc
     } catch (e) { return { ok: false, reason: 'key' }; }
   }
 
+  // ---- what the signature covers, and checking a commitment without this page ----
+  // The signed bytes are the canonical JSON of every top-level field except `signature`.
+  // Anyone holding the document can rebuild these exact bytes and check the signature with any ECDSA tool.
+  function signedBytes(doc) {
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('not a document');
+    var stmt = {}; Object.keys(doc).forEach(function (k) { if (k !== 'signature') stmt[k] = doc[k]; });
+    return canonical(stmt);
+  }
+  function unb64url(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return unb64(s); }
+  function derLen(n) { return n < 0x80 ? [n] : n < 0x100 ? [0x81, n] : [0x82, (n >>> 8) & 255, n & 255]; }
+  function derInt(u8) { var i = 0; while (i < u8.length - 1 && u8[i] === 0) i++; var b = Array.prototype.slice.call(u8.subarray(i)); if (b[0] & 0x80) b.unshift(0); return [2].concat(derLen(b.length), b); }
+  // WebCrypto returns ECDSA signatures as raw r||s; openssl and X.509 expect a DER SEQUENCE of two INTEGERs.
+  function sigToDer(sigB64) {
+    var raw = unb64(String(sigB64 || ''));
+    if (raw.length !== 64) throw new Error('signature is not 64 bytes');
+    var body = derInt(raw.subarray(0, 32)).concat(derInt(raw.subarray(32)));
+    return new Uint8Array([0x30].concat(derLen(body.length), body));
+  }
+  // SubjectPublicKeyInfo for a P-256 key: the form `openssl dgst -verify` reads.
+  function pubToDer(jwk) {
+    if (!jwk || jwk.kty !== 'EC' || jwk.crv !== 'P-256') throw new Error('not a P-256 public key');
+    var x = unb64url(jwk.x), y = unb64url(jwk.y);
+    if (x.length !== 32 || y.length !== 32) throw new Error('bad point');
+    var alg = [0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07];
+    var pt = [0x04].concat(Array.prototype.slice.call(x), Array.prototype.slice.call(y));
+    var bits = [0x03].concat(derLen(pt.length + 1), [0x00], pt);
+    var body = alg.concat(bits);
+    return new Uint8Array([0x30].concat(derLen(body.length), body));
+  }
+  function toPemLabel(u8, label) { return '-----BEGIN ' + label + '-----\n' + b64(u8).match(/.{1,64}/g).join('\n') + '\n-----END ' + label + '-----\n'; }
+  function pubToPem(jwk) { return toPemLabel(pubToDer(jwk), 'PUBLIC KEY'); }
+
+  // A full check of a signed commitment on its own: shape, internal consistency, key id, signature.
+  // Every check is returned with its own verdict, so a reviewer sees what was and was not established.
+  async function verifyCommitment(doc, opts) {
+    opts = opts || {};
+    var checks = [], kid = null, smallGroups = [], statement = null;
+    function add(id, ok, detail) { checks.push({ id: id, ok: !!ok, detail: detail == null ? null : String(detail) }); return !!ok; }
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) { add('json-object', false, 'not an object'); return { ok: false, checks: checks, smallGroups: smallGroups }; }
+    add('format', doc.format === FORMAT.commitment, doc.format === FORMAT.commitment ? null : (doc.format || 'missing'));
+    add('root', /^[0-9a-f]{64}$/.test(String(doc.root || '')), String(doc.root || '').slice(0, 16));
+    var countOk = Number.isInteger(doc.count) && doc.count >= 1 && doc.count <= MAX_RECORDS;
+    add('count', countOk, doc.count);
+    add('created', typeof doc.created === 'string' && !isNaN(Date.parse(doc.created)), doc.created || 'missing');
+    add('label', typeof doc.label === 'string' && doc.label.length <= 200, (doc.label || '').length + ' chars');
+    var fields = Array.isArray(doc.aggregate_fields) ? doc.aggregate_fields : null;
+    var fieldsOk = !!fields && fields.every(function (f) { return typeof f === 'string' && f; }) && new Set(fields).size === fields.length;
+    add('aggregate-fields', fieldsOk, fields ? fields.join(', ') || 'none' : 'missing');
+    var aggs = doc.aggregates && typeof doc.aggregates === 'object' && !Array.isArray(doc.aggregates) ? doc.aggregates : null;
+    var aggOk = !!aggs && !!fields && fields.every(function (f) { return aggs[f] && typeof aggs[f] === 'object' && !Array.isArray(aggs[f]); })
+      && Object.keys(aggs).every(function (k) { return fields.indexOf(k) >= 0; });
+    if (aggOk) {
+      fields.forEach(function (f) {
+        var sum = 0;
+        Object.keys(aggs[f]).forEach(function (v) {
+          var n = aggs[f][v];
+          if (!Number.isInteger(n) || n < 1) { aggOk = false; return; }
+          sum += n; if (n < 3) smallGroups.push(f + ' = ' + v);
+        });
+        if (countOk && sum !== doc.count) aggOk = false;
+      });
+    }
+    add('aggregates-consistent', aggOk, fields ? fields.length + ' field(s)' : 'none');
+    var sg = doc.signature || {}, sigBytes = null;
+    try { sigBytes = unb64(String(sg.sig || '')); } catch (e) { sigBytes = null; }
+    var shapeOk = sg.alg === 'ECDSA-P256-SHA256' && sg.encoding === 'raw r||s, base64' && !!sigBytes && sigBytes.length === 64
+      && !!sg.public_key && sg.public_key.kty === 'EC' && sg.public_key.crv === 'P-256';
+    add('signature-shape', shapeOk, sg.alg || 'missing');
+    if (sg.public_key) { try { kid = await keyId(sg.public_key); } catch (e) { kid = null; } }
+    add('key-id', !!kid && kid === sg.key_id, kid ? kid.slice(0, 16) + '...' : 'no key');
+    var v = await verifySigned(doc);
+    add('signature', v.ok, v.ok ? 'valid' : (v.reason || 'invalid'));
+    statement = v.statement || null;
+    if (statement && statement.signer_key_id) add('signer-key-id', statement.signer_key_id === sg.key_id, String(statement.signer_key_id).slice(0, 16) + '...');
+    if (opts.expectedKeyId) add('expected-key-id', String(opts.expectedKeyId).toLowerCase() === String(sg.key_id || '').toLowerCase(), String(opts.expectedKeyId).slice(0, 16) + '...');
+    var ok = checks.every(function (c) { return c.ok; });
+    var bytes = null; try { bytes = signedBytes(doc); } catch (e) { bytes = null; }
+    return { ok: ok, checks: checks, keyId: kid, statement: statement, bytes: bytes, smallGroups: smallGroups };
+  }
+
   // ---- private bundle and proof ----
   function bundle(tree, label) {
     return { format: FORMAT.bundle, note: 'PRIVATE. Contains every record and its salt. Anyone holding this file can read all of them.', root: tree.root, count: tree.count, label: label || '',
@@ -326,7 +420,8 @@ set(l,false);document.querySelectorAll('.lang button').forEach(function(b){b.onc
   var api = { FORMAT: FORMAT, PARAMS: PARAMS, MAX_RECORDS: MAX_RECORDS, hex: hex, unhex: unhex, b64: b64, unb64: unb64, sha256: sha256, canonical: canonical,
     parseRecords: parseRecords, build: build, height: height, auditPath: auditPath, verifyPath: verifyPath, aggregates: aggregates, statement: statement,
     generateKey: generateKey, importPrivate: importPrivate, sign: sign, verifySigned: verifySigned, keyId: keyId, bundle: bundle, treeFromBundle: treeFromBundle,
-    makeProof: makeProof, verifyProof: verifyProof, leafHash: leafHash, nodeHash: nodeHash };
+    makeProof: makeProof, verifyProof: verifyProof, leafHash: leafHash, nodeHash: nodeHash,
+    signedBytes: signedBytes, verifyCommitment: verifyCommitment, sigToDer: sigToDer, pubToDer: pubToDer, pubToPem: pubToPem };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TahsinCommit = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script><script>// Small helpers shared by the two commitment pages (inlined into each page by commit-build.js).
@@ -393,37 +488,80 @@ function copy(text, btn) {
 
   // ---- verifier ----
   function row(ok, ar, en) { return '<li class="' + (ok === true ? 'ok' : ok === false ? 'bad' : 'na') + '"><i aria-hidden="true">' + (ok === true ? '✓' : ok === false ? '✗' : '–') + '</i><span>' + B(ar, en) + '</span></li>'; }
+  var last = null;
+  function repDet(c) {
+    if (!c.detail) return '';
+    var d = String(c.detail);
+    if (c.id === 'signature') return ' <span class="muted">' + (c.ok ? B('صالح', 'valid') : B('غير صالح', 'invalid')) + '</span>';
+    if (/^\d+ field/.test(d)) return '';
+    if (/^[0-9a-f.…]{6,}$/.test(d)) return ' <span class="muted" dir="ltr">' + esc(d) + '</span>';
+    return '';
+  }
+  function repRow(c, t) {
+    return '<li class="' + (c.ok === true ? 'ok' : c.ok === false ? 'bad' : 'na') + '"><i aria-hidden="true">' + (c.ok === true ? '✓' : c.ok === false ? '✗' : '–') + '</i><span>' + B(t[0], t[1]) + repDet(c) + '</span></li>';
+  }
   async function verify() {
-    var out = $('vout'), root = $('vroot').value.trim().toLowerCase(), proof, doc = null, rows = '', all = true, need = true;
+    var out = $('vout'), root = $('vroot').value.trim().toLowerCase(), proof, doc = null, rows = '', checks = [], hard = true, warn = false;
+    var exp = $('vkid').value.trim().toLowerCase(), conf = !!($('vconf') && $('vconf').checked);
+    function push(ok, ar, en, detail) { var c = { id: 'x', ok: ok, detail: detail || null }; checks.push(c); rows += repRow(c, [ar, en]); return c; }
     try { proof = JSON.parse($('vproof').value); } catch (e) { msg($('vmsg'), 'err', 'نص الدليل ليس JSON صالحًا.', 'The proof text is not valid JSON.'); out.hidden = true; return; }
     if ($('vdoc').value.trim()) { try { doc = JSON.parse($('vdoc').value); } catch (e) { msg($('vmsg'), 'err', 'الالتزام الموقّع ليس JSON صالحًا.', 'The signed commitment is not valid JSON.'); out.hidden = true; return; } }
     if (!/^[0-9a-f]{64}$/.test(root)) { msg($('vmsg'), 'err', 'أدخل الجذر المنشور: 64 خانة سداسية عشرية (0-9 وa-f).', 'Enter the published root: 64 hex characters (0-9, a-f).'); out.hidden = true; return; }
     $('vmsg').hidden = true;
     var r = await C.verifyProof(proof, root);
     if (r.reason === 'format') { msg($('vmsg'), 'err', 'هذا ليس دليلًا من نوع tahsin-proof/1.', 'This is not a tahsin-proof/1 proof.'); out.hidden = true; return; }
-    var leafOk = !!r.leaf;
-    rows += row(leafOk, 'حُسبت بصمة الورقة من السجل المكشوف وملحه.', 'The leaf hash was computed from the disclosed record and its salt.');
     var pathOk = r.ok === true;
-    rows += row(pathOk, pathOk ? 'مسار الإثبات مع العدد (' + proof.count + ') يعطي الجذر الذي أدخلته.' : 'مسار الإثبات مع العدد لا يعطي الجذر الذي أدخلته.', pathOk ? 'The proof path, bound to the count (' + proof.count + '), gives the root you entered.' : 'The proof path, bound to the count, does not give the root you entered.');
-    all = all && pathOk;
-    if (doc) {
-      var v = await C.verifySigned(doc);
-      rows += row(v.ok, v.ok ? 'توقيع الالتزام صحيح لمفتاح معرّفه ' + v.keyId.slice(0, 16) + '…' : 'توقيع الالتزام غير صحيح.', v.ok ? 'The commitment signature is valid for the key with ID ' + v.keyId.slice(0, 16) + '…' : 'The commitment signature is not valid.');
-      all = all && v.ok;
-      var rm = doc.root === root; rows += row(rm, 'جذر الالتزام الموقّع يساوي الجذر الذي أدخلته.', 'The signed commitment root equals the root you entered.'); all = all && rm;
-      var cm = doc.count === proof.count; rows += row(cm, 'عدد السجلات في الالتزام (' + doc.count + ') يساوي العدد في الدليل (' + proof.count + ').', 'The record count in the commitment (' + doc.count + ') equals the count in the proof (' + proof.count + ').'); all = all && cm;
-      var exp = $('vkid').value.trim().toLowerCase();
-      if (exp) { var km = v.keyId === exp; rows += row(km, 'معرّف المفتاح يطابق المعرّف الذي أدخلته.', 'The key ID matches the one you entered.'); all = all && km; }
-      else rows += row(null, 'لم تُدخل معرّف مفتاح متوقعًا، فالتوقيع يثبت وجود حامل مفتاح فقط، لا هويته.', 'You did not enter an expected key ID, so the signature only shows that some key holder signed, not who.');
-    } else rows += row(null, 'لم يُرفق التزام موقّع، فلم يُفحص توقيع.', 'No signed commitment was attached, so no signature was checked.');
+    push(!!r.leaf, 'حُسبت بصمة الورقة من السجل المكشوف وملحه.', 'The leaf hash was computed from the disclosed record and its salt.');
+    push(pathOk, pathOk ? 'مسار الإثبات مع العدد (' + proof.count + ') يعطي الجذر الذي أدخلته.' : 'مسار الإثبات مع العدد لا يعطي الجذر الذي أدخلته.', pathOk ? 'The proof path with the count (' + proof.count + ') reaches the root you entered.' : 'The proof path with the count does not reach the root you entered.');
+    if (!pathOk) hard = false;
+    // Where did the root come from? A proof carries its own root, so a prover can build a one-record
+    // tree whose root they choose and "prove" anything. The root has to come from somewhere else.
+    var vc = null;
+    if (doc) { vc = await C.verifyCommitment(doc, { expectedKeyId: exp }); }
+    var prov;
+    if (doc && doc.root === root && vc && vc.ok) prov = 'document';
+    else if (root === proof.root) prov = conf ? 'asserted' : 'self';
+    else prov = doc ? 'mismatch' : (conf ? 'asserted' : 'self');
+    if (prov === 'document') push(true, 'الجذر هو جذر الالتزام الموقّع المرفق، وتوقيعه صحيح.', 'The root is the root of the attached signed commitment, whose signature is valid.');
+    else if (prov === 'self') { push(false, 'الجذر الذي أدخلته هو الجذر المكتوب داخل الدليل نفسه، ولم ترفق التزامًا موقّعًا ولم تؤكد مصدرًا مستقلًا. من يبني شجرة من سجل واحد يستطيع "إثبات" أي سجل بهذه الطريقة، فهذا يثبت الاتساق الداخلي فقط، لا أن السجل ضمن التزامك المنشور.', 'The root you entered is the root written inside the proof itself, with no signed commitment attached and no independent source confirmed. Anyone can build a one-record tree and "prove" any record that way, so this shows internal consistency only, not that the record is in your published commitment.'); warn = true; }
+    else if (prov === 'mismatch') push(false, 'الجذر الذي أدخلته لا يساوي جذر الالتزام الموقّع المرفق.', 'The root you entered does not equal the root of the attached signed commitment.'), hard = false;
+    else push(null, 'الجذر من مصدر مستقل حسب تأكيدك. هذه الصفحة لا تستطيع التحقق من مصدره.', 'The root came from an independent source, as you confirmed. This page cannot verify where it came from.');
+    if (vc) {
+      var want = { signature: ['توقيع الالتزام صحيح.', 'The commitment signature is valid.'], 'key-id': ['معرّف المفتاح يطابق المفتاح العام.', 'The key ID matches the public key.'], 'aggregates-consistent': ['الأعداد المنشورة متسقة مع العدد الكلي.', 'The published counts are consistent with the total.'] };
+      Object.keys(want).forEach(function (id) { var c = vc.checks.filter(function (x) { return x.id === id; })[0]; if (c) { push(c.ok, want[id][0], want[id][1], c.detail); if (!c.ok) hard = false; } });
+      var rm = doc.root === root; push(rm, 'جذر الالتزام يساوي الجذر الذي أدخلته.', 'The commitment root equals the root you entered.'); if (!rm) hard = false;
+      var cm = doc.count === proof.count; push(cm, 'العدد في الالتزام (' + doc.count + ') يساوي العدد في الدليل (' + proof.count + ').', 'The count in the commitment (' + doc.count + ') equals the count in the proof (' + proof.count + ').'); if (!cm) hard = false;
+      if (exp) push(vc.checks.filter(function (x) { return x.id === 'expected-key-id'; })[0].ok, 'معرّف المفتاح يطابق ما أدخلته.', 'The key ID matches the one you entered.');
+      else push(null, 'لم تُدخل معرّف مفتاح متوقعًا، فالتوقيع يثبت وجود حامل مفتاح فقط، لا هويته.', 'You did not enter an expected key ID, so the signature shows only that some key holder signed, not who.');
+    } else push(null, 'لم يُرفق التزام موقّع، فلم يُفحص أي توقيع.', 'No signed commitment was attached, so no signature was checked.');
+    var state = (!hard || !pathOk) ? 'bad' : (warn ? 'warn' : 'ok');
+    var verdict = state === 'ok'
+      ? B('صالح: هذا السجل ضمن الشجرة التي جذرها هو ما أدخلته.', 'Valid: this record is in the tree whose root is the one you entered.')
+      : state === 'warn'
+        ? B('متسق مع نفسه فقط: لم يُثبت أن السجل ضمن التزام منشور. مرّر الجذر من مصدر مستقل أو أرفق الالتزام الموقّع.', 'Internally consistent only: this does not show the record is in a published commitment. Supply the root from an independent source, or attach the signed commitment.')
+        : B('غير صالح: الدليل لا يصل إلى الجذر الذي أدخلته، أو أحد الفحوص فشل.', 'Not valid: the proof does not reach the root you entered, or a check failed.');
     var tr = '<table class="rank"><thead><tr><th>#</th><th>' + B('الشقيق', 'Sibling') + '</th><th>' + B('الجهة', 'Side') + '</th><th>' + B('الناتج', 'Result') + '</th></tr></thead><tbody>';
     (r.steps || []).forEach(function (s, i) { tr += '<tr><td dir="ltr">' + (i + 1) + '</td><td dir="ltr" class="mono">' + s.sibling.slice(0, 16) + '…</td><td>' + B(s.side === 'left' ? 'يسار' : 'يمين', s.side) + '</td><td dir="ltr" class="mono">' + s.hash.slice(0, 16) + '…</td></tr>'; });
     tr += '</tbody></table>';
     var rec = '<div class="recbox"><b>' + B('السجل المكشوف', 'The disclosed record') + '</b><pre class="code" dir="ltr">' + esc(JSON.stringify(proof.disclosed.record, null, 2)) + '</pre></div>';
-    out.innerHTML = '<div class="verdict ' + (all ? 'ok' : 'bad') + '">' + (all ? B('صالح: هذا السجل ضمن الشجرة التي جذرها هو ما أدخلته.', 'Valid: this record is in the tree whose root is the one you entered.') : B('غير صالح: لا يمكن الاعتماد على هذا الدليل مع هذا الجذر.', 'Not valid: this proof cannot be relied on with this root.')) + '</div><ul class="checks">' + rows + '</ul>' + rec +
-      '<p class="muted">' + B('ما يعنيه هذا: السجل كان ضمن ما التُزم به. لا يعني أن السجل صحيح، ولا أن الالتزام كامل، ولا أن الجذر الذي أدخلته هو الجذر الصحيح. هذا الأخير عليك أن تتحقق منه من مصدر تثق به.', 'What this means: the record was among what was committed to. It does not mean the record is true, that the commitment is complete, or that the root you entered is the right one. You have to confirm that from a source you trust.') + '</p>' +
-      ((r.steps || []).length ? '<details class="gd"><summary>' + B('خطوات حساب المسار', 'Path steps') + '</summary><div class="tw ranks">' + tr + '</div></details>' : '');
+    out.innerHTML = '<div class="verdict ' + state + '">' + verdict + '</div>' +
+      '<ul class="checks">' + rows + '</ul>' +
+      '<div class="kpis"><div class="kpi"><span class="k">' + B('السجلات في الشجرة', 'Records in the tree') + '</span><b dir="ltr">' + esc(String(proof.count)) + '</b></div><div class="kpi"><span class="k">' + B('موضع السجل', 'Record position') + '</span><b dir="ltr">' + esc(String(proof.index)) + '</b></div></div>' + rec +
+      '<div class="twocols"><div><b>' + B('ما يثبته هذا الدليل', 'What this proof establishes') + '</b><ul><li>' + B('أن هذا السجل بالضبط، بملحه، هو أحد أوراق شجرة جذرها ما أدخلته.', 'That this exact record, with its salt, is one leaf of a tree whose root is the one you entered.') + '</li><li>' + B('أن العدد الكلي للسجلات في تلك الشجرة هو ' + proof.count + '.', 'That the tree holds ' + proof.count + ' records in total.') + '</li></ul></div>' +
+      '<div><b>' + B('ما لا يثبته', 'What it does not establish') + '</b><ul><li>' + B('أن السجل صحيح أو حديث أو مملوك لمن أرسله.', 'That the record is true, current, or belongs to whoever sent it.') + '</li><li>' + B('أن القائمة كاملة: قد يكون هناك سجل آخر لم يُذكر.', 'That the list is complete: another record may exist that was never committed to.') + '</li><li>' + B('هوية الموقّع، إلا إذا قارنت معرّف المفتاح بقناة تثق بها.', 'The signer identity, unless you compared the key ID over a channel you trust.') + '</li><li>' + B('أن هذا الجذر هو الجذر المنشور، إلا إذا حصلت عليه من مصدر مستقل.', 'That this root is the published root, unless you got it from an independent source.') + '</li></ul></div></div>' +
+      ((r.steps || []).length ? '<details class="gd"><summary>' + B('خطوات حساب المسار', 'Path steps') + '</summary><div class="tw ranks">' + tr + '</div></details>' : '') +
+      '<div class="row"><button class="qb ghost" id="vreport" type="button">' + B('تنزيل تقرير التحقق (JSON)', 'Download the verification report (JSON)') + '</button></div>';
     out.hidden = false;
+    last = { state: state, proof: proof, root: root, checks: checks, leaf: r.leaf, keyId: doc && doc.signature ? doc.signature.key_id : null, docRoot: doc ? doc.root : null, count: proof.count };
+    var rp = $('vreport');
+    if (rp) rp.addEventListener('click', function () {
+      var rep = { tool: 'Tahsin', page: 'disclosure.html', kind: 'proof-verification-report', at: new Date().toISOString(), verdict: state === 'ok' ? 'valid' : state === 'warn' ? 'consistent-with-itself-only' : 'invalid',
+        root_checked: root, proof_root: proof.root, commitment_root: doc ? doc.root : null, count: proof.count, index: proof.index,
+        leaf_sha256: r.leaf || null, key_id: last.keyId, checks: checks,
+        disclosed_record: proof.disclosed.record,
+        note: 'Checks made in a browser against a root the verifier supplied. Not a certification; does not establish that the record is true or that the signer is who they claim.' };
+      dl('proof-verification-report.json', JSON.stringify(rep, null, 2));
+    });
   }
   $('vgo').addEventListener('click', verify);
   $('vfile').addEventListener('change', function () { readFile($('vfile'), function (t) { if (t !== null) $('vproof').value = t; }); });

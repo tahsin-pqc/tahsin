@@ -1,0 +1,75 @@
+// Claims on the pages that carry the site's argument, held to the files they describe.
+// Each test names the sentence it guards, so a failure says which claim went stale.
+const test = require('node:test'), assert = require('node:assert');
+const fs = require('fs'), path = require('path');
+const { root, read } = require('./helpers');
+
+const manifest = JSON.parse(read('proof/manifest.json'));
+
+test('the verify page states the size of the signed set it actually checks', () => {
+  const src = read('verify-page.js');
+  // The number is generated from the manifest; a written-out number goes stale the moment a file is added.
+  assert.equal(/twenty-one|الواحد والعشرون|واحدًا وعشرين/.test(src), false, 'verify-page.js writes the file count out by hand');
+  const page = read('verify.html');
+  assert.ok(page.includes(manifest.files.length + ' files, the ones this page counts'), 'the verify page does not state the manifest size (' + manifest.files.length + ')');
+  assert.ok(page.includes(manifest.files.length + ' ملفًا'), 'the Arabic sentence does not state the manifest size');
+  assert.equal(manifest.count, manifest.files.length, 'the manifest count field disagrees with its own file list');
+});
+
+test('the pages that count the font files agree with fonts.css', () => {
+  const fonts = read('fonts/fonts.css');
+  const n = new Set([...fonts.matchAll(/url\(([^)]+\.woff2)\)/g)].map(m => m[1])).size;
+  assert.equal(n, 10, 'fonts.css now references ' + n + ' woff2 files: update the sentences in learn-pages.js and verify-page.js');
+  assert.ok(read('learn-pages.js').includes('the ten woff2 font files it calls'), 'learn-pages.js font count');
+  assert.ok(read('learn-pages.js').includes('وملفات الخطوط العشرة'), 'learn-pages.js font count (Arabic)');
+  assert.ok(read('verify-page.js').includes('its ten font files'), 'verify-page.js font count');
+});
+
+test('every file the verify page names as published exists', () => {
+  const src = read('verify-page.js');
+  const named = [...new Set([...src.matchAll(/dir="ltr">([A-Za-z0-9_./-]+\.(?:html|json|mjs|css|svg|png|txt|wasm))</g)].map(m => m[1]))];
+  assert.ok(named.length > 10, 'no file names found to check');
+  const missing = named.filter(f => !fs.existsSync(path.join(root, f)));
+  assert.deepStrictEqual(missing, [], 'the verify page names files that do not exist');
+});
+
+test('the regulation board does not contradict its own entry', () => {
+  // The Egypt entry quotes clauses 1.6.5.d and 4.2.5.i about quantum risk; the summary card used to
+  // say no quantum clause had been read, which is the opposite of what the entry records.
+  const s = read('src/regs.js');
+  assert.ok(s.includes("clause: ['البند 1.6.5.d (ص 58) والبند 4.2.5.i (ص 136)'"), 'the Egypt clause line is not the one the entry records');
+  assert.equal(s.includes('No quantum clause in the part read'), false, 'the old contradiction is back');
+});
+
+test('a symmetric key size is the key size, not the round count', () => {
+  const { M } = require('./helpers');
+  assert.equal(M.algoinfo.infoFor('ChaCha20-Poly1305').size, '256-bit');
+  assert.equal(M.algoinfo.infoFor('AES-256-GCM').size, '256-bit');
+  assert.equal(M.algoinfo.infoFor('AES-128-CBC').size, '128-bit');
+});
+
+test('the per-asset Shor line says when it is a bound, not this key', () => {
+  const { M } = require('./helpers');
+  const big = M.equations.explain('rsa', 4096).blocks[0].inputs[1];
+  assert.ok(/RSA-3072 row/.test(big), big);
+  assert.ok(/lower bound/.test(big), big);
+  const exact = M.equations.explain('rsa', 2048).blocks[0].inputs[1];
+  assert.equal(/bound/.test(exact), false, exact);
+});
+
+test('the home page prints the hash of the module it ships', () => {
+  // build.js computed this block and never used it, so the footer never showed the hash while the
+  // trust page told readers to compare it there. check-repro.js has been failing on that line.
+  const crypto = require('crypto');
+  const meta = JSON.parse(read('data/module-hash.json'));
+  const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'tahsin.mjs'))).digest('hex');
+  assert.equal(meta.sha256, actual, 'data/module-hash.json does not match tahsin.mjs');
+  assert.ok(read('index.html').includes('<code dir="ltr">' + actual + '</code>'), 'index.html does not print the module hash in its footer');
+});
+
+test('the docs read the ranking test count from the test file, not from a written-out number', () => {
+  const n = (read('tests/priority.test.js').match(/^test\(/gm) || []).length;
+  assert.equal(/twelve tests|اثني عشر اختبارًا/.test(read('gen-pages.js')), false, 'gen-pages.js writes the ranking test count out by hand');
+  assert.ok(read('docs.html').includes(n + ' tests'), 'docs.html does not state the ranking test count (' + n + ')');
+  assert.ok(read('docs.html').includes(n + ' اختبارًا'), 'the Arabic sentence does not state the ranking test count');
+});

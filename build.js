@@ -36,7 +36,7 @@ ${navHtml("index.html", true)}
 </div></header>
 
 ${fs.readFileSync('tpl-main.html','utf8')}
-${footerHtml("index.html")}
+${footerHtml("index.html", HASH)}
 
 <script>window.SAMPLES=${JSON.stringify({cbom:s1,scan:s2}).replace(/</g,"\\u003c")};</script>
 <script id="mods">${MODS}</script>

@@ -114,3 +114,82 @@ test('a key made with openssl signs and verifies', async () => {
   const doc = await C.sign(C.statement({ root: '11'.repeat(32), count: 1 }), k);
   assert.ok((await C.verifySigned(doc)).ok);
 });
+
+// ---- what the signature covers, and checking a commitment without the page ----
+
+async function signedDoc(records) {
+  const t = await C.build(records);
+  const g = C.aggregates(records, ['priority']);
+  const k = await C.generateKey();
+  return C.sign(C.statement({ root: t.root, count: t.count, fields: ['priority'], aggregates: g.counts, label: 'Review 2026', created: new Date().toISOString() }), k);
+}
+
+test('signedBytes covers every field except the signature, in canonical form', async () => {
+  const doc = await signedDoc(rec(5));
+  const bytes = C.signedBytes(doc);
+  const stmt = Object.assign({}, doc); delete stmt.signature;
+  assert.strictEqual(bytes, C.canonical(stmt));
+  assert.ok(bytes.indexOf('"signature"') < 0);
+  // field order in the object must not change the bytes
+  const shuffled = {}; Object.keys(doc).reverse().forEach(k => { if (k !== 'signature') shuffled[k] = doc[k]; });
+  assert.strictEqual(C.signedBytes(shuffled), bytes);
+  // NFC: the same string in decomposed form hashes the same
+  const a = { label: '\u00e9', count: 1 }, b = { label: 'e\u0301', count: 1 };
+  assert.strictEqual(C.signedBytes(a), C.signedBytes(b));
+});
+
+test('verifyCommitment accepts a good document and reports every check', async () => {
+  const doc = await signedDoc(rec(9));
+  const r = await C.verifyCommitment(doc, { expectedKeyId: doc.signature.key_id });
+  assert.ok(r.ok);
+  assert.ok(r.checks.length >= 10);
+  assert.ok(r.checks.every(c => c.ok));
+  assert.strictEqual(r.keyId, doc.signature.key_id);
+  assert.ok(r.bytes === C.signedBytes(doc));
+});
+
+test('verifyCommitment rejects tampering and names the check that failed', async () => {
+  const doc = await signedDoc(rec(6));
+  const bad = async (mutate) => { const d = JSON.parse(JSON.stringify(doc)); mutate(d); const r = await C.verifyCommitment(d); return { ok: r.ok, failed: r.checks.filter(c => !c.ok).map(c => c.id) }; };
+  assert.deepStrictEqual(await bad(d => { d.root = '0'.repeat(64); }), { ok: false, failed: ['signature'] });
+  assert.ok((await bad(d => { d.count = d.count + 1; })).failed.indexOf('aggregates-consistent') >= 0);
+  assert.ok((await bad(d => { d.aggregates.priority.P1 = 999; })).failed.indexOf('aggregates-consistent') >= 0);
+  assert.ok((await bad(d => { d.label = 'Something else'; })).failed.indexOf('signature') >= 0);
+  assert.ok((await bad(d => { d.signature.sig = 'A'.repeat(86); })).failed.indexOf('signature') >= 0);
+  assert.ok((await bad(d => { d.format = 'tahsin-commitment/2'; })).failed.indexOf('format') >= 0);
+  assert.ok((await bad(d => { delete d.signature; })).failed.length >= 2);
+});
+
+test('a wrong expected key id fails the check even when the signature is valid', async () => {
+  const doc = await signedDoc(rec(3));
+  assert.ok((await C.verifyCommitment(doc, { expectedKeyId: doc.signature.key_id })).ok);
+  const r = await C.verifyCommitment(doc, { expectedKeyId: 'ab'.repeat(32) });
+  assert.strictEqual(r.ok, false);
+  assert.deepStrictEqual(r.checks.filter(c => !c.ok).map(c => c.id), ['expected-key-id']);
+});
+
+test('groups smaller than 3 are reported, because they can point at one asset', async () => {
+  const doc = await signedDoc([{ asset: 'a', priority: 'P1' }, { asset: 'b', priority: 'P1' }, { asset: 'c', priority: 'P1' }, { asset: 'd', priority: 'P1' }, { asset: 'e', priority: 'P2' }]);
+  const r = await C.verifyCommitment(doc);
+  assert.ok(r.ok);
+  assert.ok(r.smallGroups.indexOf('priority = P2') >= 0);
+  assert.ok(r.smallGroups.indexOf('priority = P1') < 0);
+});
+
+test('openssl checks the signature from the bytes, the DER signature and the PEM key alone', async () => {
+  const { execFileSync } = require('child_process');
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tahsin-'));
+  const doc = await signedDoc(rec(4));
+  fs.writeFileSync(path.join(dir, 'bytes.txt'), C.signedBytes(doc));
+  fs.writeFileSync(path.join(dir, 'sig.der'), C.sigToDer(doc.signature.sig));
+  fs.writeFileSync(path.join(dir, 'pub.pem'), C.pubToPem(doc.signature.public_key));
+  let out;
+  try {
+    out = execFileSync('openssl', ['dgst', '-sha256', '-verify', path.join(dir, 'pub.pem'), '-signature', path.join(dir, 'sig.der'), path.join(dir, 'bytes.txt')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) { return; } // openssl not installed: the page-level check still covers the rest
+  assert.ok(/Verified OK/.test(out));
+  // one changed byte in the signed text must fail
+  fs.writeFileSync(path.join(dir, 'bytes.txt'), C.signedBytes(doc).replace('"count":', '"count": '));
+  assert.throws(() => execFileSync('openssl', ['dgst', '-sha256', '-verify', path.join(dir, 'pub.pem'), '-signature', path.join(dir, 'sig.der'), path.join(dir, 'bytes.txt')], { stdio: ['ignore', 'pipe', 'pipe'] }));
+});

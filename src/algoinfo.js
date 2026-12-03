@@ -141,7 +141,7 @@
     if (id === 'rsa') { const n = M.core.rsaSize(t); return n ? n + '-bit' : ''; }
     let m = /aes[- ]?(\d{3})/.exec(t); if (m) return m[1] + '-bit';
     m = /sha-?(\d{3})/.exec(t); if (m) return m[1] + '-bit';
-    m = /chacha-?(\d{2})/.exec(t); if (m) return (+m[1] * 8) + '-bit';
+    if (/chacha(12|20)/.test(t)) return '256-bit'; // ChaCha takes a 256-bit key; 12/20 is the round count, not the size
     m = /(p-?|secp|prime)(256|384|521)/.exec(t); if (m) return m[2] + '-bit curve';
     m = /(ed25519|x25519)/.test(t) ? '25519' : ''; if (m) return '255-bit curve';
     return '';

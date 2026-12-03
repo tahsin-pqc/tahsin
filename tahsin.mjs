@@ -1491,7 +1491,7 @@
     if (id === 'rsa') { const n = M.core.rsaSize(t); return n ? n + '-bit' : ''; }
     let m = /aes[- ]?(\d{3})/.exec(t); if (m) return m[1] + '-bit';
     m = /sha-?(\d{3})/.exec(t); if (m) return m[1] + '-bit';
-    m = /chacha-?(\d{2})/.exec(t); if (m) return (+m[1] * 8) + '-bit';
+    if (/chacha(12|20)/.test(t)) return '256-bit'; // ChaCha takes a 256-bit key; 12/20 is the round count, not the size
     m = /(p-?|secp|prime)(256|384|521)/.exec(t); if (m) return m[2] + '-bit curve';
     m = /(ed25519|x25519)/.test(t) ? '25519' : ''; if (m) return '255-bit curve';
     return '';
@@ -2264,19 +2264,29 @@
     const IND = ['مؤشر داخلي للتخطيط، ليس قياسًا معتمدًا', 'Internal planning indicator, not a certified measurement'];
     const out = { indicator: IND, blocks: [] };
     if (/rsa|dh|dsa|elgamal/.test(f)) {
-      const row = n >= 3072 ? SHOR_LOGICAL.rows['RSA-3072'] : n >= 2048 ? SHOR_LOGICAL.rows['RSA-2048'] : SHOR_LOGICAL.rows['RSA-1024'];
+      const lbl = n >= 3072 ? 'RSA-3072' : n >= 2048 ? 'RSA-2048' : 'RSA-1024';
+      const row = SHOR_LOGICAL.rows[lbl], rowBits = +lbl.split('-')[1];
+      // The table has three RSA rows. A key that is not one of them is shown against the nearest row,
+      // and the line says which way that row is wrong instead of passing it off as this key's cost.
+      const rel = n && n !== rowBits ? (n > rowBits
+        ? [' (مفتاحك أكبر من صف ' + lbl + '، فهذا حدّ أدنى)', ' (your key is larger than the ' + lbl + ' row, so this is a lower bound)']
+        : [' (مفتاحك أصغر من صف ' + lbl + '، فهذا حدّ أعلى)', ' (your key is smaller than the ' + lbl + ' row, so this is an upper bound)']) : ['', ''];
       out.blocks.push({
         title: ['شور على التحليل/اللوغاريتم المنفصل', 'Shor on factoring / discrete log'],
         formula: ['القوة الفعلية كمّيًا = 0 (يُكسر كليًا على حاسوب كمّي كبير متسامح مع الأخطاء)', 'Quantum-effective strength = 0 (fully broken on a large fault-tolerant quantum computer)'],
-        inputs: ['التقدير المنشور (2017): ~' + row.qubits + ' كيوبتًا منطقيًا و~' + row.toffoli.toExponential(2) + ' بوابة Toffoli' + (row.interpolated ? ' (قيمة مستوفاة في الورقة)' : '') + '. التقديرات الفيزيائية الأحدث أدناه.', 'Published estimate (2017): ~' + row.qubits + ' logical qubits, ~' + row.toffoli.toExponential(2) + ' Toffoli gates' + (row.interpolated ? ' (interpolated value in the paper)' : '') + '. Newer physical estimates below.'],
+        inputs: ['التقدير المنشور (2017) لصف ' + lbl + ': ~' + row.qubits + ' كيوبتًا منطقيًا و~' + row.toffoli.toExponential(2) + ' بوابة Toffoli' + (row.interpolated ? ' (قيمة مستوفاة في الورقة)' : '') + rel[0] + '. التقديرات الفيزيائية الأحدث أدناه.', 'Published estimate (2017) for the ' + lbl + ' row: ~' + row.qubits + ' logical qubits, ~' + row.toffoli.toExponential(2) + ' Toffoli gates' + (row.interpolated ? ' (interpolated value in the paper)' : '') + rel[1] + '. Newer physical estimates below.'],
         src: SHOR_SRC
       });
     } else if (/ecc|ecdsa|ecdh|ed25519|curve|p-256|p-384|p-521|secp/.test(f)) {
-      const row = n >= 521 ? SHOR_LOGICAL.rows['P-521'] : n >= 384 ? SHOR_LOGICAL.rows['P-384'] : SHOR_LOGICAL.rows['P-256'];
+      const lbl = n >= 521 ? 'P-521' : n >= 384 ? 'P-384' : 'P-256';
+      const row = SHOR_LOGICAL.rows[lbl], rowBits = +lbl.split('-')[1];
+      const rel = n && n !== rowBits ? (n > rowBits
+        ? [' (المنحنى أكبر من صف ' + lbl + '، فهذا حدّ أدنى)', ' (the curve is larger than the ' + lbl + ' row, so this is a lower bound)']
+        : [' (المنحنى أصغر من صف ' + lbl + '، فهذا حدّ أعلى)', ' (the curve is smaller than the ' + lbl + ' row, so this is an upper bound)']) : ['', ''];
       out.blocks.push({
         title: ['شور على اللوغاريتم المنفصل للمنحنيات الإهليلجية', 'Shor on the elliptic-curve discrete logarithm'],
         formula: ['القوة الفعلية كمّيًا = 0. المفاتيح الأهليلجية تحتاج كيوبتات أقل من RSA بنفس القوة الكلاسيكية.', 'Quantum-effective strength = 0. ECC keys need fewer qubits than RSA at the same classical strength.'],
-        inputs: ['التقدير المنشور (2017): ~' + row.qubits + ' كيوبتًا منطقيًا و~' + row.toffoli.toExponential(2) + ' بوابة Toffoli.', 'Published estimate (2017): ~' + row.qubits + ' logical qubits, ~' + row.toffoli.toExponential(2) + ' Toffoli gates.'],
+        inputs: ['التقدير المنشور (2017) لصف ' + lbl + ': ~' + row.qubits + ' كيوبتًا منطقيًا و~' + row.toffoli.toExponential(2) + ' بوابة Toffoli' + rel[0] + '.', 'Published estimate (2017) for the ' + lbl + ' row: ~' + row.qubits + ' logical qubits, ~' + row.toffoli.toExponential(2) + ' Toffoli gates' + rel[1] + '.'],
         src: SHOR_SRC
       });
     } else if (/aes/.test(f)) {
@@ -2391,7 +2401,7 @@
     QA: { body: ['الوكالة الوطنية للأمن السيبراني (قطر)', 'Qatar National Cyber Security Agency (NCSA)'], country: 'QA', doc: ['معيار NIA', 'NIA standard'], published: nr, effective: nr, clause: nr, verified: '2026-11-30', fn: ['لا بند للربط', 'No clause to map'] },
     BH: { body: ['المركز الوطني للأمن السيبراني / مصرف البحرين المركزي', 'NCSC Bahrain / Central Bank of Bahrain'], country: 'BH', doc: nr, published: ['2026-01-15 (إعلان المركز)', '2026-01-15 (NCSC announcement)'], effective: nr, clause: nr, verified: '2026-11-30', fn: ['لا بند للربط', 'No clause to map'] },
     OM: { body: ['البنك المركزي العُماني / وزارة النقل والاتصالات', 'Central Bank of Oman / MTCIT'], country: 'OM', doc: nr, published: nr, effective: nr, clause: nr, verified: '2026-11-30', fn: ['لا بند للربط', 'No clause to map'] },
-    EG: { body: ['البنك المركزي المصري', 'Central Bank of Egypt (CBE)'], country: 'EG', doc: ['EG-FinCSF الإصدار 2', 'EG-FinCSF v2.0'], published: ['2026-07 (غلاف النص الرسمي)', '2026-07 (official text cover)'], effective: nr, clause: ['لم أجد بندًا كمّيًا في الجزء المقروء', 'No quantum clause in the part read'], verified: '2026-11-30', fn: ['لا يمكن الربط قبل قراءة النص', 'Cannot map before reading the text'] },
+    EG: { body: ['البنك المركزي المصري', 'Central Bank of Egypt (CBE)'], country: 'EG', doc: ['EG-FinCSF الإصدار 2', 'EG-FinCSF v2.0'], published: ['2026-07 (غلاف النص الرسمي)', '2026-07 (official text cover)'], effective: nr, clause: ['البند 1.6.5.d (ص 58) والبند 4.2.5.i (ص 136)', 'Clause 1.6.5.d (p. 58) and 4.2.5.i (p. 136)'], verified: '2026-12-01', fn: ['جرد الأصول وتصنيف التعرض الكمّي ومسودة خطة هجرة', 'Asset inventory, quantum-exposure classification and a draft migration plan'] },
     NIST: { body: ['NIST', 'NIST'], country: 'INT', doc: ['NIST IR 8547، FIPS 203/204/205', 'NIST IR 8547, FIPS 203/204/205'], published: ['FIPS: 2024-08-13 (صفحة NIST)', 'FIPS: 2024-08-13 (NIST page)'], effective: nr, clause: ['الجدول الزمني 2030/2035: مصدر ثانوي + خبر NIST', 'Timeline 2030/2035: secondary source plus NIST news'], verified: '2026-11-30', fn: ['قواعد التصنيف وخطة الهجرة', 'Classification rules and migration plan'] }
   };
   REG.forEach(r => { r.meta = META[r.id]; }); NIST.meta = META.NIST; NIST.id = 'NIST';

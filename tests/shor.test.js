@@ -1,5 +1,7 @@
 const test = require('node:test'), assert = require('node:assert');
+const fs = require('fs'), path = require('path');
 const S = require('../src/shor.js');
+const fx = n => fs.readFileSync(path.join(__dirname, 'fixtures', 'certs', n), 'utf8');
 test('qft matches a naive DFT', () => {
   const n = 16, re = Float64Array.from({ length: n }, (_, i) => Math.sin(i) + i % 3), im = new Float64Array(n);
   const er = [], ei = [];
@@ -39,3 +41,8 @@ test('rejects primes, prime powers and out-of-range', () => {
 test('coprimeOnly always runs the quantum step', () => {
   for (let seed = 1; seed < 30; seed++) { const r = S.factor(15, { rng: S.mulberry32(seed), maxTries: 40, coprimeOnly: true }); assert.ok(r.runs.every(x => !x.lucky)); assert.deepEqual(r.factors, [3, 5]); }
 });
+
+// ---- What breaking a real key costs ----------------------------------------
+// The page has to answer "what would it take to break my key", not only factor 15. These tests hold
+// the cost function to the published table: an exact row when the key is that size, a labelled
+// bound when it is not, and a refusal when the input is not a key at all.

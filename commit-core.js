@@ -213,6 +213,86 @@
     } catch (e) { return { ok: false, reason: 'key' }; }
   }
 
+  // ---- what the signature covers, and checking a commitment without this page ----
+  // The signed bytes are the canonical JSON of every top-level field except `signature`.
+  // Anyone holding the document can rebuild these exact bytes and check the signature with any ECDSA tool.
+  function signedBytes(doc) {
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('not a document');
+    var stmt = {}; Object.keys(doc).forEach(function (k) { if (k !== 'signature') stmt[k] = doc[k]; });
+    return canonical(stmt);
+  }
+  function unb64url(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return unb64(s); }
+  function derLen(n) { return n < 0x80 ? [n] : n < 0x100 ? [0x81, n] : [0x82, (n >>> 8) & 255, n & 255]; }
+  function derInt(u8) { var i = 0; while (i < u8.length - 1 && u8[i] === 0) i++; var b = Array.prototype.slice.call(u8.subarray(i)); if (b[0] & 0x80) b.unshift(0); return [2].concat(derLen(b.length), b); }
+  // WebCrypto returns ECDSA signatures as raw r||s; openssl and X.509 expect a DER SEQUENCE of two INTEGERs.
+  function sigToDer(sigB64) {
+    var raw = unb64(String(sigB64 || ''));
+    if (raw.length !== 64) throw new Error('signature is not 64 bytes');
+    var body = derInt(raw.subarray(0, 32)).concat(derInt(raw.subarray(32)));
+    return new Uint8Array([0x30].concat(derLen(body.length), body));
+  }
+  // SubjectPublicKeyInfo for a P-256 key: the form `openssl dgst -verify` reads.
+  function pubToDer(jwk) {
+    if (!jwk || jwk.kty !== 'EC' || jwk.crv !== 'P-256') throw new Error('not a P-256 public key');
+    var x = unb64url(jwk.x), y = unb64url(jwk.y);
+    if (x.length !== 32 || y.length !== 32) throw new Error('bad point');
+    var alg = [0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07];
+    var pt = [0x04].concat(Array.prototype.slice.call(x), Array.prototype.slice.call(y));
+    var bits = [0x03].concat(derLen(pt.length + 1), [0x00], pt);
+    var body = alg.concat(bits);
+    return new Uint8Array([0x30].concat(derLen(body.length), body));
+  }
+  function toPemLabel(u8, label) { return '-----BEGIN ' + label + '-----\n' + b64(u8).match(/.{1,64}/g).join('\n') + '\n-----END ' + label + '-----\n'; }
+  function pubToPem(jwk) { return toPemLabel(pubToDer(jwk), 'PUBLIC KEY'); }
+
+  // A full check of a signed commitment on its own: shape, internal consistency, key id, signature.
+  // Every check is returned with its own verdict, so a reviewer sees what was and was not established.
+  async function verifyCommitment(doc, opts) {
+    opts = opts || {};
+    var checks = [], kid = null, smallGroups = [], statement = null;
+    function add(id, ok, detail) { checks.push({ id: id, ok: !!ok, detail: detail == null ? null : String(detail) }); return !!ok; }
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) { add('json-object', false, 'not an object'); return { ok: false, checks: checks, smallGroups: smallGroups }; }
+    add('format', doc.format === FORMAT.commitment, doc.format === FORMAT.commitment ? null : (doc.format || 'missing'));
+    add('root', /^[0-9a-f]{64}$/.test(String(doc.root || '')), String(doc.root || '').slice(0, 16));
+    var countOk = Number.isInteger(doc.count) && doc.count >= 1 && doc.count <= MAX_RECORDS;
+    add('count', countOk, doc.count);
+    add('created', typeof doc.created === 'string' && !isNaN(Date.parse(doc.created)), doc.created || 'missing');
+    add('label', typeof doc.label === 'string' && doc.label.length <= 200, (doc.label || '').length + ' chars');
+    var fields = Array.isArray(doc.aggregate_fields) ? doc.aggregate_fields : null;
+    var fieldsOk = !!fields && fields.every(function (f) { return typeof f === 'string' && f; }) && new Set(fields).size === fields.length;
+    add('aggregate-fields', fieldsOk, fields ? fields.join(', ') || 'none' : 'missing');
+    var aggs = doc.aggregates && typeof doc.aggregates === 'object' && !Array.isArray(doc.aggregates) ? doc.aggregates : null;
+    var aggOk = !!aggs && !!fields && fields.every(function (f) { return aggs[f] && typeof aggs[f] === 'object' && !Array.isArray(aggs[f]); })
+      && Object.keys(aggs).every(function (k) { return fields.indexOf(k) >= 0; });
+    if (aggOk) {
+      fields.forEach(function (f) {
+        var sum = 0;
+        Object.keys(aggs[f]).forEach(function (v) {
+          var n = aggs[f][v];
+          if (!Number.isInteger(n) || n < 1) { aggOk = false; return; }
+          sum += n; if (n < 3) smallGroups.push(f + ' = ' + v);
+        });
+        if (countOk && sum !== doc.count) aggOk = false;
+      });
+    }
+    add('aggregates-consistent', aggOk, fields ? fields.length + ' field(s)' : 'none');
+    var sg = doc.signature || {}, sigBytes = null;
+    try { sigBytes = unb64(String(sg.sig || '')); } catch (e) { sigBytes = null; }
+    var shapeOk = sg.alg === 'ECDSA-P256-SHA256' && sg.encoding === 'raw r||s, base64' && !!sigBytes && sigBytes.length === 64
+      && !!sg.public_key && sg.public_key.kty === 'EC' && sg.public_key.crv === 'P-256';
+    add('signature-shape', shapeOk, sg.alg || 'missing');
+    if (sg.public_key) { try { kid = await keyId(sg.public_key); } catch (e) { kid = null; } }
+    add('key-id', !!kid && kid === sg.key_id, kid ? kid.slice(0, 16) + '...' : 'no key');
+    var v = await verifySigned(doc);
+    add('signature', v.ok, v.ok ? 'valid' : (v.reason || 'invalid'));
+    statement = v.statement || null;
+    if (statement && statement.signer_key_id) add('signer-key-id', statement.signer_key_id === sg.key_id, String(statement.signer_key_id).slice(0, 16) + '...');
+    if (opts.expectedKeyId) add('expected-key-id', String(opts.expectedKeyId).toLowerCase() === String(sg.key_id || '').toLowerCase(), String(opts.expectedKeyId).slice(0, 16) + '...');
+    var ok = checks.every(function (c) { return c.ok; });
+    var bytes = null; try { bytes = signedBytes(doc); } catch (e) { bytes = null; }
+    return { ok: ok, checks: checks, keyId: kid, statement: statement, bytes: bytes, smallGroups: smallGroups };
+  }
+
   // ---- private bundle and proof ----
   function bundle(tree, label) {
     return { format: FORMAT.bundle, note: 'PRIVATE. Contains every record and its salt. Anyone holding this file can read all of them.', root: tree.root, count: tree.count, label: label || '',
@@ -245,6 +325,7 @@
   var api = { FORMAT: FORMAT, PARAMS: PARAMS, MAX_RECORDS: MAX_RECORDS, hex: hex, unhex: unhex, b64: b64, unb64: unb64, sha256: sha256, canonical: canonical,
     parseRecords: parseRecords, build: build, height: height, auditPath: auditPath, verifyPath: verifyPath, aggregates: aggregates, statement: statement,
     generateKey: generateKey, importPrivate: importPrivate, sign: sign, verifySigned: verifySigned, keyId: keyId, bundle: bundle, treeFromBundle: treeFromBundle,
-    makeProof: makeProof, verifyProof: verifyProof, leafHash: leafHash, nodeHash: nodeHash };
+    makeProof: makeProof, verifyProof: verifyProof, leafHash: leafHash, nodeHash: nodeHash,
+    signedBytes: signedBytes, verifyCommitment: verifyCommitment, sigToDer: sigToDer, pubToDer: pubToDer, pubToPem: pubToPem };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TahsinCommit = api;
 })(typeof window !== 'undefined' ? window : globalThis);

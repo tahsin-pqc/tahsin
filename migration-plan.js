@@ -169,7 +169,87 @@
   };
   Heap.prototype.size = function () { return this.a.length; };
 
-  function buildPlan(rows, rulesText) {
+  var VERSION = '1.2.0';
+  // A step's identity: its kind plus the asset name as written (cleaned and lower-cased), or the protocol
+  // group for a generic milestone. Stable across rescans, so a completed step stays completed.
+  function stepKey(kind, asset, group) { return kind + '|' + (asset ? 'a:' + ruleKey(asset) : group ? 'g:' + group : ''); }
+
+  // Owners are optional. One line each: "certificate = PKI team", "kind: gate = Security programme", "* = Platform".
+  // The key is an asset type from the assessment or a step kind; a kind line wins over a type line, and * is the fallback.
+  function parseOwners(text) {
+    var byType = {}, byKind = {}, def = '', bad = [], lines = [];
+    String(text || '').split(/\r?\n/).forEach(function (ln, i) {
+      var t = ln.trim(); if (!t || t[0] === '#') return;
+      // Split on '=' when there is one, so a "kind: gate = Security" line keeps "kind: gate" as its rule name.
+      var at = t.indexOf('=');
+      if (at < 1 && /^kind\s*:/i.test(t)) { var m = t.slice(5).search(/[=:]/); at = m < 0 ? -1 : m + 5; }
+      if (at < 1) at = t.search(/[=:]/);
+      if (at < 1) { bad.push({ line: i + 1, text: cleanName(t) }); return; }
+      var key = cleanName(t.slice(0, at)).trim().toLowerCase(), owner = cleanName(t.slice(at + 1)).trim();
+      if (!key || !owner) { bad.push({ line: i + 1, text: cleanName(t) }); return; }
+      if (key === '*') def = owner;
+      else if (key.indexOf('kind:') === 0) byKind[key.slice(5).trim()] = owner;
+      else byType[key] = owner;
+      lines.push({ line: i + 1, key: key, owner: owner });
+    });
+    return { byType: byType, byKind: byKind, def: def, bad: bad, lines: lines };
+  }
+  function ownerFor(o, kind, type) {
+    if (!o) return '';
+    return o.byKind[kind] || o.byType[String(type || '').toLowerCase()] || o.def || '';
+  }
+
+  // SHA-256 of a string, in the browser and in node. Resolves {hex} or {hex: null, why} when the platform has no
+  // crypto.subtle (a page opened from file:// does not), so the page can say so instead of inventing a fingerprint.
+  function sha256Hex(text) {
+    var c = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+    if (!c || !c.subtle || !c.subtle.digest || typeof TextEncoder === 'undefined') return Promise.resolve({ hex: null, why: 'no-crypto' });
+    var bytes;
+    try { bytes = new TextEncoder().encode(String(text)); } catch (e) { return Promise.resolve({ hex: null, why: 'encode' }); }
+    return c.subtle.digest('SHA-256', bytes).then(function (buf) {
+      var b = new Uint8Array(buf), h = '';
+      for (var i = 0; i < b.length; i++) h += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+      return { hex: h, why: null };
+    }).catch(function () { return { hex: null, why: 'digest' }; });
+  }
+  // Fingerprint of the plan itself: the step list and the completed keys, so two exports can be compared for identity.
+  function planFingerprint(plan) {
+    var lines = (plan.steps || []).map(function (s) {
+      return [s.step, s.wave, s.kind, s.key, s.effective || s.priority || '', s.owner || '', s.days == null ? '' : s.days].join('|');
+    });
+    var done = (plan.done || []).map(function (d) { return 'done|' + d.key; }).sort();
+    return sha256Hex(lines.concat(done).join('\n'));
+  }
+
+  // What changed between two builds: a rescan adds, removes and moves steps, and completed work carries over.
+  function labelOf(s) { return s.asset || (KIND_EN[s.kind] || s.kind); }
+  function diffPlans(prev, next) {
+    var pk = {}, nk = {}, pd = {}, nd = {};
+    (prev.steps || []).forEach(function (s) { pk[s.key] = s; });
+    (next.steps || []).forEach(function (s) { nk[s.key] = s; });
+    (prev.done || []).forEach(function (d) { pd[d.key] = 1; });
+    (next.done || []).forEach(function (d) { nd[d.key] = 1; });
+    var added = [], removed = [], moved = [], completed = [], reopened = [];
+    Object.keys(nk).forEach(function (k) { if (!pk[k]) added.push({ key: k, wave: nk[k].wave, label: labelOf(nk[k]) }); });
+    Object.keys(pk).forEach(function (k) { if (!nk[k] && !nd[k]) removed.push({ key: k, wave: pk[k].wave, label: labelOf(pk[k]) }); });
+    Object.keys(nk).forEach(function (k) { if (pk[k] && pk[k].wave !== nk[k].wave) moved.push({ key: k, label: labelOf(nk[k]), from: pk[k].wave, to: nk[k].wave }); });
+    Object.keys(nd).forEach(function (k) { if (!pd[k]) completed.push({ key: k }); });
+    Object.keys(pd).forEach(function (k) { if (!nd[k] && nk[k]) reopened.push({ key: k, label: labelOf(nk[k]) }); });
+    var changed = added.length + removed.length + moved.length + completed.length + reopened.length;
+    return {
+      added: added, removed: removed, moved: moved, completed: completed, reopened: reopened,
+      waves_before: prev.waves == null ? null : prev.waves, waves_after: next.waves == null ? null : next.waves,
+      effort_before: prev.effort ? prev.effort.total : null, effort_after: next.effort ? next.effort.total : null,
+      same: changed === 0
+    };
+  }
+
+
+  function buildPlan(rows, rulesText, opts) {
+    opts = opts || {};
+    var owners = opts.owners || { byType: {}, byKind: {}, def: '' };
+    var doneSet = {};
+    (opts.done || []).forEach(function (k) { doneSet[String(k)] = 1; });
     var nodes = [], skipped = [], i;
     function add(n) { n.id = nodes.length; n.deps = []; n.depSet = {}; nodes.push(n); return n; }
     function dep(n, d) { if (d && n !== d && !n.depSet[d.id]) { n.depSet[d.id] = 1; n.deps.push(d.id); } }
@@ -207,6 +287,9 @@
       if (isCert(sg)) dep(sg, trust); else dep(sg, gate);
       if (sg.group && ms[sg.group]) { dep(sg, ms[sg.group]); sg.viaGroup = sg.group; }
     });
+
+    // Every node gets its stable key here, once the graph is complete, and remembers whether it is done.
+    nodes.forEach(function (n) { n.key = stepKey(n.kind, n.r ? n.r.asset : '', n.group || ''); n.done = !!doneSet[n.key]; });
 
     // user rules
     var warn = [], rules = parseRules(rulesText), customTo = {};
@@ -251,50 +334,105 @@
     }
     function visibleOf(id) { var g = 0; while (id >= 0 && nodes[id].hidden && g++ < 10) id = why[id]; return id; }
 
+    // Depth over the steps that are left: a completed step no longer holds its dependants back.
+    var wdepth = nodes.map(function () { return 0; });
+    order0.forEach(function (id) {
+      if (nodes[id].done) return;
+      nodes[id].deps.forEach(function (d) { if (!nodes[d].done && wdepth[d] + 1 > wdepth[id]) wdepth[id] = wdepth[d] + 1; });
+    });
+
     // ordered: best ready step (effective priority, depth, exposure year, name) first
     function key(a, b) {
       var A = nodes[a], B = nodes[b];
       if (eff[a] !== eff[b]) return eff[a] - eff[b];
-      if (depth[a] !== depth[b]) return depth[a] - depth[b];
+      if (wdepth[a] !== wdepth[b]) return wdepth[a] - wdepth[b];
       var ya = A.year == null ? 9999 : A.year, yb = B.year == null ? 9999 : B.year;
       if (ya !== yb) return ya - yb;
       var na = A.r ? A.r.asset : A.kind, nb = B.r ? B.r.asset : B.kind;
       return na < nb ? -1 : na > nb ? 1 : a - b;
     }
-    var heap = new Heap(key), d2 = indeg.slice(), seq = [];
-    nodes.forEach(function (n) { if (!d2[n.id]) heap.push(n.id); });
+    var heap = new Heap(key), seq = [];
+    var d2 = nodes.map(function (n) { return n.deps.filter(function (d) { return !nodes[d].done; }).length; });
+    nodes.forEach(function (n) { if (!n.done && !d2[n.id]) heap.push(n.id); });
     while (heap.size()) {
       var pk = heap.pop(); seq.push(pk);
-      outs[pk].forEach(function (v) { if (--d2[v] === 0) heap.push(v); });
+      outs[pk].forEach(function (v) { if (--d2[v] === 0 && !nodes[v].done) heap.push(v); });
     }
     var internal = {}; seq.forEach(function (id, k) { internal[id] = k; });
     var internalBad = 0;
-    nodes.forEach(function (n) { n.deps.forEach(function (d) { if (!(internal[d] < internal[n.id])) internalBad++; }); });
+    nodes.forEach(function (n) { if (n.done) return; n.deps.forEach(function (d) { if (!nodes[d].done && !(internal[d] < internal[n.id])) internalBad++; }); });
 
     var pos = {}, vis = seq.filter(function (id) { return !nodes[id].hidden; });
     vis.forEach(function (id, k) { pos[id] = k + 1; });
     var steps = vis.map(function (id) {
       var n = nodes[id], direct = [], groups = [];
-      n.deps.forEach(function (d) { if (nodes[d].hidden) groups.push(nodes[d].group); else direct.push(pos[d]); });
+      n.deps.forEach(function (d) {
+        if (nodes[d].done) return;
+        if (nodes[d].hidden) groups.push(nodes[d].group); else direct.push(pos[d]);
+      });
       direct.sort(function (x, y) { return x - y; });
       var pv = n.rank != null && eff[id] < n.rank ? visibleOf(why[id]) : -1;
+      var pulledBy = (pv >= 0 && pos[pv] != null) ? pos[pv] : null;
       return {
-        step: pos[id], wave: depth[id] + 1, kind: n.kind, asset: n.r ? n.r.asset : '', type: n.r ? n.r.type : '', group: n.group || '',
+        step: pos[id], wave: wdepth[id] + 1, kind: n.kind, key: n.key,
+        asset: n.r ? n.r.asset : '', type: n.r ? n.r.type : '', group: n.group || '',
+        owner: ownerFor(owners, n.kind, n.r ? n.r.type : ''),
         priority: n.rank == null ? '' : n.r.priority, effective: eff[id] >= 99 ? '' : prOf(eff[id]),
-        pulledForward: pv >= 0, pulledBy: pv >= 0 ? pos[pv] : null,
+        pulledForward: pulledBy != null, pulledBy: pulledBy,
         prereq: direct, prereqGroups: groups,
         days: n.r ? n.r.days : null, year: n.r ? n.r.year : null,
         custom: !!customTo[id], sameGroupKex: !!n.viaGroup,
         why: n.r ? n.r.why : ''
       };
     });
-    var res = { steps: steps, skipped: skipped, warn: warn, dupNames: dupNames, error: null };
+    var doneSteps = nodes.filter(function (n) { return n.done && !n.hidden; }).map(function (n) {
+      return { key: n.key, kind: n.kind, asset: n.r ? n.r.asset : '', type: n.r ? n.r.type : '', group: n.group || '',
+        owner: ownerFor(owners, n.kind, n.r ? n.r.type : ''), days: n.r ? n.r.days : null };
+    });
+    var seenKey = {}; nodes.forEach(function (n) { seenKey[n.key] = 1; });
+    var doneStale = (opts.done || []).filter(function (k) { return !seenKey[k]; });
+    var usedTypes = {}, usedKinds = {};
+    nodes.forEach(function (n) { if (n.r) usedTypes[String(n.r.type || '').toLowerCase()] = 1; usedKinds[n.kind] = 1; });
+    var ownerUnused = Object.keys(owners.byType).filter(function (k) { return !usedTypes[k]; })
+      .concat(Object.keys(owners.byKind).filter(function (k) { return !usedKinds[k]; }).map(function (k) { return 'kind: ' + k; }));
+
+    var effort = { total: 0, known: 0, unknown: 0, byOwner: {}, byWave: {}, unassigned: 0 };
+    steps.forEach(function (st) {
+      if (st.days == null) effort.unknown++; else { effort.known++; effort.total += st.days; }
+      var o = st.owner || '';
+      if (!o) effort.unassigned++;
+      effort.byOwner[o] = (effort.byOwner[o] || 0) + (st.days || 0);
+      effort.byWave[st.wave] = (effort.byWave[st.wave] || 0) + (st.days || 0);
+    });
+    effort.total = Math.round(effort.total * 100) / 100;
+    Object.keys(effort.byOwner).forEach(function (k) { effort.byOwner[k] = Math.round(effort.byOwner[k] * 100) / 100; });
+    Object.keys(effort.byWave).forEach(function (k) { effort.byWave[k] = Math.round(effort.byWave[k] * 100) / 100; });
+
+    // Critical path: the longest chain of person-days through the remaining steps, prerequisites first. Steps
+    // without an effort count as zero here, so this is a floor, not a schedule.
+    var cp = {}, cpFrom = {}, groupMax = {}, bestStep = null;
+    steps.forEach(function (st) {
+      var best = 0, from = null;
+      st.prereq.forEach(function (p) { if (cp[p] != null && cp[p] > best) { best = cp[p]; from = p; } });
+      (st.prereqGroups || []).forEach(function (g) { if (groupMax[g] && groupMax[g].days > best) { best = groupMax[g].days; from = groupMax[g].step; } });
+      cp[st.step] = Math.round((best + (st.days || 0)) * 100) / 100; cpFrom[st.step] = from;
+      if (st.kind === 'kex' && st.group) { var cur = groupMax[st.group]; if (!cur || cp[st.step] > cur.days) groupMax[st.group] = { days: cp[st.step], step: st.step }; }
+      if (bestStep == null || cp[st.step] > cp[bestStep]) bestStep = st.step;
+    });
+    var chain = [];
+    for (var cur2 = bestStep; cur2 != null; cur2 = cpFrom[cur2]) chain.unshift(cur2);
+    var criticalPath = { days: bestStep == null ? 0 : cp[bestStep], steps: chain,
+      assets: chain.map(function (n2) { var s2 = steps[n2 - 1]; return s2 ? labelOf(s2) : ''; }) };
+
+    var res = { steps: steps, done: doneSteps, doneStale: doneStale, skipped: skipped, warn: warn, dupNames: dupNames, error: null,
+      owners: owners, ownerUnused: ownerUnused, effort: effort, criticalPath: criticalPath };
     res.waves = steps.reduce(function (m, st) { return Math.max(m, st.wave); }, 0);
-    res.links = nodes.reduce(function (m, n) { return m + n.deps.length; }, 0);
+    res.links = nodes.reduce(function (m, n) { return n.done ? m : m + n.deps.filter(function (d) { return !nodes[d].done; }).length; }, 0);
     res.violations = verify(steps);
     for (i = 0; i < internalBad; i++) res.violations.push(['hidden', 0]);
     res.days = steps.reduce(function (a2, st) { return a2 + (st.days || 0); }, 0);
     res.daysKnown = steps.some(function (st) { return st.days != null; });
+    res.diff = opts.previous ? diffPlans(opts.previous, res) : null;
     return res;
   }
   // Independent re-check of the finished order from the output alone: every prerequisite has a smaller step number and a
@@ -318,25 +456,38 @@
   var KIND_EN = { gate: 'Confirm support', caq: 'Find the CA', ca: 'Trust anchor', trust: 'Distribute trust', kex: 'Key establishment', sig: 'Signature / certificate', review: 'Confirm use', fix: 'Replace now' };
   var KIND_AR = { gate: 'تأكيد الدعم', caq: 'تحديد الـCA', ca: 'مرساة ثقة', trust: 'توزيع الثقة', kex: 'تأسيس المفاتيح', sig: 'توقيع / شهادة', review: 'تأكيد الاستخدام', fix: 'استبدال الآن' };
   function toCSV(plan, sample) {
-    var head = ['step', 'wave', 'kind', 'asset', 'type', 'protocol_group', 'priority', 'effective_priority', 'prerequisite_steps', 'reason_en', 'reason_ar', 'effort_person_days'];
+    var head = ['state', 'step', 'wave', 'kind', 'key', 'asset', 'type', 'protocol_group', 'owner', 'priority', 'effective_priority', 'prerequisite_steps', 'effort_person_days', 'reason_en', 'reason_ar'];
     var out = [head.join(',')];
     plan.steps.forEach(function (s) {
       var rs = reasonText(s);
-      out.push([s.step, s.wave, KIND_EN[s.kind], s.asset || actionName(s).en, s.type, s.group, s.priority, s.effective, s.prereq.concat((s.prereqGroups || []).map(function (g) { return 'all key establishment (' + g + ')'; })).join(' '), rs.en, rs.ar, s.days == null ? '' : s.days].map(csvCell).join(','));
+      out.push(['planned', s.step, s.wave, KIND_EN[s.kind], s.key, s.asset || actionName(s).en, s.type, s.group, s.owner || '', s.priority, s.effective,
+        s.prereq.concat((s.prereqGroups || []).map(function (g) { return 'all key establishment (' + g + ')'; })).join(' '),
+        s.days == null ? '' : s.days, rs.en, rs.ar].map(csvCell).join(','));
+    });
+    (plan.done || []).forEach(function (d) {
+      out.push(['done', '', '', KIND_EN[d.kind] || d.kind, d.key, d.asset || '', d.type || '', d.group || '', d.owner || '', '', '', '', d.days == null ? '' : d.days, '', ''].map(csvCell).join(','));
     });
     return '\ufeff' + out.join('\r\n');
   }
-  function toJSON(plan, sample, date, rulesText) {
+  function toJSON(plan, sample, date, rulesText, meta) {
+    var m = meta || {};
     return JSON.stringify({
-      tool: 'Tahsin migration plan', generated: date, sample_data: !!sample,
+      tool: 'Tahsin migration plan', version: VERSION, generated: date, generated_at: m.generatedAt || null, sample_data: !!sample,
       note: 'Ordering aid built from the per-asset results you loaded and the stated rules. Not a schedule, an audit or a compliance finding.',
-      assumptions: ASSUMPTIONS.map(function (a) { return a[1]; }),
+      input: m.input || null,
+      plan_fingerprint: m.fingerprint || null,
+      assumptions: ASSUMPTIONS.map(function (x) { return x[1]; }),
       custom_rules: String(rulesText || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean),
+      owners: m.owners || null,
       waves: plan.waves, dependency_links: plan.links, order_check_violations: plan.violations.length,
-      total_effort_person_days: plan.daysKnown ? plan.days : null,
+      effort: plan.effort ? { total_person_days: plan.effort.total, steps_with_effort: plan.effort.known, steps_without_effort: plan.effort.unknown, unassigned_steps: plan.effort.unassigned, by_owner: plan.effort.byOwner, by_wave: plan.effort.byWave } : null,
+      critical_path: plan.criticalPath ? { person_days: plan.criticalPath.days, steps: plan.criticalPath.steps, assets: plan.criticalPath.assets } : null,
+      completed: (plan.done || []).map(function (d) { return { key: d.key, kind: d.kind, asset: d.asset || null, owner: d.owner || null, effort_person_days: d.days }; }),
+      completed_not_in_this_plan: plan.doneStale || [],
+      changes_since_previous: plan.diff || null,
       steps: plan.steps.map(function (s) {
         var rs = reasonText(s);
-        return { step: s.step, wave: s.wave, kind: s.kind, action: actionName(s).en, asset: s.asset || null, type: s.type || null, protocol_group: s.group || null, priority: s.priority || null, effective_priority: s.effective || null, prerequisite_steps: s.prereq, prerequisite_groups: s.prereqGroups || [], effort_person_days: s.days, reason_en: rs.en, reason_ar: rs.ar };
+        return { step: s.step, wave: s.wave, kind: s.kind, key: s.key, action: actionName(s).en, asset: s.asset || null, type: s.type || null, protocol_group: s.group || null, owner: s.owner || null, priority: s.priority || null, effective_priority: s.effective || null, prerequisite_steps: s.prereq, prerequisite_groups: s.prereqGroups || [], effort_person_days: s.days, reason_en: rs.en, reason_ar: rs.ar };
       }),
       no_action: plan.skipped.map(function (r) { return { asset: r.asset, status: r.status }; })
     }, null, 2);
@@ -352,33 +503,6 @@
       case 'ca': return { en: 'Prepare trust anchor: ' + a, ar: 'تجهيز مرساة الثقة: ' + a };
       case 'kex': return { en: 'Move key establishment: ' + a, ar: 'نقل تأسيس المفاتيح: ' + a };
       case 'sig': return { en: 'Migrate signature or certificate: ' + a, ar: 'ترحيل التوقيع أو الشهادة: ' + a };
-      case 'review': return { en: 'Confirm how it is used: ' + a, ar: 'تأكيد طريقة الاستخدام: ' + a };
-      default: return { en: 'Replace now: ' + a, ar: 'الاستبدال الآن: ' + a };
-    }
-  }
-  function reasonText(s) {
-    var en = '', ar = '';
-    switch (s.kind) {
-      case 'gate':
-        en = 'Every post-quantum step below needs software that can do it. The assessment cannot see your library, firmware or client versions, so this is a check you carry out, not a finding.';
-        ar = 'كل خطوة بعده تحتاج برمجيات تدعمها. التقييم لا يرى إصدارات مكتباتك أو برامجها الثابتة أو عملائك، فهذه فحص تجريه أنت وليست نتيجة.'; break;
-      case 'caq':
-        en = 'No CA or root appears in the input, so the order cannot tell where trust starts. Find it before any new certificate is issued.';
-        ar = 'لا تظهر أي جهة إصدار أو جذر في المدخلات، فلا يستطيع الترتيب معرفة أين تبدأ الثقة. حدّدها قبل إصدار أي شهادة جديدة.'; break;
-      case 'trust':
-        en = 'A certificate from a new CA fails on any client that does not trust it yet. Trust stores are updated before the leaves are re-issued.';
-        ar = 'الشهادة الصادرة من جهة جديدة تفشل عند أي عميل لا يثق بها بعد. لذلك تُحدَّث مخازن الثقة قبل إعادة إصدار الشهادات الطرفية.'; break;
-      case 'ca':
-        en = 'Certificates are trusted only if the CA above them is. Roots and intermediates move before the certificates they sign.';
-        ar = 'الشهادة لا يُوثق بها إلا إذا وُثق بالجهة التي فوقها. الجذور والوسيطة تتحرك قبل الشهادات التي توقّعها.'; break;
-      case 'kex':
-        en = 'Traffic recorded today can be read later, so key establishment is the exposure that starts first. A hybrid key exchange does not need new certificates, so it can go ahead of signatures.';
-        ar = 'الحركة المسجّلة اليوم يمكن قراءتها لاحقًا، فتأسيس المفاتيح هو التعرّض الذي يبدأ أولًا. التبادل الهجين لا يحتاج شهادات جديدة، فيسبق التواقيع.'; break;
-      case 'sig': {
-        var cert = /certificate|cert/.test(s.type), kx = s.sameGroupKex;
-        en = 'Comes after ' + (cert ? 'the trust anchors are in place' : 'the support check') + (kx ? (cert ? ' and' : ' and') + ' after key establishment on the same protocol (' + s.group + ')' : '') + '. A new signature is only useful once the other side can verify it.';
-        ar = 'يأتي بعد ' + (cert ? 'جاهزية مراسي الثقة' : 'فحص الدعم') + (kx ? ' وبعد تأسيس المفاتيح على البروتوكول نفسه (' + s.group + ')' : '') + '. التوقيع الجديد لا يفيد قبل أن يستطيع الطرف الآخر التحقق منه.'; break;
-      }
       case 'review': return { en: 'Confirm how it is used: ' + a, ar: 'تأكيد طريقة الاستخدام: ' + a };
       default: return { en: 'Replace now: ' + a, ar: 'الاستبدال الآن: ' + a };
     }
@@ -425,10 +549,14 @@
     ['افتراض: التوقيع يلي تأسيس المفاتيح فقط داخل البروتوكول نفسه، ويُعرف البروتوكول من كلمات في الاسم (TLS وSSH وVPN وJWT وغيرها). توقيع بلا بروتوكول معروف لا يُربط بتأسيس مفاتيح. أصحاب الدور المجهول يُعاملون كتأسيس مفاتيح.', 'A signature follows key establishment only within the same protocol, detected from keywords in the name (TLS, SSH, VPN, JWT and others). A signature with no recognised protocol is not tied to a key-establishment step. An unknown role is treated as key establishment.'],
     ['افتراض: خطوة «تأكيد الدعم» والتوزيع على الأطراف المعتمِدة خطوتان عامتان تضيفهما الأداة. هما فحص تجريه أنت، والأداة لا تراهما في المدخلات.', 'The "confirm support" and "distribute trust" steps are generic gates the tool adds. They are checks you carry out; the tool cannot see them in the input.'],
     ['افتراض: المرحلة (wave) تعني فقط أن الخطوات لا تعتمد على بعضها. لا تعني أن لديك الفريق أو الوقت لتنفيذها معًا، ولا تحمل تواريخ.', 'A wave only means the steps in it do not depend on each other. It does not mean you have the people or time to run them together, and it carries no dates.'],
+    ['افتراض: المالك يُؤخذ من قواعد الملكية التي تكتبها أنت (نوع الأصل أو نوع الخطوة أو * للجميع). الأداة لا تعرف فرقك ولا تُخمّن مالكًا؛ الخطوة بلا قاعدة تظهر «بلا مالك» ولا تُنسب لأحد.', 'Owners come only from the ownership rules you type (by asset type, by step kind, or * for everything). The tool does not know your teams and never guesses an owner: a step with no matching rule shows as unassigned.'],
+    ['افتراض: قائمة «تم» تُقارَن بالخطوات عبر مفتاح ثابت لكل خطوة (النوع + الأصل + البروتوكول) لا عبر رقم الخطوة، فتبقى صحيحة بعد إعادة الترتيب. الخطوة التي تختفي من المسح التالي لا تُحذف من القائمة؛ تُعرض كـ«منجزة وخارج الخطة».', 'The done list is matched to steps by a stable per-step key (kind + asset + protocol), not by step number, so it survives re-ordering. A step that disappears from the next scan is not dropped from the list; it is shown as completed and outside the current plan.'],
+    ['افتراض: «المسار الحرج» هو أطول سلسلة تبعيات بمجموع أيام العمل المقدّرة، وهو حد أدنى وليس جدولًا زمنيًا: لا يعرف عدد العاملين ولا التوازي ولا الانتظار. الخطوات بلا تقدير أيام لا تدخل في المجموع.', 'The critical path is the longest dependency chain by summed effort estimates. It is a floor, not a schedule: it knows nothing about headcount, parallel capacity or waiting. Steps with no effort estimate do not add to it.'],
+    ['حد: «بصمة الخطة» بصمة تعريف لا توقيع. تغيّر أي خطوة أو أي خطوة منجزة يغيّر البصمة، فتفيد في مقارنة نسختين، ولا تثبت من أنتجها ولا تمنع التعديل.', 'The plan fingerprint is an identity check, not a signature. Any change to a step or to the done list changes it, which makes two copies comparable; it does not prove who produced a copy and does not stop edits.'],
     ['حد: الأداة لا تعرف تبعيات تطبيقاتك أو مورّديك أو فترات التغيير. أضف ما تعرفه في قواعدك الخاصة. هذه أداة ترتيب مساعدة، وليست جدولًا زمنيًا ولا تدقيقًا ولا حكمًا بالامتثال.', 'The tool does not know your applications, vendors or change windows. Add what you know as your own rules. This is an ordering aid, not a schedule, an audit or a compliance finding.']
   ];
 
-  var api = { parseInput: parseInput, parseCSV: parseCSV, buildPlan: buildPlan, verify: verify, toCSV: toCSV, toJSON: toJSON, csvCell: csvCell, reasonText: reasonText, actionName: actionName, kindOf: kindOf, groupOf: groupOf, ASSUMPTIONS: ASSUMPTIONS, KIND_EN: KIND_EN, KIND_AR: KIND_AR };
+  var api = { VERSION: VERSION, parseInput: parseInput, parseCSV: parseCSV, buildPlan: buildPlan, verify: verify, toCSV: toCSV, toJSON: toJSON, csvCell: csvCell, reasonText: reasonText, actionName: actionName, kindOf: kindOf, groupOf: groupOf, parseOwners: parseOwners, ownerFor: ownerFor, stepKey: stepKey, sha256Hex: sha256Hex, planFingerprint: planFingerprint, diffPlans: diffPlans, ASSUMPTIONS: ASSUMPTIONS, KIND_EN: KIND_EN, KIND_AR: KIND_AR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.TahsinMigrationPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -11,7 +11,7 @@ const { navHtml, footerHtml } = require(path.join(__dirname, '..', 'nav.js'));
 // Add a page here once it renders its nav and footer from nav.js. The other hand-written tool
 // pages still carry their own copies, so they are not listed yet: run this with their names to
 // see what each one needs.
-const PAGES = ['scan-diff.html'];
+const PAGES = ['scan-diff.html', 'quantum.html'];
 
 const sha = b => 'sha256-' + crypto.createHash('sha256').update(b, 'utf8').digest('base64');
 
