@@ -156,6 +156,17 @@
     };
     rd.readAsArrayBuffer(f);
   });
-  $('kRead').onclick = function () { var v = $('kPaste').value; if (!v.trim()) { $('kFile').click(); return; } read({ text: v }); };
+  // an empty box gets the same kind of sentence a bad paste gets; a button that does nothing
+  // (or that silently opens a file picker) is the defect a reviewer notices first
+  $('kRead').onclick = function () {
+    var v = $('kPaste').value;
+    if (!v.trim()) { $('kOut').innerHTML = '<p class="warn">' + B(ERR.empty[0], ERR.empty[1]) + '</p>'; last = null; return; }
+    read({ text: v });
+  };
+  // an error about the key belongs to the key box: clear it as soon as the box changes,
+  // and never leave it standing while another tool on the page runs
+  function clearError() { var o = $('kOut'); if (o && last === null && o.innerHTML) o.innerHTML = ''; }
+  window.TahsinKeyUI = { clearError: clearError };
+  $('kPaste').addEventListener('input', clearError);
   $('kPaste').addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('kRead').click(); } });
 })();

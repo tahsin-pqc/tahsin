@@ -84,10 +84,10 @@ test('every built page carries a CSP whose script hashes match its inline script
     // Every page but the tool page allows no network at all. The tool page allows exactly the four public
     // services that public-source discovery reads, and nothing else: no wildcard, no self-origin fetch.
     if (f === 'index.html') {
-      assert.ok(/connect-src https:\/\/crt\.sh https:\/\/api\.certspotter\.com https:\/\/dns\.google https:\/\/cloudflare-dns\.com(;|$)/.test(m[1]), f + ': ' + m[1]);
+      assert.ok(/connect-src 'self' https:\/\/crt\.sh https:\/\/api\.certspotter\.com https:\/\/dns\.google https:\/\/cloudflare-dns\.com(;|$)/.test(m[1]), f + ': ' + m[1]);
       assert.ok(!/connect-src[^;]*\*/.test(m[1]), f + ' must not allow a wildcard connect-src');
     } else {
-      assert.ok(/connect-src 'none'/.test(m[1]), f + ': ' + m[1]);
+      assert.ok(/connect-src 'self'(;|$)/.test(m[1]), f + ' may fetch only its own language files: ' + m[1]);
     }
     assert.ok(/object-src 'none'/.test(m[1]) && /form-action 'none'/.test(m[1]), f);
     assert.ok(/name="referrer" content="no-referrer"/.test(h), f);

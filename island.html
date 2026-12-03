@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-ZuV06qvBsVGtmeH/dEvapN5bkXYxxj+dKilqBdDiGxQ=' 'sha256-w/W4nrp2H4T705SWdVwVEmtq1ip75FEFSbw1h80lCgo='; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>تحصين | وضع الجزيرة</title><script>/* tahsin-i18n-runtime */
+/* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
+   every page at build time, so the CSP script hash covers it like every other inline block.
+   No library, no build step in the browser, no network beyond this site's own i18n/*.json files,
+   no tracking. The choice persists in localStorage under 'tahsin.lang' (the key the site already used).
+   Default language is Arabic: the pages ship with Arabic inline, so for Arabic nothing is fetched
+   and nothing flashes. */
+(function () {
+  var STORE = 'tahsin.lang', DEF = 'ar';
+  // Right-to-left languages the layer knows about. A language file can override this in its meta.dir.
+  var RTL = { ar: 1, he: 1, fa: 1, ur: 1 };
+  var FALLBACK = { languages: [
+    { code: 'ar', name: 'عربي', dir: 'rtl', locale: 'ar-u-nu-latn' },
+    { code: 'en', name: 'English', dir: 'ltr', locale: 'en' }
+  ] };
+  var cur = DEF, dicts = {}, manifest = null, pending = {}, pseudo = false;
+  var doc = document, de = doc.documentElement;
+  try { var v = localStorage.getItem(STORE); if (v && /^[a-z]{2,3}(-[a-zA-Z0-9]+)?$/i.test(v)) cur = v; } catch (e) {}
+  try { pseudo = /[?&]pseudo=1(?![0-9])/.test(location.search); } catch (e) {}
+
+  function meta(code) {
+    var l = (manifest || FALLBACK).languages;
+    for (var i = 0; i < l.length; i++) if (l[i].code === code) return l[i];
+    return null;
+  }
+  function testOK() { try { return /[?&]testlang=1(?![0-9])/.test(location.search); } catch (e) { return false; } }
+  function isTest(code) { var m = meta(code); return !!(m && m.test); }
+  function dirFor(code) { var m = meta(code); return (m && m.dir) || (RTL[code] ? 'rtl' : 'ltr'); }
+  function localeFor(code) { var m = meta(code); return (m && m.locale) || code; }
+
+  // Set the document language and direction as early as possible so the first paint already
+  // flows the right way. body.dataset.lang drives the font and visibility rules in the CSS.
+  de.lang = cur; de.dir = dirFor(cur);
+
+  // Pseudo-localization for layout testing: ?pseudo=1 accents Latin letters and pads strings by
+  // roughly a third, the expansion German or Finnish typically need. Never a shipped language.
+  var PSEUDO_MAP = { a: 'à', e: 'ë', i: 'ï', o: 'ö', u: 'ü', A: 'À', E: 'Ë', I: 'Ï', O: 'Ö', U: 'Ü', c: 'ç', n: 'ñ', C: 'Ç', N: 'Ñ', s: 'š', S: 'Š', y: 'ÿ', Y: 'Ÿ' };
+  function pseudoText(s) {
+    return '⟦' + s.replace(/[aeiouAEIOUcnCNsSyY]/g, function (ch) { return PSEUDO_MAP[ch]; }) + '⟧' + ' ‾'.repeat(Math.max(1, Math.min(10, Math.round(s.length / 14))));
+  }
+  function pseudoHtml(s) {
+    return s.split(/(<[^>]+>)/g).map(function (p, i) { return i % 2 ? p : pseudoText(p); }).join('');
+  }
+
+  function getJSON(url) {
+    if (pending[url]) return pending[url];
+    pending[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ': ' + r.status); return r.json(); });
+    return pending[url];
+  }
+  function dict(code) {
+    if (dicts[code]) return Promise.resolve(dicts[code]);
+    return getJSON('i18n/' + code + '.json').then(function (j) {
+      dicts[code] = (j && j.strings) || {};
+      if (j && j.meta) {
+        var l = (manifest || FALLBACK).languages;
+        for (var i = 0; i < l.length; i++) if (l[i].code === code) { l[i] = j.meta; break; }
+      }
+      return dicts[code];
+    });
+  }
+  // A key missing from the active language falls back to English, then to the Arabic the page
+  // shipped with. A translator can therefore ship a partial file and nothing renders blank.
+  function lookup(k, done) {
+    var d = dicts[cur];
+    if (d && d[k] != null) return done(d[k]);
+    if (cur === 'en' || cur === DEF) return done(null);
+    dict('en').then(function (en) { done(en[k] != null ? en[k] : null); }, function () { done(null); });
+  }
+
+  function fmtNum(n, o) { try { return new Intl.NumberFormat(localeFor(cur), o).format(n); } catch (e) { return String(n); } }
+  function fmtPct(x, o) { try { return new Intl.NumberFormat(localeFor(cur), Object.assign({ style: 'percent' }, o)).format(x); } catch (e) { return String(x); } }
+  function fmtDate(iso, o) {
+    try { return new Intl.DateTimeFormat(localeFor(cur), Object.assign({ dateStyle: 'long' }, o)).format(new Date(iso)); } catch (e) { return String(iso); }
+  }
+
+  function applyEl(el) {
+    var k = el.getAttribute('data-i18n');
+    if (k) lookup(k, function (v) {
+      if (v == null) return;
+      replaced = true;
+      // The build leaves the old language class on the element so the page works without JavaScript;
+      // once dictionary text is in place the class would only fight the CSS, so it goes.
+      if (el.classList) { el.classList.remove('ar'); el.classList.remove('en'); }
+      if (pseudo) v = pseudoHtml(v);
+      if (el.tagName === 'TITLE') el.textContent = v.replace(/<[^>]+>/g, '');
+      else { el.innerHTML = v; if (v.indexOf('data-i18n') > -1) apply(el); }
+    });
+    k = el.getAttribute('data-i18n-ph');
+    if (k) lookup(k, function (v) { if (v != null) el.setAttribute('placeholder', pseudo ? pseudoText(v.replace(/<[^>]+>/g, '')) : v.replace(/<[^>]+>/g, '')); });
+    k = el.getAttribute('data-i18n-tip');
+    if (k) lookup(k, function (v) {
+      if (v == null) return;
+      v = v.replace(/<[^>]+>/g, '');
+      if (pseudo) v = pseudoText(v);
+      el.setAttribute('aria-label', v); el.setAttribute('data-tip', v);
+    });
+    if (el.hasAttribute('data-num')) el.textContent = fmtNum(parseFloat(el.getAttribute('data-num')));
+    if (el.hasAttribute('data-pct')) el.textContent = fmtPct(parseFloat(el.getAttribute('data-pct')));
+    if (el.hasAttribute('data-date')) { var iso = el.getAttribute('data-date'); el.setAttribute('datetime', iso); el.textContent = fmtDate(iso); }
+  }
+  function apply(root) {
+    root = root || doc;
+    var els = root.querySelectorAll('[data-i18n],[data-i18n-ph],[data-i18n-tip],[data-num],[data-pct],[data-date]');
+    for (var i = 0; i < els.length; i++) applyEl(els[i]);
+  }
+
+  function setTitle() {
+    var b = doc.body;
+    if (!b || !b.getAttribute) return;
+    // The title is a string like any other: it lives in the language file under the key the build
+    // put on <body data-i18n-title>. data-t-ar / data-t-en stay as the no-JavaScript default.
+    var k = b.getAttribute('data-i18n-title');
+    if (k) { lookup(k, function (v) { if (v != null) doc.title = pseudo ? pseudoText(v.replace(/<[^>]+>/g, '')) : v.replace(/<[^>]+>/g, ''); }); return; }
+    var t = b.getAttribute('data-t-' + cur) || b.getAttribute('data-t-en') || b.getAttribute('data-t-ar');
+    if (t) doc.title = pseudo ? pseudoText(t) : t;
+  }
+
+  function buildSwitcher() {
+    var box = doc.getElementById('langs');
+    if (!box) return;
+    box.textContent = '';
+    // A language file marked "test": true is machinery proof, not shipped translation: it stays out
+    // of the menu, and refused by setLang and by a stored choice, unless the page is opened with ?testlang=1.
+    var allowTest = testOK();
+    (manifest || FALLBACK).languages.forEach(function (l) {
+      if (l.test && !allowTest) return;
+      var b = doc.createElement('button');
+      b.type = 'button'; b.className = 'lsw'; b.textContent = l.name; b.setAttribute('dir', 'auto');
+      b.setAttribute('lang', l.code);
+      b.setAttribute('aria-pressed', l.code === cur ? 'true' : 'false');
+      if (l.code === cur) b.classList.add('on');
+      b.addEventListener('click', function () { setLang(l.code); });
+      box.appendChild(b);
+    });
+  }
+
+  function present() {
+    de.lang = cur; de.dir = dirFor(cur);
+    if (doc.body) doc.body.dataset.lang = cur;
+    apply(doc); setTitle(); buildSwitcher();
+    de.classList.remove('iw');
+    try { window.dispatchEvent(new CustomEvent('tahsin:lang', { detail: { lang: cur, dir: dirFor(cur) } })); } catch (e) {}
+  }
+
+  var replaced = false; // true once dictionary text has been written into the page
+  function setLang(code, save) {
+    // Only a language a file backs can be chosen: an unknown code would request a file that is not
+    // there and leave the page in a language nothing can name.
+    if (!meta(code)) return;
+    if (isTest(code) && !testOK()) return;
+    if (save !== false) try { localStorage.setItem(STORE, code); } catch (e) {}
+    cur = code;
+    de.lang = cur; de.dir = dirFor(cur);
+    // Back to Arabic before anything was swapped in: the page still holds its shipped Arabic.
+    if (cur === DEF && !pseudo && !replaced) { present(); return; }
+    dict(cur).then(present, function () { cur = DEF; present(); });
+  }
+
+  // Hide keyed text only while a non-default language is on its way, so a visitor never watches
+  // Arabic swap out from under them. The safety timer always reveals the page again.
+  if (cur !== DEF || pseudo) {
+    de.classList.add('iw');
+    var st = doc.createElement('style');
+    st.textContent = 'html.iw [data-i18n],html.iw [data-i18n-ph],html.iw [data-i18n-tip]{visibility:hidden}';
+    (doc.head || de).appendChild(st);
+    setTimeout(function () { de.classList.remove('iw'); }, 1500);
+  }
+
+  function init() {
+    getJSON('i18n/languages.json').then(function (m) { manifest = m; }, function () {}).then(function () {
+      // A stored choice that names a test language is dropped unless ?testlang=1 is present.
+      if (cur !== DEF && isTest(cur) && !testOK()) { cur = DEF; de.lang = DEF; de.dir = dirFor(DEF); try { localStorage.removeItem(STORE); } catch (e) {} }
+      if (cur === DEF && !pseudo) { present(); return; }
+      dict(cur).then(present, function () { cur = DEF; present(); });
+    });
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
+
+  window.TahsinI18n = {
+    lang: function () { return cur; },
+    dir: function (code) { return dirFor(code || cur); },
+    setLang: setLang,
+    t: function (k, cb) { lookup(k, cb); },
+    apply: apply,
+    num: fmtNum, pct: fmtPct, date: fmtDate,
+    languages: function () { return (manifest || FALLBACK).languages.slice(); }
+  };
+})();
+</script>
+<style>
+:root{--bg:#0b1220;--panel:#111a2e;--panel2:#16213a;--line:#25324f;--txt:#e8edf7;--mut:#9aa8c4;--org:#ff8a1f;--ok:#3ecf8e;--warn:#f5c04a;--bad:#ff5d5d;--idle:#6b7894}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif}
+header.top{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 20px;border-block-end:1px solid var(--line);background:#0a101d;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}.brand svg{width:30px;height:30px}.brand small{color:var(--mut);font-weight:400}
+button{font:inherit;cursor:pointer;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:40px}
+button:hover{border-color:var(--org)}:focus-visible{outline:2px solid var(--org);outline-offset:2px}
+button.sm{padding:4px 10px;min-height:34px;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:20px}
+.sig{unicode-bidi:isolate;font-weight:800;color:var(--org);letter-spacing:.02em;margin-top:6px}
+.sigh{display:block;unicode-bidi:isolate;font-weight:700;opacity:.8;font-size:.75em;color:var(--mut)}
+h1{font-size:clamp(24px,5vw,38px);line-height:1.25;margin:8px 0}
+h2{font-size:20px;margin:0 0 6px;color:var(--org)}
+p{margin:6px 0}.mut{color:var(--mut)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.src{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;background:var(--panel2)}
+.src.absent{border-color:var(--bad);background:#1c0d10}.src.stale{border-color:var(--warn);background:#2a2208}.src.live{border-color:var(--ok)}
+.src b{display:block}
+.banner{border:1px solid var(--org);background:#1d1608;border-radius:12px;padding:12px;margin:12px 0}
+.banner b{color:var(--org)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.tag{font-size:12px;border-radius:999px;padding:1px 10px;border:1px solid var(--line);white-space:nowrap}
+.tag.real{color:var(--ok);border-color:var(--ok)}.tag.unproven{color:var(--warn);border-color:var(--warn)}.tag.heur{color:var(--warn);border-color:var(--warn)}.tag.none{color:var(--idle)}
+.mode{display:inline-flex;gap:8px;align-items:center;border-radius:999px;padding:6px 16px;font-weight:800;font-size:18px;border:2px solid}
+.mode.dry{color:var(--warn);border-color:var(--warn);background:#33280b}.mode.armed{color:var(--bad);border-color:var(--bad);background:#351515}.mode.cut{color:#fff;border-color:var(--bad);background:#a32}.mode.off{color:var(--idle);border-color:var(--idle);background:#10172a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+dl{margin:8px 0;display:grid;grid-template-columns:max-content 1fr;gap:4px 12px}dt{color:var(--mut)}dd{margin:0;word-break:break-word}
+.kv{direction:ltr;unicode-bidi:isolate;font:13px ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:8px}
+.two>div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2)}
+.two .r{border-color:var(--ok)}.two .w{border-color:var(--org)}.two .idle{border-color:var(--idle);opacity:.8}
+.st{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:13px;border:1px solid}
+.st.ok{color:var(--ok);border-color:var(--ok);background:#0f2d20}.st.bad{color:var(--bad);border-color:var(--bad);background:#351515}.st.warn{color:var(--warn);border-color:var(--warn);background:#33280b}.st.idle{color:var(--idle);border-color:var(--idle)}
+.tl{width:100%;border-collapse:collapse;font-size:14px}.tl td,.tl th{padding:5px 8px;border-block-end:1px solid var(--line);text-align:start;vertical-align:top}
+.k{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}.k.heuristic{color:var(--warn);border-color:var(--warn)}.k.deterministic{color:var(--ok);border-color:var(--ok)}.k.operator{color:#8ab4ff;border-color:#8ab4ff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.proof{border:1px solid var(--warn);background:#1d1a08;border-radius:12px;padding:12px;margin-top:10px}
+ul{padding-inline-start:20px;margin:6px 0}
+.langs{display:flex;gap:6px;flex-wrap:wrap}
+.lsw{font:inherit;cursor:pointer;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:38px}
+.lsw:hover{border-color:var(--org)}.lsw.on{border-color:var(--org);color:var(--org);font-weight:700}
+.noscript{border:1px solid var(--bad);background:#1c0d10;border-radius:12px;padding:12px;margin:12px 0}
+.ev{font-size:14px;color:var(--mut);margin-top:6px;overflow-wrap:anywhere}
+.limit{border:1px solid var(--bad);background:#1c0d10;border-radius:10px;padding:10px;margin-top:10px;overflow-wrap:anywhere}
+.banner,.src{overflow-wrap:anywhere}
+.banner a,.src a{color:var(--org)}
+footer{padding:20px;text-align:center;color:var(--mut);font-size:14px}
+@media(max-width:600px){main{padding:12px}.card{padding:12px}dl{grid-template-columns:1fr}.tl,.tl tbody,.tl tr,.tl td{display:block;width:100%}.tl thead{display:none}.tl tr{background:var(--panel2);border:1px solid var(--line);border-radius:10px;margin:6px 0;padding:4px}.tl td{border:0;padding:2px 6px}}
+</style>
+</head>
+<body data-t-ar="تحصين | وضع الجزيرة" data-t-en="Tahsin · Island mode" data-i18n-title="kEc2TY9hZIIjK">
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5 12.5 12 15 7-2.5 12-7.5 12-15V7z" fill="#111a2e" stroke="#ff8a1f" stroke-width="2"/><circle cx="16" cy="13" r="3" fill="#ff8a1f"/><path d="M16 15v6" stroke="#ff8a1f" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <span><span data-k="brand"></span> <small data-k="tool"></small></span>
+  </div>
+  <div id="langs" class="langs" role="group" aria-label="Language / اللغة"></div>
+</header>
+<main>
+  <div class="sig">Tahsin · تحصين · <span data-k="sigTool"></span></div>
+  <h1 data-k="h1"></h1>
+  <p class="mut" data-k="lead"></p>
+
+  <noscript><div class="noscript">تقرأ هذه الصفحة ملفي الحالة داخل متصفحك، فلا تعمل بلا JavaScript. لا تُرسل أي بيانات إلى أي جهة.</div></noscript>
+  <div class="src" id="src" role="status" aria-live="polite"></div>
+  <div class="row"><button type="button" id="open" data-k="open"></button><button type="button" id="reload" data-k="reload"></button><input type="file" id="files" accept=".json,.jsonl,.txt" multiple hidden></div>
+
+  <div class="banner"><b data-kh="verdict"></b><div class="ev" data-kh="evidence"></div><div class="limit"><b data-k="limitT"></b> <span data-kh="limit"></span></div></div>
+
+  <section class="card" id="b-mode"><h2 data-k="b1"></h2><div id="mode"></div></section>
+  <section class="card" id="b-cut"><h2 data-k="b2"></h2><div id="cut"></div></section>
+  <section class="card" id="b-data"><h2 data-k="b3"></h2><div id="data"></div></section>
+  <section class="card" id="b-log"><h2 data-k="b4"></h2><div id="log"></div></section>
+  <section class="card" id="b-host"><h2 data-k="b5"></h2><div id="host"></div></section>
+</main>
+<footer data-k="foot"></footer>
+
+<script type="application/json" id="kmap">{"brand":"k9Bch5mTZKK-H","tool":"ksDVdCyDGWXee","sigTool":"kxVeWjjv0dPzH","h1":"kXC6Un8B4ujGJ","lead":"krcT1-Ubk1SdF","proofT":"kB9nw6tALt7ft","proof":"kgdSP_OCW9a4B","open":"k7ubtPYOd5a9l","reload":"kQB7V5sewJtkv","srcLive":"kH1fZt5xN8pgO","srcStale":"kVU_62WnQJzOB","srcAbsent":"kCdPpoi4694wW","srcFile":"ktC6ieI0Ag771","srcFrom":"kGlrAvQtrV2Wz","srcAge":"k4MO05B5IKMIs","srcPoll":"k4pVyK_zsEm_g","rWhy":"kJazi1dx2wiEt","rNorm":"k_Su63yX1GHZK","r404":"kh0rtfzVTS1v3","rNet":"kb-6Si0aed0q_","rJson":"ksNTposecgorY","rStale":"k9yVCzNATl8Ts","noData":"kmSaqOAjBtOui","b1":"kwwIBkicZtRS9","b2":"klcjiX_S34sqy","b3":"khhCoz3sY2ijf","b4":"kiDp5IjfExbnx","b5":"kFQoYnGsE2xrS","mDry":"kJhWiEZpvD1a5","mArmed":"kcZ7BERLKgXHv","mCut":"kjblXsWn0R4pu","mOff":"k-Upsq_xJ0s4k","tReal":"kBRgrtNO2gZ45","tHeur":"km_jEX7YnW3B2","tUn":"kY1aCTcVjOMav","tNone":"kSSuVq7z_iig0","lt":"kQjiGsTOTp_Iw","ltNone":"k5r_RrTsE_cRK","to_cut":"kskDgbV9lEPoJ","to_armed":"kWT2JODJTVUSZ","to_dry":"ksAEV4ttZYdqo","to_restored":"kZl8wvYmvpt3p","armedUntil":"ko41kcmO6pWqj","permanent":"k3YSNQyOiIxP9","disarmedNote":"k6YEAQmU3gz4V","version":"kFDNi6ylEtvBa","triggers":"knoJUj3m0b1dv","noCut":"k6IvViogRLkAE","lastDry":"k4cMCUSeQB8WQ","noDry":"kucGJDH6X8-vN","cutAt":"k5CYkXAfT45oO","cutWhy":"k-Bq4NN5fhJGN","cutTrig":"ki5xkNzHJQRlb","cutHeur":"ksDXrPY6gv9N_","cutOp":"k7JE--gbFlyFA","cutEv":"kA4Z66nCsr0xd","cutKept":"kaIV2nSqBc4qz","cutRules":"kAfk3MyqZvTdK","cutDns":"kG55CQPvUwYTb","cutNone":"kFAvtv5w_bVap","cutNotKernel":"kzYnjUZ1pX7Ku","ret":"kawFD0DhkmT_f","retKind_checks":"k327C7Ha5o_0x","retKind_manual":"kxlSLSh1OKo7a","retState":"kV7u88VQhhbWS","retPass":"kV3d9KLEaRKR0","retFail":"kX3az7GJuv05n","retRefused":"krltNgu6ZYsHM","retWaiting":"kjkkFUm4zdwyc","retNever":"ktPe342dt2aME","retDone":"kSvMN2yxEb4_B","retByChecks":"kweTllfvQXbN1","retByHand":"kgvMotWV5tGQB","retStillCut":"k8Bcq6-8a1ps9","d_read":"kmFx9vREvs6jF","d_readT":"koVfI5fj7Xxni","d_cold":"kqc1kP0ilPsOl","d_off":"ktCJ2KZun7evR","dek":"k17_NrFFMOY4x","dWrapped":"k9mEinBCPdBzs","dPlain":"ktawImKM5n6bF","dBoth":"kUmR7uO4itKpp","dNone":"kAsShcVx1i2SX","pub":"k4oVgxBpFLI8l","pubNone":"kFBa8KKssLjjb","priv":"k8XAw9VUcQnbF","privT":"kSPvz_D7j5NrU","dLimit":"k1lA_OZUDU9UH","dAfter":"kLQ8sI6MmXfJE","l_src":"kdqfbdtz-REP9","l_n":"kbYDRXBfBRlRD","l_ok":"kWrXhx8n41Cxx","l_bad":"k3ys14X7N2Cs6","l_none":"klPOhk-ImuZu7","l_nocrypto":"kplc7PVeYaQbF","l_head":"kKyteXW-AaFP0","l_headBehind":"k_y7GNe8ZzNeL","l_headBad":"k3i2WLTGEtq7n","l_headNA":"kKAUcl4OvRc13","l_note":"k5RNEJa73NUdc","lg_t":"kM7k0ds9ZejMw","lg_e":"kTh9JqciuihWE","lg_k":"k9Th_m7btcDFa","lg_d":"kA4Z66nCsr0xd","kheuristic":"kvLsO6sjWpCQN","kdeterministic":"kC62sPG30Ra06","koperator":"kBuVbYzSB97sH","h_nft":"kXB4n3bnl7KZn","h_root":"kxGMnlAW3eCQM","h_table":"kVEV-0HqHr32i","h_yes":"kinmIkP6TgXFj","h_no":"kk5Apjz-wxbFg","h_na":"kYoSblW4OKa4L","h_tableNA":"kbMrBNu_MNw6O","h_tableYes":"kXBCJbe-ASnP0","h_tableNo":"kLHynEggumGdb","h_proj":"kGPQadiuxjp5E","h_projT":"kmwCaMNNpSK6X","foot":"k1yBkSZD5cyy9","verdict":"kDRBcx31ODFyJ","evidence":"kW4ZZGc040lo8","limitT":"k6WqsE6gVLoB-","limit":"kCijZOH-JvCKK"}</script>
+<script>
+"use strict";
+var SIG="Tahsin \u00b7 \u062a\u062d\u0635\u064a\u0646";
+var STATE_URL="island/state.json", LOG_URL="island/decisions.jsonl";
+var K=JSON.parse(document.getElementById("kmap").textContent),AR={"brand":"تحصين","tool":"وضع الجزيرة","sigTool":"Island mode, live","h1":"ماذا تفعل خدمة وضع الجزيرة الآن","lead":"كل ما في هذه الصفحة مقروء من ملف حالة الخدمة وسجل قراراتها. لا شيء مخترع هنا. وحيث يغيب رقم تقول الصفحة ذلك بدل أن تملأه.","proofT":"لم يثبت بعد.","proof":"قواعد nftables التي تولّدها الخدمة لم تُحمَّل أبدًا في نواة حقيقية ضمن اختبارات هذا المشروع، ولم يحدث قطع حقيقي. الاختبارات استخدمت بديلًا عن nft. مشغّلات الاكتشاف تقديرية. لا شيء في هذه الصفحة يعني أن جهازًا محمي.","open":"فتح state.json / decisions.jsonl من القرص","reload":"إعادة التحميل","srcLive":"قراءة ملف حالة الخدمة","srcStale":"ملف الحالة قديم","srcAbsent":"الخدمة لا تعمل، أو ملف حالتها لا يمكن الوصول إليه","srcFile":"عرض ملفات فتحتها من القرص","srcFrom":"المصدر: ","srcAge":"آخر كتابة قبل {a} حسب ساعة هذا المتصفح ({t}).","srcPoll":"يفحص مجددًا كل {n} ثانية. الطلب الوحيد الذي تُرسله الصفحة هو إلى مصدرها نفسه لجلب هذين الملفين.","rWhy":"لماذا لا يظهر شيء:","rNorm":"تقرأ هذه الصفحة ملف الحالة الذي تكتبه الخدمة نفسها. الخدمة تكتب state.json في مجلد حالتها (/var/lib/tahsin-island افتراضيًا) وdecisions.jsonl في مسار سجلها. إذا كان الملف غائبًا تظهر هذه الحالة الحمراء. هذا طبيعي حين لا تعمل خدمة هنا، ولا خلل في متصفحك أو في زيارتك.","r404":"خادم الصفحة نفسه لا يحتوي {u}. الخدمة غير مثبتة هنا، أو مجلد حالتها غير منشور بجوار الصفحة.","rNet":"تعذر على المتصفح جلب {u}. الصفحة المفتوحة مباشرة من القرص (file://) لا تقرأ ملفات أخرى بنفسها، أو لا يوجد خادم يرد. استخدم الزر لفتح الملفين من القرص.","rJson":"وُجد {u} لكنه ليس حالة خدمة صالحة.","rStale":"الخدمة تكتب هذا الملف في كل دورة فحص. ولم تكتبه منذ {a}. ربما توقفت، أو الساعات مختلفة.","noData":"لا بيانات. لا شيء للعرض.","b1":"١. الوضع وآخر انتقال","b2":"٢. حدث القطع والعودة","b3":"٣. طبقتان من البيانات","b4":"٤. سجل القرارات، السلسلة مفحوصة في هذا المتصفح","b5":"٥. ما يستطيع هذا الجهاز إثباته وما لا يستطيع","mDry":"تجربة جافة: لن تقطع","mArmed":"مسلّحة: ستقطع عند مشغّل","mCut":"مقطوع: وضع الجزيرة فعّال","mOff":"لا تعمل","tReal":"من حالة الخدمة","tHeur":"المشغّل تقديري","tUn":"لم يثبت في نواة","tNone":"لا بيانات","lt":"آخر انتقال","ltNone":"لا انتقال مسجّل منذ بدء ملف الحالة.","to_cut":"انتقلت إلى «مقطوع»","to_armed":"سلّحها مشغّل بشري","to_dry":"عادت إلى التجربة الجافة","to_restored":"استُعيدت (أُعيد فتح مسار الشبكة)","armedUntil":"مسلّحة حتى","permanent":"بلا انتهاء","disarmedNote":"الحالة الافتراضية تجربة جافة. القطع يحتاج أن يسلّح شخص الخدمة أولًا.","version":"إصدار الخدمة","triggers":"المشغّلات المفعّلة","noCut":"لم يُسجَّل أي قطع.","lastDry":"آخر تجربة جافة: {t}. طبعت القواعد ولم تطبّق شيئًا.","noDry":"ولا تجربة جافة مسجّلة.","cutAt":"وقت القطع","cutWhy":"السبب","cutTrig":"المشغّل","cutHeur":"إشارة تقديرية قد تخطئ","cutOp":"إجراء من مشغّل بشري","cutEv":"الدليل","cutKept":"بقي متاحًا (داخلي)","cutRules":"القواعد (sha256)","cutDns":"ملفات DNS التي تغيّرت","cutNone":"لا شيء","cutNotKernel":"لا تستطيع هذه الصفحة إثبات أن القواعد طُبقت في نواة. انظر القسم ٥.","ret":"العودة","retKind_checks":"مرهونة بالفحوص: {n} مُعدّة، ويلزم {c} نجاحًا متتاليًا. ليست بمؤقت زمني أبدًا.","retKind_manual":"لا فحوص عودة مُعدّة: الخدمة لن تعود من تلقاء نفسها. ينفّذ شخص الاستعادة.","retState":"آخر فحص","retPass":"ناجح","retFail":"فاشل","retRefused":"العودة مرفوضة: الفحوص فاشلة ({c} من {n} نجاحًا متتاليًا).","retWaiting":"الفحوص ناجحة، {c} من {n} متتالية.","retNever":"لم يُجرَ أي فحص بعد.","retDone":"عادت في {t} بواسطة {b}.","retByChecks":"الفحوص المُعدّة","retByHand":"استعادة يدوية","retStillCut":"ما زالت مقطوعة.","d_read":"مجموعة العمل: تبقى مقروءة","d_readT":"البيانات والمفاتيح التي تستخدمها الخدمات الجارية. المهاجم الحي الذي ينفذ كودًا على هذا الجهاز يستطيع قراءتها. التغليف لا يغيّر ذلك.","d_cold":"مفاتيح البيانات الباردة: مغلّفة بـ ML-KEM-768","d_off":"التغليف مطفأ في هذا الإعداد. لا شيء مغلّف.","dek":"ملف مفتاح الأرشيف","dWrapped":"مغلّف (النسخة الصريحة اختفت)","dPlain":"النسخة الصريحة ما زالت على الجهاز","dBoth":"توجد نسخة مغلّفة لكن النسخة الصريحة موجودة أيضًا","dNone":"لا ملف موجود","pub":"بصمة المفتاح العام sha256","pubNone":"لا ملف مفتاح عام","priv":"النصف الخاص","privT":"لا تستطيع الخدمة التحقق منه. هي لا ترى المفتاح الخاص أبدًا. كونه خارج هذا الجهاز معلومة من المشغّل وليست قياسًا.","dLimit":"يغطي ملفات المفاتيح المغلّفة فقط. غير مغطى: ما نُسخ قبل التغليف، ومجموعة العمل، ومفتاح عام استُبدل قبل التغليف، وبيانات غير مشفرة فعلًا بالمفتاح المذكور.","dAfter":"بعد عودة الشبكة تبقى المفاتيح مغلّفة حتى يفك شخص تغليفها دون اتصال.","l_src":"مصدر السجل","l_n":"قُرئ {n} سجل.","l_ok":"سلسلة التجزئة مفحوصة في هذا المتصفح: سليمة.","l_bad":"سلسلة التجزئة مكسورة عند السجل {s}. لا تثق بهذا السجل.","l_none":"لم يُحمّل سجل.","l_nocrypto":"لا يستطيع هذا المتصفح حساب SHA-256 هنا، فلم تُفحص السلسلة.","l_head":"ملف الحالة يشير إلى أحدث سجل.","l_headBehind":"ملف الحالة يشير إلى سجل موجود في هذه السلسلة، وكُتب بعده {n} سجل أحدث (طبيعي بين دورات الفحص أو بعد توقف الخدمة).","l_headBad":"ملف الحالة يشير إلى سجل غير موجود في هذه السلسلة: عُدّل السجل أو أنه يخص تشغيلًا آخر.","l_headNA":"ملف الحالة لا يحمل بصمة للمقارنة.","l_note":"السلسلة تكشف التعديل والحذف في المنتصف. مستخدم root يستطيع إعادة كتابة كل شيء. أرسل السجل خارج الجهاز إن كان ذلك مهمًا.","lg_t":"الوقت","lg_e":"الحدث","lg_k":"النوع","lg_d":"الدليل","kheuristic":"تقديري","kdeterministic":"حتمي","koperator":"مشغّل بشري","h_nft":"ملف nft","h_root":"الخدمة تعمل بصلاحية root","h_table":"جدول الجزيرة محمّل الآن","h_yes":"نعم","h_no":"لا","h_na":"لم يُفحص","h_tableNA":"لم يُفحص: يحتاج root وملف nft حقيقيًا.","h_tableYes":"الجدول موجود على ذلك الجهاز الآن. هذا دليل لذلك الجهاز فقط.","h_tableNo":"الجدول غير محمّل (لا قطع ساريًا).","h_proj":"حالة المشروع","h_projT":"تحميل القواعد في نواة حقيقية: مرة واحدة، داخل نطاق شبكة على منصّة التشغيل في 3 ديسمبر 2026 (التشغيل أعلاه). قطع حقيقي: لم يُنفَّذ. تشغيل وحدة systemd على جهاز حقيقي: لم يحدث. جودة الاكتشاف: غير مقيسة.","foot":"Tahsin · تحصين | نموذج العرض الحي لوضع الجزيرة v0.1 · يقرأ حالة محلية فقط · بلا تتبع · MIT","verdict":"نجح، 3 ديسمبر 2026: حُمّلت القواعد وأسقطت اتصال TCP واحدًا مختبرًا داخل نطاق شبكة مؤقت على منصّة تشغيل، على نواة واحدة.","evidence":"نواة Linux 7.0.0-1020-azure x86_64، وnftables v1.1.6 كملف ثنائي مترجم، والنطاق موصول بمنصّة التشغيل بزوج veth. مسبارا مراقبة أجابا قبل القطع وخلاله وبعد الاستعادة؛ ومسبار واحد خارج النطاق، اتصال TCP واحد، أجاب قبل القطع ولم يجب خلاله ثم أجاب بعده. التشغيل <a href='https://github.com/tahsin-pqc/tahsin/actions/runs/47119895566' dir=\"ltr\">47119895566</a>، والأثر island-verify-result ببصمة sha256 0b575aa5b455142978591f0d9c91ba8d948ef9ee810621dcd3d837d2157f1218.","limitT":"وما لا يثبته:","limit":"أن جهازًا حُمي. القواعد حُمّلت داخل نطاق على منصّة تشغيل لا في حزمة شبكة جهازك؛ ولم يحدث قطع حقيقي هنا؛ والقطع كان اتصال TCP واحدًا، فلم يُختبر UDP ولا DNS ولا ICMP ولا IPv6؛ ومسبارا المراقبة يبقيان متاحين عمدًا، وهذا يُثبت أن المسبار يعمل لا أن القطع انتقائي؛ ومشغّلات الاكتشاف تقديرية؛ ووحدة systemd للخدمة لم تُشغَّل على جهاز حقيقي."};
+var lang="ar",D=AR,S=null,LOG=null,SRC={kind:"absent",why:[]},timer=null;
+function t(k){return D[k]!==undefined?D[k]:(AR[k]!==undefined?AR[k]:k)}
+function f(k,o){var s=t(k);for(var x in o)s=s.split("{"+x+"}").join(o[x]);return s}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function $(i){return document.getElementById(i)}
+function tag(c,k){return '<span class="tag '+c+'">'+esc(t(k))+'</span>'}
+function isoFix(s){return String(s||"").replace(/([+-]\d\d)(\d\d)$/,"$1:$2")}
+function fmtT(s){if(!s)return"";var d=new Date(isoFix(s));return isNaN(d)?String(s):s.replace("T"," ").slice(0,19)}
+function ago(sec){sec=Math.max(0,Math.round(sec));if(sec<90)return sec+" s";if(sec<5400)return Math.round(sec/60)+" min";return Math.round(sec/3600)+" h"}
+function kv(s){return '<span class="kv">'+esc(s)+'</span>'}
+
+/* The layer owns <html lang/dir>, the title and the switch. This page only fills its own keys. */
+function renderStatic(){
+  document.querySelectorAll("[data-k]").forEach(function(e){e.textContent=t(e.getAttribute("data-k"))});
+  document.querySelectorAll("[data-kh]").forEach(function(e){e.innerHTML=t(e.getAttribute("data-kh"))});
+  document.querySelectorAll("section h2").forEach(function(h){if(h.querySelector(".sigh"))return;var sp=document.createElement("span");sp.className="sigh";sp.textContent=SIG;h.insertBefore(sp,h.firstChild)});
+}
+/* ---------- freshness ---------- */
+function freshness(){
+  if(!S)return null;
+  var age=S.ts_epoch?(Date.now()/1000-S.ts_epoch):null;
+  var limit=Math.max(30,3*(S.poll_seconds||5));
+  return {age:age,stale:age!==null&&age>limit};
+}
+function modeOf(){
+  if(!S)return "off";
+  return S.mode==="cut"?"cut":S.mode==="armed"?"armed":"dry";
+}
+/* ---------- source banner ---------- */
+function renderSrc(){
+  var el=$("src"),fr=freshness(),h="";
+  if(SRC.kind==="absent"){
+    el.className="src absent";
+    h='<b>'+esc(t("srcAbsent"))+'</b><p>'+esc(t("rWhy"))+'</p><ul>'+SRC.why.map(function(w){return '<li>'+esc(typeof w==="string"?w:f(w.k,w.o||{}))+'</li>'}).join("")+'</ul><p>'+esc(t("rNorm"))+'</p>';
+  }else{
+    var stale=SRC.kind==="http"&&fr&&fr.stale;
+    el.className="src "+(stale?"stale":SRC.kind==="file"?"live":"live");
+    h='<b>'+esc(stale?t("srcStale"):SRC.kind==="file"?t("srcFile"):t("srcLive"))+'</b>';
+    h+='<p>'+esc(t("srcFrom"))+(SRC.kind==="file"?esc(SRC.names.join(", ")):kv(STATE_URL))+'</p>';
+    if(fr&&fr.age!==null)h+='<p>'+esc(f("srcAge",{a:ago(fr.age),t:fmtT(S.ts)}))+'</p>';
+    if(stale)h+='<p>'+esc(f("rStale",{a:ago(fr.age)}))+'</p>';
+    if(SRC.kind==="http")h+='<p class="mut">'+esc(f("srcPoll",{n:POLL_S}))+'</p>';
+  }
+  el.innerHTML=h;
+}
+/* ---------- block 1: mode ---------- */
+function renderMode(){
+  var m=modeOf(),fr=freshness();
+  if(!S){$("mode").innerHTML='<span class="mode off">'+esc(t("mOff"))+'</span><div class="tags">'+tag("none","tNone")+'</div><p class="mut">'+esc(t("noData"))+'</p>';return}
+  var cls={dry:"dry",armed:"armed",cut:"cut"}[m],txt={dry:"mDry",armed:"mArmed",cut:"mCut"}[m];
+  var h='<span class="mode '+cls+'">'+esc(t(txt))+'</span>';
+  if(fr&&fr.stale)h+=' <span class="st warn">'+esc(t("srcStale"))+'</span>';
+  h+='<div class="tags">'+tag("real","tReal")+tag("unproven","tUn")+'</div><dl>';
+  var lt=S.last_transition;
+  h+='<dt>'+esc(t("lt"))+'</dt><dd>'+(lt?esc(t("to_"+({"dry-run":"dry"}[lt.to]||lt.to)))+' <span class="kv">'+esc(fmtT(lt.ts))+'</span>':esc(t("ltNone")))+'</dd>';
+  if(S.armed)h+='<dt>'+esc(t("armedUntil"))+'</dt><dd class="kv">'+(S.armed_until>4e9?esc(t("permanent")):esc(new Date(S.armed_until*1000).toISOString().replace("T"," ").slice(0,19)+" UTC"))+'</dd>';
+  h+='<dt>'+esc(t("version"))+'</dt><dd class="kv">'+esc(S.version)+'</dd><dt>'+esc(t("triggers"))+'</dt><dd>'+(S.triggers_enabled||[]).map(function(x){return '<span class="tag heur">'+esc(x)+'</span> '}).join("")+'</dd></dl>';
+  if(!S.armed&&m!=="cut")h+='<p class="mut">'+esc(t("disarmedNote"))+'</p>';
+  $("mode").innerHTML=h;
+}
+/* ---------- block 2: cutover + return ---------- */
+function evSummary(ev){if(!ev)return"";var p=[];if(ev.remote)p.push(ev.remote);if(ev.file)p.push(ev.file);if(ev.bytes_per_sec)p.push(ev.bytes_per_sec+" B/s");if(ev.mean_interval_s)p.push("every "+ev.mean_interval_s+" s");if(ev.line)p.push(ev.line);if(ev.reason)p.push(ev.reason);return p.join(" · ")}
+function renderCut(){
+  if(!S){$("cut").innerHTML='<div class="tags">'+tag("none","tNone")+'</div><p class="mut">'+esc(t("noData"))+'</p>';return}
+  var c=S.last_cutover,h='',rg=S.return_gate||{};
+  if(!c){
+    h+='<div class="tags">'+tag("real","tReal")+'</div><p>'+esc(t("noCut"))+'</p>';
+    h+='<p class="mut">'+(S.last_dry_run?esc(f("lastDry",{t:fmtT(S.last_dry_run.ts)})):esc(t("noDry")))+'</p>';
+  }else{
+    h+='<div class="tags">'+tag("real","tReal")+(c.heuristic?tag("heur","tHeur"):"")+tag("unproven","tUn")+'</div><dl>';
+    h+='<dt>'+esc(t("cutAt"))+'</dt><dd class="kv">'+esc(fmtT(c.ts))+'</dd>';
+    h+='<dt>'+esc(t("cutTrig"))+'</dt><dd>'+kv(c.trigger_kind)+' <span class="st warn">'+esc(c.heuristic?t("cutHeur"):t("cutOp"))+'</span></dd>';
+    h+='<dt>'+esc(t("cutWhy"))+'</dt><dd class="kv">'+esc(c.reason)+'</dd>';
+    var ev=evSummary(c.trigger_evidence);if(ev)h+='<dt>'+esc(t("cutEv"))+'</dt><dd class="kv">'+esc(ev)+'</dd>';
+    h+='<dt>'+esc(t("cutKept"))+'</dt><dd class="kv">'+esc((c.inside_cidrs||[]).join(", ")||"-")+'</dd>';
+    h+='<dt>'+esc(t("cutRules"))+'</dt><dd class="kv">'+esc(c.ruleset_sha256)+'</dd>';
+    h+='<dt>'+esc(t("cutDns"))+'</dt><dd class="kv">'+esc((c.dns_changes||[]).map(function(d){return d.what+" "+d.path}).join(", ")||t("cutNone"))+'</dd></dl>';
+    h+='<p class="mut">'+esc(t("cutNotKernel"))+'</p>';
+  }
+  /* return */
+  h+='<h3 style="margin:14px 0 4px">'+esc(t("ret"))+'</h3><div class="tags">'+tag("real","tReal")+'</div>';
+  h+='<p>'+esc(rg.kind==="checks"?f("retKind_checks",{n:rg.configured_checks,c:rg.needed_consecutive}):t("retKind_manual"))+'</p>';
+  var rs=rg.state,cutNow=S.cut,lr=S.last_return;
+  if(cutNow){
+    if(!rs)h+='<p><span class="st idle">'+esc(t("retStillCut"))+'</span> '+esc(t("retNever"))+'</p>';
+    else if(!rs.last_ok)h+='<p><span class="st bad">'+esc(f("retRefused",{c:rs.consecutive,n:rs.needed}))+'</span></p>';
+    else h+='<p><span class="st warn">'+esc(f("retWaiting",{c:rs.consecutive,n:rs.needed}))+'</span></p>';
+    if(rs&&rs.results)h+='<ul>'+rs.results.map(function(r){return '<li>'+kv(typeof r.check==="string"?r.check:JSON.stringify(r.check))+' <span class="st '+(r.ok?"ok":"bad")+'">'+esc(r.ok?t("retPass"):t("retFail"))+'</span></li>'}).join("")+'</ul>';
+  }else if(lr){
+    h+='<p><span class="st ok">'+esc(f("retDone",{t:fmtT(lr.ts),b:lr.gated_by_checks?t("retByChecks"):t("retByHand")}))+'</span></p>';
+  }
+  $("cut").innerHTML=h;
+}
+/* ---------- block 3: two tiers ---------- */
+function renderData(){
+  var h='<div class="two"><div class="r"><b>'+esc(t("d_read"))+'</b><p>'+esc(t("d_readT"))+'</p></div>';
+  if(!S){h+='<div class="idle"><b>'+esc(t("d_cold"))+'</b><div class="tags">'+tag("none","tNone")+'</div><p class="mut">'+esc(t("noData"))+'</p></div></div>';$("data").innerHTML=h;return}
+  var w=S.wrap||{};
+  h+='<div class="'+(w.enabled?"w":"idle")+'"><b>'+esc(t("d_cold"))+'</b><div class="tags">'+tag("real","tReal")+tag("unproven","tUn")+'</div>';
+  if(!w.enabled)h+='<p>'+esc(t("d_off"))+'</p>';
+  else{
+    h+='<ul>'+(w.deks||[]).map(function(d){var st=d.wrapped_present&&!d.plaintext_present?["ok","dWrapped"]:d.plaintext_present&&!d.wrapped_present?["bad","dPlain"]:d.plaintext_present&&d.wrapped_present?["warn","dBoth"]:["idle","dNone"];
+      return '<li>'+kv(d.path)+' <span class="st '+st[0]+'">'+esc(t(st[1]))+'</span></li>'}).join("")+'</ul>';
+    h+='<dl><dt>'+esc(t("pub"))+'</dt><dd class="kv">'+esc(w.pub_sha256||t("pubNone"))+'</dd><dt>'+esc(t("priv"))+'</dt><dd>'+esc(t("privT"))+'</dd></dl>';
+  }
+  h+='</div></div><p class="mut" style="margin-top:10px">'+esc(t("dLimit"))+' '+esc(t("dAfter"))+'</p>';
+  $("data").innerHTML=h;
+}
+/* ---------- block 4: log chain ---------- */
+function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")}
+function pyJson(v){
+  if(Array.isArray(v))return "["+v.map(pyJson).join(", ")+"]";
+  if(v&&typeof v==="object")return "{"+Object.keys(v).sort().map(function(k){return pyJson(k)+": "+pyJson(v[k])}).join(", ")+"}";
+  return JSON.stringify(v).replace(/[\u007f-\uffff]/g,function(c){return "\\u"+("0000"+c.charCodeAt(0).toString(16)).slice(-4)});
+}
+var chainRes=null;
+async function verify(rows){
+  chainRes={state:"none"};
+  if(!rows||!rows.length)return;
+  if(!window.crypto||!crypto.subtle){chainRes={state:"nocrypto"};return}
+  var prev=Array(65).join("0");
+  for(var i=0;i<rows.length;i++){
+    var r=JSON.parse(JSON.stringify(rows[i])),h=r.hash;delete r.hash;
+    var d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(prev+pyJson(r)));
+    if(r.prev!==prev||hex(d)!==h){chainRes={state:"bad",seq:rows[i].seq};return}
+    prev=h;
+  }
+  chainRes={state:"ok",head:prev};
+}
+function summ(ev){if(!ev)return"";var p=[];if(ev.reason)p.push(ev.reason);if(ev.remote)p.push(ev.remote);if(ev.file)p.push(ev.file);if(ev.bytes_per_sec)p.push(ev.bytes_per_sec+" B/s");if(ev.why)p.push(ev.why);if(ev.basis)p.push(ev.basis);
+  if(ev.trigger_evidence&&Object.keys(ev.trigger_evidence).length)p.push(summ(ev.trigger_evidence));
+  if(ev.results&&ev.results.length)p.push(ev.results.map(function(r){return (r.dek||(typeof r.check==="string"?r.check:JSON.stringify(r.check)))+": "+(r.error?"error":r.skipped?"skipped":r.ok===false?"fail":r.ok?"ok":"wrapped")}).join("; "));return p.join(" · ")}
+function renderLog(){
+  var h='';
+  if(!LOG||!LOG.length){$("log").innerHTML='<div class="tags">'+tag("none","tNone")+'</div><p class="mut">'+esc(t("l_none"))+'</p>';return}
+  h+='<div class="tags">'+tag("real","tReal")+'</div><p>'+esc(f("l_n",{n:LOG.length}))+' ';
+  if(chainRes){
+    if(chainRes.state==="ok")h+='<span class="st ok">'+esc(t("l_ok"))+'</span>';
+    else if(chainRes.state==="bad")h+='<span class="st bad">'+esc(f("l_bad",{s:chainRes.seq}))+'</span>';
+    else if(chainRes.state==="nocrypto")h+='<span class="st warn">'+esc(t("l_nocrypto"))+'</span>';
+  }
+  h+='</p>';
+  var sh=S&&S.log&&S.log.head_hash;
+  if(chainRes&&chainRes.state==="ok"){
+    if(!S||!sh)h+='<p class="mut">'+esc(t("l_headNA"))+'</p>';
+    else{var ix=-1;for(var q=0;q<LOG.length;q++)if(LOG[q].hash===sh){ix=q;break}
+      if(ix===LOG.length-1)h+='<p><span class="st ok">'+esc(t("l_head"))+'</span></p>';
+      else if(ix>=0)h+='<p><span class="st ok">'+esc(f("l_headBehind",{n:LOG.length-1-ix}))+'</span></p>';
+      else h+='<p><span class="st warn">'+esc(t("l_headBad"))+'</span></p>';}
+  }
+  h+='<div style="overflow:auto"><table class="tl"><thead><tr><th>'+esc(t("lg_t"))+'</th><th>'+esc(t("lg_e"))+'</th><th>'+esc(t("lg_k"))+'</th><th>'+esc(t("lg_d"))+'</th></tr></thead><tbody>';
+  LOG.slice(-12).reverse().forEach(function(r){h+='<tr><td class="kv">'+esc(fmtT(r.ts))+'</td><td class="kv">'+esc(r.event+(r.trigger?" ("+r.trigger+")":""))+'</td><td><span class="k '+esc(r.kind)+'">'+esc(t("k"+r.kind))+'</span></td><td class="kv">'+esc(summ(r.evidence))+'</td></tr>'});
+  h+='</tbody></table></div><p class="mut">'+esc(t("l_note"))+'</p>';
+  $("log").innerHTML=h;
+}
+/* ---------- block 5: host facts + project status ---------- */
+function renderHost(){
+  var h='';
+  if(S){
+    var hf=S.host_facts||{},tb=hf.table_loaded_now;
+    h+='<div class="tags">'+tag("real","tReal")+'</div><dl><dt>'+esc(t("h_nft"))+'</dt><dd class="kv">'+esc(hf.nft_found||t("h_no"))+'</dd>';
+    h+='<dt>'+esc(t("h_root"))+'</dt><dd>'+esc(hf.root?t("h_yes"):t("h_no"))+'</dd>';
+    h+='<dt>'+esc(t("h_table"))+'</dt><dd>'+(tb===null||tb===undefined?'<span class="st idle">'+esc(t("h_na"))+'</span> '+esc(t("h_tableNA")):tb?'<span class="st ok">'+esc(t("h_yes"))+'</span> '+esc(t("h_tableYes")):'<span class="st idle">'+esc(t("h_no"))+'</span> '+esc(t("h_tableNo")))+'</dd></dl>';
+  }else h+='<div class="tags">'+tag("none","tNone")+'</div><p class="mut">'+esc(t("noData"))+'</p>';
+  h+='<div class="proof"><b>'+esc(t("h_proj"))+'</b><p>'+esc(t("h_projT"))+'</p></div>';
+  $("host").innerHTML=h;
+}
+function renderAll(){renderStatic();draw()}
+function draw(){renderSrc();renderMode();renderCut();renderData();renderLog();renderHost()}
+
+/* ---------- loading ---------- */
+var POLL_S=10;
+function parseState(txt){var j=JSON.parse(txt);if(!j||typeof j!=="object"||!("mode" in j)||!("version" in j))throw 0;return j}
+function parseLog(txt){var rows=[];txt.split(/\r?\n/).forEach(function(l){if(l.trim()){try{rows.push(JSON.parse(l))}catch(e){}}});return rows}
+async function fetchText(u){var r=await fetch(u,{cache:"no-store",credentials:"omit"});if(!r.ok){var e=new Error("http");e.status=r.status;throw e}return r.text()}
+async function load(){
+  var why=[];
+  try{
+    var st=await fetchText(STATE_URL);
+    try{S=parseState(st)}catch(e){S=null;why.push({k:"rJson",o:{u:STATE_URL}})}
+  }catch(e){S=null;why.push(e.status===404?{k:"r404",o:{u:STATE_URL}}:{k:"rNet",o:{u:STATE_URL}})}
+  if(S){
+    SRC={kind:"http",why:[]};POLL_S=Math.max(5,S.poll_seconds||10);
+    try{LOG=parseLog(await fetchText(LOG_URL))}catch(e){LOG=null}
+    await verify(LOG);
+  }else{SRC={kind:"absent",why:why};LOG=null;chainRes=null}
+  draw();schedule();
+}
+function schedule(){clearTimeout(timer);if(location.protocol==="http:"||location.protocol==="https:")timer=setTimeout(load,(S?POLL_S:15)*1000)}
+$("reload").onclick=function(){load()};
+$("open").onclick=function(){$("files").click()};
+$("files").onchange=async function(){
+  var fs=Array.prototype.slice.call(this.files),names=[],gotS=null,gotL=null;
+  for(var i=0;i<fs.length;i++){var tx=await fs[i].text();names.push(fs[i].name);
+    try{gotS=parseState(tx);continue}catch(e){}
+    var rows=parseLog(tx);if(rows.length&&rows[0].hash)gotL=rows}
+  this.value="";
+  clearTimeout(timer);
+  if(gotS||gotL){S=gotS||S;LOG=gotL||LOG;SRC={kind:"file",names:names,why:[]};await verify(LOG);draw()}
+};
+
+/* The strings live in i18n/en.json and i18n/ar.json under the keys in #kmap. Arabic is inlined
+   above so this page renders with no network and no fetch; any other language comes from the
+   layer's own file, and a missing or unreachable file falls back to the Arabic this page ships. */
+function dictFor(code,cb){
+  if(!code||code==="ar"){cb(AR);return}
+  fetch("i18n/"+code+".json",{cache:"no-store",credentials:"omit"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    var s=(j&&j.strings)||{},o={};
+    for(var k in K)o[k]=(s[K[k]]!==undefined?s[K[k]]:(AR[k]!==undefined?AR[k]:k));
+    cb(o);
+  },function(){cb(AR)});
+}
+function onLang(code){lang=code;dictFor(code,function(d){D=d;renderAll()})}
+if(window.TahsinI18n)window.addEventListener("tahsin:lang",function(e){onLang(e.detail.lang)});
+(function(){
+  var code=(window.TahsinI18n&&TahsinI18n.lang())||"ar";
+  dictFor(code,function(d){D=d;renderAll();load()});
+})();
+</script>
+</body>
+</html>

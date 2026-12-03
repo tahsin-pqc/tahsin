@@ -10,6 +10,8 @@
     return s + '<text x="4" y="' + (h + 15) + '" fill="#9fb0cc" font-size="11">0</text><text x="' + (w - 4) + '" y="' + (h + 15) + '" fill="#9fb0cc" font-size="11" text-anchor="end">' + (Q - 1) + '</text></svg>';
   }
   function run() {
+    // the factoring demo is a different tool: a key-read error above it must not stay on screen
+    if (window.TahsinKeyUI) window.TahsinKeyUI.clearError();
     var N = parseInt($('qN').value, 10), out = $('qOut'), err = '';
     if (!(N >= 4 && N <= S.MAXN)) err = B('أدخل رقمًا بين 4 و' + S.MAXN + '.', 'Enter a number between 4 and ' + S.MAXN + '.');
     else if (N % 2 === 0) err = B('الرقم زوجي، عامله 2 واضح ولا يحتاج Shor.', 'The number is even: 2 is a factor, no Shor needed.');

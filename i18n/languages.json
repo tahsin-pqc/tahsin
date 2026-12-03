@@ -1,0 +1,16 @@
+{
+  "languages": [
+    {
+      "code": "ar",
+      "name": "عربي",
+      "dir": "rtl",
+      "locale": "ar-u-nu-latn"
+    },
+    {
+      "code": "en",
+      "name": "English",
+      "dir": "ltr",
+      "locale": "en"
+    }
+  ]
+}
