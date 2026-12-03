@@ -175,3 +175,16 @@ test('the asset table renders it as an expandable sentence with no JavaScript of
   assert.match(ui, /<details class="ex"><summary>/, 'the row uses <details>, which the browser opens without script');
   assert.match(ui, /M\.explain\.asset\(g, last\.st\)/, 'the row reads the explanation from the engine output');
 });
+
+test('a row shows one language, not both', () => {
+  // The row used to print the page's sentence and then the other language's under it, which read as a
+  // mixed-language cell on a page whose claim is that it speaks Arabic properly. The printed report
+  // always drew one language; the row now does the same, and the page's own switch gets the other one.
+  const ui = read('src/ui.js'), at = ui.indexOf('<details class="ex"'), end = ui.indexOf('</details>', at);
+  const row = ui.slice(at, end);
+  const count = s => row.split(s).length - 1;
+  assert.equal(count('ex.htmlAr'), 1, 'the Arabic sentence is drawn once in the row');
+  assert.equal(count('ex.htmlEn'), 1, 'the English sentence is drawn once in the row');
+  assert.equal(count('<p>'), 1, 'the row has one paragraph');
+  assert.ok(!/lang="(en|ar)"/.test(row), 'the row does not print the other language beside its own');
+});
