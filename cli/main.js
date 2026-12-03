@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const { M, PQ, pkg } = require('./lib/engine');
 const { sha256, clean } = require('./lib/util');
 const S = require('./lib/scope'), R = require('./lib/report'), I = require('./lib/importers'), D = require('./lib/deps'), msf = require('./lib/msf');
-const VAL = new Set(['config', 'hours-per-site', 'out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years']);
+const VAL = new Set(['width', 'config', 'hours-per-site', 'out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years']);
 function args(argv) {
   const pos = [], o = {};
   for (let i = 0; i < argv.length; i++) { const a = argv[i];
@@ -24,6 +24,7 @@ Usage: pqcheck <command> [options]
   export --to msf REPORT   write findings as a Metasploit resource script (--format rc|xml)
   scope add|show     manage the declaration of what you own (./pqcheck-scope.json)
   repo PATH          count RSA/ECDSA/ECDH/DH in a source tree (code vs tests, docs, data), file:line for each
+  dash REPORT...     terminal dashboard: one panel per tool, from what a signed report really collected
   update-check       tell me if a newer release exists (notify only; downloads and installs nothing)
   report REPORT      render a signed report as one self-contained HTML page
   chain REPORT...    check that signed reports link into one unedited line (supersedes fingerprints)
@@ -114,6 +115,24 @@ async function main() {
       add.forEach(e => { if (!cur.entries.some(x => x.type === e.type && x.value === e.value)) cur.entries.push(e); }); cur.declared_at = new Date().toISOString(); fs.writeFileSync(f, JSON.stringify(cur, null, 2) + '\n'); console.log(f + ': ' + cur.entries.map(e => e.value).join(', ')); return; }
     if (sub === 'show') { if (!fs.existsSync(f)) die('no ' + f); const d = JSON.parse(fs.readFileSync(f, 'utf8')); console.log(d.entries.map(e => e.type.padEnd(7) + e.value).join('\n') + '\n' + d.statement); return; }
     die('usage: pqcheck scope add|show');
+  }
+  if (cmd === 'dash') {
+    if (!a.pos.length) die('usage: pqcheck dash REPORT [MORE_REPORTS...] [--once] [--width N] [--ascii]');
+    const D = require('./lib/dash'), CH = require('./lib/chain'), DEPS = require('./lib/deps');
+    const build = async () => {
+      const docs = a.pos.map(f => { try { return { file: f, doc: JSON.parse(fs.readFileSync(f, 'utf8')) }; } catch (e) { die(f + ': cannot read as JSON'); } });
+      const last = docs.reduce((x, y) => (y.doc.report && y.doc.report.generated_at > x.doc.report.generated_at ? y : x));
+      if (!last.doc.report) die('not a pqcheck signed report');
+      return { file: last.file, color: !process.env.NO_COLOR && (a.has('color') || process.stdout.isTTY), report: last.doc.report, sig: await R.verify(last.doc, {}), deps: await DEPS.check(), liboqs: DEPS.liboqs(), chain: docs.length > 1 ? await CH.check(docs, d => R.verify(d, {})) : null };
+    };
+    let m = await build();
+    const cols = () => +a.one('width') || process.stdout.columns || 80;
+    if (a.has('once') || !process.stdout.isTTY) { console.log(D.frame(m, cols(), { ascii: a.has('ascii') })); return; }
+    const out = process.stdout, draw = () => out.write('\x1b[H\x1b[2J' + D.frame(m, cols(), { ascii: a.has('ascii') }) + '\n');
+    out.write('\x1b[?1049h\x1b[?25l'); draw(); process.stdin.setRawMode(true); process.stdin.resume(); out.on('resize', draw);
+    const quit = () => { out.write('\x1b[?25h\x1b[?1049l'); process.stdin.setRawMode(false); process.exit(0); };
+    process.stdin.on('data', async k => { const c = String(k); if (c === 'q' || c === '\x03') quit(); if (c === 'r') { m = await build(); draw(); } });
+    return new Promise(() => {});
   }
   if (cmd === 'update-check') {
     const U = require('./lib/update'), r = await U.latest(+a.one('timeout') || 8000);

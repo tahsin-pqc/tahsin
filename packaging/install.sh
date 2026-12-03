@@ -23,7 +23,11 @@ else
 fi
 mkdir -p "$P/lib/pqcheck" "$P/bin"
 install -m 0755 "$TMP/pqcheck.js" "$P/lib/pqcheck/pqcheck.js"
-ln -sf "$P/lib/pqcheck/pqcheck.js" "$P/bin/pqcheck"
+# Termux has no /usr/bin/env, so the "#!/usr/bin/env node" line in pqcheck.js cannot run there. Use a tiny wrapper that calls node directly.
+case "$P" in *com.termux*) WRAP=1;; *) WRAP=0;; esac; [ -x /usr/bin/env ] || WRAP=1
+rm -f "$P/bin/pqcheck"
+if [ "$WRAP" = 1 ]; then printf '#!/bin/sh\nexec node "%s/lib/pqcheck/pqcheck.js" "$@"\n' "$P" > "$P/bin/pqcheck"; chmod 0755 "$P/bin/pqcheck"; say "no /usr/bin/env here (Termux): installed a wrapper that calls node directly"
+else ln -s "$P/lib/pqcheck/pqcheck.js" "$P/bin/pqcheck"; fi
 "$P/bin/pqcheck" version || die "installed file did not run"
 case ":$PATH:" in *":$P/bin:"*) ;; *) say "note: add $P/bin to your PATH";; esac
 say "installed to $P/bin/pqcheck. Try: pqcheck doctor"

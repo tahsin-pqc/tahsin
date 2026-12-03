@@ -79,3 +79,16 @@ The post-quantum handshake test sends three raw TLS 1.3 ClientHellos: a classica
 - Config: `pqcheck config` shows effective defaults; `pqcheck config set KEY VALUE [--user]` writes `./pqcheck.config.json` or `~/.config/pqcheck/config.json`. A flag always wins. Scope is deliberately not a setting: `own` in a config file is refused.
 - Updates: `pqcheck update-check` makes one HTTPS request to the public GitHub releases API when you run it, and only tells you. It never downloads or installs, and nothing runs it for you.
 - Scheduled scans (Linux, systemd): the .deb ships `pqcheck-scan.service` and `pqcheck-scan.timer` disabled. Put declared hosts one per line in `/etc/pqcheck/targets`, declare scope with `pqcheck scope add` inside `/etc/pqcheck`, then `systemctl enable --now pqcheck-scan.timer`. Each run writes a signed report to `/var/lib/pqcheck/reports/` chained to the previous one. The units have not been run under a real systemd here; the script itself has.
+
+## Dashboard
+
+`pqcheck dash REPORT [MORE_REPORTS...]` opens a terminal dashboard (plain Node, ANSI escapes, no curses, no dependencies): a summary panel, then one panel each for nmap, tshark and captures, sslyze, testssl.sh, the Metasploit workspace, pqcheck's own probe, liboqs and the attestation chain. A panel shows a number only if it came from that tool's own output in the report being shown. Where nothing was read, it says so, and it says whether the program is on PATH right now and what it would add. The liboqs panel reports presence only; Tahsin does not call liboqs. Give two or more reports to fill the chain panel. Keys: `r` re-read the files, `q` quit. The layout is one column below 80 columns and two columns from 80 up, with a 40 column minimum. `--once` prints one frame and exits (also the behaviour when output is not a terminal); `--ascii` uses plain box characters; `NO_COLOR` is honoured.
+
+## Termux (Android)
+
+1. `pkg install nodejs` (Termux packages Node, so there is no apt and the .deb is not used).
+2. Install: `PQCHECK_FILE=pqcheck.js sh install.sh` for a file you already hold, or the curl line at the top of `install.sh`. Termux has no `/usr/bin/env`, so the installer writes a small wrapper that runs `node` directly instead of linking the script. It installs under `$PREFIX` and needs no root.
+3. Check: `pqcheck doctor`. Tools missing on Termux (nmap is in `pkg`, sslyze via `pip`) show as missing and the dashboard shows their panels as empty; nothing breaks.
+4. Use `pqcheck dash report.json` in a narrow terminal; the 40 column layout is the Termux portrait case.
+
+What was tested: the installer's Termux branch and the wrapper, run in a Linux sandbox with a fake `com.termux` prefix and an environment with no `/usr/bin` in `PATH`; the dashboard at 40 and 80 columns with tools missing. What was not tested: a real Android device, Termux's own Node build, the keyboard on a phone. `systemd` timers do not apply on Termux; use `cron` (`pkg install cronie`) with `pqcheck scan ... --previous`.

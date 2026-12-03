@@ -17,3 +17,11 @@ function check() {
   })));
 }
 module.exports = { TOOLS, which, check };
+// liboqs is a library, not a program. Presence only: Tahsin does not call it today, and its panel says so.
+function liboqs() {
+  const { execFileSync } = require('child_process'); const hits = [];
+  try { String(execFileSync('ldconfig', ['-p'], { timeout: 4000, stdio: ['ignore', 'pipe', 'ignore'] })).split('\n').forEach(l => { if (/liboqs/.test(l)) hits.push(l.trim().split('=>').pop().trim()); }); } catch (e) {}
+  ['/usr/local/lib', '/usr/lib', '/usr/lib64', '/opt/homebrew/lib', '/usr/local/lib64', '/data/data/com.termux/files/usr/lib'].forEach(d => { try { fs.readdirSync(d).forEach(n => { if (/^liboqs/.test(n)) hits.push(path.join(d, n)); }); } catch (e) {} });
+  return [...new Set(hits)];
+}
+module.exports.liboqs = liboqs;

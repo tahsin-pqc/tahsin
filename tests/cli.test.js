@@ -120,3 +120,10 @@ test('config: defaults apply, flags win, unknown keys and "own" are refused', ()
   r(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--secrecy-years', '5', '--out', 'b.json']); assert.equal(JSON.parse(fs.readFileSync(path.join(d, 'b.json'), 'utf8')).report.exposure.hosts[0].X_years, 5);
   fs.writeFileSync(path.join(d, 'pqcheck.config.json'), JSON.stringify({ format: 'pqcheck-config/1', values: { own: '0.0.0.0/0' } })); assert.equal(r(['doctor']).status, 2);
 });
+test('dash: every line fits the width (40 and 80), a missing tool is named, an empty panel shows no numbers, a broken chain is shown', async () => {
+  run(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--out', 'd1.json']); run(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--previous', 'd1.json', '--out', 'd2.json']);
+  for (const w of [40, 80]) { const o = run(['dash', 'd1.json', '--once', '--width', String(w)], { env: Object.assign({}, env, { PATH: '/nonexistent' }) }); assert.equal(o.status, 0, o.stderr);
+    o.stdout.split('\n').forEach(l => assert.ok([...l].length <= w, 'line wider than ' + w + ': ' + l)); assert.match(o.stdout, /nmap/); assert.match(o.stdout, /not found on PATH/); assert.ok(o.stdout.split('\n').slice(0, 30).join(' ').replace(/[│┌┐└┘─]/g, ' ').replace(/\s+/g, ' ').includes('no nmap XML in this report. Nothing is shown because nothing was read.') || w === 80); assert.match(o.stdout, /sslyze\.json: \d+ assets read/); }
+  assert.match(run(['dash', 'd1.json', 'd2.json', '--once']).stdout, /CHAIN OK, 2 reports/);
+  const d = readJson('d2.json'); d.report.operator = 'x'; fs.writeFileSync(path.join(tmp, 'd2t.json'), JSON.stringify(d)); assert.match(run(['dash', 'd1.json', 'd2t.json', '--once']).stdout, /CHAIN BROKEN/);
+});
