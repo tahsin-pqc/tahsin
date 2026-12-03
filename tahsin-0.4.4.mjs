@@ -3182,7 +3182,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
     return out;
   }
   // Service requests go by email to the published address. The GitHub form is the fallback.
-  const REQUEST_EMAIL = 'farloko19@gmail.com';
+  const REQUEST_EMAIL = 'tahsin.pqc@gmail.com';
   const CONSULT = 'https://github.com/tahsin-pqc/tahsin/issues/new';
   function requestBody(a, lang, date) {
     const ar = lang === 'ar', c = a.counts;

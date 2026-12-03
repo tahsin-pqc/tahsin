@@ -16,11 +16,12 @@ const DATE = '2026-11-30';
 // Counts in the docs are read from the test files, not written out, so they cannot go stale.
 const countTests = f => (fs.readFileSync(f, 'utf8').match(/^test\(/gm) || []).length;
 const RANK_TESTS = countTests('tests/priority.test.js');
-// The request path. This address is currently the published way to request a service on the services
-// and privacy pages, and it is under review: it is the owner's personal address and he has not approved
-// publishing it. The GitHub issue form is the fallback for people who prefer it. Nothing here records
-// an approval, and nothing here may be read as one.
-const REQUEST_EMAIL = 'farloko19@gmail.com';
+// The request path: the published way to request a service on the services and privacy pages. This is
+// the company address, not the owner's personal one, which is no longer published anywhere. It is the
+// mailbox the bank and company outreach went out from on 2 Dec, so it already exists; no account was
+// made for this change. The GitHub issue form is the fallback for people who prefer it. A change to
+// this address is a release, not an edit: it is what strangers write to.
+const REQUEST_EMAIL = 'tahsin.pqc@gmail.com';
 const REQ_WHAT = { consult: ['استشارة', 'a consultation'], audit: ['تدقيق', 'an audit'], transition: ['انتقال', 'a transition'] };
 function reqMail(lang, key) {
   const ar = lang === 'ar';

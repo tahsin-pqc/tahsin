@@ -21,6 +21,19 @@ test('consultation link is a mailto to the published address with aggregate data
   assert.ok(!body.includes('secret-host'));
   assert.ok(!/https?:/.test(body));
 });
+test('the published contact address is the company address, and no other address is printed', () => {
+  // The address strangers write to is the company one. The personal address was published before this
+  // and must not come back: a page that prints two addresses splits the mail, and one that prints the
+  // wrong one loses it. Checked against the built pages, not only the constant.
+  assert.equal(M.solutions.REQUEST_EMAIL, 'tahsin.pqc@gmail.com', 'the published address is the company one');
+  for (const f of ['index.html', 'services.html', 'privacy.html']) {
+    const html = read(f), found = [...html.matchAll(/[\w.+-]+@[\w.-]*gmail\.com/g)].map(m => m[0]);
+    assert.ok(found.length > 0, f + ' prints the contact address');
+    const other = found.filter(a => a !== M.solutions.REQUEST_EMAIL);
+    assert.deepEqual(other, [], f + ' prints only the published address, found ' + [...new Set(other)].join(', '));
+  }
+});
+
 test('the GitHub form is still offered as the fallback', () => {
   const a = M.analyze.analyze({ sources: [{ label: 'secret-host.internal', text: 'RSA-2048' }] });
   const u = M.solutions.githubFallback(a, 'en', '2026-01-01');
