@@ -70,7 +70,7 @@ function board(M, sample) {
   // The family is the rule that classified the entry. Its id ('aes', 'ecc') is a code for filtering and
   // for the SQL table; the label on screen is the rule's own name ('Symmetric/hash', 'ECC'), so a reader
   // is not shown 'aes' and left to guess that SHA-256 is filed under it.
-  const famName = {};
+  const famName = {}, famOf = {};
   for (const r of a.list) {
     // A hybrid or post-quantum name is filed under the rule that says so, not under the first rule its
     // parts matched: X25519MLKEM768 is post-quantum or hybrid, not 'ECC'.
@@ -79,12 +79,14 @@ function board(M, sample) {
     const rule = pq || (r.rules && r.rules[0]) || null;
     const id = (rule && rule.id) || 'other';
     if (rule && rule.name) famName[id] = rule.name;
+    famOf[r.text + '\u0000' + (r.src || '')] = id;
     famCount[id] = (famCount[id] || 0) + 1;
   }
   const families = Object.keys(famCount).sort().map(id => ({ id, n: famCount[id], name: famName[id] || (id === 'other' ? 'No rule matched' : id) }));
   const rows = a.list.map(r => ({
     t: r.text, pr: r.pr, st: r.status,
-    fam: (r.rules && r.rules[0] && r.rules[0].id) || 'other',
+    fam: famOf[r.text + '\u0000' + (r.src || '')] || 'other',
+    famName: famName[famOf[r.text + '\u0000' + (r.src || '')]] || null,
     src: r.src, life: r.life == null ? null : r.life,
     yr: r.expYear || null, dl: r.expDeadline || null,
     role: r.role || 'unknown', n: r.count || 1,

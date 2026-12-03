@@ -7,16 +7,25 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // The console's schema, one entry per table, built from engine output. Types are fixed here; the
 // rows come from the report.
 function tables(boards) {
+  // A reader querying this page should not meet the engine's codes: the priority and family columns carry the
+  // same words the dashboard shows, and the codes stay beside them in priority_code and family_code for anyone
+  // who wants them.
+  const prWord = p => p === 'M' ? 'PQC or hybrid' : p === 'none' ? 'OK' : p === 'R' ? 'Review' : p;
   return boards.map(b => {
+    const famName = {};
+    for (const f of b.families) famName[f.id] = f.name || f.id;
     const assets = { name: 'assets', columns: [
       { name: 'id', type: 'INTEGER' }, { name: 'name', type: 'TEXT' }, { name: 'priority', type: 'TEXT' },
-      { name: 'status', type: 'TEXT' }, { name: 'family', type: 'TEXT' }, { name: 'source', type: 'TEXT' },
+      { name: 'priority_code', type: 'TEXT' },
+      { name: 'status', type: 'TEXT' }, { name: 'family', type: 'TEXT' }, { name: 'family_code', type: 'TEXT' },
+      { name: 'source', type: 'TEXT' },
       { name: 'exposure_year', type: 'INTEGER' }, { name: 'seen', type: 'INTEGER' }],
-      rows: b.rows.map((r, i) => [i + 1, r.t, r.pr, r.st, r.fam, r.src, r.yr == null ? null : r.yr, r.n]) };
+      rows: b.rows.map((r, i) => [i + 1, r.t, prWord(r.pr), r.pr, r.st, r.famName || famName[r.fam] || r.fam, r.fam, r.src, r.yr == null ? null : r.yr, r.n]) };
     const plan = { name: 'plan', columns: [
-      { name: 'priority', type: 'TEXT' }, { name: 'assets', type: 'INTEGER' }, { name: 'occurrences', type: 'INTEGER' },
+      { name: 'priority', type: 'TEXT' }, { name: 'priority_code', type: 'TEXT' },
+      { name: 'assets', type: 'INTEGER' }, { name: 'occurrences', type: 'INTEGER' },
       { name: 'days', type: 'INTEGER' }, { name: 'weeks', type: 'INTEGER' }],
-      rows: b.plan.map(p => [p.pr, p.assets, p.occurrences, p.days, p.weeks]) };
+      rows: b.plan.map(p => [prWord(p.pr), p.pr, p.assets, p.occurrences, p.days, p.weeks]) };
     const mosca = { name: 'mosca', columns: [
       { name: 'scenario', type: 'TEXT' }, { name: 'z', type: 'INTEGER' }, { name: 'exposed', type: 'INTEGER' },
       { name: 'total', type: 'INTEGER' }, { name: 'flag', type: 'INTEGER' }],
@@ -55,9 +64,8 @@ function screenQuery(sql) {
 }
 
 const EXAMPLES = [
-  // The priority column holds the engine's codes. The shipped example asks in words, so a reader who runs
-  // the first query does not meet 'M' and 'none'; the codes stay in the table for anyone who wants them.
-  ['select case priority when \'M\' then \'PQC or hybrid\' when \'none\' then \'OK\' when \'R\' then \'Review\' else priority end as priority, count(*) as n from assets group by priority order by n desc;', 'الأولويات', 'Priorities'],
+  // The priority and family columns already read in words; priority_code and family_code hold the codes.
+  ['select priority, count(*) as n from assets group by priority order by n desc;', 'الأولويات', 'Priorities'],
   ['select family, count(*) as n from assets group by family order by n desc limit 8;', 'العائلات', 'Families'],
   ['select * from summary;', 'الملخص', 'The summary row'],
   ['select sum(days) as effort_days from plan;', 'جهد الانتقال', 'Migration effort'],
