@@ -19,6 +19,10 @@ for (const f of process.argv.slice(2)) {
     return designLink() + (own ? '<style>' + own + '</style>' : '');
   });
   s = s.replace(/<nav>[\s\S]*?<\/nav>/, navHtml(f));
+  // navHtml() carries the menu and file-label scripts. A page that kept its own copy would run them
+  // twice, and a click handler bound twice toggles the panel twice: it never opens. Drop repeats.
+  const seen = new Set();
+  s = s.replace(/<script>([\s\S]*?)<\/script>/g, (m, body) => { if (seen.has(body)) return ''; seen.add(body); return m; });
   fs.writeFileSync(f, s);
   console.log('design applied to', f);
 }
