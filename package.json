@@ -1,6 +1,6 @@
 {
   "name": "tahsin-pqc-ready",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "description": "Free, browser-only post-quantum cryptography readiness planning aid (Arabic/English).",
   "license": "MIT",
   "private": true,

@@ -140,7 +140,10 @@
         } catch (e) {}
       }
     }
-    return { sig: OID[sigOid] || 'OID ' + sigOid, sigOid, key, keyOid, cn: cnOf(w, subject), sans, ca, notBefore, notAfter };
+    // issuer: the CN of the issuing CA, read from the same DER. Additive; nothing else reads it yet.
+    let issuerCn = '';
+    try { issuerCn = cnOf(w, issuer) || ''; } catch (e) { issuerCn = ''; }
+    return { sig: OID[sigOid] || 'OID ' + sigOid, sigOid, key, keyOid, cn: cnOf(w, subject), issuer: issuerCn, sans, ca, notBefore, notAfter };
   }
 
   const clean = s => String(s || '').replace(/[^A-Za-z0-9._* -]/g, '').trim().slice(0, 80);
