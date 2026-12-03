@@ -113,3 +113,10 @@ test('report: renders a self-contained page; a tampered report renders with a fa
   const d = readJson('rr.json'); d.report.operator = 'someone else'; fs.writeFileSync(path.join(tmp, 'rrt.json'), JSON.stringify(d));
   const t = run(['report', 'rrt.json', '--out', 'rrt.html']); assert.equal(t.status, 3); assert.match(fs.readFileSync(path.join(tmp, 'rrt.html'), 'utf8'), /DID NOT VERIFY/);
 });
+test('config: defaults apply, flags win, unknown keys and "own" are refused', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-')), r = (a) => spawnSync(process.execPath, [main, ...a], { cwd: d, env, encoding: 'utf8' });
+  assert.equal(r(['config', 'set', 'secrecy-years', '20']).status, 0); assert.equal(r(['config', 'set', 'own', '0.0.0.0/0']).status, 2); assert.equal(r(['config', 'set', 'nope', '1']).status, 2);
+  r(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--out', 'a.json']); assert.equal(JSON.parse(fs.readFileSync(path.join(d, 'a.json'), 'utf8')).report.exposure.hosts[0].X_years, 20);
+  r(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--secrecy-years', '5', '--out', 'b.json']); assert.equal(JSON.parse(fs.readFileSync(path.join(d, 'b.json'), 'utf8')).report.exposure.hosts[0].X_years, 5);
+  fs.writeFileSync(path.join(d, 'pqcheck.config.json'), JSON.stringify({ format: 'pqcheck-config/1', values: { own: '0.0.0.0/0' } })); assert.equal(r(['doctor']).status, 2);
+});

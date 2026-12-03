@@ -3,8 +3,10 @@
 set -eu
 V="$(cat cli/VERSION)"; ROOT="$(pwd)"; B="$ROOT/dist/deb-build"
 node cli/build.js >/dev/null
-rm -rf "$B"; mkdir -p "$B/DEBIAN" "$B/usr/lib/pqcheck" "$B/usr/bin" "$B/usr/share/man/man1" "$B/usr/share/bash-completion/completions" "$B/usr/share/zsh/vendor-completions" "$B/usr/share/doc/pqcheck"
+rm -rf "$B"; mkdir -p "$B/DEBIAN" "$B/usr/lib/pqcheck" "$B/usr/bin" "$B/usr/share/man/man1" "$B/usr/share/bash-completion/completions" "$B/usr/share/zsh/vendor-completions" "$B/usr/share/doc/pqcheck" "$B/usr/lib/systemd/system"
 install -m 0755 dist/pqcheck.js "$B/usr/lib/pqcheck/pqcheck.js"
+install -m 0755 packaging/systemd/pqcheck-scheduled "$B/usr/lib/pqcheck/pqcheck-scheduled"
+install -m 0644 packaging/systemd/pqcheck-scan.service packaging/systemd/pqcheck-scan.timer "$B/usr/lib/systemd/system/"
 ln -s ../lib/pqcheck/pqcheck.js "$B/usr/bin/pqcheck"
 gzip -9n -c packaging/man/pqcheck.1 > "$B/usr/share/man/man1/pqcheck.1.gz"
 install -m 0644 packaging/completions/pqcheck.bash "$B/usr/share/bash-completion/completions/pqcheck"

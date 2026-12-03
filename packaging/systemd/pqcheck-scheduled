@@ -1,0 +1,20 @@
+#!/bin/sh
+# Scheduled pqcheck scan. Reads targets from $PQCHECK_ETC/targets (one per line; each must also be inside the declared scope file, or pqcheck refuses it),
+# writes a signed report into $PQCHECK_STATE/reports and chains it to the newest earlier report with --previous.
+set -eu
+ETC="${PQCHECK_ETC:-/etc/pqcheck}"; STATE="${PQCHECK_STATE:-/var/lib/pqcheck}"; BIN="${PQCHECK_BIN:-pqcheck}"
+[ -f "$ETC/targets" ] || { echo "pqcheck-scheduled: no $ETC/targets file. Create it with one declared host per line." >&2; exit 2; }
+[ -f "$ETC/pqcheck-scope.json" ] || { echo "pqcheck-scheduled: no scope file at $ETC/pqcheck-scope.json. Run: pqcheck scope add HOST (in $ETC)." >&2; exit 2; }
+mkdir -p "$STATE/reports"; chmod 700 "$STATE"
+TARGETS="$(grep -v '^[[:space:]]*#' "$ETC/targets" | grep -v '^[[:space:]]*$' || true)"
+[ -n "$TARGETS" ] || { echo "pqcheck-scheduled: $ETC/targets is empty" >&2; exit 2; }
+OUT="$STATE/reports/pqcheck-$(date -u +%Y%m%dT%H%M%SZ).json"
+PREV="$(ls -1 "$STATE"/reports/pqcheck-*.json 2>/dev/null | tail -n 1 || true)"
+export PQCHECK_KEY="${PQCHECK_KEY:-$STATE/key.json}"
+CFG=""; [ -f "$ETC/config.json" ] && CFG="--config $ETC/config.json"
+rc=0
+set --; for t in $TARGETS; do set -- "$@" "$t"; done
+if [ -n "$PREV" ]; then set -- "$@" --previous "$PREV"; fi
+$BIN scan "$@" --scope "$ETC/pqcheck-scope.json" --out "$OUT" $CFG || rc=$?
+echo "pqcheck-scheduled: wrote $OUT${PREV:+ (chained to $PREV)}"
+exit $rc

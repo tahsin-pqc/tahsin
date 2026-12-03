@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const { M, PQ, pkg } = require('./lib/engine');
 const { sha256, clean } = require('./lib/util');
 const S = require('./lib/scope'), R = require('./lib/report'), I = require('./lib/importers'), D = require('./lib/deps'), msf = require('./lib/msf');
-const VAL = new Set(['hours-per-site', 'out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years']);
+const VAL = new Set(['config', 'hours-per-site', 'out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years']);
 function args(argv) {
   const pos = [], o = {};
   for (let i = 0; i < argv.length; i++) { const a = argv[i];
@@ -24,9 +24,11 @@ Usage: pqcheck <command> [options]
   export --to msf REPORT   write findings as a Metasploit resource script (--format rc|xml)
   scope add|show     manage the declaration of what you own (./pqcheck-scope.json)
   repo PATH          count RSA/ECDSA/ECDH/DH in a source tree (code vs tests, docs, data), file:line for each
+  update-check       tell me if a newer release exists (notify only; downloads and installs nothing)
   report REPORT      render a signed report as one self-contained HTML page
   chain REPORT...    check that signed reports link into one unedited line (supersedes fingerprints)
   diff OLD NEW       what was added, removed or changed between two signed reports
+  config [set K V]   show or set defaults (./pqcheck.config.json, or --user for ~/.config/pqcheck)
   keygen             create an ML-DSA-65 signing key
   doctor             which external tools are installed and what each would add
   version | help
@@ -95,6 +97,14 @@ const dsum = async () => (await D.check());
 function missingFrom(dep, used) { return dep.filter(d => !d.found && !used.has(d.id)).map(d => ({ tool: d.id, would_add: d.adds })); }
 async function main() {
   const a = args(process.argv.slice(2)), cmd = a.pos.shift();
+  const CFG = require('./lib/config'); let cfg; try { cfg = CFG.load(a.one('config')); } catch (e) { die(e.message); }
+  if (!['config', 'version', 'help', undefined].includes(cmd)) Object.keys(cfg.values).forEach(k => { if (!a.has(k)) a.o[k] = [String(cfg.values[k])]; });
+  if (cmd === 'config') {
+    const sub = a.pos.shift(), target = a.one('config') || (a.has('user') ? CFG.userFile() : 'pqcheck.config.json');
+    if (sub === 'set') { if (a.pos.length !== 2) die('usage: pqcheck config set KEY VALUE [--user]'); if (a.pos[0] === 'own') die('"own" is not a setting. Declare scope with "pqcheck scope add".'); if (!(a.pos[0] in CFG.KEYS)) die('unknown setting "' + a.pos[0] + '". Known: ' + Object.keys(CFG.KEYS).join(', ')); const cur = fs.existsSync(target) ? CFG.load(target).values : {}; cur[a.pos[0]] = isNaN(+a.pos[1]) || a.pos[1] === '' ? a.pos[1] : +a.pos[1]; CFG.save(target, cur); console.log('set ' + a.pos[0] + ' = ' + a.pos[1] + ' in ' + target); return; }
+    console.log('config file: ' + (cfg.file || 'none found') + '   (looked in ./pqcheck.config.json and ' + CFG.userFile() + '; --config FILE to choose)\n'); Object.keys(CFG.KEYS).forEach(k => console.log('  ' + k.padEnd(16) + (k in cfg.values ? String(cfg.values[k]).padEnd(20) : '(not set)'.padEnd(20)) + CFG.KEYS[k]));
+    console.log('\nA command-line flag always overrides the file. Scope is never set here: use "pqcheck scope add".'); return;
+  }
   if (!cmd || cmd === 'help' || a.has('help') || a.has('h')) return console.log(HELP);
   if (cmd === 'version' || a.has('version')) return console.log('pqcheck ' + pkg.version + ' (engine ' + M.analyze.VERSION.engine + ', rules ' + M.analyze.VERSION.rules + ')');
   if (cmd === 'keygen') { const f = R.keyPath(a.one('key')); if (fs.existsSync(f)) die(f + ' exists; not overwriting'); const k = R.loadKey(a.one('key'), true); console.log('key written to ' + k.file + ' (mode 600)\nkey_id ' + await PQ.keyId(k.key.publicKey)); return; }
@@ -104,6 +114,13 @@ async function main() {
       add.forEach(e => { if (!cur.entries.some(x => x.type === e.type && x.value === e.value)) cur.entries.push(e); }); cur.declared_at = new Date().toISOString(); fs.writeFileSync(f, JSON.stringify(cur, null, 2) + '\n'); console.log(f + ': ' + cur.entries.map(e => e.value).join(', ')); return; }
     if (sub === 'show') { if (!fs.existsSync(f)) die('no ' + f); const d = JSON.parse(fs.readFileSync(f, 'utf8')); console.log(d.entries.map(e => e.type.padEnd(7) + e.value).join('\n') + '\n' + d.statement); return; }
     die('usage: pqcheck scope add|show');
+  }
+  if (cmd === 'update-check') {
+    const U = require('./lib/update'), r = await U.latest(+a.one('timeout') || 8000);
+    console.log('installed: ' + pkg.version);
+    if (r.status === 'ok') { const c = U.cmp(r.tag, pkg.version); console.log('latest release: ' + r.tag + ' (' + r.published + ')\n' + (c > 0 ? 'A newer release exists: ' + r.url + '\nNothing was downloaded or changed. Check the release checksums, then install it yourself (apt install ./pqcheck_*.deb, or re-run install.sh).' : c === 0 ? 'You are on the latest release.' : 'Your build is newer than the latest published release.')); }
+    else { console.log('could not check: ' + r.detail + '. Not an error in your install; nothing was changed.'); if (r.status === 'error') process.exitCode = 4; }
+    return;
   }
   if (cmd === 'report') {
     if (a.pos.length !== 1) die('usage: pqcheck report SIGNED_REPORT [--out report.html]');
