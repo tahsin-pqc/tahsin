@@ -25,7 +25,7 @@ const { navHtml, footerHtml } = require(path.join(__dirname, '..', 'nav.js'));
 
 const NAV_PAGES = ['404.html', 'api.html', 'checklist.html', 'copyright.html', 'dashboard.html', 'developers.html',
   'docs.html', 'evidence-pack.html', 'faq.html', 'glossary.html', 'migration-plan.html', 'playbook.html',
-  'pqcheck.html', 'privacy.html', 'quantum.html', 'readiness-badge.html', 'scan-diff.html', 'services.html', 'sitemap.html', 'sql.html',
+  'pqcheck.html', 'presenter.html', 'privacy.html', 'quantum.html', 'readiness-badge.html', 'scan-diff.html', 'services.html', 'sitemap.html', 'sql.html',
   'terms.html', 'tools.html', 'trust.html', 'verify.html'];
 const PAGES = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html') && f !== 'tpl-main.html').sort();
 

@@ -1,0 +1,1082 @@
+{
+  "format": "tahsin-signed-report/1",
+  "report": {
+    "format": "tahsin-report/1",
+    "tool": {
+      "name": "pqcheck",
+      "version": "1.21.0",
+      "engine": "0.5",
+      "rules_date": "2026-11-30"
+    },
+    "assessment": "public-view",
+    "authorised": false,
+    "generated_at": "2026-12-03T16:38:27.284Z",
+    "operator": "sandbox",
+    "scope": {
+      "format": "tahsin-scope/1",
+      "declared_by": "",
+      "declared_at": "2026-12-03T16:38:27.275Z",
+      "entries": [
+        {
+          "type": "domain",
+          "value": "tahsin-pqc.github.io"
+        }
+      ],
+      "statement": "Public view, not an authorised assessment. 6 requests were made to a host the operator has not declared. Findings describe only what a public visitor can see.",
+      "assessment": "public-view",
+      "authorised": false
+    },
+    "command": "look tahsin-pqc.github.io",
+    "evidence": [
+      {
+        "label": "public-view:tahsin-pqc.github.io",
+        "kind": "tahsin-probe",
+        "sha256": null,
+        "bytes": null,
+        "assets": 12,
+        "excluded_out_of_scope": 0,
+        "unattributed": 0,
+        "notes": [
+          "13 network operations in this run (7 DNS queries, 6 requests to the host), at least 1000 ms apart"
+        ]
+      }
+    ],
+    "evidence_missing": [],
+    "pq_handshake": [
+      {
+        "host": "tahsin-pqc.github.io",
+        "port": 443,
+        "performed": true,
+        "mode": "public-view",
+        "tests": [
+          {
+            "name": "browser-like offer: X25519MLKEM768 + X25519",
+            "result": {
+              "outcome": "server-hello",
+              "group": "X25519MLKEM768",
+              "version": "TLSv1.3",
+              "suite": "TLS_AES_128_GCM_SHA256"
+            }
+          }
+        ],
+        "accepted": true,
+        "verdict": "HYBRID CHOSEN: offered X25519MLKEM768 and X25519 together (the offer a browser makes), the server chose X25519MLKEM768."
+      }
+    ],
+    "web": {
+      "origin": "https://tahsin-pqc.github.io",
+      "tier": "public-view",
+      "started": "2026-12-03T16:38:15.221Z",
+      "options": {
+        "robots_obeyed": null,
+        "delay_ms": 1000,
+        "headers_only": true
+      },
+      "requests": 1,
+      "pages_fetched": 1,
+      "pages": [
+        {
+          "url": "https://tahsin-pqc.github.io/",
+          "status": 200,
+          "content_type": "text/html"
+        }
+      ],
+      "findings": [
+        {
+          "id": "clickjacking",
+          "severity": "medium",
+          "title": "No X-Frame-Options and no CSP frame-ancestors",
+          "reference": "RFC 7034 https://www.rfc-editor.org/rfc/rfc7034",
+          "count": 1,
+          "instances": [
+            {
+              "url": "https://tahsin-pqc.github.io/",
+              "evidence": "neither X-Frame-Options nor CSP frame-ancestors in the response"
+            }
+          ]
+        },
+        {
+          "id": "csp-missing",
+          "severity": "medium",
+          "title": "No Content-Security-Policy header",
+          "reference": "W3C Content Security Policy Level 3 https://www.w3.org/TR/CSP3/",
+          "count": 1,
+          "instances": [
+            {
+              "url": "https://tahsin-pqc.github.io/",
+              "evidence": "HTTP 200 HTML page without Content-Security-Policy"
+            }
+          ]
+        },
+        {
+          "id": "referrer-policy-missing",
+          "severity": "low",
+          "title": "No Referrer-Policy header",
+          "reference": "W3C Referrer Policy https://www.w3.org/TR/referrer-policy/",
+          "count": 1,
+          "instances": [
+            {
+              "url": "https://tahsin-pqc.github.io/",
+              "evidence": "no Referrer-Policy header"
+            }
+          ]
+        },
+        {
+          "id": "xcto-missing",
+          "severity": "low",
+          "title": "No X-Content-Type-Options: nosniff",
+          "reference": "Fetch Standard, nosniff https://fetch.spec.whatwg.org/#x-content-type-options-header",
+          "count": 1,
+          "instances": [
+            {
+              "url": "https://tahsin-pqc.github.io/",
+              "evidence": "no X-Content-Type-Options: nosniff"
+            }
+          ]
+        },
+        {
+          "id": "permissions-policy-missing",
+          "severity": "info",
+          "title": "No Permissions-Policy header",
+          "reference": "W3C Permissions Policy https://www.w3.org/TR/permissions-policy/",
+          "count": 1,
+          "instances": [
+            {
+              "url": "https://tahsin-pqc.github.io/",
+              "evidence": "no Permissions-Policy header"
+            }
+          ]
+        }
+      ],
+      "skipped": {
+        "robots_disallowed": 0,
+        "left_in_queue_at_cap": 0,
+        "off_origin_links": 0
+      },
+      "not_covered": [
+        "Public view makes one GET of the home page and reads its headers and cookies. It does not read the page body, follow links, fetch robots.txt or a sitemap, or look at any second page.",
+        "Only port 443 on the first public address. Other ports, other addresses of the name, subdomains and mail servers were not contacted.",
+        "DNS records were read once each from the resolver in use. DKIM selectors are not guessed, the MTA-STS policy file is not fetched, DNSSEC is not checked.",
+        "Which TLS versions are on comes from one handshake per version. Cipher suites and key exchange groups were not enumerated, TLS_FALLBACK_SCSV was not tested, and no post-quantum-only offer was sent.",
+        "A result can differ by where the request comes from, the time of day, or a CDN or firewall answering for the real server.",
+        "Pages behind a login, application flaws, passwords, people and processes, and anything that needs an active test request.",
+        "Severity is pqcheck's own rating by rule, not CVSS."
+      ]
+    },
+    "risk_checks": [
+      {
+        "id": "dns-address",
+        "status": "ok",
+        "line": "tahsin-pqc.github.io resolves to 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153 and 4 more",
+        "evidence": "system resolver A/AAAA lookup; all answers are public addresses; the first one (185.199.108.153) is used for every connection in this run",
+        "where": "tahsin-pqc.github.io"
+      },
+      {
+        "id": "spf",
+        "status": "not-assessed",
+        "line": "no SPF record; the domain publishes no MX",
+        "evidence": "TXT at tahsin-pqc.github.io has no record starting v=spf1. Without MX this may be intended, so it is not rated.",
+        "where": "tahsin-pqc.github.io"
+      },
+      {
+        "id": "dmarc",
+        "status": "not-assessed",
+        "line": "no DMARC record; the domain publishes no MX",
+        "evidence": "no TXT record starting v=DMARC1 at _dmarc.tahsin-pqc.github.io. Not rated.",
+        "where": "tahsin-pqc.github.io"
+      },
+      {
+        "id": "caa",
+        "status": "ok",
+        "line": "CAA record present",
+        "evidence": "CAA: issue digicert.com, issue letsencrypt.org, issue sectigo.com, issuewild digicert.com",
+        "where": "tahsin-pqc.github.io"
+      },
+      {
+        "id": "legacy-TLSv1",
+        "status": "ok",
+        "line": "TLS 1.0 is off",
+        "evidence": "a TLSv1 handshake was refused or unanswered, and this client completed a TLSv1 handshake against a throwaway loopback server, so the refusal is the server's",
+        "where": "tahsin-pqc.github.io"
+      },
+      {
+        "id": "legacy-TLSv1.1",
+        "status": "ok",
+        "line": "TLS 1.1 is off",
+        "evidence": "a TLSv1.1 handshake was refused or unanswered, and this client completed a TLSv1.1 handshake against a throwaway loopback server, so the refusal is the server's",
+        "where": "tahsin-pqc.github.io"
+      },
+      {
+        "id": "cert-validity",
+        "status": "ok",
+        "line": "certificate valid, expires in 26 days (issued for 90 days; auto-renewing certificates are normally replaced before expiry; alert window 7 days, editable with --expiry-warn-days)",
+        "evidence": "handshake certificate: NotBefore 2026-09-30, NotAfter 2026-12-29",
+        "where": "tahsin-pqc.github.io"
+      },
+      {
+        "id": "hostname",
+        "status": "ok",
+        "line": "certificate covers tahsin-pqc.github.io",
+        "evidence": "subjectAltName: DNS:*.github.com, DNS:*.github.io, DNS:*.githubusercontent.com, DNS:github.com, DNS:github.io, DNS:githubusercontent.com",
+        "where": "tahsin-pqc.github.io"
+      },
+      {
+        "id": "chain-trust",
+        "status": "ok",
+        "line": "certificate chain validates against Node's built-in trust store",
+        "evidence": "OpenSSL verification of the presented chain reported no error",
+        "where": "tahsin-pqc.github.io"
+      },
+      {
+        "id": "chain-length",
+        "status": "ok",
+        "line": "server presents 4 certificate(s)",
+        "evidence": "chain returned by the handshake; flag limit 4 is an editable default (--max-chain), not a standard",
+        "where": "tahsin-pqc.github.io"
+      },
+      {
+        "id": "hsts",
+        "status": "ok",
+        "line": "HSTS present, max-age 31556952 s",
+        "evidence": "GET https://tahsin-pqc.github.io/ answered HTTP 200; header: max-age=31556952",
+        "where": "tahsin-pqc.github.io"
+      }
+    ],
+    "supersedes": null,
+    "summary": {
+      "counts": {
+        "raw": 12,
+        "total": 7,
+        "vulnerable": 3,
+        "weak": 0,
+        "review": 0,
+        "ok": 3,
+        "pqc": 0,
+        "hybrid": 1,
+        "P0": 0,
+        "P1": 0,
+        "P2": 2,
+        "P3": 1,
+        "R": 0,
+        "atRisk": 0,
+        "brokenNow": 0,
+        "withContext": 0,
+        "conflicts": 0
+      },
+      "readiness_percent": 0,
+      "risk_level": "medium"
+    },
+    "findings": [
+      {
+        "asset": "rsaEncryption 2048",
+        "type": "certificate",
+        "status": "vulnerable",
+        "class": "quantum-vulnerable",
+        "family": "public-key",
+        "priority": "P2",
+        "count": 2,
+        "where": [
+          "tahsin-pqc.github.io",
+          "tahsin-pqc.github.io chain[1]"
+        ]
+      },
+      {
+        "asset": "rsaEncryption 4096",
+        "type": "certificate",
+        "status": "vulnerable",
+        "class": "quantum-vulnerable",
+        "family": "public-key",
+        "priority": "P2",
+        "count": 2,
+        "where": [
+          "tahsin-pqc.github.io chain[2]",
+          "tahsin-pqc.github.io chain[3]"
+        ]
+      },
+      {
+        "asset": "sha256WithRSAEncryption",
+        "type": "certificate",
+        "status": "vulnerable",
+        "class": "quantum-vulnerable",
+        "family": "public-key",
+        "priority": "P3",
+        "count": 4,
+        "where": [
+          "tahsin-pqc.github.io",
+          "tahsin-pqc.github.io chain[1]",
+          "tahsin-pqc.github.io chain[2]",
+          "tahsin-pqc.github.io chain[3]"
+        ]
+      },
+      {
+        "asset": "X25519MLKEM768",
+        "type": "key exchange group",
+        "status": "hybrid",
+        "class": "hybrid",
+        "family": "public-key",
+        "priority": "M",
+        "count": 1,
+        "where": [
+          "tahsin-pqc.github.io:443"
+        ]
+      },
+      {
+        "asset": "TLS_AES_128_GCM_SHA256",
+        "type": "cipher suite",
+        "status": "ok",
+        "class": "classical",
+        "family": "protocol",
+        "priority": "none",
+        "count": 1,
+        "where": [
+          "tahsin-pqc.github.io:443"
+        ]
+      },
+      {
+        "asset": "TLSv1.2",
+        "type": "protocol",
+        "status": "ok",
+        "class": "classical",
+        "family": "protocol",
+        "priority": "none",
+        "count": 1,
+        "where": [
+          "tahsin-pqc.github.io:443"
+        ]
+      },
+      {
+        "asset": "TLSv1.3",
+        "type": "protocol",
+        "status": "ok",
+        "class": "classical",
+        "family": "protocol",
+        "priority": "none",
+        "count": 1,
+        "where": [
+          "tahsin-pqc.github.io:443"
+        ]
+      }
+    ],
+    "exposure": {
+      "method": "Mosca inequality, X (years the data must stay secret) + Y (years to migrate) > Z (years until a quantum computer breaks the key). Z is not known; three scenarios are shown.",
+      "mosca_source": "Mosca, \"Cybersecurity in an era with quantum computers: will we be ready?\", IACR ePrint 2015/1075, section 1. https://eprint.iacr.org/2015/1075",
+      "hosts": [
+        {
+          "host": "tahsin-pqc.github.io",
+          "key_establishment_assets": [
+            "rsaEncryption 2048",
+            "rsaEncryption 4096"
+          ],
+          "signature_assets": [
+            "sha256WithRSAEncryption"
+          ],
+          "X_years": 10,
+          "X_source": "ASSUMPTION: engine default data lifetime; replace with how long this host's data must really stay secret",
+          "Y_years": 5,
+          "Y_source": "ASSUMPTION: engine default migration time; replace with your own team's number",
+          "scenarios": [
+            {
+              "id": "optimistic",
+              "Z": 25,
+              "X": 10,
+              "Y": 5,
+              "sum": 15,
+              "exposed": false,
+              "margin_years": 10,
+              "arithmetic": "10 + 5 = 15 <= 25",
+              "source": "Mosca, \"Cybersecurity in an era with quantum computers: will we be ready?\", IACR ePrint 2015/1075, section 1. https://eprint.iacr.org/2015/1075"
+            },
+            {
+              "id": "central",
+              "Z": 15,
+              "X": 10,
+              "Y": 5,
+              "sum": 15,
+              "exposed": false,
+              "margin_years": 0,
+              "arithmetic": "10 + 5 = 15 <= 15",
+              "source": "Mosca, \"Cybersecurity in an era with quantum computers: will we be ready?\", IACR ePrint 2015/1075, section 1. https://eprint.iacr.org/2015/1075"
+            },
+            {
+              "id": "conservative",
+              "Z": 10,
+              "X": 10,
+              "Y": 5,
+              "sum": 15,
+              "exposed": true,
+              "margin_years": -5,
+              "arithmetic": "10 + 5 = 15 > 10",
+              "source": "Mosca, \"Cybersecurity in an era with quantum computers: will we be ready?\", IACR ePrint 2015/1075, section 1. https://eprint.iacr.org/2015/1075"
+            }
+          ],
+          "exposed_in_scenarios": [
+            "conservative"
+          ],
+          "resource_estimates": [
+            {
+              "asset": "rsaEncryption 2048",
+              "key": "RSA-2048",
+              "logical_qubits": 4098,
+              "toffoli_gates": 5200000000000,
+              "interpolated": true,
+              "source": "Roetteler, Naehrig, Svore, Lauter, \"Quantum Resource Estimates for Computing Elliptic Curve Discrete Logarithms\", ASIACRYPT 2017, Table 2. https://arxiv.org/abs/1706.06752"
+            }
+          ],
+          "nist_ir_8547": {
+            "label": "NIST IR 8547 (final, Oct 2026)",
+            "url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf",
+            "says": "quantum-vulnerable public-key algorithms: deprecated after 2030, disallowed after 2035 (NIST dates, not legal deadlines)"
+          },
+          "not_known": [
+            "the date a quantum computer able to run Shor at these sizes will exist is not known, so no break year is given; Z below are scenarios, not forecasts",
+            "how long the data on this host must stay secret is not in the evidence; the default above is an assumption"
+          ],
+          "statement": "If data on this host must stay secret for 10 years and migration takes 5 years, it is exposed in the conservative scenario(s): the inequality X + Y > Z holds. This is arithmetic on stated assumptions, not a prediction."
+        }
+      ]
+    },
+    "analysis": {
+      "tool": "Tahsin PQC readiness",
+      "engine": "0.5",
+      "rules_date": "2026-11-30",
+      "generated": "2026-12-03",
+      "organisation": "",
+      "assumptions": {
+        "Y": 5,
+        "Z_central": 15,
+        "Z_optimistic": 25,
+        "Z_conservative": 10,
+        "team": 2,
+        "units": {
+          "tls": 3,
+          "cert": 4,
+          "code": 6,
+          "other": 5,
+          "weak": 2
+        }
+      },
+      "summary": {
+        "raw": 12,
+        "total": 7,
+        "vulnerable": 3,
+        "weak": 0,
+        "review": 0,
+        "ok": 3,
+        "pqc": 0,
+        "hybrid": 1,
+        "P0": 0,
+        "P1": 0,
+        "P2": 2,
+        "P3": 1,
+        "R": 0,
+        "atRisk": 0,
+        "brokenNow": 0,
+        "withContext": 0,
+        "conflicts": 0
+      },
+      "progress_percent": 0,
+      "risk_level": "medium",
+      "effort_person_days": 12,
+      "effort_months": 0.5,
+      "inputs": [
+        {
+          "label": "public-view:tahsin-pqc.github.io",
+          "format": "tahsin-probe",
+          "bytes": null,
+          "sha256": null,
+          "assets": 12
+        }
+      ],
+      "conflicts": [],
+      "mosca": [
+        {
+          "id": "optimistic",
+          "Z": 25,
+          "exposed": 0,
+          "total": 2,
+          "maxX": 10,
+          "flag": false
+        },
+        {
+          "id": "central",
+          "Z": 15,
+          "exposed": 0,
+          "total": 2,
+          "maxX": 10,
+          "flag": false
+        },
+        {
+          "id": "conservative",
+          "Z": 10,
+          "exposed": 2,
+          "total": 2,
+          "maxX": 10,
+          "flag": true
+        }
+      ],
+      "timeline": {
+        "as_of_year": 2026,
+        "Z": 15,
+        "Y": 5,
+        "readable_from_year": 2041,
+        "migration_deadline_year": 2036,
+        "exposed_assets": 0,
+        "total_assets": 7
+      },
+      "plan": [
+        {
+          "pr": "P2",
+          "groups": 2,
+          "assets": 2,
+          "occurrences": 4,
+          "days": 8,
+          "weeks": 1,
+          "cost": 0,
+          "rules": [
+            "rsa"
+          ]
+        },
+        {
+          "pr": "P3",
+          "groups": 1,
+          "assets": 1,
+          "occurrences": 4,
+          "days": 4,
+          "weeks": 1,
+          "cost": 0,
+          "rules": [
+            "rsa"
+          ]
+        }
+      ],
+      "notices": [],
+      "assets": [
+        {
+          "asset": "rsaEncryption 2048",
+          "type": "certificate",
+          "class": "quantum-vulnerable",
+          "family": "public-key",
+          "status": "vulnerable",
+          "usage_role": "conf",
+          "role_source": "name",
+          "source": "public-view:tahsin-pqc.github.io",
+          "count": 2,
+          "priority": "P2",
+          "priority_reason": [
+            "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «public-view:tahsin-pqc.github.io» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"public-view:tahsin-pqc.github.io\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+          ],
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "signatures forged and accepted as genuine",
+            "a host or service impersonated with a forged certificate",
+            "recorded traffic decrypted"
+          ],
+          "adversary_gain_ar": [
+            "تزوير توقيعات تُقبل على أنها صحيحة",
+            "انتحال مضيف أو خدمة بشهادة مزوّرة",
+            "فك ما سُجّل من حركة المرور"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 4,
+          "locations": [
+            "tahsin-pqc.github.io",
+            "tahsin-pqc.github.io chain[1]"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "P2"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "rsa",
+                    "name": "RSA"
+                  }
+                ]
+              },
+              {
+                "k": "why",
+                "ar": "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «public-view:tahsin-pqc.github.io» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+                "en": "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"public-view:tahsin-pqc.github.io\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "public-view:tahsin-pqc.github.io"
+              },
+              {
+                "k": "mosca",
+                "cl": 10,
+                "Y": 5,
+                "Z": 15,
+                "sum": 15,
+                "exposed": false
+              },
+              {
+                "k": "effort",
+                "days": 4
+              }
+            ],
+            "en": "Priority P2 (medium). Rules that fired: RSA. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"public-view:tahsin-pqc.github.io\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: 10 years, from the data set «public-view:tahsin-pqc.github.io». The data lifetime plus the migration time is 10 + 5 = 15 against Z = 15: the data is not exposed under these assumptions. Effort estimate: 4 person-days.",
+            "ar": "الأولوية P2 (متوسطة). القواعد التي انطبقت: RSA. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «public-view:tahsin-pqc.github.io» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «public-view:tahsin-pqc.github.io». المجموع 10 + 5 = 15 مقابل Z = 15: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: 4 يوم-فرد.",
+            "htmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;public-view:tahsin-pqc.github.io&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>. The data lifetime plus the migration time is <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> against <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: the data is not exposed under these assumptions. Effort estimate: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> person-days.",
+            "htmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">public-view</bdi>:<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-pqc.github.io</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>. المجموع <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> مقابل <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> يوم-فرد.",
+            "shortEn": "Priority P2 (medium). Rules that fired: RSA. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"public-view:tahsin-pqc.github.io\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortAr": "الأولوية P2 (متوسطة). القواعد التي انطبقت: RSA. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «public-view:tahsin-pqc.github.io» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "shortHtmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;public-view:tahsin-pqc.github.io&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortHtmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">public-view</bdi>:<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-pqc.github.io</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا."
+          }
+        },
+        {
+          "asset": "rsaEncryption 4096",
+          "type": "certificate",
+          "class": "quantum-vulnerable",
+          "family": "public-key",
+          "status": "vulnerable",
+          "usage_role": "conf",
+          "role_source": "name",
+          "source": "public-view:tahsin-pqc.github.io",
+          "count": 2,
+          "priority": "P2",
+          "priority_reason": [
+            "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «public-view:tahsin-pqc.github.io» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"public-view:tahsin-pqc.github.io\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+          ],
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "signatures forged and accepted as genuine",
+            "a host or service impersonated with a forged certificate",
+            "recorded traffic decrypted"
+          ],
+          "adversary_gain_ar": [
+            "تزوير توقيعات تُقبل على أنها صحيحة",
+            "انتحال مضيف أو خدمة بشهادة مزوّرة",
+            "فك ما سُجّل من حركة المرور"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 4,
+          "locations": [
+            "tahsin-pqc.github.io chain[2]",
+            "tahsin-pqc.github.io chain[3]"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "P2"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "rsa",
+                    "name": "RSA"
+                  }
+                ]
+              },
+              {
+                "k": "why",
+                "ar": "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «public-view:tahsin-pqc.github.io» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+                "en": "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"public-view:tahsin-pqc.github.io\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "public-view:tahsin-pqc.github.io"
+              },
+              {
+                "k": "mosca",
+                "cl": 10,
+                "Y": 5,
+                "Z": 15,
+                "sum": 15,
+                "exposed": false
+              },
+              {
+                "k": "effort",
+                "days": 4
+              }
+            ],
+            "en": "Priority P2 (medium). Rules that fired: RSA. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"public-view:tahsin-pqc.github.io\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: 10 years, from the data set «public-view:tahsin-pqc.github.io». The data lifetime plus the migration time is 10 + 5 = 15 against Z = 15: the data is not exposed under these assumptions. Effort estimate: 4 person-days.",
+            "ar": "الأولوية P2 (متوسطة). القواعد التي انطبقت: RSA. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «public-view:tahsin-pqc.github.io» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «public-view:tahsin-pqc.github.io». المجموع 10 + 5 = 15 مقابل Z = 15: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: 4 يوم-فرد.",
+            "htmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;public-view:tahsin-pqc.github.io&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>. The data lifetime plus the migration time is <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> against <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: the data is not exposed under these assumptions. Effort estimate: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> person-days.",
+            "htmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">public-view</bdi>:<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-pqc.github.io</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>. المجموع <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> مقابل <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> يوم-فرد.",
+            "shortEn": "Priority P2 (medium). Rules that fired: RSA. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"public-view:tahsin-pqc.github.io\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortAr": "الأولوية P2 (متوسطة). القواعد التي انطبقت: RSA. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «public-view:tahsin-pqc.github.io» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "shortHtmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;public-view:tahsin-pqc.github.io&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortHtmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">public-view</bdi>:<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-pqc.github.io</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا."
+          }
+        },
+        {
+          "asset": "sha256WithRSAEncryption",
+          "type": "certificate",
+          "class": "quantum-vulnerable",
+          "family": "public-key",
+          "status": "vulnerable",
+          "usage_role": "sig",
+          "role_source": "cbom",
+          "source": "public-view:tahsin-pqc.github.io",
+          "count": 4,
+          "priority": "P3",
+          "priority_reason": [
+            "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «public-view:tahsin-pqc.github.io» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"public-view:tahsin-pqc.github.io\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+          ],
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "signatures forged and accepted as genuine",
+            "a host or service impersonated with a forged certificate"
+          ],
+          "adversary_gain_ar": [
+            "تزوير توقيعات تُقبل على أنها صحيحة",
+            "انتحال مضيف أو خدمة بشهادة مزوّرة"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 4,
+          "locations": [
+            "tahsin-pqc.github.io",
+            "tahsin-pqc.github.io chain[1]",
+            "tahsin-pqc.github.io chain[2]"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "P3"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "rsa",
+                    "name": "RSA"
+                  }
+                ]
+              },
+              {
+                "k": "why",
+                "ar": "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «public-view:tahsin-pqc.github.io» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+                "en": "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"public-view:tahsin-pqc.github.io\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "trust",
+                "from": "dataset",
+                "src": "public-view:tahsin-pqc.github.io"
+              },
+              {
+                "k": "effort",
+                "days": 4
+              }
+            ],
+            "en": "Priority P3 (low). Rules that fired: RSA. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"public-view:tahsin-pqc.github.io\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Trust lifetime in this arithmetic: 10 years, from the data set «public-view:tahsin-pqc.github.io». Effort estimate: 4 person-days.",
+            "ar": "الأولوية P3 (منخفضة). القواعد التي انطبقت: RSA. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «public-view:tahsin-pqc.github.io» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. مدة الثقة في هذا الحساب: 10 سنة، من مجموعة البيانات «public-view:tahsin-pqc.github.io». تقدير الجهد: 4 يوم-فرد.",
+            "htmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P3</bdi> (low). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;public-view:tahsin-pqc.github.io&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Trust lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>. Effort estimate: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> person-days.",
+            "htmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P3</bdi> (منخفضة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">public-view</bdi>:<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-pqc.github.io</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. مدة الثقة في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>. تقدير الجهد: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> يوم-فرد.",
+            "shortEn": "Priority P3 (low). Rules that fired: RSA. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"public-view:tahsin-pqc.github.io\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortAr": "الأولوية P3 (منخفضة). القواعد التي انطبقت: RSA. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «public-view:tahsin-pqc.github.io» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "shortHtmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P3</bdi> (low). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;public-view:tahsin-pqc.github.io&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortHtmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P3</bdi> (منخفضة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">public-view</bdi>:<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-pqc.github.io</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا."
+          }
+        },
+        {
+          "asset": "X25519MLKEM768",
+          "type": "key exchange group",
+          "class": "hybrid",
+          "family": "public-key",
+          "status": "hybrid",
+          "usage_role": "conf",
+          "role_source": "name",
+          "source": "public-view:tahsin-pqc.github.io",
+          "count": 1,
+          "priority": "M",
+          "priority_reason": null,
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "no known gain from this asset today"
+          ],
+          "adversary_gain_ar": [
+            "لا مكسب معروف من هذا الأصل اليوم"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 0,
+          "locations": [
+            "tahsin-pqc.github.io:443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "M"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "ecc",
+                    "name": "ECC"
+                  },
+                  {
+                    "id": "pqc",
+                    "name": "Post-quantum"
+                  }
+                ]
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "public-view:tahsin-pqc.github.io"
+              }
+            ],
+            "en": "Priority M (no action now). Rules that fired: ECC, Post-quantum. Data lifetime in this arithmetic: 10 years, from the data set «public-view:tahsin-pqc.github.io».",
+            "ar": "الأولوية M (لا إجراء الآن). القواعد التي انطبقت: ECC، مقاوم للكمّي. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «public-view:tahsin-pqc.github.io».",
+            "htmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">M</bdi> (no action now). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC, Post-quantum</bdi>. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>.",
+            "htmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">M</bdi> (لا إجراء الآن). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC، مقاوم للكمّي</bdi>. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>.",
+            "shortEn": "Priority M (no action now). Rules that fired: ECC, Post-quantum.",
+            "shortAr": "الأولوية M (لا إجراء الآن). القواعد التي انطبقت: ECC، مقاوم للكمّي.",
+            "shortHtmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">M</bdi> (no action now). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC, Post-quantum</bdi>.",
+            "shortHtmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">M</bdi> (لا إجراء الآن). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC، مقاوم للكمّي</bdi>."
+          }
+        },
+        {
+          "asset": "TLS_AES_128_GCM_SHA256",
+          "type": "cipher suite",
+          "class": "classical",
+          "family": "protocol",
+          "status": "ok",
+          "usage_role": "unknown",
+          "role_source": "unknown",
+          "source": "public-view:tahsin-pqc.github.io",
+          "count": 1,
+          "priority": "none",
+          "priority_reason": null,
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "no known gain from this asset today"
+          ],
+          "adversary_gain_ar": [
+            "لا مكسب معروف من هذا الأصل اليوم"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 0,
+          "locations": [
+            "tahsin-pqc.github.io:443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "none"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "aes128",
+                    "name": "AES-128"
+                  }
+                ]
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "public-view:tahsin-pqc.github.io"
+              }
+            ],
+            "en": "Priority: none. Rules that fired: AES-128. Data lifetime in this arithmetic: 10 years, from the data set «public-view:tahsin-pqc.github.io».",
+            "ar": "الأولوية: none. القواعد التي انطبقت: AES-128. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «public-view:tahsin-pqc.github.io».",
+            "htmlEn": "Priority: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">AES-128</bdi>. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>.",
+            "htmlAr": "الأولوية: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">AES-128</bdi>. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>.",
+            "shortEn": "Priority: none. Rules that fired: AES-128.",
+            "shortAr": "الأولوية: none. القواعد التي انطبقت: AES-128.",
+            "shortHtmlEn": "Priority: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">AES-128</bdi>.",
+            "shortHtmlAr": "الأولوية: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">AES-128</bdi>."
+          }
+        },
+        {
+          "asset": "TLSv1.2",
+          "type": "protocol",
+          "class": "classical",
+          "family": "protocol",
+          "status": "ok",
+          "usage_role": "unknown",
+          "role_source": "unknown",
+          "source": "public-view:tahsin-pqc.github.io",
+          "count": 1,
+          "priority": "none",
+          "priority_reason": null,
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "no known gain from this asset today"
+          ],
+          "adversary_gain_ar": [
+            "لا مكسب معروف من هذا الأصل اليوم"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 0,
+          "locations": [
+            "tahsin-pqc.github.io:443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "none"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "tls",
+                    "name": "TLS 1.2/1.3"
+                  }
+                ]
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "public-view:tahsin-pqc.github.io"
+              }
+            ],
+            "en": "Priority: none. Rules that fired: TLS 1.2/1.3. Data lifetime in this arithmetic: 10 years, from the data set «public-view:tahsin-pqc.github.io».",
+            "ar": "الأولوية: none. القواعد التي انطبقت: TLS 1.2/1.3. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «public-view:tahsin-pqc.github.io».",
+            "htmlEn": "Priority: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">TLS 1.2/1.3</bdi>. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>.",
+            "htmlAr": "الأولوية: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">TLS 1.2/1.3</bdi>. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>.",
+            "shortEn": "Priority: none. Rules that fired: TLS 1.2/1.3.",
+            "shortAr": "الأولوية: none. القواعد التي انطبقت: TLS 1.2/1.3.",
+            "shortHtmlEn": "Priority: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">TLS 1.2/1.3</bdi>.",
+            "shortHtmlAr": "الأولوية: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">TLS 1.2/1.3</bdi>."
+          }
+        },
+        {
+          "asset": "TLSv1.3",
+          "type": "protocol",
+          "class": "classical",
+          "family": "protocol",
+          "status": "ok",
+          "usage_role": "unknown",
+          "role_source": "unknown",
+          "source": "public-view:tahsin-pqc.github.io",
+          "count": 1,
+          "priority": "none",
+          "priority_reason": null,
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "no known gain from this asset today"
+          ],
+          "adversary_gain_ar": [
+            "لا مكسب معروف من هذا الأصل اليوم"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 0,
+          "locations": [
+            "tahsin-pqc.github.io:443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "none"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "tls",
+                    "name": "TLS 1.2/1.3"
+                  }
+                ]
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "public-view:tahsin-pqc.github.io"
+              }
+            ],
+            "en": "Priority: none. Rules that fired: TLS 1.2/1.3. Data lifetime in this arithmetic: 10 years, from the data set «public-view:tahsin-pqc.github.io».",
+            "ar": "الأولوية: none. القواعد التي انطبقت: TLS 1.2/1.3. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «public-view:tahsin-pqc.github.io».",
+            "htmlEn": "Priority: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">TLS 1.2/1.3</bdi>. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>.",
+            "htmlAr": "الأولوية: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">TLS 1.2/1.3</bdi>. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«public-view:tahsin-pqc.github.io»</bdi>.",
+            "shortEn": "Priority: none. Rules that fired: TLS 1.2/1.3.",
+            "shortAr": "الأولوية: none. القواعد التي انطبقت: TLS 1.2/1.3.",
+            "shortHtmlEn": "Priority: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">TLS 1.2/1.3</bdi>.",
+            "shortHtmlAr": "الأولوية: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">TLS 1.2/1.3</bdi>."
+          }
+        }
+      ]
+    },
+    "limits": [
+      "PUBLIC VIEW, NOT AN AUTHORISED ASSESSMENT. The operator of this name did not declare it. Findings describe only what a public visitor can see from a small, fixed set of requests.",
+      "The signature proves that the holder of the signing key produced exactly this report. It does not prove that the findings are true. Nobody has stated that they own or may assess this name.",
+      "This is not an audit, a penetration test or legal or compliance advice, and a clean result does not show the site is secure. The not-covered list on the report says what was not looked at.",
+      "Quantum-risk statuses come from algorithm names and sizes. Timing assumptions are scenarios, not forecasts."
+    ]
+  },
+  "signature": {
+    "alg": "ML-DSA-65",
+    "standard": "FIPS 204",
+    "key_id": "cdfdb6272dde5a8d73d9ae0eb6378fec65e71baed8f0bd6e8bc4dc8d3c7853bc",
+    "public_key_b64": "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",
+    "signature_b64": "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",
+    "signed_over": "tahsin-report/1\\n + canonical JSON of \"report\" (sorted keys, no whitespace), UTF-8"
+  }
+}
