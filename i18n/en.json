@@ -473,6 +473,7 @@
     "kKeL-AlLYHwm5": "3 · Consent panel",
     "kKk4SU7x2UlNf": "What the seal is and is not",
     "kKl98MkfAVGIA": "Job ID",
+    "kKo4bw-xM43lt": "The domain check page (<code dir=\"ltr\">domain.html</code>) reads the same kind of thing: only when you press its button, the domain you typed is sent to <span dir=\"ltr\">api.certspotter.com</span>, <span dir=\"ltr\">cloudflare-dns.com</span> and <span dir=\"ltr\">dns.google</span>, and it is never sent to the domain being checked, nor is any connection opened to it. That page's policy allows those three hosts only.",
     "kKpuwoiYXvjeo": "The query",
     "kKyteXW-AaFP0": "The state file points at the newest log entry.",
     "kL-cEZKrfWHMF": "Transition",

@@ -473,6 +473,7 @@
     "kKeL-AlLYHwm5": "٣ · لوحة الموافقة",
     "kKk4SU7x2UlNf": "ما الختم وما ليس",
     "kKl98MkfAVGIA": "رقم المهمة",
+    "kKo4bw-xM43lt": "وصفحة فحص النطاق (<code dir=\"ltr\">domain.html</code>) تقرأ الأشياء نفسها: عند ضغط زر الفحص فقط، يُرسل النطاق الذي تكتبه إلى <span dir=\"ltr\">api.certspotter.com</span> و<span dir=\"ltr\">cloudflare-dns.com</span> و<span dir=\"ltr\">dns.google</span>، ولا يُرسل إلى النطاق المفحوص نفسه ولا يُفتح معه أي اتصال. سياسة تلك الصفحة تسمح لهذه النطاقات الثلاثة فقط.",
     "kKpuwoiYXvjeo": "الاستعلام",
     "kKyteXW-AaFP0": "ملف الحالة يشير إلى أحدث سجل.",
     "kL-cEZKrfWHMF": "انتقال",
