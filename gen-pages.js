@@ -124,7 +124,7 @@ const PAGES = {
 <div class="tool"><span class="n">07</span><h3>${B('التحقق من الإصدار', 'Verify a release')}</h3><p>${B('توقيع الصفحات وجذر القائمة وسلسلة السجل وبصمة أي ملف، في متصفحك.', 'The page signature, the manifest root, the log chain and the hash of any file, in your browser.')}</p><a class="go" href="verify.html">${B('افتح التحقق ←', 'Open verify →')}</a></div>
 <div class="tool"><span class="n">08</span><h3>${B('شارة الجاهزية', 'Readiness badge')}</h3><p>${B('شارة SVG بتاريخ التقييم وعدد الأصول وبصمة التقرير، تُولَّد في المتصفح.', 'An SVG badge with the assessment date, the asset count and the report hash, generated in the browser.')}</p><a class="go" href="readiness-badge.html">${B('افتح ←', 'Open →')}</a></div>
 </div>
-<p class="muted">${B('الوحدات الثمانية مفتوحة الآن، وكل واحدة تعمل داخل متصفحك دون رفع أي شيء.', 'All eight modules are open now, and each one runs in your browser without uploading anything.')}</p>`),
+<p class="muted">${B('كل الوحدات مفتوحة الآن، وكل واحدة تعمل داخل متصفحك دون رفع أي شيء.', 'Every module is open now, and each one runs in your browser without uploading anything.')}</p>`),
       sec('extra', 'صفحات إضافية', 'Additional pages', `
 <div class="tools">
 <div class="tool"><span class="n">+</span><h3>${B('FAEST في المتصفح', 'FAEST in the browser')}</h3><p>${B('توقيعات ما بعد كمّية من مرشح في الجولة الثالثة من عملية NIST للتواقيع الإضافية: تولّد مفتاحًا، وتوقّع، وتتحقق، وترى محاولة تلاعب مرفوضة، داخل صفحتك. ليست معيارًا، ولا تُستخدم مفاتيحها لشيء حقيقي.', 'Post-quantum signatures from a third-round candidate in NIST\'s additional signatures process: generate a key, sign, verify, and see a tampered signature rejected, inside your page. It is not a standard, and its keys are not for anything real.')}</p><a class="go" href="faest/index.html">${B('افتح ←', 'Open →')}</a>
@@ -144,7 +144,7 @@ const PAGES = {
       sec('tools', 'الأدوات', 'The tools', UL([
         ['<a href="index.html">التقييم</a> — تقرأ الأداة مخرجات ماسحاتك وتصنّف كل أصل وتعطي أولوية وسطر سبب.', '<a href="index.html">Assessment</a> — read your scanner output, classify each asset, and get a priority and a reason line.'],
         ['<a href="dashboard.html">لوحة الجاهزية</a> — الأرقام في شاشة واحدة: الأصول، والمعرّضة، والجاهزية، وتوزيع الأولويات. بأرقام نموذجية معلَّمة.', '<a href="dashboard.html">Readiness dashboard</a> — the numbers in one screen: assets, exposed, readiness and the priority split, with sample numbers labelled as such.'],
-        ['<a href="tools.html">فهرس الأدوات</a> — الوحدات الثمانية، وما هو مبنيّ منها وما هو قيد البناء.', '<a href="tools.html">Tools index</a> — the eight modules, which are built and which are being built.'],
+        ['<a href="tools.html">فهرس الأدوات</a> — الوحدات، وما هو مبنيّ منها وما هو قيد البناء.', '<a href="tools.html">Tools index</a> — the modules, which are built and which are being built.'],
         ['<a href="commitment.html">الالتزام الموقّع</a> — الالتزام الموقّع.', '<a href="commitment.html">Signed commitment</a> — Signed commitment.'],
         ['<a href="disclosure.html">الإفصاح الانتقائي</a> — الإفصاح الانتقائي.', '<a href="disclosure.html">Selective disclosure</a> — Selective disclosure.'],
         ['<a href="scan-diff.html">مقارنة الفحص</a> — مقارنة الفحص.', '<a href="scan-diff.html">Scan diff</a> — Scan diff.'],
