@@ -28,7 +28,10 @@
 
   // ---- reading one side ----
   function run(text) {
-    var r = M.analyze.analyze({ sources: [{ label: 'scan', text: text }] });
+    // This page holds its own fixed assumptions for both sides of the comparison, so a change in
+    // priority comes from the data and not from the settings. They are this page's choice, not the
+    // tool's editable default (src/core.js DEFAULTS), and the page says so under Assumptions.
+    var r = M.analyze.analyze({ Z: 10, Y: 5, sources: [{ label: 'scan', text: text }] });
     var assets = new Map(), algos = new Map();
     r.items.forEach(function (it) {
       var w = String(it.where || '').trim(), key = w ? 'w:' + w.toLowerCase() : 'i:' + String(it.text).toLowerCase();

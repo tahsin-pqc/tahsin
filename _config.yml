@@ -3,6 +3,13 @@
 # Dot-directories are excluded by default, so .well-known must be listed to be published.
 include:
   - ".well-known"
+  # Jekyll skips files and directories whose name starts with an underscore. Three of the vendored
+  # files the signed manifest lists do: they are reached from the bundled verifier, so the site must
+  # serve them or the manifest names a 404. `.nojekyll` would also fix it, but it would drop the
+  # exclude list below and publish the build files instead.
+  - "vendor/noble/hashes/_md.js"
+  - "vendor/noble/hashes/_u64.js"
+  - "vendor/noble/post-quantum/_crystals.js"
 # Build files that are not part of the site. They sit at the repository root, so without this list
 # GitHub Pages serves them; the verify page names what the site serves outside the signed set, and
 # these three have no business being in it. The Jekyll defaults are repeated because setting

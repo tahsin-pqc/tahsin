@@ -45,16 +45,16 @@ const SAMPLES = [
   },
 ];
 
-// Settings the tool's own sample run uses (src/ui.js loadSample: lifetimes 15 and 10) plus the
-// documented defaults from src/analyze.js. Nothing here is invented per chart.
-const SETTINGS = { Z: 10, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, juris: ['SA', 'AE'] };
+// The tool's own defaults, read from the engine itself (src/core.js DEFAULTS), so a number on this
+// page cannot disagree with the same number in the tool. Nothing here is invented per chart.
+const settings = M => Object.assign({}, M.core.DEFAULTS, { juris: ['SA', 'AE'] });
 
 function analyse(M, sample) {
   const sources = sample.files.map(f => {
     const text = fs.readFileSync(f.path, 'utf8');
     return { label: f.path.split('/').pop(), text, life: f.life, sens: f.sens, impact: f.impact, longSig: false };
   });
-  const st = M.analyze.sanitize(Object.assign({}, SETTINGS, { sources }));
+  const st = M.analyze.sanitize(Object.assign({}, settings(M), { sources }));
   return { a: M.analyze.analyze(st), sources };
 }
 
@@ -108,4 +108,4 @@ function boards() {
   return SAMPLES.map(s => board(M, s));
 }
 
-module.exports = { boards, SAMPLES, SETTINGS, MODS };
+module.exports = { boards, SAMPLES, settings, MODS };

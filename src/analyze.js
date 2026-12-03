@@ -31,7 +31,9 @@
     if (strong) return { pr: 'P0', why: ['مستخدم في توقيع أو شهادة أو سياق TLS/تشفير حيث الضعف قابل للاستغلال اليوم.', 'Used in a signature, certificate or TLS/cipher context where the weakness is exploitable today.'] };
     return { pr: 'P1', why: ['سياق الاستخدام غير محدد. متقادم وليس مكسورًا في كل حال: تحقّق من مكان استخدامه. يصبح P0 إذا كان يحمي توقيعًا أو اتصال TLS.', 'Usage context is not stated. Deprecated, not broken everywhere: confirm where it is used. It becomes P0 if it protects a signature or a TLS connection.'] };
   }
-  const defaults = () => ({ Z: 10, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
+  // The default assumptions live in one place (src/core.js DEFAULTS) so the tool, the dashboard and
+  // the scan-diff page cannot show different Z for the same asset.
+  const defaults = () => ({ Z: P.DEFAULTS.Z, Zopt: P.DEFAULTS.Zopt, Zcons: P.DEFAULTS.Zcons, Y: P.DEFAULTS.Y, team: P.DEFAULTS.team, rate: P.DEFAULTS.rate, units: Object.assign({}, P.DEFAULTS.units), org: '', juris: ['SA', 'AE'], sources: [] });
   function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
   // Stable key for the per-asset context: the asset text, lowercased and trimmed.
   const assetKey = text => String(text == null ? '' : text).toLowerCase().trim();
@@ -42,7 +44,7 @@
     const d = defaults(), keys = Object.keys(d.units), u = Object.assign({}, d.units, (s && s.units) || {});
     const st = Object.assign(d, s || {});
     st.units = {}; keys.forEach(k => st.units[k] = num(u[k], 0, 365, 1));
-    st.Y = num(st.Y, 0, 50, 5); st.Z = num(st.Z, 1, 100, 10); st.Zopt = num(st.Zopt, 1, 100, 25); st.Zcons = num(st.Zcons, 1, 100, 10);
+    st.Y = num(st.Y, 0, 50, P.DEFAULTS.Y); st.Z = num(st.Z, 1, 100, P.DEFAULTS.Z); st.Zopt = num(st.Zopt, 1, 100, P.DEFAULTS.Zopt); st.Zcons = num(st.Zcons, 1, 100, P.DEFAULTS.Zcons);
     st.team = Math.round(num(st.team, 1, 1000, 2)); st.rate = num(st.rate, 0, 1e7, 0);
     st.now = Math.round(num(st.now, 2000, 2200, new Date().getFullYear()));
     // The organisation name is free text the user types; strip bidi/control characters here too, or a
@@ -202,9 +204,11 @@
     counts.brokenNow = counts.weak;
     counts.withContext = list.filter(i => i.ctx && (i.ctx.cl || i.ctx.tl || i.ctx.ce)).length;
     counts.conflicts = conflicts.length;
-    // Readiness = progress on assets that need migration. Symmetric/hash/TLS-version assets rated OK by name are NOT counted as quantum-ready.
+    // Readiness = migrated assets over assets that need migration. One denominator for both numbers
+    // the page shows, so the percentage and the "1 / 14" beside it cannot disagree. Symmetric/hash/
+    // TLS-version assets rated OK by name are NOT counted as quantum-ready.
     const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
-    const progress = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
+    const progress = need ? Math.round(100 * counts.pqc / need) : null;
     const level = !n ? 'none' : counts.P0 ? 'critical' : counts.P1 ? 'high' : (counts.P2 || counts.P3 || counts.review) ? 'medium' : 'low';
     const days = list.reduce((a, i) => a + i.days, 0);
     const byType = {}; list.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
@@ -229,7 +233,8 @@
     // The share is kept as a numerator and a denominator, never as a single percentage headline:
     // it is an internal indicator and is not comparable across scans.
     // Migrated counts assets, so it is a whole number: a hybrid asset is in transition, not migrated,
-    // and is reported on its own line. The progress percentage gives hybrid half weight and says so.
+    // and is reported on its own line. The progress percentage uses the same numerator and the same
+    // denominator as this count.
     const migrated = counts.pqc;
     return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, migrated, need, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, version: VERSION };
   }

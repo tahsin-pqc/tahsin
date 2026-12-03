@@ -98,12 +98,19 @@
     var tr = '<table class="rank"><thead><tr><th>#</th><th>' + B('الشقيق', 'Sibling') + '</th><th>' + B('الجهة', 'Side') + '</th><th>' + B('الناتج', 'Result') + '</th></tr></thead><tbody>';
     (r.steps || []).forEach(function (s, i) { tr += '<tr><td dir="ltr">' + (i + 1) + '</td><td dir="ltr" class="mono">' + s.sibling.slice(0, 16) + '…</td><td>' + B(s.side === 'left' ? 'يسار' : 'يمين', s.side) + '</td><td dir="ltr" class="mono">' + s.hash.slice(0, 16) + '…</td></tr>'; });
     tr += '</tbody></table>';
-    var rec = '<div class="recbox"><b>' + B('السجل المكشوف', 'The disclosed record') + '</b><pre class="code" dir="ltr">' + esc(JSON.stringify(proof.disclosed.record, null, 2)) + '</pre></div>';
+    // A failure establishes nothing, so neither the disclosed record nor the list of what this proof
+    // establishes is printed after one: the checks and the verdict are, and nothing that reads as a
+    // claim of what was proven.
+    var failed = state === 'bad';
+    var rec = failed ? '' : '<div class="recbox"><b>' + B('السجل المكشوف', 'The disclosed record') + '</b><pre class="code" dir="ltr">' + esc(JSON.stringify(proof.disclosed.record, null, 2)) + '</pre></div>';
+    var establishes = failed
+      ? '<p class="muted">' + B('لا يُعرض هنا السجل المكشوف ولا بيان بما يثبته الدليل: التحقق فشل، والفشل لا يثبت شيئًا. صحّح الجذر أو الدليل ثم أعد التحقق.', 'The disclosed record and any statement of what the proof establishes are not shown here: the check failed, and a failure establishes nothing. Correct the root or the proof and verify again.') + '</p>'
+      : '<div class="twocols"><div><b>' + B('ما يثبته هذا الدليل', 'What this proof establishes') + '</b><ul><li>' + B('أن هذا السجل بالضبط، بملحه، هو أحد أوراق شجرة جذرها ما أدخلته.', 'That this exact record, with its salt, is one leaf of a tree whose root is the one you entered.') + '</li><li>' + B('أن العدد الكلي للسجلات في تلك الشجرة هو ' + proof.count + '.', 'That the tree holds ' + proof.count + ' records in total.') + '</li></ul></div>' +
+      '<div><b>' + B('ما لا يثبته', 'What it does not establish') + '</b><ul><li>' + B('أن السجل صحيح أو حديث أو مملوك لمن أرسله.', 'That the record is true, current, or belongs to whoever sent it.') + '</li><li>' + B('أن القائمة كاملة: قد يكون هناك سجل آخر لم يُذكر.', 'That the list is complete: another record may exist that was never committed to.') + '</li><li>' + B('هوية الموقّع، إلا إذا قارنت معرّف المفتاح بقناة تثق بها.', 'The signer identity, unless you compared the key ID over a channel you trust.') + '</li><li>' + B('أن هذا الجذر هو الجذر المنشور، إلا إذا حصلت عليه من مصدر مستقل.', 'That this root is the published root, unless you got it from an independent source.') + '</li></ul></div></div>';
     out.innerHTML = '<div class="verdict ' + state + '">' + verdict + '</div>' +
       '<ul class="checks">' + rows + '</ul>' +
       '<div class="kpis"><div class="kpi"><span class="k">' + B('السجلات في الشجرة', 'Records in the tree') + '</span><b dir="ltr">' + esc(String(proof.count)) + '</b></div><div class="kpi"><span class="k">' + B('موضع السجل', 'Record position') + '</span><b dir="ltr">' + esc(String(proof.index)) + '</b></div></div>' + rec +
-      '<div class="twocols"><div><b>' + B('ما يثبته هذا الدليل', 'What this proof establishes') + '</b><ul><li>' + B('أن هذا السجل بالضبط، بملحه، هو أحد أوراق شجرة جذرها ما أدخلته.', 'That this exact record, with its salt, is one leaf of a tree whose root is the one you entered.') + '</li><li>' + B('أن العدد الكلي للسجلات في تلك الشجرة هو ' + proof.count + '.', 'That the tree holds ' + proof.count + ' records in total.') + '</li></ul></div>' +
-      '<div><b>' + B('ما لا يثبته', 'What it does not establish') + '</b><ul><li>' + B('أن السجل صحيح أو حديث أو مملوك لمن أرسله.', 'That the record is true, current, or belongs to whoever sent it.') + '</li><li>' + B('أن القائمة كاملة: قد يكون هناك سجل آخر لم يُذكر.', 'That the list is complete: another record may exist that was never committed to.') + '</li><li>' + B('هوية الموقّع، إلا إذا قارنت معرّف المفتاح بقناة تثق بها.', 'The signer identity, unless you compared the key ID over a channel you trust.') + '</li><li>' + B('أن هذا الجذر هو الجذر المنشور، إلا إذا حصلت عليه من مصدر مستقل.', 'That this root is the published root, unless you got it from an independent source.') + '</li></ul></div></div>' +
+      establishes +
       ((r.steps || []).length ? '<details class="gd"><summary>' + B('خطوات حساب المسار', 'Path steps') + '</summary><div class="tw ranks">' + tr + '</div></details>' : '') +
       '<div class="row"><button class="qb ghost" id="vreport" type="button">' + B('تنزيل تقرير التحقق (JSON)', 'Download the verification report (JSON)') + '</button></div>';
     out.hidden = false;
@@ -113,7 +120,7 @@
       var rep = { tool: 'Tahsin', page: 'disclosure.html', kind: 'proof-verification-report', at: new Date().toISOString(), verdict: state === 'ok' ? 'valid' : state === 'warn' ? 'consistent-with-itself-only' : 'invalid',
         root_checked: root, proof_root: proof.root, commitment_root: doc ? doc.root : null, count: proof.count, index: proof.index,
         leaf_sha256: r.leaf || null, key_id: last.keyId, checks: checks,
-        disclosed_record: proof.disclosed.record,
+        disclosed_record: state === 'bad' ? null : proof.disclosed.record,
         note: 'Checks made in a browser against a root the verifier supplied. Not a certification; does not establish that the record is true or that the signer is who they claim.' };
       dl('proof-verification-report.json', JSON.stringify(rep, null, 2));
     });

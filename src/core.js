@@ -243,9 +243,11 @@
     const n = items.length;
     const c = s => items.filter(i => i.status === s).length;
     const counts = { total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid') };
-    // Same formula as the web engine (src/analyze.js): progress only over assets that need migration; symmetric/hash/TLS-version assets are not counted.
+    // Same formula as the web engine (src/analyze.js): migrated assets over assets that need
+    // migration, one denominator for every number shown. A hybrid asset is in transition, not
+    // migrated, and is reported on its own line; symmetric/hash/TLS-version assets are not counted.
     const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
-    const ready = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
+    const ready = need ? Math.round(100 * counts.pqc / need) : null;
     const maxSev = items.reduce((m, i) => Math.max(m, i.sev), 0);
     const level = !n ? 'none' : (counts.weak || items.some(i => i.sev === 4)) ? 'critical' : counts.vulnerable ? 'high' : counts.review ? 'medium' : 'low';
     return { items, list, counts, ready, level, maxSev };
@@ -344,8 +346,17 @@
     return m;
   }
 
+  // The one default assumption set. Every page that shows a number derived from these settings reads
+  // them here, so the tool, the dashboard and the scan-diff page cannot drift apart. Z is not a
+  // forecast and there is no consensus on it: the three Z values are editable scenarios, and the
+  // analyzer's input fields, board.js and the report all start from this object.
+  const DEFAULTS = Object.freeze({
+    Z: 15, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0,
+    units: Object.freeze({ tls: 3, cert: 4, code: 6, other: 5, weak: 2 }),
+  });
+
   root.PQCM = root.PQCM || {};
-  const api = { analyze, classify, parse, rsaSize, META, reportHTML, reportMD, T };
+  const api = { analyze, classify, parse, rsaSize, META, reportHTML, reportMD, T, DEFAULTS };
   root.PQCM.core = api;
   if (typeof module !== 'undefined') module.exports = api; else root.PQC = api;
 })(typeof window !== "undefined" ? window : globalThis);

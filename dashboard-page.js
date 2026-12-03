@@ -1,7 +1,7 @@
 // The dashboard page body and its script. Every number comes from board.js, which runs the real
 // engine at build time; nothing on this page counts, sums or classifies anything itself.
 const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
-// Digits inside Arabic prose reorder without an isolated run: <bdi dir="ltr"> keeps "Z = 10" a unit.
+// Digits inside Arabic prose reorder without an isolated run: <bdi dir="ltr"> keeps "Z = 15" a unit.
 const bdi = x => `<bdi dir="ltr">${x}</bdi>`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

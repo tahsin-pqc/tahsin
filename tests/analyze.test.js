@@ -51,7 +51,9 @@ test('a cleared assumption field falls back to its documented default, not to th
   assert.equal(blank.st.Y, d.Y);
   assert.equal(blank.st.team, d.team);
   assert.equal(blank.srcInfo[0].life, 10, 'an unset data lifetime is the documented 10 years');
-  assert.equal(blank.mosca.exposed, true);
+  // The Mosca verdict follows the defaults, whichever they are: a blank Y must not be read as 0.
+  assert.equal(blank.mosca.X + blank.mosca.Y, 10 + d.Y, 'an unset migration time is the default, not zero');
+  assert.equal(blank.mosca.exposed, blank.mosca.X + blank.mosca.Y > blank.st.Z);
   // An explicit zero is still zero, and a typed value still wins.
   assert.equal(M.util.num(0, 1, 100, 10), 1);
   assert.equal(M.util.num(' ', 1, 100, 10), 10);

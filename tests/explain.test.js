@@ -156,10 +156,13 @@ test('the same text reaches the report, the CSV and the JSON export', () => {
 });
 
 test('the Arabic sentence cannot reorder its arithmetic, and carries no invisible characters', () => {
-  const { e } = one('RSA-1024', { life: 15 });
+  const { a, e } = one('RSA-1024', { life: 15 });
   // In an RTL sentence the bidi algorithm reverses "2036 = 2041 - 5" and swaps the quotes around a
   // Latin file name. The markup isolates those runs; the plain text stays free of control characters.
-  assert.match(e.htmlAr, /<bdi dir="ltr" style="white-space:nowrap">2031 = 2036 \u2212 5<\/bdi>/);
+  // The years come from the engine's own timeline, so a change of default assumption cannot leave a
+  // stale year in this test.
+  const tl = a.timeline;
+  assert.match(e.htmlAr, new RegExp('<bdi dir="ltr" style="white-space:nowrap">' + tl.deadlineYear + ' = ' + tl.machineYear + ' \\u2212 ' + tl.Y + '</bdi>'));
   assert.match(e.htmlAr, /<bdi dir="ltr" style="white-space:nowrap">\u00abt\u00bb<\/bdi>/);
   const BIDI = /[\u061C\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/;
   assert.ok(!BIDI.test(e.ar), 'Arabic plain text carries a bidi control character');

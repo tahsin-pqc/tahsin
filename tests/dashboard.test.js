@@ -24,6 +24,21 @@ test('both samples are present, the small one first and selected by default', ()
   assert.ok(html.includes('class="smp on" data-key="small"'), 'the small sample is not the default');
 });
 
+// The landing page shows a sample readiness ring and a Mosca line. They are the small board's own
+// numbers, so they must move with the engine like every other figure.
+test('the landing page preview shows the small sample\'s own numbers', () => {
+  const b = boards()[0];
+  const home = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const ring = home.match(/<div class="ring" style="--p:(\d+)"><span>(\d+)%<\/span>/);
+  assert.ok(ring, 'the landing page has no readiness ring');
+  assert.strictEqual(+ring[1], b.progress, 'the ring width is not the sample readiness');
+  assert.strictEqual(+ring[2], b.progress, 'the ring number is not the sample readiness');
+  const line = home.match(/X \+ Y = (\d+) \+ (\d+) = (\d+) &gt; Z = (\d+)/);
+  assert.ok(line, 'the landing page has no Mosca line');
+  assert.deepStrictEqual(line.slice(1).map(Number), [b.mosca.X, b.mosca.Y, b.mosca.X + b.mosca.Y, b.mosca.Z],
+    'the Mosca line on the landing page is not the sample\'s own arithmetic');
+});
+
 test('the generated bank sample is byte-for-byte reproducible', () => {
   const r = spawnSync(process.execPath, ['scripts/make-sample-bank.js', '--check'], { cwd: root, encoding: 'utf8' });
   assert.strictEqual(r.status, 0, 'scripts/make-sample-bank.js --check failed: ' + (r.stderr || r.stdout));

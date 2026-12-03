@@ -145,11 +145,26 @@ test('a conflict names every source involved, and one asset seen once is never a
 });
 
 // Ranking honesty: the defaults, the exposure predicate and the at-risk count must agree with each other.
-test('the default Z is the conservative assumption, not a reassuring one', () => {
-  const { M } = require('./helpers');
-  const d = M.analyze.defaults();
-  assert.equal(d.Z, 10, 'default Z');
-  assert.equal(d.Zcons, d.Z, 'default Z equals the conservative scenario');
+// One default set, defined once in src/core.js, and every page that shows Z reads it there. Two pages
+// showing different Z for the same asset was a real defect (v1.20.24): the analyzer said 15 and the
+// dashboard 10, so the same asset had two exposure years.
+test('the default assumptions are defined once, and the three Z scenarios are distinct', () => {
+  const { M, read } = require('./helpers');
+  const d = M.analyze.defaults(), D = M.core.DEFAULTS;
+  assert.equal(d.Z, D.Z, 'analyzer default Z comes from core DEFAULTS');
+  assert.equal(d.Zopt, D.Zopt, 'analyzer default Z optimistic');
+  assert.equal(d.Zcons, D.Zcons, 'analyzer default Z conservative');
+  assert.equal(d.Y, D.Y, 'analyzer default Y');
+  assert.deepEqual(d.units, D.units, 'analyzer default effort units');
+  assert.ok(D.Zcons < D.Z && D.Z < D.Zopt, 'the three Z scenarios must be distinct and ordered');
+  // The analyzer's own input fields are what a reader sees first, so they must be the same numbers.
+  const tpl = read('tpl-main.html');
+  const val = id => (tpl.match(new RegExp('id="' + id + '"[^>]*value="([0-9.]+)"')) || [])[1];
+  assert.equal(+val('Z'), D.Z, 'the analyzer page input for Z');
+  assert.equal(+val('Zo'), D.Zopt, 'the analyzer page input for the optimistic Z');
+  assert.equal(+val('Zc'), D.Zcons, 'the analyzer page input for the conservative Z');
+  assert.equal(+val('Y'), D.Y, 'the analyzer page input for Y');
+  assert.equal(+val('team'), D.team, 'the analyzer page input for team size');
 });
 
 test('the timeline and the ranking use the same exposure predicate', () => {

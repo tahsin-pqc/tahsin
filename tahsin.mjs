@@ -246,9 +246,11 @@
     const n = items.length;
     const c = s => items.filter(i => i.status === s).length;
     const counts = { total: n, vulnerable: c('vulnerable'), weak: c('weak'), review: c('review'), ok: c('ok'), pqc: c('pqc'), hybrid: c('hybrid') };
-    // Same formula as the web engine (src/analyze.js): progress only over assets that need migration; symmetric/hash/TLS-version assets are not counted.
+    // Same formula as the web engine (src/analyze.js): migrated assets over assets that need
+    // migration, one denominator for every number shown. A hybrid asset is in transition, not
+    // migrated, and is reported on its own line; symmetric/hash/TLS-version assets are not counted.
     const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
-    const ready = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
+    const ready = need ? Math.round(100 * counts.pqc / need) : null;
     const maxSev = items.reduce((m, i) => Math.max(m, i.sev), 0);
     const level = !n ? 'none' : (counts.weak || items.some(i => i.sev === 4)) ? 'critical' : counts.vulnerable ? 'high' : counts.review ? 'medium' : 'low';
     return { items, list, counts, ready, level, maxSev };
@@ -347,8 +349,17 @@
     return m;
   }
 
+  // The one default assumption set. Every page that shows a number derived from these settings reads
+  // them here, so the tool, the dashboard and the scan-diff page cannot drift apart. Z is not a
+  // forecast and there is no consensus on it: the three Z values are editable scenarios, and the
+  // analyzer's input fields, board.js and the report all start from this object.
+  const DEFAULTS = Object.freeze({
+    Z: 15, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0,
+    units: Object.freeze({ tls: 3, cert: 4, code: 6, other: 5, weak: 2 }),
+  });
+
   root.PQCM = root.PQCM || {};
-  const api = { analyze, classify, parse, rsaSize, META, reportHTML, reportMD, T };
+  const api = { analyze, classify, parse, rsaSize, META, reportHTML, reportMD, T, DEFAULTS };
   root.PQCM.core = api;
   if (typeof module !== 'undefined') module.exports = api; else root.PQC = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -2539,7 +2550,9 @@
     if (strong) return { pr: 'P0', why: ['مستخدم في توقيع أو شهادة أو سياق TLS/تشفير حيث الضعف قابل للاستغلال اليوم.', 'Used in a signature, certificate or TLS/cipher context where the weakness is exploitable today.'] };
     return { pr: 'P1', why: ['سياق الاستخدام غير محدد. متقادم وليس مكسورًا في كل حال: تحقّق من مكان استخدامه. يصبح P0 إذا كان يحمي توقيعًا أو اتصال TLS.', 'Usage context is not stated. Deprecated, not broken everywhere: confirm where it is used. It becomes P0 if it protects a signature or a TLS connection.'] };
   }
-  const defaults = () => ({ Z: 10, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
+  // The default assumptions live in one place (src/core.js DEFAULTS) so the tool, the dashboard and
+  // the scan-diff page cannot show different Z for the same asset.
+  const defaults = () => ({ Z: P.DEFAULTS.Z, Zopt: P.DEFAULTS.Zopt, Zcons: P.DEFAULTS.Zcons, Y: P.DEFAULTS.Y, team: P.DEFAULTS.team, rate: P.DEFAULTS.rate, units: Object.assign({}, P.DEFAULTS.units), org: '', juris: ['SA', 'AE'], sources: [] });
   function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
   // Stable key for the per-asset context: the asset text, lowercased and trimmed.
   const assetKey = text => String(text == null ? '' : text).toLowerCase().trim();
@@ -2550,7 +2563,7 @@
     const d = defaults(), keys = Object.keys(d.units), u = Object.assign({}, d.units, (s && s.units) || {});
     const st = Object.assign(d, s || {});
     st.units = {}; keys.forEach(k => st.units[k] = num(u[k], 0, 365, 1));
-    st.Y = num(st.Y, 0, 50, 5); st.Z = num(st.Z, 1, 100, 10); st.Zopt = num(st.Zopt, 1, 100, 25); st.Zcons = num(st.Zcons, 1, 100, 10);
+    st.Y = num(st.Y, 0, 50, P.DEFAULTS.Y); st.Z = num(st.Z, 1, 100, P.DEFAULTS.Z); st.Zopt = num(st.Zopt, 1, 100, P.DEFAULTS.Zopt); st.Zcons = num(st.Zcons, 1, 100, P.DEFAULTS.Zcons);
     st.team = Math.round(num(st.team, 1, 1000, 2)); st.rate = num(st.rate, 0, 1e7, 0);
     st.now = Math.round(num(st.now, 2000, 2200, new Date().getFullYear()));
     // The organisation name is free text the user types; strip bidi/control characters here too, or a
@@ -2710,9 +2723,11 @@
     counts.brokenNow = counts.weak;
     counts.withContext = list.filter(i => i.ctx && (i.ctx.cl || i.ctx.tl || i.ctx.ce)).length;
     counts.conflicts = conflicts.length;
-    // Readiness = progress on assets that need migration. Symmetric/hash/TLS-version assets rated OK by name are NOT counted as quantum-ready.
+    // Readiness = migrated assets over assets that need migration. One denominator for both numbers
+    // the page shows, so the percentage and the "1 / 14" beside it cannot disagree. Symmetric/hash/
+    // TLS-version assets rated OK by name are NOT counted as quantum-ready.
     const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
-    const progress = need ? Math.round(100 * (counts.pqc + 0.5 * counts.hybrid) / need) : null;
+    const progress = need ? Math.round(100 * counts.pqc / need) : null;
     const level = !n ? 'none' : counts.P0 ? 'critical' : counts.P1 ? 'high' : (counts.P2 || counts.P3 || counts.review) ? 'medium' : 'low';
     const days = list.reduce((a, i) => a + i.days, 0);
     const byType = {}; list.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
@@ -2737,7 +2752,8 @@
     // The share is kept as a numerator and a denominator, never as a single percentage headline:
     // it is an internal indicator and is not comparable across scans.
     // Migrated counts assets, so it is a whole number: a hybrid asset is in transition, not migrated,
-    // and is reported on its own line. The progress percentage gives hybrid half weight and says so.
+    // and is reported on its own line. The progress percentage uses the same numerator and the same
+    // denominator as this count.
     const migrated = counts.pqc;
     return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, migrated, need, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, version: VERSION };
   }
@@ -3108,7 +3124,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
       T('تصنيف آلي بقواعد على أسماء الخوارزميات. ليس تدقيقًا ولا استشارة قانونية أو امتثال، ولا يثبت الامتثال لأي جهة رقابية.', 'Rule-based classification on algorithm names. Not an audit, not legal or compliance advice, and it does not prove compliance with any regulator.'),
       T('لا يفحص شبكة ولا يتحقق من الخوادم: ما يقدمه الاكتشاف أسماء من سجلات عامة (شفافية الشهادات وDNS) لنطاق تكتبه. جودة النتيجة من جودة مخرجات الماسحات المدخلة، والأصول التي فاتت الماسح غير موجودة هنا.', 'It does not scan a network or check servers: discovery only suggests names from public records (Certificate Transparency and DNS) for a domain you type. Quality depends on the scanner output provided, and assets the scanner missed are not here.'),
       T('الخوارزميات غير المعروفة تُعلَّم "للمراجعة" وليست "آمنة". دور الخوارزمية (توقيع أم تبادل مفاتيح) يُستنتج من الاسم وقد يخطئ.', 'Unknown algorithms are marked "review", not "safe". The role of an algorithm (signature vs key exchange) is inferred from its name and can be wrong.'),
-      T('نسبة التقدم = (أصول PQC + نصف الهجين) ÷ الأصول التي تحتاج انتقالًا أو أنجزته. أصول AES-256 وSHA-256 وإصدار TLS 1.3 لا تُحتسب "جاهزة كمّيًا" تلقائيًا (تُعرض كـ"كلاسيكي")، لأن جاهزيتها تتوقف على التنفيذ وإدارة المفاتيح وتبادل المفاتيح داخل البروتوكول. ليست درجة معتمدة.', 'Progress = (PQC assets + half of hybrid) / assets that need migration or already migrated. AES-256, SHA-256 and the TLS 1.3 version are not counted as "quantum-ready" automatically (shown as "classical"): that depends on implementation, key management and the key exchange inside the protocol. Not a certified score.'),
+      T('نسبة التقدم = الأصول المنقولة (PQC) ÷ الأصول التي تحتاج انتقالًا أو أنجزته، والبسط والمقام نفسهما في الكسر المعروض بجانبها. الأصل الهجين في طور الانتقال ويُعرض في بطاقة مستقلة ولا يُحتسب في النسبة. أصول AES-256 وSHA-256 وإصدار TLS 1.3 لا تُحتسب "جاهزة كمّيًا" تلقائيًا (تُعرض كـ"كلاسيكي")، لأن جاهزيتها تتوقف على التنفيذ وإدارة المفاتيح وتبادل المفاتيح داخل البروتوكول. ليست درجة معتمدة.', 'Progress = migrated (PQC) assets / assets that need migration or already migrated, the same numerator and denominator as the count shown beside it. A hybrid asset is in transition, is shown in its own card and is not counted. AES-256, SHA-256 and the TLS 1.3 version are not counted as "quantum-ready" automatically (shown as "classical"): that depends on implementation, key management and the key exchange inside the protocol. Not a certified score.'),
       T('تُعالج الملفات والنصوص داخل متصفحك ولا تُرسل إلى أي خادم لنا؛ لا يوجد خادم لنا. الاستثناء الوحيد: عند ضغطك زر الاكتشاف تُرسل أسماء النطاقات التي تكتبها إلى أربع خدمات عامة (crt.sh وapi.certspotter.com وdns.google وcloudflare-dns.com) ويُقرأ ردّها؛ لا يُرسل أي ملف ولا أي محتوى آخر، ولا يحدث أي طلب إن لم تضغط الزر.', 'Files and text are processed in your browser and are not sent to any server of ours; we run no server. The one exception: when you press Discover, the domain names you type are sent to four public services (crt.sh, api.certspotter.com, dns.google and cloudflare-dns.com) and their answer is read; no file and no other content is sent, and no request happens if you do not press the button.')].map(x => `<li>${x}</li>`).join('')}</ul><p class="muted">${T('تاريخ التقرير', 'Report date')}: ${esc(date)} · ${T('إصدار المحرك', 'Engine version')} ${esc(a.version.engine)} · ${T('قواعد بتاريخ', 'rules dated')} ${esc(a.version.rules)}</p></section></article>`;
     return labelTables(h);
   }
