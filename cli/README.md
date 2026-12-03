@@ -35,7 +35,7 @@ Per-system steps, what has and has not been run on a real machine, and the `pqch
 
 Kali / Debian (package built in CI in a Kali container):
 ```
-sudo apt install ./pqcheck_1.21.0_all.deb      # needs nodejs >= 18; recommends nmap tshark sslyze testssl.sh
+sudo apt install ./pqcheck_1.21.1_all.deb      # needs nodejs >= 18; recommends nmap tshark sslyze testssl.sh
 ```
 Any Unix with Node 18+ (no root needed, installs to ~/.local; verifies a SHA-256 before installing):
 ```

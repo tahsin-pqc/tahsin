@@ -24,7 +24,7 @@ Until the release workflow is green, the Windows and macOS routes below that use
 ## Kali Linux / Debian / Ubuntu
 
 ```
-sudo apt install ./pqcheck_1.21.0_all.deb     # needs nodejs >= 18
+sudo apt install ./pqcheck_1.21.1_all.deb     # needs nodejs >= 18
 pqcheck selftest
 ```
 No .deb yet? Use the Node route: `sudo apt install nodejs`, then `sh install.sh` (installs under /usr/local as root, else ~/.local; checks SHA-256 against SHA256SUMS-cli.txt, or use `PQCHECK_FILE=./pqcheck.js sh install.sh` offline). Optional extras Tahsin only reads files from: `sudo apt install nmap tshark sslyze testssl.sh`. Remove: `sudo apt remove pqcheck`.

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs the pqcheck command-line tool. Needs Node.js 18 or newer. Does not need root: without root it installs under ~/.local.
 #   curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/latest/download/install.sh | sh
-# Options (environment): PQCHECK_VERSION=1.21.0  PREFIX=/usr/local  PQCHECK_FILE=/path/to/pqcheck.js (offline install from a file you already hold)
+# Options (environment): PQCHECK_VERSION=1.21.1  PREFIX=/usr/local  PQCHECK_FILE=/path/to/pqcheck.js (offline install from a file you already hold)
 set -eu
 REPO="tahsin-pqc/tahsin"
 say() { printf '%s\n' "$*"; }
