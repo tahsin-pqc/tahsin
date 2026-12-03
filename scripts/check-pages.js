@@ -7,7 +7,10 @@
 //   runs. A script or stylesheet whose integrity hash does not match its file is refused by the
 //   browser, so the page loads without code or without its design.
 // - script-src 'self' on a page that loads no external script is a widening with nothing to show for
-//   it: it lets any same-origin file run if a sink ever appears.
+//   it: it lets any same-origin file run if a sink ever appears. Two cases are not a widening and are
+//   allowed: a page that starts a same-origin worker (worker-src 'self') runs that worker's own scripts
+//   under script-src, and 'wasm-unsafe-eval' is not a script source at all, so neither counts as a
+//   script hash and neither is reported.
 // - A stylesheet a page loads is not pinned in the browser, so the published hash list is what covers
 //   it: every stylesheet must be named in SHA256SUMS.txt, and so must the fonts it calls.
 //
@@ -22,7 +25,7 @@ const { navHtml, footerHtml } = require(path.join(__dirname, '..', 'nav.js'));
 
 const NAV_PAGES = ['404.html', 'api.html', 'checklist.html', 'copyright.html', 'dashboard.html', 'developers.html',
   'docs.html', 'evidence-pack.html', 'faq.html', 'glossary.html', 'migration-plan.html', 'playbook.html',
-  'privacy.html', 'quantum.html', 'readiness-badge.html', 'scan-diff.html', 'services.html', 'sitemap.html',
+  'privacy.html', 'quantum.html', 'readiness-badge.html', 'scan-diff.html', 'services.html', 'sitemap.html', 'sql.html',
   'terms.html', 'tools.html', 'trust.html', 'verify.html'];
 const PAGES = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html') && f !== 'tpl-main.html').sort();
 
@@ -58,16 +61,20 @@ function check(file) {
     const want = new Set([...seen].map(sha));
     const bare = list.map(x => x.replace(/^'|'$/g, ''));
     // sha384 entries are subresource-integrity pins for external scripts, not inline-script hashes
+    // Keywords are not hashes. 'wasm-unsafe-eval' in particular is what lets a page instantiate a wasm
+    // module (sql.js does); counting it as a hash reported it as one no script matches, which is wrong.
+    const KEYWORDS = new Set(['self', 'none', 'unsafe-inline', 'unsafe-eval', 'wasm-unsafe-eval', 'strict-dynamic', 'report-sample']);
+    // sha384 entries are subresource-integrity pins for external scripts, not inline-script hashes
     const pinned = new Set(bare.filter(x => x.startsWith('sha384-')));
-    // A keyword in script-src is not a hash: 'self' and 'none' are sources, 'wasm-unsafe-eval' is what a
-    // page that compiles WebAssembly needs, and sha384 entries are pins for external scripts. Only real
-    // sha256/sha512 tokens are compared with the page's inline scripts.
-    const has = new Set(bare.filter(x => /^sha(256|512)-/.test(x)));
+    const has = new Set(bare.filter(x => !KEYWORDS.has(x) && !x.startsWith('sha384-') && !x.startsWith('nonce-')));
     const missing = [...want].filter(h => !has.has(h));
     const extra = [...has].filter(h => !want.has(h));
     if (missing.length) problems.push('the CSP is missing the hash of ' + missing.length + ' inline script(s), so the menu or the file labels never run');
     if (extra.length) problems.push('the CSP lists ' + extra.length + ' hash(es) no inline script on the page matches');
     const external = /<script[^>]*\ssrc=/.test(s);
+    // A page that starts a same-origin worker needs 'self' in script-src even when it loads no script by
+    // tag: the worker's own importScripts() calls are checked against script-src, not against worker-src.
+    const workerSelf = /worker-src ([^;]*)/.test(csp[1]) && /\bself\b/.test((/worker-src ([^;]*)/.exec(csp[1]) || [, ''])[1]);
     if (external && !bare.includes('self')) problems.push("the page loads src/ scripts but script-src has no 'self'");
     // every external script is pinned by its own bytes, and the pin is admitted by the CSP
     (s.match(/<script\s+src="[^"]+"[^>]*>/g) || []).forEach(tag => {
@@ -76,7 +83,7 @@ function check(file) {
       if (int[1] !== sri(src)) problems.push(src + ' has an integrity hash that does not match the file');
       if (!pinned.has(int[1])) problems.push(src + ' integrity hash is not in script-src');
     });
-    if (!external && bare.includes('self')) problems.push("script-src allows 'self' but the page loads no external script");
+    if (!external && !workerSelf && bare.includes('self')) problems.push("script-src allows 'self' but the page loads no external script and starts no same-origin worker");
   }
   // The stylesheets are the one local file a page loads that the browser does not pin: design.css and
   // components.css are linked with a ?v= cache-buster and no integrity attribute, so a swapped file is

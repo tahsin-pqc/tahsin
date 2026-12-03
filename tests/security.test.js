@@ -129,3 +129,42 @@ test('every file a page loads is listed in the published hash manifest', () => {
     .filter(x => !listed.has(x));
   assert.deepStrictEqual(absent, [], 'loaded by a page but not listed in SHA256SUMS.txt');
 });
+
+// The published hash manifest is the only thing that covers files a page does not pin in the browser,
+// and the collector can only see files a tag names. These two tests hold the line on what it must
+// contain: every vendored file, and every script at the repository root, is either signed or listed as
+// excluded with a reason. A new vendored file or a new root script fails here until someone decides
+// what it is, which is the point: an unsigned executable file that a release serves is exactly the gap
+// this manifest exists to close.
+test('every vendored file and every root script is signed or excluded with a reason', () => {
+  const { vendorFiles, RUNTIME_LOADED, EXCLUDED } = require(path.join(root, 'hash-assets.js'));
+  // The committed manifest is the source of truth here, not what the collector would produce: a file
+  // that the collector adds but nobody regenerated SHA256SUMS.txt for is not signed either.
+  const listed = new Set(fs.readFileSync(path.join(root, 'SHA256SUMS.txt'), 'utf8').split('\n')
+    .filter(l => l && !l.startsWith('#')).map(l => l.trim().split(/\s+/)[1]));
+  const vendor = vendorFiles();
+  assert.ok(vendor.length >= 10, 'expected the vendored library under vendor/, found ' + vendor.length + ' file(s)');
+  assert.deepStrictEqual(vendor.filter(f => !listed.has(f)), [], 'vendored file not in the published manifest');
+  const roots = fs.readdirSync(root).filter(f => /\.(js|mjs)$/.test(f)).sort();
+  const undeclared = roots.filter(f => !listed.has(f) && !Object.prototype.hasOwnProperty.call(EXCLUDED, f));
+  assert.deepStrictEqual(undeclared, [], 'root script neither signed nor excluded: add it to RUNTIME_LOADED or EXCLUDED in hash-assets.js with a reason');
+  for (const [f, why] of Object.entries(EXCLUDED)) {
+    assert.ok(fs.existsSync(path.join(root, f)), 'EXCLUDED names a file that is not there: ' + f);
+    assert.ok(typeof why === 'string' && why.length > 10, 'EXCLUDED entry has no reason: ' + f);
+    assert.ok(!listed.has(f), 'a file cannot be both signed and excluded: ' + f);
+  }
+  for (const [f, why] of RUNTIME_LOADED) {
+    assert.ok(listed.has(f), 'a declared runtime-loaded file is not in the manifest: ' + f);
+    assert.ok(typeof why === 'string' && why.length > 10, 'RUNTIME_LOADED entry has no reason: ' + f);
+  }
+});
+
+test('SHA256SUMS.txt is exactly what the collector produces now', () => {
+  const { publishedFiles } = require(path.join(root, 'hash-assets.js'));
+  const crypto = require('node:crypto');
+  const files = publishedFiles();
+  const want = files.map(f => crypto.createHash('sha256').update(fs.readFileSync(path.join(root, f))).digest('hex') + '  ' + f);
+  const have = fs.readFileSync(path.join(root, 'SHA256SUMS.txt'), 'utf8').split('\n')
+    .filter(l => l && !l.startsWith('#')).map(l => l.trim());
+  assert.deepStrictEqual(have, want, 'SHA256SUMS.txt is stale: run node hash-assets.js');
+});

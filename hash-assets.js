@@ -1,9 +1,10 @@
 // The published hash manifest: SHA-256 of every file a release ships, in sha256sum format.
 // The list is collected, not written by hand: every page at the repository root (except the page
 // template), every script and stylesheet those pages load, the fonts and images those stylesheets
-// name, the two ES modules and the sitemap. A page or a script added later is therefore in the
-// manifest without anyone remembering to add it, and the test in tests/publish.test.js fails if a
-// published page or a loaded script is missing from it.
+// name, the two ES modules, the sitemap, and everything under vendor/. A page or a script added later
+// is therefore in the manifest without anyone remembering to add it, and the tests in
+// tests/security.test.js fail if a published page, a loaded script, a vendored file or a root script
+// is missing from it.
 // Run after the generators (node build-esm.js && npm run build && node gen-pages.js).
 //   node hash-assets.js          write SHA256SUMS.txt
 //   node hash-assets.js --check  fail if the committed SHA256SUMS.txt is stale (CI runs this)
@@ -11,6 +12,75 @@ const fs = require('fs'), crypto = require('crypto'), path = require('path');
 const version = require('./package.json').version;
 // The ?v=<hash> cache-buster and any fragment are not part of the file a browser requests.
 const local = ref => String(ref).split('?')[0].split('#')[0];
+
+// Files that only JavaScript loads at runtime. A file named in a fetch(), an import() or a new Worker()
+// appears in no tag, so the collector below cannot see it, and inferring it from the code would be a
+// guess: the code can build a path at runtime. So the ones this repository publishes are declared here
+// by hand, each with the reason it is published. The developer module and its pinned predecessors are
+// on this list because other sites import them at runtime from the URLs developers.html hands out, not
+// because a page of this site loads them.
+// Add a line whenever a page starts loading a file from JavaScript. tests/security.test.js fails when a
+// file under vendor/ or a script at the repository root is in neither this list nor EXCLUDED below, so
+// the next runtime-loaded file cannot slip in unnamed.
+const RUNTIME_LOADED = [
+  ['tahsin.mjs', 'developer module: imported at runtime by other sites from this URL, which moves with each release'],
+  ['tahsin-0.4.0.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
+  ['tahsin-0.4.1.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
+  ['tahsin-0.4.2.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
+  ['tahsin-0.4.3.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
+  ['tahsin-' + version + '.mjs', 'version-pinned developer module: the URL developers.html tells people to import'],
+  ['sql-worker.js', 'the SQL console starts it with new Worker(): it runs sql.js off the page thread and no tag names it'],
+];
+
+// Scripts at the repository root that are not in the manifest, each with the reason it is not. They are
+// Node build tools: a maintainer or CI runs them, and no page loads them, so their bytes never reach a
+// visitor's browser. Signing them would put the build tooling in the artifact list and force a new
+// signature over a set of bytes no visitor receives every time a tool is edited.
+// A new root script that is neither signed nor listed here fails the build, which is the point: someone
+// has to decide what it is before the release can be signed.
+const EXCLUDED = {
+  'board.js': 'build library: computes the dashboard sample tables at build time, inlined into dashboard.html',
+  'build-esm.js': 'build tool: generates the developer module from src/',
+  'build.js': 'build tool: assembles the engine bundle the pages inline',
+  'check-repro.js': 'build check: fails when a published page differs from its generator',
+  'cli.js': 'command-line entry point: run by a maintainer or CI, never loaded by a page',
+  'commit-build.js': 'generator: writes commitment.html and disclosure.html',
+  'commit-core.js': 'build library: the commitment page logic, inlined at build time',
+  'commit-page.js': 'build library: the commitment page script, inlined at build time',
+  'commit-ui.js': 'build library: used by commit-build.js at build time',
+  'csp.js': 'build library: builds the CSP hash lists',
+  'dashboard-page.js': 'build library: the dashboard script, inlined into dashboard.html at build time',
+  'dev-page.js': 'generator: writes developers.html',
+  'disclosure-page.js': 'generator: writes disclosure.html',
+  'eslint.config.mjs': 'lint configuration: read by ESLint, not loaded by a page',
+  'gen-pages.js': 'generator: writes the static pages',
+  'hash-assets.js': 'this script: writes the manifest',
+  'integrity.js': 'build library: SRI hashes for the pages',
+  'learn-pages.js': 'generator: writes docs.html, trust.html and the other learning pages',
+  'nav.js': 'build library: the shared menu and footer',
+  'pqsign.js': 'build library: ML-DSA-65 signing, inlined into the signing pages at build time',
+  'sql-page.js': 'build library: the SQL console page script, inlined into sql.html at build time',
+  'verify-offline.js': 'build library: the offline verifier, inlined into verify.html at build time',
+  'verify-page.js': 'build tool: builds the inline bundle verify.html carries',
+};
+
+// Everything under vendor/ is code this repository publishes, and the bundle built from it is the code a
+// visitor's browser runs to check a signature: sign all of it, not only the file a tag happens to name.
+// Collected by walking the directory, so a vendored file added later is signed without anyone
+// remembering to add it. A file that should not be published belongs outside vendor/, not in an
+// exception here.
+function vendorFiles() {
+  const out = [];
+  const walk = dir => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.posix.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.isFile()) out.push(p);
+    }
+  };
+  if (fs.existsSync('vendor')) walk('vendor');
+  return out.sort();
+}
 
 function publishedFiles() {
   const pages = fs.readdirSync('.').filter(f => f.endsWith('.html') && f !== 'tpl-main.html').sort();
@@ -24,7 +94,7 @@ function publishedFiles() {
     // dropped by the filter below, since they are not files this repository serves.
     for (const m of html.matchAll(/<link\b[^>]*\bhref="([^"]+)"[^>]*>/gi)) refs.add(local(m[1]));
   }
-  const fixed = ['tahsin.mjs', 'tahsin-' + version + '.mjs', 'sitemap.xml',
+  const fixed = ['sitemap.xml',
     // The files a reviewer needs to check the release with openssl instead of our code, and the
     // worked examples /verify points at. They are published, so they are in the manifest too.
     'proof/message.txt', 'proof/signature.b64', 'proof/public-key.pem',
@@ -55,21 +125,27 @@ function publishedFiles() {
     for (const m of text.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)) add(m[1]);
     for (const m of text.matchAll(/@import\s+(?:url\()?['"]?([^'")\s;]+)/gi)) add(m[1]);
   }
-  return [...new Set([...pages, ...refs, ...fixed])]
+  return [...new Set([...pages, ...refs, ...fixed, ...RUNTIME_LOADED.map(e => e[0]), ...vendorFiles()])]
     .filter(f => f && f !== 'verify.html' && !/^(https?:)?\/\//i.test(f) && fs.existsSync(f))
     .sort();
 }
 
-const files = publishedFiles();
-const rows = files.map(f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex') + '  ' + f);
-const body = '# Tahsin ' + version + ' published files, SHA-256 (sha256sum format)\n' +
+function main() {
+  const files = publishedFiles();
+  const rows = files.map(f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex') + '  ' + f);
+  const body = '# Tahsin ' + version + ' published files, SHA-256 (sha256sum format)\n' +
   '# Generated by hash-assets.js after the generators. CI fails if this file is stale.\n' +
   rows.join('\n') + '\n';
-if (process.argv.includes('--check')) {
+  if (process.argv.includes('--check')) {
   const have = fs.existsSync('SHA256SUMS.txt') ? fs.readFileSync('SHA256SUMS.txt', 'utf8') : '';
   if (have.trimEnd() !== body.trimEnd()) { console.error('SHA256SUMS.txt is stale: run node hash-assets.js'); process.exit(1); }
   console.log('SHA256SUMS.txt matches the published files (' + rows.length + ')');
-} else {
+  } else {
   fs.writeFileSync('SHA256SUMS.txt', body);
   console.log(body);
+  }
 }
+
+if (require.main === module) main();
+
+module.exports = { publishedFiles, vendorFiles, RUNTIME_LOADED, EXCLUDED };
