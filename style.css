@@ -146,3 +146,6 @@ details.whyx{margin-top:4px;font-size:.8rem}details.whyx summary{cursor:pointer;
 
 /* the "no severity" badge from the report builder is a flat grey fill; on screen it becomes a neutral chip */
 [style*="background:#7a7a7a"]{background:var(--surf2)!important;color:var(--mut)!important;border:1px solid var(--line)}
+
+/* native file inputs keep the browser's own button width; keep them inside their field on narrow screens */
+input[type=file]{max-width:100%;min-width:0}
