@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tahsin readiness attestation | شهادة جاهزية تحصين</title>
+<style>
+:root{--bg:#0e1621;--card:#16212f;--line:#2a3a4f;--tx:#e8eef6;--mut:#9fb0c4;--ac:#3ec7a3;--ok:#2fbf71;--bad:#e5484d;--warn:#e8a23a;--in:#0b121b}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Arabic",Tahoma,Arial,sans-serif}
+[dir=rtl] body,body[dir=rtl]{font-family:"Noto Sans Arabic","Segoe UI",Tahoma,system-ui,Arial,sans-serif}
+header{border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:1.15rem;margin:0}
+header small{color:var(--mut);display:block;font-size:.8rem}
+main{max-width:880px;margin:0 auto;padding:20px}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+button.pri{background:var(--ac);color:#04231b;border-color:var(--ac);font-weight:600}
+button.dng{border-color:var(--bad);color:#ffb3b5}
+button[aria-selected=true]{border-color:var(--ac);color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}
+.card h2{margin:0 0 8px;font-size:1.05rem}
+label{display:block;margin:10px 0 4px;color:var(--mut);font-size:.9rem}
+input[type=text],input[type=date],select,textarea{width:100%;font:inherit;background:var(--in);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:9px}
+textarea{min-height:150px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;direction:ltr;text-align:left}
+.q{border-top:1px solid var(--line);padding:10px 0}
+.q:first-of-type{border-top:0}
+.q p{margin:0 0 6px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opts label{display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:3px 12px;cursor:pointer;font-size:.9rem}
+.opts input:checked+span{color:var(--ac);font-weight:700}
+.note{background:#2a2112;border:1px solid var(--warn);border-radius:10px;padding:12px;color:#ffd9a0;font-size:.92rem}
+.limit{background:#142233;border:1px solid var(--line);border-inline-start:4px solid var(--warn);border-radius:8px;padding:12px;font-size:.92rem}
+.mono,code{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;unicode-bidi:isolate;word-break:break-all;font-size:.82rem}
+.status{border-radius:12px;padding:16px;border:2px solid;margin:12px 0;font-size:1.1rem;font-weight:700}
+.status small{display:block;font-weight:400;font-size:.9rem;margin-top:4px}
+.s-ok{border-color:var(--ok);background:#0f2a1b;color:#9af0bf}
+.s-bad{border-color:var(--bad);background:#2d1214;color:#ffb3b5}
+.s-nv{border-color:var(--warn);background:#2a2112;color:#ffd9a0}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0}
+dt{color:var(--mut)}dd{margin:0;min-width:0}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+td,th{border-top:1px solid var(--line);padding:6px;text-align:start;vertical-align:top}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mut);margin-bottom:8px}
+.drop.over{border-color:var(--ac);color:var(--ac)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.hide{display:none}
+footer{color:var(--mut);font-size:.8rem;text-align:center;padding:24px 20px}
+.badge{display:inline-block;border-radius:6px;padding:0 8px;font-size:.8rem;border:1px solid var(--warn);color:var(--warn);margin-inline-start:8px}
+@media(max-width:520px){main{padding:12px}dl{grid-template-columns:1fr}dt{margin-top:6px}header{padding:10px 12px}.card{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 data-i="title"></h1><small data-i="offline"></small></div>
+  <div class="bar" role="tablist">
+    <button id="tabA" role="tab" data-i="tabA"></button>
+    <button id="tabV" role="tab" data-i="tabV"></button>
+    <button id="langBtn" aria-label="Language / اللغة">العربية</button>
+  </div>
+</header>
+<main>
+<section id="pgA">
+  <div class="limit" data-i="limit"></div>
+
+  <div class="card"><h2 data-i="h1"></h2>
+    <label for="org" data-i="org"></label><input type="text" id="org" maxlength="120" autocomplete="off">
+    <label for="scope" data-i="scope"></label><input type="text" id="scope" maxlength="200" autocomplete="off">
+  </div>
+
+  <div class="card"><h2 data-i="h2"></h2><p style="color:var(--mut);margin-top:0" data-i="h2d"></p><div id="qs"></div></div>
+
+  <div class="card"><h2 data-i="h3"></h2><p style="color:var(--mut);margin-top:0" data-i="h3d"></p>
+    <input type="file" id="inv" aria-label="inventory">
+    <div id="invInfo" class="mono" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card"><h2 data-i="h4"></h2><p style="color:var(--mut);margin-top:0" data-i="h4d"></p>
+    <div id="keyInfo" class="mono"></div>
+    <label><input type="checkbox" id="exportable"> <span data-i="exportable"></span></label>
+    <div class="row">
+      <button id="genKey" class="pri" data-i="genKey"></button>
+      <button id="expKey" class="dng hide" data-i="expKey"></button>
+      <button id="impKeyBtn" data-i="impKey"></button>
+      <button id="delKey" class="hide" data-i="delKey"></button>
+    </div>
+    <input type="file" id="impKeyFile" class="hide" accept=".json,application/json">
+  </div>
+
+  <div class="card"><h2 data-i="h5"></h2>
+    <label for="exp" data-i="exp"></label><input type="date" id="exp">
+    <p style="color:var(--mut);font-size:.88rem" data-i="expd"></p>
+    <div class="row"><button id="sign" class="pri" data-i="sign"></button></div>
+    <div id="err" class="note hide" style="margin-top:10px"></div>
+  </div>
+
+  <div id="out" class="card hide"><h2 data-i="h6"></h2>
+    <div class="status s-ok" id="signedMsg"></div>
+    <dl id="outSum"></dl>
+    <label for="art" data-i="artLbl"></label>
+    <textarea id="art" readonly></textarea>
+    <div class="row"><button id="dl" class="pri" data-i="dl"></button><button id="cp" data-i="cp"></button><button id="toV" data-i="toV"></button></div>
+  </div>
+</section>
+
+<section id="pgV" class="hide">
+  <div class="limit" data-i="limit"></div>
+  <div class="card"><h2 data-i="v1"></h2>
+    <div class="drop" id="drop" data-i="drop"></div>
+    <input type="file" id="vfile" class="hide">
+    <label for="vtxt" data-i="paste"></label>
+    <textarea id="vtxt" spellcheck="false"></textarea>
+    <label for="vinv" data-i="vinv"></label><input type="file" id="vinv">
+    <div id="vinvInfo" class="mono"></div>
+    <label for="vfp" data-i="vfp"></label><input type="text" id="vfp" class="mono" autocomplete="off" dir="ltr">
+    <div class="row"><button id="verify" class="pri" data-i="verify"></button><button id="vclear" data-i="clear"></button></div>
+  </div>
+  <div id="vres"></div>
+</section>
+</main>
+<footer data-i="foot"></footer>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const FORMAT="tahsin-attestation/1", ALG="ECDSA-P256-SHA256";
+const QS=[
+["inventory","We have an inventory of where cryptography is used (TLS, SSH, certificates, code, keys).","لدينا جرد لأماكن استخدام التشفير (TLS وSSH والشهادات والشيفرة والمفاتيح)."],
+["owner","A named person or team owns the post-quantum migration.","يوجد شخص أو فريق محدد مسؤول عن الانتقال إلى التشفير ما بعد الكمّي."],
+["classify","Algorithms in use are classified by quantum risk (for example RSA, ECC and DH versus AES-256 and SHA-2/3).","صُنّفت الخوارزميات المستخدمة حسب الخطر الكمّي (مثل RSA وECC وDH مقابل AES-256 وSHA-2/3)."],
+["longlived","We identified data that must stay confidential for 10 years or more.","حددنا البيانات التي يجب أن تبقى سرّية لمدة 10 سنوات أو أكثر."],
+["vendors","We asked critical vendors for their post-quantum roadmap.","طلبنا من الموردين الحرجين خارطة طريقهم للتشفير ما بعد الكمّي."],
+["agility","Systems can change algorithms through configuration, without a rebuild.","يمكن للأنظمة تغيير الخوارزميات عبر الإعدادات دون إعادة بناء."],
+["hybrid","We tested hybrid or post-quantum key exchange (for example ML-KEM) outside production.","اختبرنا تبادل المفاتيح الهجين أو ما بعد الكمّي (مثل ML-KEM) خارج بيئة الإنتاج."],
+["plan","A written, dated migration plan has been approved by management.","توجد خطة انتقال مكتوبة ومؤرخة اعتمدتها الإدارة."],
+["regulator","We mapped the regulator requirements that apply to us.","حدّدنا متطلبات الجهة التنظيمية التي تنطبق علينا."],
+["review","The plan was reviewed in the last 12 months.","روجعت الخطة خلال آخر 12 شهراً."]];
+const OPTS=[["yes",2,"Yes","نعم"],["partial",1,"Partly","جزئياً"],["no",0,"No","لا"],["unknown",0,"Don't know","لا أعرف"]];
+const LIMIT_EN="This signature proves only that this file is the one that was signed and has not changed since. It does not prove that the claims in it are true. A self-signed attestation is only as trustworthy as the person or organisation that signed it. Check who holds the key, and treat a readiness claim as stale after its expiry date.";
+const LIMIT_AR="يثبت هذا التوقيع فقط أن هذا الملف هو الذي جرى توقيعه وأنه لم يتغيّر منذ ذلك الحين. ولا يثبت أن ما فيه من ادعاءات صحيح. والشهادة الموقّعة ذاتياً لا تزيد موثوقيتها عن موثوقية من وقّعها. تحقق ممن يملك المفتاح، واعتبر ادعاء الجاهزية قديماً بعد تاريخ انتهائه.";
+const T={en:{
+title:"Readiness attestation",offline:"Runs entirely in this page. No server, no network, no account. Your answers and files stay on this device.",
+tabA:"Create",tabV:"Verify",limit:"Honest limit: "+LIMIT_EN,
+h1:"1. Organisation",org:"Organisation name",scope:"Scope (systems or business unit covered)",
+h2:"2. Assessment",h2d:"Self-reported answers. They are signed as given and are not checked by anyone.",
+h3:"3. Inventory file (optional)",h3d:"Attach the crypto-inventory or scan output you used. Only its SHA-256 digest, name and size go into the attestation. The file is not stored or sent anywhere.",
+h4:"4. Signing key",h4d:"The key is created in this browser by WebCrypto. The private key never leaves this device unless you export it.",
+exportable:"Allow exporting the private key (otherwise it cannot be exported at all)",genKey:"Generate new key",expKey:"Export private key…",impKey:"Import private key…",delKey:"Delete key from this browser",
+noKey:"No key yet.",keyOk:"Key ready. Public key fingerprint (SHA-256):",keyNoExp:"Private key is non-exportable and stored only in this browser.",keyExp:"Private key is exportable. Handle it like a password.",
+h5:"5. Validity and signing",exp:"Expires on",expd:"A readiness claim goes stale. The expiry date is inside the signed file and cannot be extended without re-signing. Maximum two years.",sign:"Sign attestation",
+h6:"Signed attestation",signed:"Signed. Save this file and share it. Anyone can check it on the Verify tab.",artLbl:"Attestation file (JSON)",dl:"Download file",cp:"Copy",toV:"Check it on the Verify tab",
+expWarn:"WARNING: the private key lets anyone sign attestations as you. Anyone who gets this file can impersonate your organisation. Store it offline, never email it, and never paste it into a website. Export it anyway?",
+delWarn:"Delete the signing key from this browser? You will not be able to sign again with this key unless you saved a copy.",
+eOrg:"Enter the organisation name.",eQ:"Answer all questions.",eKey:"Generate or import a signing key first.",eExp:"Choose an expiry date in the future, at most two years ahead.",eImp:"That is not a valid private key file.",eCrypto:"This browser does not support the required WebCrypto features.",
+invNone:"No file attached.",
+sOrg:"Organisation",sScope:"Scope",sScore:"Self-reported score",sIssued:"Issued",sExp:"Expires",sInv:"Inventory",sFp:"Signing key",sSha:"SHA-256",none:"none",
+v1:"Verify an attestation",drop:"Drop the attestation file here, or click to choose",paste:"Or paste the file contents",vinv:"Original inventory file (optional, to check its digest)",vfp:"Expected key fingerprint (optional, ask the signer through a separate channel)",verify:"Verify",clear:"Clear",
+r_ok:"Intact and signed by this key",r_ok_d:"The contents have not changed since signing. This does not prove the claims are true.",
+r_bad:"Altered",r_nv:"Not verifiable",
+x_sig:"The signature does not match the contents. The file was changed after signing, or the signature is damaged.",
+x_inv:"The inventory file you supplied does not match the digest signed in this attestation.",
+x_nv_json:"This is not valid JSON, so it cannot be checked.",x_nv_fmt:"This is not a Tahsin attestation file of a supported format.",x_nv_key:"The public key or signature is missing or unreadable.",x_nv_crypto:"This browser cannot run the required signature check.",
+expired:"EXPIRED",expiredD:"The attestation expired on",valid:"Valid until",
+fpMatch:"The key matches the fingerprint you entered.",fpMiss:"The key does NOT match the fingerprint you entered. Do not rely on this file as coming from that signer.",fpNone:"Key identity is not confirmed. Anyone can sign with their own key, so compare this fingerprint with one you got from the signer by another channel.",
+invOk:"Inventory file matches the signed digest.",invNo:"No inventory digest in this attestation.",
+cAns:"Answers",foot:"Tahsin. Self-contained verification page. Signature: ECDSA P-256 with SHA-256 over canonical JSON.",
+yes:"Yes",partial:"Partly",no:"No",unknown:"Don't know"},
+ar:{
+title:"شهادة الجاهزية",offline:"تعمل بالكامل داخل هذه الصفحة. بلا خادم ولا شبكة ولا حساب. تبقى إجاباتك وملفاتك على هذا الجهاز.",
+tabA:"إنشاء",tabV:"تحقق",limit:"حدّ صريح: "+LIMIT_AR,
+h1:"١. الجهة",org:"اسم الجهة",scope:"النطاق (الأنظمة أو الوحدة المشمولة)",
+h2:"٢. التقييم",h2d:"إجابات ذاتية. تُوقَّع كما هي ولا يتحقق منها أحد.",
+h3:"٣. ملف الجرد (اختياري)",h3d:"أرفق ملف جرد التشفير أو ناتج الفحص الذي استخدمته. يدخل في الشهادة فقط بصمته SHA-256 واسمه وحجمه. لا يُخزَّن الملف ولا يُرسل إلى أي مكان.",
+h4:"٤. مفتاح التوقيع",h4d:"يُنشأ المفتاح في هذا المتصفح بواسطة WebCrypto. لا يغادر المفتاح الخاص هذا الجهاز إلا إذا صدّرته أنت.",
+exportable:"السماح بتصدير المفتاح الخاص (وإلا فلا يمكن تصديره إطلاقاً)",genKey:"إنشاء مفتاح جديد",expKey:"تصدير المفتاح الخاص…",impKey:"استيراد مفتاح خاص…",delKey:"حذف المفتاح من هذا المتصفح",
+noKey:"لا يوجد مفتاح بعد.",keyOk:"المفتاح جاهز. بصمة المفتاح العام (SHA-256):",keyNoExp:"المفتاح الخاص غير قابل للتصدير ومخزَّن في هذا المتصفح فقط.",keyExp:"المفتاح الخاص قابل للتصدير. تعامل معه كما تتعامل مع كلمة المرور.",
+h5:"٥. الصلاحية والتوقيع",exp:"تاريخ الانتهاء",expd:"ادعاء الجاهزية يقدم مع الوقت. تاريخ الانتهاء داخل الملف الموقّع ولا يمكن تمديده دون إعادة التوقيع. الحد الأقصى سنتان.",sign:"وقّع الشهادة",
+h6:"الشهادة الموقّعة",signed:"تم التوقيع. احفظ هذا الملف وشاركه. يمكن لأي شخص فحصه في تبويب «تحقق».",artLbl:"ملف الشهادة (JSON)",dl:"تنزيل الملف",cp:"نسخ",toV:"افحصه في تبويب «تحقق»",
+expWarn:"تحذير: المفتاح الخاص يتيح لأي شخص التوقيع باسمك. من يحصل على هذا الملف يستطيع انتحال صفة جهتك. احفظه دون اتصال، ولا ترسله بالبريد، ولا تلصقه في أي موقع. هل تريد التصدير؟",
+delWarn:"حذف مفتاح التوقيع من هذا المتصفح؟ لن تستطيع التوقيع بهذا المفتاح مجدداً ما لم تحفظ نسخة.",
+eOrg:"أدخل اسم الجهة.",eQ:"أجب عن كل الأسئلة.",eKey:"أنشئ مفتاح توقيع أو استورده أولاً.",eExp:"اختر تاريخ انتهاء في المستقبل وبحد أقصى سنتين.",eImp:"هذا ليس ملف مفتاح خاص صالحاً.",eCrypto:"هذا المتصفح لا يدعم ميزات WebCrypto المطلوبة.",
+invNone:"لا يوجد ملف مرفق.",
+sOrg:"الجهة",sScope:"النطاق",sScore:"الدرجة الذاتية",sIssued:"تاريخ الإصدار",sExp:"ينتهي في",sInv:"ملف الجرد",sFp:"مفتاح التوقيع",sSha:"SHA-256",none:"لا يوجد",
+v1:"التحقق من شهادة",drop:"أسقط ملف الشهادة هنا، أو انقر للاختيار",paste:"أو الصق محتوى الملف",vinv:"ملف الجرد الأصلي (اختياري، للتحقق من بصمته)",vfp:"بصمة المفتاح المتوقعة (اختياري، احصل عليها من الموقّع عبر قناة أخرى)",verify:"تحقق",clear:"مسح",
+r_ok:"سليم وموقّع بهذا المفتاح",r_ok_d:"لم يتغيّر المحتوى منذ التوقيع. هذا لا يثبت صحة الادعاءات.",
+r_bad:"تم تعديله",r_nv:"لا يمكن التحقق منه",
+x_sig:"التوقيع لا يطابق المحتوى. عُدّل الملف بعد التوقيع أو أن التوقيع تالف.",
+x_inv:"ملف الجرد الذي قدمته لا يطابق البصمة الموقّعة في هذه الشهادة.",
+x_nv_json:"هذا ليس JSON صالحاً، لذلك لا يمكن فحصه.",x_nv_fmt:"هذا ليس ملف شهادة تحصين بصيغة مدعومة.",x_nv_key:"المفتاح العام أو التوقيع مفقود أو غير مقروء.",x_nv_crypto:"هذا المتصفح لا يستطيع إجراء فحص التوقيع المطلوب.",
+expired:"منتهية",expiredD:"انتهت صلاحية الشهادة في",valid:"صالحة حتى",
+fpMatch:"المفتاح يطابق البصمة التي أدخلتها.",fpMiss:"المفتاح لا يطابق البصمة التي أدخلتها. لا تعتمد على هذا الملف على أنه من ذلك الموقّع.",fpNone:"هوية المفتاح غير مؤكدة. يستطيع أي شخص التوقيع بمفتاحه الخاص، فقارن هذه البصمة ببصمة حصلت عليها من الموقّع عبر قناة أخرى.",
+invOk:"ملف الجرد يطابق البصمة الموقّعة.",invNo:"لا توجد بصمة جرد في هذه الشهادة.",
+cAns:"الإجابات",foot:"تحصين. صفحة تحقق مستقلة. التوقيع: ECDSA P-256 مع SHA-256 على JSON موحّد الصيغة.",
+yes:"نعم",partial:"جزئياً",no:"لا",unknown:"لا أعرف"}};
+let lang=(navigator.language||"").toLowerCase().startsWith("ar")?"ar":"en";
+const t=k=>T[lang][k]??k;
+// ---------- helpers
+const enc=new TextEncoder();
+const b64u=buf=>{let s="";new Uint8Array(buf).forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const unb64u=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";const r=atob(s),u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u};
+const hex=buf=>[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+function canon(v){if(v===null||typeof v!=="object")return JSON.stringify(v);if(Array.isArray(v))return "["+v.map(canon).join(",")+"]";return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}"}
+async function sha256(buf){return hex(await crypto.subtle.digest("SHA-256",buf))}
+async function fingerprint(jwk){const c=canon({crv:jwk.crv,kty:jwk.kty,x:jwk.x,y:jwk.y});return hex(await crypto.subtle.digest("SHA-256",enc.encode(c)))}
+const fpFmt=h=>h.match(/.{1,4}/g).join(" ");
+const fpNorm=s=>s.toLowerCase().replace(/[^0-9a-f]/g,"");
+function el(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function dl(rows){const d=el("dl");rows.forEach(([k,v,mono])=>{d.appendChild(el("dt",k));const dd=el("dd",v,mono?"mono":"");d.appendChild(dd)});return d}
+const fmtDate=iso=>{try{return new Date(iso).toLocaleDateString(lang==="ar"?"ar-EG-u-nu-latn":"en-GB",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"})}catch(e){return iso}};
+// ---------- i18n
+function applyLang(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.body.dir=lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i]").forEach(n=>n.textContent=t(n.dataset.i));
+  $("#langBtn").textContent=lang==="ar"?"English":"العربية";
+  document.title=lang==="ar"?"شهادة جاهزية تحصين":"Tahsin readiness attestation";
+  buildQs();renderKey();renderInv();renderOut();renderVerify();
+}
+// ---------- questions
+const answers={};
+function buildQs(){const box=$("#qs");box.textContent="";QS.forEach(([id,en,ar],i)=>{const q=el("div",null,"q");q.appendChild(el("p",(i+1)+". "+(lang==="ar"?ar:en)));const o=el("div",null,"opts");OPTS.forEach(([v,,e,a])=>{const l=el("label");const r=document.createElement("input");r.type="radio";r.name="q_"+id;r.value=v;r.checked=answers[id]===v;r.addEventListener("change",()=>answers[id]=v);l.appendChild(r);l.appendChild(el("span",lang==="ar"?a:e));o.appendChild(l)});q.appendChild(o);box.appendChild(q)})}
+// ---------- inventory
+let inv=null;
+$("#inv").addEventListener("change",async e=>{const f=e.target.files[0];inv=null;if(f){inv={name:f.name,size:f.size,sha256:await sha256(await f.arrayBuffer())}}renderInv()});
+function renderInv(){const b=$("#invInfo");b.textContent="";if(!inv){b.textContent=t("invNone");return}b.appendChild(dl([[t("sInv"),inv.name+" ("+inv.size+" B)"],[t("sSha"),inv.sha256,1]]))}
+// ---------- key storage (IndexedDB, falls back to memory)
+let KEY=null; // {priv:CryptoKey, jwk:public, fp, exportable}
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open("tahsin-attest",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function idbPut(v){try{const d=await idb();await new Promise((res,rej)=>{const tx=d.transaction("k","readwrite");tx.objectStore("k").put(v,"main");tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}catch(e){}}
+async function idbGet(){try{const d=await idb();return await new Promise((res,rej)=>{const r=d.transaction("k").objectStore("k").get("main");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}catch(e){return null}}
+async function idbDel(){try{const d=await idb();await new Promise(res=>{const tx=d.transaction("k","readwrite");tx.objectStore("k").delete("main");tx.oncomplete=res;tx.onerror=res})}catch(e){}}
+const ALGP={name:"ECDSA",namedCurve:"P-256"};
+async function setKey(priv,pubJwk,exportable){const jwk={kty:"EC",crv:"P-256",x:pubJwk.x,y:pubJwk.y};KEY={priv,jwk,fp:await fingerprint(jwk),exportable};await idbPut({priv,jwk,exportable});renderKey()}
+$("#genKey").addEventListener("click",async()=>{
+  try{if(KEY&&!confirm(t("delWarn")))return;
+  const ex=$("#exportable").checked;const kp=await crypto.subtle.generateKey(ALGP,ex,["sign","verify"]);
+  const pub=await crypto.subtle.exportKey("jwk",kp.publicKey);await setKey(kp.privateKey,pub,ex)}catch(e){showErr(t("eCrypto"))}});
+$("#expKey").addEventListener("click",async()=>{
+  if(!KEY||!KEY.exportable)return;if(!confirm(t("expWarn")))return;
+  const j=await crypto.subtle.exportKey("jwk",KEY.priv);
+  save(JSON.stringify({format:"tahsin-private-key/1",WARNING:"PRIVATE KEY. Anyone with this file can sign as you.",jwk:j},null,2),"tahsin-PRIVATE-key-"+KEY.fp.slice(0,8)+".json")});
+$("#impKeyBtn").addEventListener("click",()=>$("#impKeyFile").click());
+$("#impKeyFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const o=JSON.parse(await f.text());const j=o.jwk;if(o.format!=="tahsin-private-key/1"||!j||!j.d)throw 0;
+  const ex=$("#exportable").checked;const priv=await crypto.subtle.importKey("jwk",j,ALGP,ex,["sign"]);await setKey(priv,j,ex)}catch(x){showErr(t("eImp"))}});
+$("#delKey").addEventListener("click",async()=>{if(!confirm(t("delWarn")))return;KEY=null;await idbDel();renderKey()});
+function renderKey(){const b=$("#keyInfo");b.textContent="";
+  $("#expKey").classList.toggle("hide",!(KEY&&KEY.exportable));$("#delKey").classList.toggle("hide",!KEY);
+  if(!KEY){b.textContent=t("noKey");return}
+  b.appendChild(el("div",t("keyOk")));b.appendChild(el("div",fpFmt(KEY.fp),"mono"));b.appendChild(el("div",KEY.exportable?t("keyExp"):t("keyNoExp")))}
+function save(text,name){const u=URL.createObjectURL(new Blob([text],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+function showErr(m){const e=$("#err");e.textContent=m;e.classList.remove("hide")}
+// ---------- expiry default
+(function(){const d=new Date();d.setUTCDate(d.getUTCDate()+90);$("#exp").value=d.toISOString().slice(0,10)})();
+// ---------- sign
+let lastArt=null;
+$("#sign").addEventListener("click",async()=>{
+  $("#err").classList.add("hide");
+  const org=$("#org").value.trim();if(!org)return showErr(t("eOrg"));
+  if(QS.some(q=>!answers[q[0]]))return showErr(t("eQ"));
+  if(!KEY)return showErr(t("eKey"));
+  const ev=$("#exp").value;const exp=new Date(ev+"T23:59:59Z"),now=new Date();
+  if(!ev||isNaN(exp)||exp<=now||exp-now>731*864e5)return showErr(t("eExp"));
+  let pts=0;const list=QS.map(([id,en,ar])=>{const o=OPTS.find(x=>x[0]===answers[id]);pts+=o[1];return{id,answer:o[0],question:{en,ar}}});
+  const payload={organisation:org,scope:$("#scope").value.trim(),issuedAt:now.toISOString().replace(/\.\d+Z$/,"Z"),expiresAt:exp.toISOString().replace(/\.\d+Z$/,"Z"),
+    score:{points:pts,max:QS.length*2,percent:Math.round(pts/(QS.length*2)*100),selfReported:true},answers:list,
+    inventory:inv?{name:inv.name,size:inv.size,sha256:inv.sha256}:null,
+    limits:{en:LIMIT_EN,ar:LIMIT_AR}};
+  try{const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},KEY.priv,enc.encode(canon(payload)));
+    lastArt={format:FORMAT,algorithm:ALG,payload,publicKey:KEY.jwk,signature:b64u(sig)};
+  }catch(e){return showErr(t("eCrypto"))}
+  renderOut();$("#out").scrollIntoView({block:"start"});
+});
+function renderOut(){if(!lastArt){$("#out").classList.add("hide");return}
+  $("#out").classList.remove("hide");$("#signedMsg").textContent=t("signed");
+  const p=lastArt.payload;const s=$("#outSum");s.replaceWith(Object.assign(dl([[t("sOrg"),p.organisation],[t("sScope"),p.scope||t("none")],[t("sScore"),p.score.percent+"% ("+p.score.points+"/"+p.score.max+")"],[t("sIssued"),fmtDate(p.issuedAt)],[t("sExp"),fmtDate(p.expiresAt)],[t("sInv"),p.inventory?p.inventory.name:t("none")],[t("sFp"),"",0]]),{id:"outSum"}));
+  const dd=$("#outSum").lastChild;dd.appendChild(el("span",null,"mono"));dd.firstChild.textContent=fpFmt(lastFp());
+  $("#art").value=JSON.stringify(lastArt,null,2)}
+let _fpc="";function lastFp(){return KEY?KEY.fp:_fpc}
+$("#dl").addEventListener("click",()=>lastArt&&save($("#art").value,"tahsin-attestation-"+lastArt.payload.issuedAt.slice(0,10)+".json"));
+$("#cp").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("#art").value)}catch(e){$("#art").select();document.execCommand("copy")}});
+$("#toV").addEventListener("click",()=>{$("#vtxt").value=$("#art").value;tab("V");doVerify()});
+// ---------- verify
+let vres=null,vinvInfo=null;
+$("#vinv").addEventListener("change",async e=>{const f=e.target.files[0];vinvInfo=f?{name:f.name,size:f.size,sha256:await sha256(await f.arrayBuffer())}:null;const b=$("#vinvInfo");b.textContent=vinvInfo?vinvInfo.name+" · "+vinvInfo.sha256:""});
+const drop=$("#drop");
+drop.addEventListener("click",()=>$("#vfile").click());
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)readFile(f)});
+$("#vfile").addEventListener("change",e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value=""});
+async function readFile(f){$("#vtxt").value=await f.text();doVerify()}
+$("#verify").addEventListener("click",doVerify);
+$("#vclear").addEventListener("click",()=>{$("#vtxt").value="";$("#vfp").value="";$("#vinv").value="";vinvInfo=null;$("#vinvInfo").textContent="";vres=null;renderVerify()});
+async function check(text){
+  let o;try{o=JSON.parse(text)}catch(e){return{st:"nv",why:"x_nv_json"}}
+  if(!o||typeof o!=="object"||o.format!==FORMAT||o.algorithm!==ALG||!o.payload||typeof o.payload!=="object")return{st:"nv",why:"x_nv_fmt"};
+  const k=o.publicKey;
+  if(!k||k.kty!=="EC"||k.crv!=="P-256"||typeof k.x!=="string"||typeof k.y!=="string"||typeof o.signature!=="string")return{st:"nv",why:"x_nv_key"};
+  let pub,sig;try{sig=unb64u(o.signature);pub=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",x:k.x,y:k.y,ext:true},ALGP,true,["verify"])}catch(e){return{st:"nv",why:"x_nv_key"}}
+  if(sig.length!==64)return{st:"nv",why:"x_nv_key"};
+  let ok;try{ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},pub,sig,enc.encode(canon(o.payload)))}catch(e){return{st:"nv",why:"x_nv_crypto"}}
+  const fp=await fingerprint(k);
+  if(!ok)return{st:"bad",why:"x_sig",p:o.payload,fp};
+  return{st:"ok",p:o.payload,fp}}
+async function doVerify(){
+  const r=await check($("#vtxt").value);
+  if(r.p){const p=r.p;const inv=p.inventory;
+    r.inv=!inv?"none":(vinvInfo?(inv.sha256===vinvInfo.sha256?"ok":"bad"):"unchecked");
+    if(r.st==="ok"&&r.inv==="bad"){r.st="bad";r.why="x_inv"}
+    const exp=Date.parse(p.expiresAt);r.expired=!(exp>Date.now());
+    const want=fpNorm($("#vfp").value);r.fpState=want?(want===r.fp?"match":"miss"):"none";
+    if(r.st==="ok"&&r.fpState==="miss"){r.st="nv";r.why="fpMiss"}}
+  vres=r;renderVerify()}
+function renderVerify(){const box=$("#vres");box.textContent="";if(!vres)return;const r=vres;
+  const cls={ok:"s-ok",bad:"s-bad",nv:"s-nv"}[r.st];
+  const s=el("div",null,"status "+cls);s.setAttribute("role","status");
+  s.appendChild(document.createTextNode(({ok:"✔ ",bad:"✖ ",nv:"? "})[r.st]+t("r_"+r.st)));
+  if(r.st==="ok")s.appendChild(el("small",t("r_ok_d")));else s.appendChild(el("small",t(r.why)));
+  if(r.st==="nv"&&r.why==="fpMiss"){s.firstChild.textContent="? "+t("r_nv")}
+  box.appendChild(s);
+  if(r.expired&&r.p){const w=el("div",t("expired")+": "+t("expiredD")+" "+fmtDate(r.p.expiresAt)+".","note");w.style.margin="8px 0";box.appendChild(w)}
+  if(!r.p||r.st==='bad'){if(r.st==='bad'){const l=el('div',null,'limit');l.textContent=(lang==='ar'?LIMIT_AR:LIMIT_EN);box.appendChild(l)}return}
+  const p=r.p,c=el("div",null,"card");
+  const sum=[[t("sOrg"),String(p.organisation)],[t("sScope"),p.scope||t("none")],[t("sScore"),p.score?p.score.percent+"% ("+p.score.points+"/"+p.score.max+")":"?"],[t("sIssued"),fmtDate(p.issuedAt)],[t(r.expired?"sExp":"valid"),fmtDate(p.expiresAt)+(r.expired?" · "+t("expired"):"")],
+    [t("sFp"),fpFmt(r.fp),1],[t("sInv"),p.inventory?p.inventory.name+" ("+p.inventory.size+" B)":t("none")]];
+  if(p.inventory)sum.push([t("sSha"),p.inventory.sha256,1]);
+  c.appendChild(dl(sum));
+  const n=[];n.push(t("fp"+({match:"Match",miss:"Miss",none:"None"})[r.fpState]));
+  n.push(r.inv==="ok"?t("invOk"):(r.inv==="none"?t("invNo"):r.inv==="bad"?t("x_inv"):""));
+  n.filter(Boolean).forEach(x=>{const d=el("p",x);d.style.margin="10px 0 0";c.appendChild(d)});
+  box.appendChild(c);
+  if(Array.isArray(p.answers)){const c2=el("div",null,"card");c2.appendChild(el("h2",t("cAns")));const tb=el("table");
+    p.answers.forEach((a,i)=>{const tr=el("tr");const q=a.question&&a.question[lang]||a.id;tr.appendChild(el("td",(i+1)+". "+q));tr.appendChild(el("td",t(a.answer)||a.answer));tb.appendChild(tr)});c2.appendChild(tb);box.appendChild(c2)}
+  const l=el("div",null,"limit");l.textContent=(p.limits&&p.limits[lang])||t("limit");box.appendChild(l);
+}
+// ---------- tabs / lang
+function tab(w){$("#pgA").classList.toggle("hide",w!=="A");$("#pgV").classList.toggle("hide",w!=="V");$("#tabA").setAttribute("aria-selected",w==="A");$("#tabV").setAttribute("aria-selected",w==="V");window.scrollTo(0,0)}
+$("#tabA").addEventListener("click",()=>tab("A"));$("#tabV").addEventListener("click",()=>tab("V"));
+$("#langBtn").addEventListener("click",()=>{lang=lang==="ar"?"en":"ar";applyLang()});
+(async function init(){
+  if(!(window.crypto&&crypto.subtle)){document.addEventListener("DOMContentLoaded",()=>showErr(t("eCrypto")))}
+  const q=new URLSearchParams(location.search);if(q.get("lang")==="ar"||q.get("lang")==="en")lang=q.get("lang");
+  applyLang();tab(location.hash==="#verify"?"V":"A");
+  const s=await idbGet();if(s&&s.priv){KEY={priv:s.priv,jwk:s.jwk,fp:await fingerprint(s.jwk),exportable:s.exportable};renderKey()}
+})();
+</script>
+</body>
+</html>
