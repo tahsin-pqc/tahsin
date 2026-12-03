@@ -90,9 +90,9 @@ test('exposure: arithmetic is shown, Z is a scenario, and X is labelled an assum
   assert.ok(e.not_known.some(x => /no break year/.test(x)));
 });
 test('repo: every count has a file:line, effort is "cost unknown" unless the operator supplies hours', () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-')); fs.writeFileSync(path.join(d, 'a.py'), 'x = 1\nk = rsa.generate_private_key(65537, 2048)\n'); fs.writeFileSync(path.join(d, 'requirements.txt'), 'cryptography==42\n');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-')); fs.writeFileSync(path.join(d, 'a.py'), 'x = 1\nk = rsa.generate_private_key(65537, 2048)\n'); fs.writeFileSync(path.join(d, 'requirements.txt'), 'cryptography==42\n'); fs.mkdirSync(path.join(d, 'tests')); fs.writeFileSync(path.join(d, 'tests', 'test_a.py'), 'rsa.generate_private_key(1,2)\n'); fs.mkdirSync(path.join(d, 'node_modules')); fs.writeFileSync(path.join(d, 'node_modules', 'v.py'), 'rsa.generate_private_key(1,2)\n'); fs.writeFileSync(path.join(d, 'n.md'), 'RSA-2048 is used\n'); fs.writeFileSync(path.join(d, 'c.py'), '# RS256 note\nM = {\n  "a": "RS256",\n}\n');
   run(['repo', d, '--out', 'rc.json']); const r = readJson('rc.json'); const rsa = r.families.find(f => f.family === 'RSA');
-  assert.equal(rsa.call_sites, 1); assert.equal(rsa.locations[0].at, 'a.py:2'); assert.match(r.effort.note, /cost unknown/); assert.equal(r.effort.total_hours, null);
+  assert.equal(rsa.call_sites, 1); assert.equal(rsa.locations.find(l => l.category === 'code').at, 'a.py:2'); assert.equal(rsa.by_category.test, 1); assert.ok(rsa.by_category.docs >= 1); assert.equal(rsa.by_category.data, 1); assert.ok(!rsa.locations.some(l => /node_modules/.test(l.at))); assert.match(r.effort.basis, /code call sites only/); assert.match(r.effort.note, /cost unknown/); assert.equal(r.effort.total_hours, null);
   run(['repo', d, '--hours-per-site', '3', '--out', 'rc2.json']); assert.equal(readJson('rc2.json').effort.total_hours, 3); assert.match(readJson('rc2.json').effort.note, /ASSUMPTION/);
   assert.deepEqual(r.dependencies[0].libraries, ['cryptography']);
 });

@@ -102,13 +102,13 @@ async function main() {
     die('usage: pqcheck scope add|show');
   }
   if (cmd === 'repo') {
-    if (a.pos.length !== 1) die('usage: pqcheck repo PATH [--hours-per-site N] [--list] [--out counts.json]');
+    if (a.pos.length !== 1) die('usage: pqcheck repo PATH [--hours-per-site N] [--list] [--include-vendored] [--out counts.json]');
     if (!fs.existsSync(a.pos[0]) || !fs.statSync(a.pos[0]).isDirectory()) die(a.pos[0] + ' is not a directory');
-    const r = require('./lib/repo').scan(a.pos[0], { hoursPerSite: a.has('hours-per-site') ? +a.one('hours-per-site') : null });
+    const r = require('./lib/repo').scan(a.pos[0], { hoursPerSite: a.has('hours-per-site') ? +a.one('hours-per-site') : null, includeVendored: a.has('include-vendored') });
     console.log('pqcheck repo ' + r.root + '  (' + r.source_files_read + ' source files read of ' + r.files_walked + ' walked)\n');
-    r.families.forEach(x => console.log('  ' + x.family.padEnd(6) + String(x.call_sites).padStart(5) + ' call sites in ' + x.files + ' files' + (x.examples.length ? '   e.g. ' + x.examples.slice(0, 2).join(', ') : '')));
-    if (a.has('list')) r.families.forEach(x => x.locations.forEach(l => console.log('    ' + x.family.padEnd(6) + l.at + '  (' + l.matches + ')  ' + l.text)));
-    console.log('  total ' + r.total_call_sites + ' call sites; ' + r.certificate_count + ' certificates in ' + r.certificates.length + ' files');
+    r.families.forEach(x => console.log('  ' + x.family.padEnd(6) + String(x.call_sites).padStart(5) + ' code call sites   (tests ' + x.by_category.test + ', docs/comments ' + x.by_category.docs + ', data-like ' + x.by_category.data + ')' + (x.examples.length ? '   e.g. ' + x.examples.slice(0, 2).join(', ') : '')));
+    if (a.has('list')) r.families.forEach(x => x.locations.forEach(l => console.log('    ' + x.family.padEnd(6) + l.at + '  [' + l.category + '] (' + l.matches + ')  ' + l.text)));
+    console.log('  CODE call sites: ' + r.totals.code + '   not counted: tests ' + r.totals.test + ', docs/comments ' + r.totals.docs_and_comments + ', data-like ' + r.totals.data_like + (r.vendored_included ? '   (vendored/generated INCLUDED)' : '   (vendored/generated directories skipped)') + '\n  limit: sorted by path and line shape, not parsed; a string inside real code can still count as code. ' + r.certificate_count + ' certificates in ' + r.certificates.length + ' files');
     r.dependencies.forEach(d => console.log('  deps  ' + d.file + ': ' + d.libraries.join(', ')));
     console.log('\nmethod: ' + r.method + '\neffort: ' + r.effort.note + (r.effort.total_hours != null ? '\n  ' + r.effort.total_hours + ' hours' : '') + '\nwould sharpen: ' + r.would_sharpen.join('; ') + '\nThis output is unsigned counts, not a signed report.');
     if (a.one('out')) fs.writeFileSync(a.one('out'), JSON.stringify(r, null, 2) + '\n');
