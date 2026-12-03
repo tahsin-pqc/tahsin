@@ -34,7 +34,10 @@ test('the landing page preview shows the small sample\'s own numbers', () => {
   assert.ok(ring, 'the landing page has no readiness ring');
   assert.strictEqual(+ring[1], b.progress, 'the ring width is not the sample readiness');
   assert.strictEqual(+ring[2], b.progress, 'the ring number is not the sample readiness');
-  const line = home.match(/X \+ Y = (\d+) \+ (\d+) = (\d+) &gt; Z = (\d+)/);
+  // The line is spelled out now ("X years the data must stay secret + Y years to migrate > Z ..."), so
+  // the check anchors on the numbers inside the preview block rather than on the bare formula it used to be.
+  const preview = home.slice(home.indexOf('class="pv"'));
+  const line = preview.match(/\(<span[^>]*>(\d+) \+ (\d+) = (\d+) &gt; (\d+)<\/span>\)/);
   assert.ok(line, 'the landing page has no Mosca line');
   assert.deepStrictEqual(line.slice(1).map(Number), [b.mosca.X, b.mosca.Y, b.mosca.X + b.mosca.Y, b.mosca.Z],
     'the Mosca line on the landing page is not the sample\'s own arithmetic');
