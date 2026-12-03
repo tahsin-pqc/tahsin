@@ -61,6 +61,7 @@
       if (v.cl !== '' && v.cl != null && isFinite(cl)) o.cl = num(cl, 0, 100, 0);
       if (v.tl !== '' && v.tl != null && isFinite(tl)) o.tl = num(tl, 0, 100, 0);
       if (CE.indexOf(v.ce) >= 0) o.ce = v.ce;
+      const lt = Number(v.lt); if (v.lt !== '' && v.lt != null && isFinite(lt)) o.lt = num(lt, 0, 30, 0);
       if (Object.keys(o).length) over[String(k).toLowerCase()] = o;
     });
     st.over = over;
@@ -99,7 +100,8 @@
         it.cl = ov.cl != null ? ov.cl : life;   // confidentiality lifetime used for ranking
         it.tl = ov.tl != null ? ov.tl : life;   // trust lifetime used for signatures
         it.ce = ov.ce || '';
-        it.ctx = { cl: ov.cl != null, tl: ov.tl != null, ce: !!ov.ce };
+        it.lt = ov.lt != null ? ov.lt : null;   // vendor or hardware lead time in years, user-entered; feeds start-by, never the rank
+        it.ctx = { cl: ov.cl != null, tl: ov.tl != null, ce: !!ov.ce, lt: ov.lt != null };
         it.atRisk = it.cl + st.Y > st.Z;
         // A cipher suite is one asset. Its status and priority come from its weakest component (e.g. 3DES inside a suite makes the suite weak).
         if (it.type === 'cipher suite' || it.type === 'asset' || (it.type === 'certificate' && /with/i.test(it.text))) {
@@ -144,6 +146,14 @@
           else if (!it.ctx.cl && !it.ctx.tl && !it.ctx.ce) it.prWhy = ['الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «' + label + '» ' + life + ' سنة ' + (lifeGiven ? 'التي أدخلتها لها' : '(الافتراضية، إذ لم تُدخل لها مدة)') + '. الترتيب عملي وليس حكمًا نهائيًا.', 'Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set "' + label + '" lifetime of ' + life + ' years was used (' + (lifeGiven ? 'the value you entered for that data set' : 'the default, because no lifetime was entered for it') + '). The position is a working order, not a verdict.'];
         } else if (it.status === 'review') pr = 'R';
         else if (it.status === 'pqc' || it.status === 'hybrid') pr = 'M';
+        if (it.status === 'vulnerable') {
+          // Why the two roles start their exposure at different times. This is the attack model, not a jurisdiction's order:
+          // a certificate whose use is unclear is read as key exchange, the conservative reading stated under the asset.
+          const m = role === 'sig'
+            ? ['التوقيع لا يتعرض للخطر إلا حين يستطيع مهاجم تزويره، فيبدأ تعرّضه عند وجود هذه القدرة ويستمر ما دام المفتاح يجب أن يبقى موثوقًا. الأمر التنفيذي 14412 ومذكرة OMB M-26-15 (تبادل المفاتيح بحلول 31 ديسمبر 2030 والتوقيعات بحلول 31 ديسمبر 2031 للأنظمة الاتحادية الأمريكية شديدة الحساسية) تعبير منشور واحد عن هذا الترتيب، ولا يلزمان جهة خليجية.', 'A signature is at risk only once an attacker can forge it, so its exposure starts when that capability exists and lasts as long as the key must stay trusted. EO 14412 and OMB M-26-15 (key establishment by 31 December 2030, signatures by 31 December 2031, for the most sensitive US federal systems) are one published expression of this ordering; neither binds a Gulf entity.']
+            : ['حركة تبادل المفاتيح المسجَّلة يمكن فكها لاحقًا، فيبدأ تعرّضها يوم التقاطها. الأمر التنفيذي 14412 ومذكرة OMB M-26-15 (تبادل المفاتيح بحلول 31 ديسمبر 2030 والتوقيعات بحلول 31 ديسمبر 2031 للأنظمة الاتحادية الأمريكية شديدة الحساسية) تعبير منشور واحد عن هذا الترتيب، ولا يلزمان جهة خليجية.', 'Recorded key-exchange traffic can be decrypted later, so its exposure starts the day it is captured. EO 14412 and OMB M-26-15 (key establishment by 31 December 2030, signatures by 31 December 2031, for the most sensitive US federal systems) are one published expression of this ordering; neither binds a Gulf entity.'];
+          it.prWhy = it.prWhy ? [it.prWhy[0] + ' ' + m[0], it.prWhy[1] + ' ' + m[1]] : m;
+        }
         it.pr = pr; it.days = (it.status === 'weak' || it.status === 'vulnerable') ? st.units[unitKey(it)] : 0;
         // Exposure timeline: data protected by this asset and captured today is readable in the
         // year the machine is assumed to arrive (st.now + Z), but only if it is still secret then,
@@ -153,6 +163,9 @@
         it.expLife = lifeFor;
         it.expYear = (it.status === 'vulnerable' || it.status === 'weak') && lifeFor + st.Y > st.Z ? st.now + st.Z : null;
         it.expDeadline = it.expYear ? it.expYear - st.Y : null;
+        // Start-by: the migration deadline moved earlier by the lead time the user entered for this asset. It is a separate
+        // date; the rank above does not use it. Empty when no lead time was entered (the deadline then stands alone).
+        it.startBy = it.expDeadline && it.lt ? it.expDeadline - it.lt : null;
         // What an adversary gains if this asset falls, from the primitive and the role only.
         it.gain = M.impact ? M.impact.of(it) : null;
         // Composite cipher suites and signature algorithms split into components (src/suites.js,
@@ -202,7 +215,7 @@
     const moscaSet = i => (i.status === 'vulnerable' || (i.status === 'weak' && i.cls !== 'broken' && i.family === 'public-key')) && i.role !== 'sig';
     counts.atRisk = list.filter(i => moscaSet(i) && i.atRisk).length;
     counts.brokenNow = counts.weak;
-    counts.withContext = list.filter(i => i.ctx && (i.ctx.cl || i.ctx.tl || i.ctx.ce)).length;
+    counts.withContext = list.filter(i => i.ctx && (i.ctx.cl || i.ctx.tl || i.ctx.ce || i.ctx.lt)).length;
     counts.conflicts = conflicts.length;
     // Readiness = migrated assets over assets that need migration. One denominator for both numbers
     // the page shows, so the percentage and the "1 / 14" beside it cannot disagree. Symmetric/hash/

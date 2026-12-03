@@ -196,3 +196,28 @@ test('the printed report carries migrated / need, not a percentage headline', ()
   assert.ok(html.includes(a.migrated + ' / ' + a.need), 'numerator and denominator shown');
   assert.ok(!/Progress toward PQC<\/span>/.test(html), 'the percentage KPI is gone');
 });
+
+test('vendor lead time gives a separate start-by date and never changes the rank', () => {
+  const base = A('ECDH-P256', { 'ecdh-p256': { cl: 20 } }), withLt = A('ECDH-P256', { 'ecdh-p256': { cl: 20, lt: 3 } });
+  const b = base.list[0], w = withLt.list[0];
+  assert.equal(w.pr, b.pr, 'lead time changed the rank');
+  assert.ok(b.expDeadline && b.startBy == null, 'no lead time entered: the deadline stands alone');
+  assert.equal(w.startBy, w.expDeadline - 3);
+  const j = JSON.parse(M.exporter.toJSON(withLt, '2026-12-03')).assets[0];
+  assert.equal(j.vendor_lead_time_years, 3); assert.equal(j.start_by_year, w.startBy);
+});
+
+test('context_source is reported per field, and the aggregate flag still says user when any field is set', () => {
+  const a = A('ECDH-P256', { 'ecdh-p256': { cl: 20 } });
+  const j = JSON.parse(M.exporter.toJSON(a, '2026-12-03')).assets[0];
+  assert.equal(j.context_source, 'user');
+  assert.deepEqual(j.context_source_fields, { confidentiality_lifetime: 'user', trust_lifetime: 'default', change_effort: 'default' });
+  assert.match(M.exporter.toCSV(a).split('\r\n')[0], /context_source,context_source_confidentiality,context_source_trust,context_source_change_effort,vendor_lead_time_years,start_by_year/);
+});
+
+test('the ranking reason states the attack model for each role and names EO 14412 and M-26-15 as one published expression', () => {
+  const k = A('ECDH-P256').list[0], s = A('ECDSA-P256').list[0];
+  assert.match(k.prWhy[1], /decrypted later, so its exposure starts the day it is captured/);
+  assert.match(s.prWhy[1], /only once an attacker can forge it/);
+  for (const g of [k, s]) { assert.match(g.prWhy[1], /EO 14412 and OMB M-26-15/); assert.match(g.prWhy[1], /one published expression/); assert.match(g.prWhy[1], /neither binds a Gulf entity/); assert.ok(g.prWhy[0].length > 40); }
+});

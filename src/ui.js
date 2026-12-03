@@ -430,7 +430,8 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
       return `<div class="ctx" data-k="${esc(k)}"><span class="ctxh">${T('سياق الأصل (اختياري)', 'Per-asset context (optional)')}</span>
 <label>${T('مدة السرية (سنة)', 'Confidentiality lifetime (years)')}<input type="number" min="0" max="100" inputmode="numeric" data-f="cl" value="${o.cl != null ? o.cl : ''}"></label>
 <label>${T('مدة الثقة (سنة)', 'Trust lifetime (years)')}<input type="number" min="0" max="100" inputmode="numeric" data-f="tl" value="${o.tl != null ? o.tl : ''}"></label>
-<label>${T('جهد التغيير', 'Change effort')}<select data-f="ce"><option value="">${T('غير محدد', 'Not set')}</option>${CE.map(x => `<option value="${x[0]}"${o.ce === x[0] ? ' selected' : ''}>${esc(T(x[1], x[2]))}</option>`).join('')}</select></label></div>`;
+<label>${T('جهد التغيير', 'Change effort')}<select data-f="ce"><option value="">${T('غير محدد', 'Not set')}</option>${CE.map(x => `<option value="${x[0]}"${o.ce === x[0] ? ' selected' : ''}>${esc(T(x[1], x[2]))}</option>`).join('')}</select></label>
+<label>${T('مهلة المورّد (سنة)', 'Vendor lead time (years)')}<input type="number" min="0" max="30" inputmode="numeric" data-f="lt" value="${o.lt != null ? o.lt : ''}"></label></div>`;
     };
     $('atb').innerHTML = rows.map(g => {
       const pill = arr => `<span class="pill" style="background:${arr[2]}">${esc(arr[I()])}</span>`;
@@ -455,7 +456,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
         const box = el.closest('.ctx'), k = box.dataset.k, f = el.dataset.f, o = OV[k] || {};
         if (f === 'ce') { if (el.value) o.ce = el.value; else delete o.ce; }
         else if (el.value === '') delete o[f];
-        else { const v = Number(el.value); if (isFinite(v)) o[f] = Math.max(0, Math.min(100, v)); else delete o[f]; }
+        else { const v = Number(el.value); if (isFinite(v)) o[f] = Math.max(0, Math.min(f === 'lt' ? 30 : 100, v)); else delete o[f]; }
         if (Object.keys(o).length) OV[k] = o; else delete OV[k];
         last = M.analyze.analyze(settings()); renderAll(); syncRep();
       };

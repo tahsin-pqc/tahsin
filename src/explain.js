@@ -64,6 +64,7 @@
     // Exposure year and the migration deadline, only when the engine computed them.
     if (num(g.expYear) && num(g.expLife) && num(st.now) && num(st.Z)) f.push({ k: 'exposure', year: g.expYear, life: g.expLife, now: st.now, Z: st.Z, kind: sig ? 'trust' : 'secret' });
     if (num(g.expDeadline) && num(g.expYear) && num(st.Y)) f.push({ k: 'deadline', year: g.expDeadline, exp: g.expYear, Y: st.Y });
+    if (num(g.startBy) && num(g.lt) && num(g.expDeadline)) f.push({ k: 'startby', year: g.startBy, dl: g.expDeadline, lt: g.lt });
     if (num(g.days) && g.days > 0) f.push({ k: 'effort', days: g.days });
     if (g.ctx && g.ctx.ce && g.ce && CE[g.ce]) f.push({ k: 'ce', ce: g.ce });
     return f;
@@ -108,6 +109,7 @@
         return [T(ar ? 'سنة التعرّض ' : 'Exposure year '), L(f.year), T(ar ? ': ' + subject + ' ' : ': ' + subject + ' for '), L(f.life), T(ar ? ' سنة، والحاسوب المفترض في ' : ' years, and the assumed machine is in '), L(`${f.now} + ${f.Z} = ${f.year}`), T('.')];
       }
       case 'deadline': return [T(ar ? 'الموعد النهائي للانتقال: ' : 'Migration deadline: '), L(`${f.year} = ${f.exp} − ${f.Y}`), T('.')];
+      case 'startby': return [T(ar ? 'البدء بحلول: ' : 'Start by: '), L(`${f.year} = ${f.dl} − ${f.lt}`), T(ar ? ' (الموعد النهائي ناقص مهلة المورّد التي أدخلتها؛ لا تغيّر الترتيب).' : ' (the deadline minus the vendor lead time you entered; it does not change the rank).')];
       case 'effort': return [T(ar ? 'تقدير الجهد: ' : 'Effort estimate: '), L(f.days), T(ar ? ' يوم-فرد.' : ' person-days.')];
       case 'ce': return [T(ar ? 'جهد التغيير الذي أدخلته: ' + CE[f.ce][0] + '.' : 'Change effort you entered: ' + CE[f.ce][1] + '.')];
       default: return [];
