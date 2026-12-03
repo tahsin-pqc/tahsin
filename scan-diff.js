@@ -164,7 +164,7 @@
   ['a', 'b'].forEach(function (k) {
     $('f' + k).addEventListener('change', function (ev) {
       var f = ev.target.files && ev.target.files[0]; if (!f) return;
-      if (f.size > MAX_FILE) { setInfo(k, 'الملف أكبر من 32 ميغابايت.', 'The file is larger than 32 MB.', true); return; }
+      if (f.size > MAX_FILE) { setInfo(k, 'الملف أكبر من ' + Math.round(MAX_FILE / 1048576) + ' ميغابايت.', 'The file is larger than ' + Math.round(MAX_FILE / 1048576) + ' MB.', true); return; }
       var rd = new FileReader();
       rd.onload = function () { $('t' + k).value = String(rd.result); sampleMode = false; setInfo(k, 'قُرئ الملف ' + f.name + ' (' + f.size + ' بايت).', 'Read ' + f.name + ' (' + f.size + ' bytes).'); };
       rd.onerror = function () { setInfo(k, 'تعذّرت قراءة الملف.', 'Could not read the file.', true); };

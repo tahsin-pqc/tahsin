@@ -11,6 +11,30 @@ t('Kyber is a pre-standard name, never FIPS 203', () => {
   assert.ok(!/published final NIST standard/.test(w), w);
 });
 
+// The label was already right while the status stayed pqc, so a Kyber512 scan still reported the
+// migration finished at 100% and the risk low. These assert the status and the counters, which are
+// what feed migrated, need, progress and the risk level, not the wording of the panel.
+t('a scan of one Kyber512 asset is not reported as migrated', () => {
+  assert.notEqual(M.core.classify('Kyber512').status, 'pqc');
+  const r = M.analyze.analyze({ sources: [{ label: 't', items: [{ text: 'Kyber512' }], mode: 'text' }] });
+  assert.notEqual(r.progress, 100, 'progress must not be 100, got ' + r.progress);
+  assert.notEqual(r.level, 'low', 'level must not be low, got ' + r.level);
+  assert.equal(r.migrated, 0, 'migrated must be 0, got ' + r.migrated);
+  const g = r.list[0];
+  assert.notEqual(g.status, 'pqc', 'status must not be pqc, got ' + g.status);
+  assert.equal(g.pr, 'R', 'priority must be review, got ' + g.pr);
+});
+
+t('HMAC-MD5 is P3 and 3DES is P1 unless it protects a signature or TLS', () => {
+  const one = x => M.analyze.analyze({ sources: [{ label: 't', items: [{ text: x }], mode: 'text' }] }).list[0];
+  assert.equal(one('HMAC-MD5').pr, 'P3', 'HMAC-MD5 priority');
+  assert.equal(one('HMAC-MD5').cls, 'deprecated', 'HMAC-MD5 class');
+  assert.equal(one('3DES').pr, 'P1', '3DES priority');
+  assert.equal(one('3DES').cls, 'deprecated', '3DES class');
+  assert.equal(one('DES-CBC3-SHA').pr, 'P0', '3DES inside a TLS suite');
+  assert.equal(one('DES').cls, 'broken', 'DES stays broken');
+});
+
 t('Dilithium and SPHINCS+ are pre-standard too', () => {
   for (const name of ['Dilithium3', 'SPHINCS+-128s']) {
     assert.ok(/pre-standard/.test(why(name)), name + ': ' + why(name));

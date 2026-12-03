@@ -77,6 +77,21 @@
       quantum: 'none', nist: { status: 'not-approved', cite: SP131, disallow: '' },
       replace: ['AES-256-GCM أو ChaCha20-Poly1305', 'AES-256-GCM or ChaCha20-Poly1305']
     },
+    des3: {
+      primitive: ['تشفير متناظر (3DES)', 'symmetric encryption (3DES)'],
+      quantum: 'sweet32', nist: { status: 'not-approved', cite: SP131, disallow: '' },
+      replace: ['AES-256-GCM أو ChaCha20-Poly1305', 'AES-256-GCM or ChaCha20-Poly1305']
+    },
+    hmacmd5: {
+      primitive: ['رمز مصادقة رسالة (HMAC-MD5)', 'message authentication code (HMAC-MD5)'],
+      quantum: 'none', nist: { status: 'hmac-md5', cite: RFC6151, disallow: '' },
+      replace: ['HMAC-SHA-256 عند الإمكان؛ الأمر ليس عاجلًا، والمصادقة ليست توقيعًا', 'HMAC-SHA-256 when convenient; not urgent, and a MAC is not a signature']
+    },
+    pqcpre: {
+      primitive: ['اسم مقاوم للكمّي قبل المعيار النهائي (Kyber/Dilithium/SPHINCS+)', 'pre-standard post-quantum name (Kyber/Dilithium/SPHINCS+)'],
+      quantum: 'none', nist: { status: 'pre-standard', cite: F203, disallow: '' },
+      replace: ['ML-KEM-768 (FIPS 203) لتبادل المفاتيح وML-DSA-65 (FIPS 204) أو SLH-DSA (FIPS 205) للتوقيع', 'ML-KEM-768 (FIPS 203) for key establishment and ML-DSA-65 (FIPS 204) or SLH-DSA (FIPS 205) for signatures']
+    },
     tlsold: {
       primitive: ['إصدار بروتوكول (SSL 2/3 وTLS 1.0/1.1)', 'protocol version (SSL 2/3 and TLS 1.0/1.1)'],
       quantum: 'proto', nist: { status: 'rfc-deprecated', cite: RFC8996, disallow: '' },
@@ -85,7 +100,7 @@
     aes128: {
       primitive: ['تشفير متناظر (AES-128)', 'symmetric encryption (AES-128)'],
       quantum: 'grover', nist: { status: 'approved', cite: null, disallow: '' },
-      replace: ['AES-256 للبيانات التي تبقى سرّية أكثر من 15 سنة', 'AES-256 for data that must stay secret longer than 15 years']
+      replace: ['AES-256 احتياط مضاعف، وحيث تفرضه سياسة أو CNSA 2.0؛ طول التخزين لا يضعف AES-128', 'AES-256 as defence in depth, and where a policy or CNSA 2.0 requires it; long storage does not weaken AES-128']
     },
     aes: {
       primitive: ['تشفير متناظر أو هاش بحجم 256 بت', 'symmetric encryption or hash at 256-bit class'],

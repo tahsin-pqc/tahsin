@@ -18,6 +18,9 @@
     { id: 'dsa', re: /(^|[^a-z-])dsa([^a-z]|$)/, kind: 'vuln', sev: 3, name: 'DSA',
       why: ['DSA is quantum-vulnerable and already deprecated for new signatures by NIST.', 'DSA ضعيفة أمام الكمّي وNIST أوقفت استخدامها لتوقيعات جديدة.'],
       fix: ['ML-DSA (FIPS 204) or SLH-DSA (FIPS 205).', 'ML-DSA (FIPS 204) أو SLH-DSA (FIPS 205).'] },
+    { id: 'hmacmd5', re: /hmac[-_ ]?md-?5/, kind: 'weak', sev: 4, name: 'HMAC-MD5',
+      why: ['HMAC-MD5 is a message authentication code, not a hash used for signatures. RFC 6151 (https://www.rfc-editor.org/rfc/rfc6151) says the collision attacks on MD5 do not break HMAC-MD5 and that replacing it is not urgent; what is deprecated is the hash underneath it. A broken MAC is not a forged signature: what an attacker gains is the ability to fake a message that the MAC accepts, and even that is not practical against HMAC-MD5 today.', 'HMAC-MD5 رمز مصادقة رسالة (MAC) لا تجزئة تُستعمل في التوقيعات. RFC 6151 (https://www.rfc-editor.org/rfc/rfc6151) يقول إن هجمات التصادم على MD5 لا تكسر HMAC-MD5 وإن استبدالها ليس عاجلًا؛ المتقادم هو التجزئة تحتها. المصادقة المكسورة ليست توقيعًا مزوّرًا: ما يكسبه المهاجم هو تزوير رسالة يقبلها الرمز، وهذا نفسه غير عملي على HMAC-MD5 اليوم.'],
+      fix: ['Move to HMAC-SHA-256 when convenient. Not urgent, and not a reason to stop other work.', 'انتقل إلى HMAC-SHA-256 عند الإمكان. ليس عاجلًا وليس سببًا لإيقاف عمل آخر.'] },
     { id: 'md5', re: /(^|[^a-z])md-?[245]([^0-9]|$)/, kind: 'weak', sev: 4, name: 'MD5/MD4/MD2',
       why: ['Broken today, no quantum computer needed.', 'مكسورة اليوم دون حاجة لحاسوب كمّي.'],
       fix: ['SHA-256 or SHA-3.', 'استخدم SHA-256 أو SHA-3.'] },
@@ -33,20 +36,26 @@
     { id: 'jwtnone', re: /jwt[^a-z]none|(^|[^a-z])none[^a-z]jwt/, kind: 'weak', sev: 4, name: 'JWT alg none',
       why: ['The token accepts "alg": "none": the signature is not verified, so anyone can forge it. Broken by design, not a quantum issue.', 'الرمز يقبل "alg": "none": لا يتحقق من التوقيع، فيمكن لأي شخص تزويره. مكسور بالتصميم وليس قضية كمّية.'],
       fix: ['Reject "none" and pin the allowed algorithms (ES256/EdDSA now; ML-DSA once the libraries support it).', 'ارفض "none" وقيّد الخوارزميات المسموحة (ES256/EdDSA الآن، وML-DSA عندما تدعمه المكتبات).'] },
-    { id: 'des', re: /(^|[^a-z])(3des|des|tdea|triple-?des|rc4|rc2|arcfour|blowfish)([^a-z]|$)/, kind: 'weak', sev: 4, name: 'DES/3DES/RC4',
+    { id: 'des3', re: /(3des|tdea|triple-?des|des-?ede|cbc3)/, kind: 'weak', sev: 4, name: '3DES',
+      why: ['3DES is deprecated, not broken: its 64-bit block allows the Sweet32 birthday attack on long-lived sessions and NIST SP 800-131A Rev.2 disallows it after 2023, but no practical key recovery exists. Where it is used decides the priority: in a signature or a TLS connection it goes now.', '3DES متقادمة لا مكسورة: كتلتها 64 بت تسمح بهجوم Sweet32 على الجلسات الطويلة، وNIST SP 800-131A Rev.2 تمنعها بعد 2023، لكن لا يوجد استرجاع عملي للمفتاح. مكان الاستخدام يحدد الأولوية: في توقيع أو اتصال TLS تُعالَج الآن.'],
+      fix: ['AES-256-GCM or ChaCha20-Poly1305.', 'AES-256-GCM أو ChaCha20-Poly1305.'] },
+    { id: 'des', re: /(^|[^a-z])(des|rc4|rc2|arcfour|blowfish)([^a-z]|$)/, kind: 'weak', sev: 4, name: 'DES/RC4/Blowfish',
       why: ['Weak or retired cipher, unsafe today.', 'خوارزمية ضعيفة أو متقاعدة وغير آمنة اليوم.'],
       fix: ['AES-256-GCM or ChaCha20-Poly1305.', 'AES-256-GCM أو ChaCha20-Poly1305.'] },
     { id: 'tlsold', re: /(ssl[- ]?v?[23]([^0-9]|$)|tls[- ]?v?1(\.[01])?([^0-9.]|$))/, kind: 'weak', sev: 4, name: 'SSL/TLS 1.0-1.1',
       why: ['Obsolete protocol version.', 'إصدار بروتوكول قديم ومتقادم.'],
       fix: ['TLS 1.3 (with hybrid PQC groups when your stack supports them).', 'TLS 1.3 (مع المجموعات الهجينة PQC عندما يدعمها نظامك).'] },
     { id: 'aes128', re: /aes[- ]?128/, kind: 'ok', sev: 1, name: 'AES-128',
-      why: ['Grover\'s algorithm halves the effective strength. Still accepted by NIST today; consider AES-256 for long-lived data.', 'خوارزمية جروفر تُنصّف القوة الفعلية. ما زالت مقبولة لدى NIST؛ فكّر في AES-256 للبيانات طويلة الأمد.'],
-      fix: ['AES-256 for data that must stay secret 15+ years.', 'AES-256 للبيانات التي يجب أن تبقى سرّية أكثر من 15 سنة.'] },
+      why: ['Grover halves the generic key-search margin of AES-128, and NIST still approves AES-128. That margin does not shrink with how long the data is stored: the search happens when the machine exists, not while the ciphertext sits on disk, so the harvest-now-decrypt-later clock does not apply to a symmetric cipher. It applies to RSA and ECC, whose keys are recovered after the fact.', 'خوارزمية جروفر تُنصّف هامش البحث الشامل عن مفتاح AES-128، وNIST ما زالت تقبل AES-128. هذا الهامش لا يتقلّص بطول مدة التخزين: البحث يحدث حين يوجد الحاسوب لا أثناء جلوس النص المشفّر على القرص، فساعة «الجمع الآن وفك التشفير لاحقًا» لا تنطبق على شيفرة متناظرة. تنطبق على RSA وECC التي تُستعاد مفاتيحها بعد التقاطها.'],
+      fix: ['AES-256 as defence in depth, and where a policy or CNSA 2.0 requires it. Long storage is not the reason: AES-128 is not made weaker by it.', 'AES-256 كاحتياط مضاعف، وحيث تفرضه سياسة أو CNSA 2.0. طول التخزين ليس السبب: AES-128 لا تصبح أضعف به.'] },
     { id: 'aes', re: /(aes[- ]?(192|256)|chacha20|mgf1|[a-z0-9]kdf|kdf[0-9-]|sha-?(256|384|512)|sha-?3|sha3|hmac|hkdf|argon2|pbkdf2|shake)/, kind: 'ok', sev: 0, name: 'Symmetric/hash',
       why: ['Considered quantum-resistant at this size.', 'تُعتبر مقاومة للكمّي بهذا الحجم.'], fix: ['No action.', 'لا إجراء.'] },
     { id: 'tls', re: /tls[- ]?v?1\.[23]/, kind: 'ok', sev: 0, name: 'TLS 1.2/1.3',
       why: ['Modern protocol version. Key exchange inside it is assessed separately.', 'إصدار بروتوكول حديث. تبادل المفاتيح بداخله يُقيَّم بشكل منفصل.'], fix: ['No action.', 'لا إجراء.'] },
-    { id: 'pqc', re: /(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|xmss|hss[\/_ -]?lms|lms[\/_ -]?(sha|m32)|hss[\/_ -]?(sha|lms)|falcon|fn-?dsa|hqc|sntrup)/, kind: 'pqc', sev: 0, name: 'Post-quantum',
+    { id: 'pqcpre', re: /(kyber|dilithium|sphincs)/, kind: 'pre', sev: 2, name: 'Pre-standard PQC name (Kyber/Dilithium/SPHINCS+)',
+      why: ['Kyber, Dilithium and SPHINCS+ are the round-3 candidates, not the final standards. Kyber512 is not a FIPS 203 parameter set and is not what NIST standardized, and the repository says so in its algorithm notes. A system that offers Kyber only has not finished migrating.', 'Kyber وDilithium وSPHINCS+ أسماء المرحلة الثالثة لا المعايير النهائية. Kyber512 ليست مجموعة معاملات في FIPS 203 وليست ما اعتمدته NIST، والمستودع يقول ذلك في ملاحظات الخوارزميات. النظام الذي يقدّم Kyber فقط لم يُكمل الترحيل.'],
+      fix: ['Move to the final standard: ML-KEM-768 (FIPS 203) for key exchange, ML-DSA-65 (FIPS 204) or SLH-DSA (FIPS 205) for signatures, or a hybrid that includes them.', 'انتقل إلى المعيار النهائي: ML-KEM-768 (FIPS 203) لتبادل المفاتيح، وML-DSA-65 (FIPS 204) أو SLH-DSA (FIPS 205) للتوقيعات، أو وضع هجين يضمها.'] },
+    { id: 'pqc', re: /(ml-?kem|ml-?dsa|slh-?dsa|xmss|hss[\/_ -]?lms|lms[\/_ -]?(sha|m32)|hss[\/_ -]?(sha|lms)|falcon|fn-?dsa|hqc|sntrup)/, kind: 'pqc', sev: 0, name: 'Post-quantum',
       why: ['NIST post-quantum standard or hash-based signature.', 'معيار NIST للتشفير المقاوم للكمّي أو توقيع قائم على الهاش.'], fix: ['No action.', 'لا إجراء.'] }
   ];
   const norm = s => String(s || '').toLowerCase().replace(/_/g, '-');
@@ -67,13 +76,20 @@
     if (!hits.length) return { status: 'review', sev: 2, rules: [], name: text };
     const hasPqc = hits.some(h => h.kind === 'pqc');
     const vuln = hits.filter(h => h.kind === 'vuln'), weak = hits.filter(h => h.kind === 'weak');
-    if (hasPqc && vuln.length) {
+    const preStd = hits.filter(h => h.kind === 'pre');
+    // A hybrid built on a pre-standard name (X25519Kyber768) is still a hybrid, not a plain
+    // quantum-vulnerable asset: the classical half is there and the PQC half is real, just not final.
+    if ((hasPqc || preStd.length) && vuln.length) {
       if (HYBRID.test(t)) return { status: 'hybrid', sev: 1, rules: hits, name: text };
       return { status: 'review', sev: 2, rules: [], mixed: true, name: text };
     }
     if (weak.length) return { status: 'weak', sev: 4, rules: [...weak, ...vuln], name: text };
     const ws = weakRsaSize(t);
     if (vuln.length) return { status: ws ? 'weak' : 'vulnerable', sev: ws ? 4 : 3, rules: vuln, weakRsa: ws, name: text };
+    // A pre-standard name (Kyber/Dilithium/SPHINCS+) is not a finished migration: it is never counted
+    // as pqc, so it cannot report an asset as done or raise the readiness percentage.
+    const pre = preStd;
+    if (pre.length && !hasPqc) return { status: 'review', sev: 2, rules: pre, preStandard: true, name: text };
     if (hasPqc) return { status: 'pqc', sev: 0, rules: hits.filter(h => h.kind === 'pqc'), name: text };
     const info = hits.find(h => h.sev === 1);
     if (info) return { status: 'ok', sev: 1, rules: [info], name: text };
@@ -89,7 +105,10 @@
     dsa: ['quantum-vulnerable', 'public-key', 'FIPS 186-5 (https://csrc.nist.gov/pubs/fips/186-5/final) no longer approves DSA for new signatures; see also NIST IR 8547'],
     md5: ['broken', 'hash', 'Collisions practical; do not use. RFC 6151 (https://www.rfc-editor.org/rfc/rfc6151)'],
     sha1: ['deprecated', 'hash', 'Collisions demonstrated. NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final) disallows SHA-1 for digital signatures; HMAC-SHA1 is a different use (NIST SP 800-107 Rev.1)'],
-    des: ['broken', 'symmetric', 'DES and RC4 are broken. 3DES is deprecated and Blowfish has a 64-bit block (Sweet32); see NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final)'],
+    des: ['broken', 'symmetric', 'DES and RC4 are broken. Blowfish has a 64-bit block (Sweet32); see NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final)'],
+    des3: ['deprecated', 'symmetric', '3DES is deprecated, not broken: 64-bit block (Sweet32) and NIST SP 800-131A Rev.2 disallows it after 2023. No practical key recovery'],
+    hmacmd5: ['deprecated', 'hash', 'RFC 6151 (https://www.rfc-editor.org/rfc/rfc6151): the MD5 collision attacks do not break HMAC-MD5, and replacing it is not urgent. A MAC is not a signature'],
+    pqcpre: ['classical', 'public-key', 'Pre-standard names (Kyber/Dilithium/SPHINCS+) predate FIPS 203-205; the final standards are ML-KEM, ML-DSA and SLH-DSA'],
     tlsold: ['deprecated', 'protocol', 'RFC 8996 (https://www.rfc-editor.org/rfc/rfc8996) deprecates TLS 1.0 and 1.1; SSL 2.0 and 3.0 are older and also prohibited'],
     aes128: ['classical', 'symmetric', 'Grover\'s algorithm reduces the generic key-search margin of AES-128. NIST still accepts AES-128; NSA CNSA 2.0 requires AES-256 for national security systems'],
     aes: ['classical', 'symmetric', 'Symmetric/hash at 256-bit class: no known quantum break; still needs correct implementation and key management'],
@@ -124,6 +143,11 @@
       if (pq === 'stateful') std = 'NIST SP 800-208 stateful hash-based signatures (XMSS/LMS/HSS). Approved for narrow uses where the private key state can be managed; not FIPS 203/204/205 and not a stateless signature. https://csrc.nist.gov/pubs/sp/800/208/final';
       else if (pq === 'pre-standard') std = 'Pre-standard name (Kyber/Dilithium/SPHINCS+ or a draft hybrid). The final NIST standards are ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205); plan a migration to those. https://csrc.nist.gov/pubs/fips/203/final';
       else if (pq === 'not-final') std = 'Not one of the final FIPS 203-205 algorithms. FN-DSA (Falcon, planned FIPS 206) and HQC (planned FIPS 207) were not published as final standards when last checked; sntrup is not a NIST standard. Check https://csrc.nist.gov/projects/post-quantum-cryptography before relying on it.';
+    }
+    if (c.preStandard) {
+      // Quantum-resistant in kind, but not a final standard: classed classical, never pqc.
+      cls = 'classical'; pq = 'pre-standard';
+      std = 'Pre-standard name (Kyber/Dilithium/SPHINCS+): not a FIPS 203-205 parameter set. The final standards are ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205). https://csrc.nist.gov/pubs/fips/203/final';
     }
     return Object.assign(c, { cls, family: family(t), standard: std, pqStatus: pq, lastReviewed: '2026-11-30' });
   }

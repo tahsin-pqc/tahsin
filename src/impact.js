@@ -7,6 +7,7 @@
   const GAIN = {
     decrypt: ['فك ما سُجّل من حركة المرور', 'recorded traffic decrypted'],
     forge: ['تزوير توقيعات تُقبل على أنها صحيحة', 'signatures forged and accepted as genuine'],
+    auth: ['تزوير رسالة يقبلها رمز المصادقة (MAC)، لا توقيعًا', 'a message faked past the authentication code (a MAC), not a signature'],
     impersonate: ['انتحال مضيف أو خدمة بشهادة مزوّرة', 'a host or service impersonated with a forged certificate'],
     recover: ['استعادة المفتاح الخاص نفسه من المفتاح العام', 'the private key itself recovered from the public key'],
     break_now: ['كسر الحماية اليوم بأدوات متاحة، بلا حاجة إلى حاسوب كمّي', 'protection broken today with available tools, no quantum computer needed'],
@@ -27,7 +28,8 @@
     const lines = [];
     const add = (k, why) => lines.push({ gain: k, ar: pick(k, 'ar'), en: pick(k, 'en'), why });
     if (weakNow) {
-      if (/md5/.test(t)) add('forge', 'MD5 collisions allow two different inputs with the same digest, so a signature or certificate over one can be replayed over the other.');
+      if (/hmac[-_ ]?md-?5/.test(t)) add('auth', 'HMAC-MD5 is a MAC. The MD5 collision attacks do not break it (RFC 6151), so this is not a forged signature: what is deprecated is the hash underneath, and replacing it is not urgent.');
+      else if (/md5/.test(t)) add('forge', 'MD5 collisions allow two different inputs with the same digest, so a signature or certificate over one can be replayed over the other.');
       else if (/(3des|tdea|triple-?des|des-?ede|cbc3)/.test(t)) add('decrypt', '3DES has a 64-bit block: the Sweet32 birthday attack breaks long-lived sessions, and it is deprecated (NIST SP 800-131A Rev.2).');
       else if (/(rc4|des|rc2|blowfish)/.test(t)) add('decrypt', 'A broken or deprecated cipher: traffic captured today can be decrypted with ordinary tools.');
       else if (/(sha-?1|sha1)/.test(t) && role === 'sig') add('forge', 'SHA-1 collisions are practical, so a signature over one document can be moved to another.');

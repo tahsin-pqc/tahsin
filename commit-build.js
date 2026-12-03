@@ -12,6 +12,7 @@ const footer = '<footer>' + between(dash, '<footer>', '</footer>') + '</footer>'
 const langJs = between(dash, '</footer>\n<script>', '</script>');
 const extraCss = rd('commit-page.css');
 const core = rd('commit-core.js'), ui = rd('commit-ui.js');
+const MAX_RECORDS = require('./commit-core.js').MAX_RECORDS; // the prose below prints this, not a typed number
 
 const T = (ar, en) => '<span class="ar">' + ar + '</span><span class="en">' + en + '</span>';
 const toc = items => '<aside class="toc"><b>' + T('في هذه الصفحة', 'On this page') + '</b>' + items.map(i => '<a href="#' + i[0] + '">' + T(i[1], i[2]) + '</a>').join('') + '</aside>';
@@ -55,7 +56,7 @@ const commitment = head('commitment.html', 'الالتزام الموقّع', 'S
 <li>${T('<b>ما تنشره:</b> الجذر، وعدد السجلات، وأعدادًا مجمّعة تختارها (مثل عدد الأصول لكل أولوية)، وتوقيعك على ذلك. <b>ما لا يُنشر:</b> أي سجل.', '<b>What you publish:</b> the root, the record count, aggregate counts you pick (for example assets per priority), and your signature on them. <b>What you do not publish:</b> any record.')}</li>
 <li>${T('بعد ذلك تستطيع في <a href="disclosure.html">الإفصاح الانتقائي</a> أن تثبت أصلًا واحدًا أمام هذا الجذر دون كشف الباقي.', 'Later, in <a href="disclosure.html">Selective disclosure</a>, you can prove one asset against this root without revealing the rest.')}</li></ul></section>
 <section class="card" id="records"><h2>${T('١ · السجلات', '1 · Records')}</h2>
-<p>${T('الصق السجلات أو افتح ملفًا. CSV بصف عناوين، أو JSON مصفوفة كائنات. يُقصّ النص ويُطبَّع إلى Unicode NFC، وتُحذف الصفوف الفارغة والمكررة. الحد الأقصى 50,000 سجل.', 'Paste records or open a file. CSV with a header row, or a JSON array of objects. Text is trimmed and normalised to Unicode NFC; empty and duplicate rows are dropped. Limit: 50,000 records.')}</p>
+<p>${T('الصق السجلات أو افتح ملفًا. CSV بصف عناوين، أو JSON مصفوفة كائنات. يُقصّ النص ويُطبَّع إلى Unicode NFC، وتُحذف الصفوف الفارغة والمكررة. الحد الأقصى ' + MAX_RECORDS.toLocaleString('en-US') + ' سجل.', 'Paste records or open a file. CSV with a header row, or a JSON array of objects. Text is trimmed and normalised to Unicode NFC; empty and duplicate rows are dropped. Limit: ' + MAX_RECORDS.toLocaleString('en-US') + ' records.')}</p>
 <span class="sample" id="samplenote" hidden>${T('بيانات نموذجية للتجربة، ليست جردًا حقيقيًا لأحد.', 'Sample data for trying the tool, not a real inventory.')}</span>
 <label class="fl" for="inp">${T('السجلات', 'Records')}</label><textarea id="inp" class="in" rows="9" dir="ltr" spellcheck="false" placeholder="asset,algorithm,priority&#10;host-1.example,RSA-2048,P1"></textarea>
 <div class="row"><label class="qb ghost filebtn" for="file">${T('فتح ملف…', 'Open a file…')}</label><input id="file" type="file" accept=".csv,.json,.txt,.tsv,text/csv,application/json,text/plain" class="vh"><button class="qb ghost" id="sample" type="button">${T('تحميل بيانات نموذجية', 'Load sample data')}</button></div>

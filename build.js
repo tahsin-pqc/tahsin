@@ -5,6 +5,13 @@ const MODS = ['core','util','parsers','suites','stream','confscan','x509','disco
 const { navHtml, footerHtml } = require('./nav.js');
 const MARK = "<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Tahsin\"><defs><linearGradient id=\"gm\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff8f45\"/><stop offset=\"1\" stop-color=\"#e5500a\"/></linearGradient></defs><path d=\"M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z\" fill=\"url(#gm)\"/><path d=\"M32 3.5 56 12v18.5C56 45 46 56 32 61z\" fill=\"#000\" opacity=\".08\"/><circle cx=\"32\" cy=\"26\" r=\"9\" fill=\"#fff\"/><path d=\"M27.5 32h9l3 15h-15z\" fill=\"#fff\"/><circle cx=\"32\" cy=\"26\" r=\"3.6\" fill=\"#e5500a\"/><path d=\"M32 12.2a13.8 13.8 0 0 1 13.8 13.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.4\" stroke-linecap=\"round\" opacity=\".55\"/></svg>";
 
+// The size limits printed on the page come from the module that enforces them (src/parsers.js).
+require('./src/parsers.js');
+const LIMITS = globalThis.PQCM.parsers.LIMITS;
+const mb = (n, ar) => Math.round(n / 1048576) + (ar ? ' ميغابايت' : ' MB');
+const TPL = fs.readFileSync('tpl-main.html', 'utf8')
+  .replace(/%%MAXFILETEXT_AR%%/g, mb(LIMITS.maxFileText, 1)).replace(/%%MAXBYTES_AR%%/g, mb(LIMITS.maxBytes, 1))
+  .replace(/%%MAXFILETEXT_EN%%/g, mb(LIMITS.maxFileText)).replace(/%%MAXBYTES_EN%%/g, mb(LIMITS.maxBytes));
 const MODHASH = require('./integrity').moduleInfo();
 const HASH = MODHASH ? `<div style="flex-basis:100%;margin-top:10px;font-size:.8rem;opacity:.8"><span class="ar">بصمة ملف <code dir="ltr">tahsin.mjs</code> (SHA-256، الإصدار ${MODHASH.version}): <code dir="ltr">${MODHASH.sha256}</code> — قارنها <a href="trust.html">بصفحة الثقة</a> وبصفحة الإصدار.</span><span class="en">SHA-256 of <code dir="ltr">tahsin.mjs</code> (release ${MODHASH.version}): <code dir="ltr">${MODHASH.sha256}</code> — compare it on the <a href="trust.html">trust page</a> and the release page.</span></div>` : '';
 const SITE = 'https://tahsin-pqc.github.io/tahsin/';
@@ -35,7 +42,7 @@ ${navHtml("index.html", true)}
 <div class="trust"><span><span class="ar">مجاني بالكامل</span><span class="en">Completely free</span></span><span><span class="ar">بلا حساب ولا تسجيل</span><span class="en">No account, no signup</span></span><span><span class="ar">بياناتك لا تغادر المتصفح</span><span class="en">Your data stays in the browser</span></span><span><span class="ar">كل بند تنظيمي بحالة تحقق</span><span class="en">Every regulation item carries a verification status</span></span></div><div class="facts"><div><b>7</b><span class="ar">جهات تنظيمية متتبَّعة</span><span class="en">jurisdictions tracked</span></div><div><b>9</b><span class="ar">أنواع مدخلات</span><span class="en">input types</span></div><div><b>2</b><span class="ar">لغتان للتقرير</span><span class="en">report languages</span></div><div><b>0</b><span class="ar">تكلفة</span><span class="en">cost</span></div></div>
 </div></header>
 
-${fs.readFileSync('tpl-main.html','utf8')}
+${TPL}
 ${footerHtml("index.html", HASH)}
 
 <script>window.SAMPLES=${JSON.stringify({cbom:s1,scan:s2}).replace(/</g,"\\u003c")};</script>

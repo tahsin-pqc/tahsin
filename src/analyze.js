@@ -18,9 +18,11 @@
   // P3: HMAC-SHA1 (not collision-dependent). Rules: NIST SP 800-131A Rev.2, NIST SP 800-107 Rev.1, RFC 8996, Sweet32.
   function weakContext(it) {
     const ids = (it.rules || []).map(r => r.id), t = String(it.text).toLowerCase().replace(/_/g, '-');
+    // HMAC-MD5: a MAC, deprecated not broken (RFC 6151). P3, authenticity, never P0.
+    if (ids.includes('hmacmd5')) return { pr: 'P3', why: ['HMAC-MD5 is a message authentication code. RFC 6151 says the MD5 collision attacks do not break it and that replacing it is not urgent: what an attacker could gain is a faked message the MAC accepts, not a forged signature, and that is not practical today.', 'HMAC-MD5 رمز مصادقة رسالة. RFC 6151 يقول إن هجمات التصادم على MD5 لا تكسره وإن الاستبدال ليس عاجلًا: ما قد يكسبه المهاجم رسالة مزوّرة يقبلها الرمز، لا توقيعًا مزوّرًا، وهذا غير عملي اليوم.'] };
     if (it.weakRsa || ids.includes('md5') || ids.includes('tlsold')) return null;
     const soft3 = /(3des|tdea|triple|des-?ede|cbc3|blowfish)/.test(t), hard = ids.includes('des') && !soft3;
-    if (hard || (ids.length && !ids.every(i => i === 'sha1' || (i === 'des' && soft3)))) return null;
+    if (hard || (ids.length && !ids.every(i => i === 'sha1' || i === 'des3' || (i === 'des' && soft3)))) return null;
     if (ids.includes('sha1') && /(hmac|hkdf|pbkdf|prf)/.test(t) && !/(with-?(rsa|ecdsa|dsa)|signature|tls-)/.test(t)) return { pr: 'P3', why: ['HMAC-SHA1 لا يعتمد على مقاومة التصادم وليس مكسورًا اليوم، لكن يُفضّل الانتقال إلى HMAC-SHA-256 عند الإمكان.', 'HMAC-SHA1 does not rely on collision resistance. It is not broken today, but move to HMAC-SHA-256 when convenient.'] };
     const strong = it.role === 'sig' || /(protocol|cipher|certificate)/.test(it.type || '') || /(tls-|ssl|cipher|suite|with-?(rsa|ecdsa|dsa)|signature|cert|-sha1?$|-sha-)/.test(t);
     if (strong) return { pr: 'P0', why: ['مستخدم في توقيع أو شهادة أو سياق TLS/تشفير حيث الضعف قابل للاستغلال اليوم.', 'Used in a signature, certificate or TLS/cipher context where the weakness is exploitable today.'] };

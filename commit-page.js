@@ -9,7 +9,7 @@
   var st = { parsed: null, tree: null, sample: false, key: null, signed: null, pq: null };
   var inp = $('inp'), status = $('pstat');
   var ERR = { empty: ['لا توجد سجلات بعد.', 'No records yet.'], json: ['JSON غير صالح.', 'That is not valid JSON.'], 'json-shape': ['يجب أن يكون JSON مصفوفة من الكائنات.', 'JSON must be an array of objects.'],
-    'csv-header': ['يحتاج CSV إلى صف عناوين بأسماء فريدة وصف بيانات واحد على الأقل.', 'CSV needs a header row with unique names and at least one data row.'], 'too-many': ['أكثر من 50,000 سجل. قسّمها إلى عدة التزامات.', 'More than 50,000 records. Split them into several commitments.'] };
+    'csv-header': ['يحتاج CSV إلى صف عناوين بأسماء فريدة وصف بيانات واحد على الأقل.', 'CSV needs a header row with unique names and at least one data row.'], 'too-many': ['أكثر من ' + C.MAX_RECORDS.toLocaleString('en-US') + ' سجل. قسّمها إلى عدة التزامات.', 'More than ' + C.MAX_RECORDS.toLocaleString('en-US') + ' records. Split them into several commitments.'] };
 
   var FN = { algorithm: ['الخوارزمية', 'Algorithm'], priority: ['الأولوية', 'Priority'], status: ['الحالة', 'Status'], exposure_year: ['سنة التعرّض', 'Exposure year'], asset: ['الأصل', 'Asset'], type: ['النوع', 'Type'], owner: ['المالك', 'Owner'], system: ['النظام', 'System'] };
   function fname(k) { var f = FN[k.toLowerCase()]; return f ? B(f[0], f[1]) + ' <span class="muted" dir="ltr">(' + esc(k) + ')</span>' : '<span dir="ltr">' + esc(k) + '</span>'; }
