@@ -55,7 +55,9 @@ function screenQuery(sql) {
 }
 
 const EXAMPLES = [
-  ['select priority, count(*) as n from assets group by priority order by n desc;', 'الأولويات', 'Priorities'],
+  // The priority column holds the engine's codes. The shipped example asks in words, so a reader who runs
+  // the first query does not meet 'M' and 'none'; the codes stay in the table for anyone who wants them.
+  ['select case priority when \'M\' then \'PQC or hybrid\' when \'none\' then \'OK\' when \'R\' then \'Review\' else priority end as priority, count(*) as n from assets group by priority order by n desc;', 'الأولويات', 'Priorities'],
   ['select family, count(*) as n from assets group by family order by n desc limit 8;', 'العائلات', 'Families'],
   ['select * from summary;', 'الملخص', 'The summary row'],
   ['select sum(days) as effort_days from plan;', 'جهد الانتقال', 'Migration effort'],

@@ -12,6 +12,10 @@ const STATUS = {
 };
 const TYPE = { tls: ['بروتوكولات', 'Protocols'], cert: ['شهادات', 'Certs/keys'], code: ['كود', 'Code'], other: ['أخرى', 'Other'], weak: ['متقادم', 'Obsolete'] };
 const PILL = { P0: 'p1', P1: 'p2', P2: 'p3', P3: 'p4', R: 'p3' };
+// The engine's priority codes are not all words: 'R' is review, 'M' is post-quantum or hybrid, and 'none'
+// is fine. A reader sees the words; the code stays in data-p so the filter still works.
+const PR_LABEL = { R: ['للمراجعة', 'Review'], M: ['هجين أو مقاوم', 'PQC or hybrid'], none: ['سليم', 'OK'] };
+const prLabel = pr => PR_LABEL[pr] ? B(PR_LABEL[pr][0], PR_LABEL[pr][1]) : '<span dir="ltr">' + esc(pr) + '</span>';
 // Chart labels are short on purpose: the full wording lives in the table, where there is room for it.
 const STATUS_SHORT = {
   vulnerable: ['ضعيف كمّيًا', 'Vulnerable'], weak: ['مكسور اليوم', 'Broken today'], review: ['مراجعة', 'Review'],
@@ -39,10 +43,10 @@ ${sc}</div>`;
 function rowsTable(b) {
   // data-l carries the label each cell shows when the table stacks on a phone (design.css table.rt).
   const L = ['Asset / الأصل', 'Priority / الأولوية', 'Status / الحالة', 'Family / العائلة', 'Source / المصدر', 'Exposure year / سنة التعرّض', 'Seen / تكرار'];
-  const rows = b.rows.map(r => `<tr data-p="${esc(r.pr)}" data-f="${esc(r.fam)}" data-s="${esc(r.st)}"><td data-l="${L[0]}" dir="ltr">${esc(r.t)}</td><td data-l="${L[1]}"><span class="pill ${PILL[r.pr] || 'p3'}">${esc(r.pr)}</span></td><td data-l="${L[2]}">${B(STATUS[r.st] ? STATUS[r.st][0] : r.st, STATUS[r.st] ? STATUS[r.st][1] : r.st)}</td><td data-l="${L[3]}" dir="ltr">${esc(r.fam)}</td><td data-l="${L[4]}" dir="ltr">${esc(r.src)}</td><td data-l="${L[5]}" dir="ltr">${r.yr == null ? '—' : r.yr}</td><td data-l="${L[6]}" dir="ltr">${r.n}</td></tr>`).join('');
-  const fams = b.families.map(f => `<option value="${esc(f.id)}">${esc(f.id)} (${f.n})</option>`).join('');
+  const rows = b.rows.map(r => `<tr data-p="${esc(r.pr)}" data-f="${esc(r.fam)}" data-s="${esc(r.st)}"><td data-l="${L[0]}" dir="ltr">${esc(r.t)}</td><td data-l="${L[1]}"><span class="pill ${PILL[r.pr] || 'p4'}">${prLabel(r.pr)}</span></td><td data-l="${L[2]}">${B(STATUS[r.st] ? STATUS[r.st][0] : r.st, STATUS[r.st] ? STATUS[r.st][1] : r.st)}</td><td data-l="${L[3]}" dir="ltr">${esc(r.fam)}</td><td data-l="${L[4]}" dir="ltr">${esc(r.src)}</td><td data-l="${L[5]}" dir="ltr">${r.yr == null ? '—' : r.yr}</td><td data-l="${L[6]}" dir="ltr">${r.n}</td></tr>`).join('');
+  const fams = b.families.map(f => `<option value="${esc(f.id)}">${esc(f.name)} (${f.n})</option>`).join('');
   return `<div class="filters">
-<label>${B('الأولوية', 'Priority')}<select><option value="" data-ar="الكل" data-en="All">الكل</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option><option>R</option></select></label>
+<label>${B('الأولوية', 'Priority')}<select><option value="" data-ar="الكل" data-en="All">الكل</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option><option value="R" data-ar="للمراجعة" data-en="Review">للمراجعة</option><option value="M" data-ar="هجين أو مقاوم" data-en="PQC or hybrid">هجين أو مقاوم</option><option value="none" data-ar="سليم" data-en="OK">سليم</option></select></label>
 <label>${B('عائلة الخوارزمية', 'Algorithm family')}<select><option value="" data-ar="الكل" data-en="All">الكل</option>${fams}</select></label>
 <label>${B('الحالة', 'Status')}<select><option value="" data-ar="الكل" data-en="All">الكل</option>${Object.keys(STATUS).map(k => `<option value="${k}" data-ar="${STATUS[k][0]}" data-en="${STATUS[k][1]}">${STATUS[k][0]}</option>`).join('')}</select></label>
 </div>

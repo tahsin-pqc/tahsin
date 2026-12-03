@@ -111,12 +111,15 @@
   };
   function noteText(c) { var k = String(c).split(':')[0], t = NOTE[k]; return t ? (L === 'ar' ? t[0] : t[1]) : String(c); }
   var algoLabel = function (n) { return n === '\u0000other' ? bi('بلا قاعدة مطابقة', 'No rule matched') : '<span dir="ltr">' + esc(n) + '</span>'; };
+  // 'none' and 'M' are the engine's codes, not words: a reader gets the label.
+  var PRLBL = { P0: ['P0', 'P0'], P1: ['P1', 'P1'], P2: ['P2', 'P2'], P3: ['P3', 'P3'], R: ['للمراجعة', 'Review'], none: ['سليم', 'OK'], M: ['هجين أو مقاوم', 'PQC or hybrid'] };
+  function prText(pr, lang) { var n = PRLBL[pr]; return n ? n[lang === 'ar' ? 0 : 1] : String(pr == null ? '' : pr); }
   function chgHtml(ch) {
     if (!ch.length) return '<span class="muted">—</span>';
     var out = ch.slice(0, 6).map(function (c) {
-      if (c[0] === '+') return '<li class="p">+ ' + esc(c[1]) + ' · ' + esc(c[3]) + '</li>';
-      if (c[0] === '-') return '<li class="m">− ' + esc(c[1]) + ' · ' + esc(c[2]) + '</li>';
-      return '<li class="t">~ ' + esc(c[1]) + ' · ' + esc(c[2]) + ' → ' + esc(c[3]) + '</li>';
+      if (c[0] === '+') return '<li class="p">+ ' + esc(c[1]) + ' · ' + esc(prText(c[3], L)) + '</li>';
+      if (c[0] === '-') return '<li class="m">− ' + esc(c[1]) + ' · ' + esc(prText(c[2], L)) + '</li>';
+      return '<li class="t">~ ' + esc(c[1]) + ' · ' + esc(prText(c[2], L)) + ' → ' + esc(prText(c[3], L)) + '</li>';
     }).join('');
     if (ch.length > 6) out += '<li class="t">… +' + (ch.length - 6) + '</li>';
     return '<ul class="chg">' + out + '</ul>';
@@ -210,7 +213,7 @@
   $('csv').onclick = function () {
     if (!D) return;
     var lines = [['level', 'name', 'verdict', 'priority_before', 'priority_after', 'changes'].map(cell).join(',')];
-    D.rows.forEach(function (r) { lines.push(['asset', r.name, r.v, r.from || '', r.to || '', r.changes.map(function (c) { return c[0] === '+' ? 'added ' + c[1] + ' (' + (c[3] || '-') + ')' : c[0] === '-' ? 'removed ' + c[1] + ' (' + (c[2] || '-') + ')' : 'changed ' + c[1] + ' (' + (c[2] || '-') + ' to ' + (c[3] || '-') + ')'; }).join(' | ')].map(cell).join(',')); });
+    D.rows.forEach(function (r) { lines.push(['asset', r.name, r.v, prText(r.from, 'en'), prText(r.to, 'en'), r.changes.map(function (c) { return c[0] === '+' ? 'added ' + c[1] + ' (' + (prText(c[3], 'en') || '-') + ')' : c[0] === '-' ? 'removed ' + c[1] + ' (' + (prText(c[2], 'en') || '-') + ')' : 'changed ' + c[1] + ' (' + (prText(c[2], 'en') || '-') + ' to ' + (prText(c[3], 'en') || '-') + ')'; }).join(' | ')].map(cell).join(',')); });
     D.grows.forEach(function (g) { lines.push(['algorithm', g.name === '\u0000other' ? 'no rule matched' : g.name, g.v, g.wa || '', g.wb || '', 'entries ' + g.ea + '>' + g.eb + '; needing action ' + g.na + '>' + g.nb].map(cell).join(',')); });
     var blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'tahsin-scan-diff.csv'; document.body.appendChild(a); a.click(); a.remove();
