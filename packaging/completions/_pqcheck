@@ -1,6 +1,6 @@
 #compdef pqcheck
 _arguments -C \
-  '1:command:(host scan import osint verify export scope keygen doctor version help)' \
+  '1:command:(scan host web look osint import export verify scope selftest doctor keygen dash chain diff config report repo update-check version help)' \
   '--scope[scope declaration file]:file:_files' \
   '--own[declare entries inline]:entries:' \
   '--out[output file]:file:_files' \

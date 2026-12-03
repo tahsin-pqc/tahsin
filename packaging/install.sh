@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs the pqcheck command-line tool. Needs Node.js 18 or newer. Does not need root: without root it installs under ~/.local.
 #   curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/latest/download/install.sh | sh
-# Options (environment): PQCHECK_VERSION=1.21.1  PREFIX=/usr/local  PQCHECK_FILE=/path/to/pqcheck.js (offline install from a file you already hold)
+# Options (environment): PQCHECK_VERSION=1.24.2  PREFIX=/usr/local  PQCHECK_FILE=/path/to/pqcheck.js (offline install from a file you already hold)
 set -eu
 REPO="tahsin-pqc/tahsin"
 say() { printf '%s\n' "$*"; }
@@ -26,8 +26,14 @@ install -m 0755 "$TMP/pqcheck.js" "$P/lib/pqcheck/pqcheck.js"
 # Termux has no /usr/bin/env, so the "#!/usr/bin/env node" line in pqcheck.js cannot run there. Use a tiny wrapper that calls node directly.
 case "$P" in *com.termux*) WRAP=1;; *) WRAP=0;; esac; [ -x /usr/bin/env ] || WRAP=1
 rm -f "$P/bin/pqcheck"
+CMDS="scan host web look osint import export verify scope selftest doctor keygen dash chain diff config report repo update-check"
+for c in $CMDS; do rm -f "$P/bin/pqcheck-$c"; done
 if [ "$WRAP" = 1 ]; then printf '#!/bin/sh\nexec node "%s/lib/pqcheck/pqcheck.js" "$@"\n' "$P" > "$P/bin/pqcheck"; chmod 0755 "$P/bin/pqcheck"; say "no /usr/bin/env here (Termux): installed a wrapper that calls node directly"
 else ln -s "$P/lib/pqcheck/pqcheck.js" "$P/bin/pqcheck"; fi
+# one entry point per command (pqcheck-scan ...): the name picks the command, so each also runs as plain "pqcheck scan"
+for c in $CMDS; do
+  if [ "$WRAP" = 1 ]; then printf '#!/bin/sh\nexec node "%s/lib/pqcheck/pqcheck.js" %s "$@"\n' "$P" "$c" > "$P/bin/pqcheck-$c"; chmod 0755 "$P/bin/pqcheck-$c"; else ln -s "$P/lib/pqcheck/pqcheck.js" "$P/bin/pqcheck-$c"; fi
+done
 "$P/bin/pqcheck" version || die "installed file did not run"
 case ":$PATH:" in *":$P/bin:"*) ;; *) say "note: add $P/bin to your PATH";; esac
 say "installed to $P/bin/pqcheck. Try: pqcheck doctor"

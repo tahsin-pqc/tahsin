@@ -35,13 +35,14 @@ Per-system steps, what has and has not been run on a real machine, and the `pqch
 
 Kali / Debian (package built in CI in a Kali container):
 ```
-sudo apt install ./pqcheck_1.21.1_all.deb      # needs nodejs >= 18; recommends nmap tshark sslyze testssl.sh
+sudo apt install ./pqcheck_1.24.2_all.deb      # needs nodejs >= 18; recommends nmap tshark sslyze testssl.sh
+pqcheck-verify-install                        # runs every command once; every command is also pqcheck-NAME
 ```
 Any Unix with Node 18+ (no root needed, installs to ~/.local; verifies a SHA-256 before installing):
 ```
 curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/latest/download/install.sh | sh
 ```
-Windows (PowerShell): a standalone executable from the Releases page, built by GitHub Actions on a free runner. macOS: no executable in v1.21.1 (not built or tested); use the Node route above.
+Windows (PowerShell): a standalone executable from the Releases page, built by GitHub Actions on a free runner. macOS: no executable in v1.24.2 (not built or tested); use the Node route above.
 ```
 irm https://github.com/tahsin-pqc/tahsin/releases/latest/download/install.ps1 | iex
 ```
