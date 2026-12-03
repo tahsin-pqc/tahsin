@@ -52,7 +52,7 @@ const body = [
 </div>
 <button id="pick" type="button" class="pick">${B('اختر الملفات', 'Choose files')}</button>
 <label class="drop" id="drop"><input type="file" id="file" multiple hidden>
-<span>${B('أعطِ الصفحة ملفات هذا الموقع هنا، أو اخترها، فيكتمل الختم', 'Hand the page this site\'s files here, or choose them, and the seal fills')}</span></label>
+<span>${B('أعطِ الصفحة ملفات هذا الموقع هنا، أو اخترها، فيكتمل الختم', 'Hand this site\'s files to the page here, or choose them, and the seal completes')}</span></label>
 <p class="hint">${B('أسرع طريق: نزّل <a href="verify-bundle.json" download>verify-bundle.json</a>، وهو ملف واحد يُفترض أن يحمل كل الملفات المنشورة. أعطه الصفحة فتفحص كل مدخل فيه مقابل القائمة الموقّعة، وتسمّي أي ملف ناقص أو زائد، ولا تُغلق الختم إلا إذا طابق العدد والمسارات والبصمات.', 'Fastest route: download <a href="verify-bundle.json" download>verify-bundle.json</a>, one file that is meant to hold every published file. Hand it to the page and it checks each entry against the signed list, names any file that is missing or extra, and closes the seal only when the count, the paths and the hashes all match.')}</p>
 <div class="hint">${B('الملفات تُقرأ داخل المتصفح فقط ولا تُرسل إلى أي مكان.', 'Files are read in the browser only and are never sent anywhere.')}</div>
 <div class="hint" id="note" aria-live="polite"></div>

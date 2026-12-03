@@ -97,7 +97,7 @@ table.rank tr:last-child td{border-bottom:0}
 .seg path{fill:rgba(242,106,27,.16);stroke:var(--acc);stroke-opacity:.55;stroke-width:1;transition:fill .18s ease,stroke-opacity .18s ease}
 .fp text{font:600 13px var(--fm);letter-spacing:.14em;fill:var(--ink);direction:ltr;unicode-bidi:isolate}
 .fp .lbl{font:400 10.5px system-ui,sans-serif;letter-spacing:normal;fill:var(--mut);direction:rtl;unicode-bidi:isolate}
-.drop{display:block;border:1px dashed var(--line);border-radius:12px;padding:16px;text-align:center;cursor:pointer;background:var(--surf2)}
+.drop{display:block;border:1px dashed var(--line);border-radius:12px;padding:16px;text-align:center;cursor:pointer;background:var(--surf2);margin-bottom:12px}
 .drop.over{border-color:var(--acc2);background:var(--accbg)}
 .altbody button{justify-self:start;font:600 .82rem var(--fb);padding:8px 14px;border-radius:var(--r-sm);border:1px solid var(--acc);background:var(--acc);color:#0b1324;cursor:pointer}
 .altbody button:hover{background:var(--acc2);color:#1a1006}
