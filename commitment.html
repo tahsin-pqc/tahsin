@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-Zf5vqtENEuv4BfxSLr6nrGRE2ZVRI/jKSCAbhA6XZwA=' 'sha256-vmpz9hteo2IxOt5owkyHe734Xn2SZTdrS7KDHUKX8as=' 'sha256-E5JoYQRN28qSrLMmnled689bzWhYI2AwEaEN4QBDuzw=' 'sha256-IzEmCE/B4IdAm2tnymoHokdiV73+mqtJrsM7swboue8=' 'sha256-ZiJoXrSEtK1H6oInU503rb8djRjO3p3SQESvi86fvkg='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الالتزام الموقّع | تحصين</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-Zf5vqtENEuv4BfxSLr6nrGRE2ZVRI/jKSCAbhA6XZwA=' 'sha256-vmpz9hteo2IxOt5owkyHe734Xn2SZTdrS7KDHUKX8as=' 'sha256-E5JoYQRN28qSrLMmnled689bzWhYI2AwEaEN4QBDuzw=' 'sha256-I6gh7RuW8Eon9YhbNBhuHmJPgyQIR+2V8YzVUvE4UjU=' 'sha256-e3wfVn0zPOXn3gpUv5jgKH9h8UXwQD/DNeXNaGMhjiI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الالتزام الموقّع | تحصين</title>
 <meta name="description" content="Build a Merkle tree over your asset records in the browser, publish only the root and counts, and sign the root with a key you hold. No records leave the browser."><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/commitment.html"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="Signed commitment | Tahsin · الالتزام الموقّع | تحصين"><meta property="og:description" content="Build a Merkle tree over your asset records in the browser, publish only the root and counts, and sign the root with a key you hold. No records leave the browser. ابنِ شجرة Merkle على سجلات أصولك في المتصفح، وانشر الجذر والأعداد فقط، ووقّع الجذر بمفتاح تملكه. لا تغادر السجلات متصفحك."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/commitment.html"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Signed commitment | Tahsin · الالتزام الموقّع | تحصين"><meta name="twitter:description" content="Build a Merkle tree over your asset records in the browser, publish only the root and counts, and sign the root with a key you hold. No records leave the browser. ابنِ شجرة Merkle على سجلات أصولك في المتصفح، وانشر الجذر والأعداد فقط، ووقّع الجذر بمفتاح تملكه. لا تغادر السجلات متصفحك."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
@@ -5640,7 +5640,7 @@ globalThis.TAHSIN_DSA = {
         if (countOk && sum !== doc.count) aggOk = false;
       });
     }
-    add('aggregates-consistent', aggOk, fields ? fields.length + ' field(s)' : 'none');
+    add('aggregates-consistent', aggOk, fields ? fields.length + ' ' + (fields.length === 1 ? 'field' : 'fields') : 'none');
     var sg = doc.signature || {}, sigBytes = null;
     try { sigBytes = unb64(String(sg.sig || '')); } catch (e) { sigBytes = null; }
     var shapeOk = sg.alg === 'ECDSA-P256-SHA256' && sg.encoding === 'raw r||s, base64' && !!sigBytes && sigBytes.length === 64
@@ -5724,8 +5724,8 @@ function copy(text, btn) {
   var SAMPLE = 'asset,algorithm,priority,exposure_year\n' +
     'swift-gw-01.sample.test,SHA1-RSA,P1,2026\niso20022-edge.sample.test,RSA-2048,P1,2026\ncard-auth-02.sample.test,RSA-2048,P1,2027\n' +
     'fx-api.sample.test,ECDHE-P256,P2,2027\nledger-ssh-01.sample.test,SSH-RSA,P2,2027\nopenbanking-01.sample.test,ECDHE-P256,P2,2028\n' +
-    'atm-switch.sample.test,ECDHE-P256,P3,2028\ntreasury-portal.sample.test,RSA-2048,P4,2029\nhr-portal.sample.test,ML-KEM-768,P4,2029\n' +
-    'docs.sample.test,ML-KEM-768,P4,2029\nmail-gw.sample.test,ECDHE-P256,P3,2028\nbackup-vault.sample.test,RSA-2048,P3,2028';
+    'atm-switch.sample.test,ECDHE-P256,P3,2028\ntreasury-portal.sample.test,RSA-2048,P3,2029\nhr-portal.sample.test,ML-KEM-768,P3,2029\n' +
+    'docs.sample.test,ML-KEM-768,P3,2029\nmail-gw.sample.test,ECDHE-P256,P3,2028\nbackup-vault.sample.test,RSA-2048,P3,2028';
   var st = { parsed: null, tree: null, sample: false, key: null, signed: null, pq: null };
   var inp = $('inp'), status = $('pstat');
   var ERR = { empty: ['لا توجد سجلات بعد.', 'No records yet.'], json: ['JSON غير صالح.', 'That is not valid JSON.'], 'json-shape': ['يجب أن يكون JSON مصفوفة من الكائنات.', 'JSON must be an array of objects.'],
@@ -5874,7 +5874,7 @@ function copy(text, btn) {
     if (doc.label) h += '<p class="muted">' + B('التسمية: ', 'Label: ') + esc(String(doc.label)) + '</p>';
     var aggs = doc.aggregates || {}, af = doc.aggregate_fields || [];
     if (af.length) {
-      h += '<details class="gd"><summary>' + B('الأعداد المنشورة (' + af.length + ' حقل)', 'Published counts (' + af.length + ' field(s))') + '</summary><div class="tw ranks"><table class="rank"><thead><tr><th>' + B('الحقل', 'Field') + '</th><th>' + B('القيمة', 'Value') + '</th><th>' + B('العدد', 'Count') + '</th></tr></thead><tbody>';
+      h += '<details class="gd"><summary>' + B('الأعداد المنشورة (' + af.length + ' حقل)', 'Published counts (' + af.length + ' ' + (af.length === 1 ? 'field' : 'fields') + ')') + '</summary><div class="tw ranks"><table class="rank"><thead><tr><th>' + B('الحقل', 'Field') + '</th><th>' + B('القيمة', 'Value') + '</th><th>' + B('العدد', 'Count') + '</th></tr></thead><tbody>';
       af.forEach(function (f) { Object.keys(aggs[f] || {}).forEach(function (v) { h += '<tr><td dir="ltr">' + esc(f) + '</td><td dir="ltr">' + esc(v) + '</td><td dir="ltr">' + esc(String(aggs[f][v])) + '</td></tr>'; }); });
       h += '</tbody></table></div></details>';
     }

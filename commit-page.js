@@ -4,8 +4,8 @@
   var SAMPLE = 'asset,algorithm,priority,exposure_year\n' +
     'swift-gw-01.sample.test,SHA1-RSA,P1,2026\niso20022-edge.sample.test,RSA-2048,P1,2026\ncard-auth-02.sample.test,RSA-2048,P1,2027\n' +
     'fx-api.sample.test,ECDHE-P256,P2,2027\nledger-ssh-01.sample.test,SSH-RSA,P2,2027\nopenbanking-01.sample.test,ECDHE-P256,P2,2028\n' +
-    'atm-switch.sample.test,ECDHE-P256,P3,2028\ntreasury-portal.sample.test,RSA-2048,P4,2029\nhr-portal.sample.test,ML-KEM-768,P4,2029\n' +
-    'docs.sample.test,ML-KEM-768,P4,2029\nmail-gw.sample.test,ECDHE-P256,P3,2028\nbackup-vault.sample.test,RSA-2048,P3,2028';
+    'atm-switch.sample.test,ECDHE-P256,P3,2028\ntreasury-portal.sample.test,RSA-2048,P3,2029\nhr-portal.sample.test,ML-KEM-768,P3,2029\n' +
+    'docs.sample.test,ML-KEM-768,P3,2029\nmail-gw.sample.test,ECDHE-P256,P3,2028\nbackup-vault.sample.test,RSA-2048,P3,2028';
   var st = { parsed: null, tree: null, sample: false, key: null, signed: null, pq: null };
   var inp = $('inp'), status = $('pstat');
   var ERR = { empty: ['لا توجد سجلات بعد.', 'No records yet.'], json: ['JSON غير صالح.', 'That is not valid JSON.'], 'json-shape': ['يجب أن يكون JSON مصفوفة من الكائنات.', 'JSON must be an array of objects.'],
@@ -154,7 +154,7 @@
     if (doc.label) h += '<p class="muted">' + B('التسمية: ', 'Label: ') + esc(String(doc.label)) + '</p>';
     var aggs = doc.aggregates || {}, af = doc.aggregate_fields || [];
     if (af.length) {
-      h += '<details class="gd"><summary>' + B('الأعداد المنشورة (' + af.length + ' حقل)', 'Published counts (' + af.length + ' field(s))') + '</summary><div class="tw ranks"><table class="rank"><thead><tr><th>' + B('الحقل', 'Field') + '</th><th>' + B('القيمة', 'Value') + '</th><th>' + B('العدد', 'Count') + '</th></tr></thead><tbody>';
+      h += '<details class="gd"><summary>' + B('الأعداد المنشورة (' + af.length + ' حقل)', 'Published counts (' + af.length + ' ' + (af.length === 1 ? 'field' : 'fields') + ')') + '</summary><div class="tw ranks"><table class="rank"><thead><tr><th>' + B('الحقل', 'Field') + '</th><th>' + B('القيمة', 'Value') + '</th><th>' + B('العدد', 'Count') + '</th></tr></thead><tbody>';
       af.forEach(function (f) { Object.keys(aggs[f] || {}).forEach(function (v) { h += '<tr><td dir="ltr">' + esc(f) + '</td><td dir="ltr">' + esc(v) + '</td><td dir="ltr">' + esc(String(aggs[f][v])) + '</td></tr>'; }); });
       h += '</tbody></table></div></details>';
     }

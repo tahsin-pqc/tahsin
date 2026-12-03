@@ -309,7 +309,7 @@
         if (countOk && sum !== doc.count) aggOk = false;
       });
     }
-    add('aggregates-consistent', aggOk, fields ? fields.length + ' field(s)' : 'none');
+    add('aggregates-consistent', aggOk, fields ? fields.length + ' ' + (fields.length === 1 ? 'field' : 'fields') : 'none');
     var sg = doc.signature || {}, sigBytes = null;
     try { sigBytes = unb64(String(sg.sig || '')); } catch (e) { sigBytes = null; }
     var shapeOk = sg.alg === 'ECDSA-P256-SHA256' && sg.encoding === 'raw r||s, base64' && !!sigBytes && sigBytes.length === 64
