@@ -1,0 +1,16 @@
+[Unit]
+Description=pqcheck scheduled post-quantum readiness scan of declared hosts
+Documentation=man:pqcheck(1)
+ConditionPathExists=/etc/pqcheck/targets
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/pqcheck/pqcheck-scheduled
+# exit 1 means a P0 finding was reported, which is a result, not a failure of the job
+SuccessExitStatus=1
+StateDirectory=pqcheck
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/pqcheck

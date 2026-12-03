@@ -1,0 +1,74 @@
+.TH PQCHECK 1 "December 2026" "pqcheck 1.21.0" "Tahsin PQC readiness"
+.SH NAME
+pqcheck \- post-quantum cryptography readiness, from evidence you already hold, as a signed report
+.SH SYNOPSIS
+.B pqcheck
+.I command
+[options]
+.SH DESCRIPTION
+Tahsin reads the output of tools you already ran (nmap, tshark, sslyze, testssl.sh, Metasploit), or probes hosts you declared with plain TLS handshakes, classifies every algorithm it finds for quantum risk, and writes one dated report signed with ML-DSA-65 (FIPS 204).
+The report can be checked offline with
+.B pqcheck verify
+and, by someone else, with openssl and coreutils.
+.PP
+Tahsin never scans, probes or reports on a host outside the scope you declare. It contains no exploit, payload or post-exploitation code.
+.SH COMMANDS
+.TP
+.B scan \fITARGET\fR...
+TLS handshake probe of hosts, names or CIDRs inside your declared scope. Options: \fB--ports\fR 443,8443, \fB--max-hosts\fR N (default 256), \fB--timeout\fR MS, \fB--import\fR FILE (add evidence files).
+.TP
+.B import \fIFILE\fR...
+Read nmap XML, tshark \-T json, pcap or pcapng, sslyze JSON (\-\-json_out), testssl.sh JSON (\-\-jsonfile) or text, Metasploit XML (db_export \-f xml), CycloneDX CBOM. A file that names no host needs \fB--host\fR NAME. \fB--from msf --workspace\fR NAME exports a workspace through msfconsole first.
+.TP
+.B osint \fIDOMAIN\fR
+Certificate Transparency names for a domain you declared. \fB--probe\fR also probes those names, skipping any whose CNAME leaves your domain. This is the only command that contacts a third party (crt.sh), and only with your own domain as the query.
+.TP
+.B verify \fIREPORT\fR
+Check the signature offline. \fB--inputs\fR FILE... also checks that evidence files match the hashes in the report. \fB--trust-key-id\fR ID pins the signing key.
+.TP
+.B export --to msf \fIREPORT\fR
+Write a Metasploit resource script (\fB--format rc\fR) or XML (\fB--format xml\fR) with one note per finding. The report must verify first.
+.TP
+.B selftest
+Check this install on this machine: signing, classification, a throwaway loopback TLS server probed with the real code, the legacy-TLS control, public-view refusals and external tools. Loopback only, writes nothing, sends nothing. Paste the output in a bug report.
+.TP
+.B scope consent \fIENTRY\fR
+Record who agreed to deep checks on a declared entry: the consenting person's name and email (\fB--person\fR, \fB--email\fR, optional \fB--note\fR; prompts when run in a terminal). The date is automatic. \fBhost\fR, \fBscan\fR, \fBweb\fR and \fBosint --probe\fR refuse a target without a record. The record is printed in the signed report. It is the operator's statement and is not verified.
+.TP
+.B look \fIDOMAIN\fR
+Public view of one domain you have not declared: a few DNS queries, four TLS handshakes, one browser-like hybrid hello and one GET of the home page, at most 14 network operations, one per second. Not an authorised assessment; the report says so. Refuses IP addresses and names that resolve to non-public addresses. You are responsible for what you look up.
+.TP
+.B web \fIDOMAIN\fR
+Passive same-origin web checks on a declared host: GET only, robots.txt obeyed (\fB--ignore-robots\fR to override), \fB--max-pages\fR (default 50), \fB--delay-ms\fR (default 500), \fB--no-paths\fR. Reads headers, cookies, CSP, mixed content, SRI, forms and a short list of exposed files. Also reads DNS email-authentication records once each (SPF, DMARC, MTA-STS, TLS-RPT, CAA; DKIM at common selectors only) and matches script-URL library versions against a short table of advisories. \fB--check-ports\fR makes one TCP connect to each of 26 well-known ports.
+.TP
+.B scope add|show
+Manage the declaration of what you own (\fB./pqcheck-scope.json\fR).
+.TP
+.B keygen
+Create the ML-DSA-65 signing key (default \fB~/.config/pqcheck/key.json\fR, mode 600).
+.TP
+.B doctor
+List external tools, found or missing, and what each would add. Tahsin runs without any of them.
+.SH OPTIONS
+.TP
+.B --scope FILE
+Declaration file. Default ./pqcheck-scope.json.
+.TP
+.B --own A,B
+Declare entries inline for this run. They are recorded in the report as inline.
+.TP
+.BR --out " FILE, " --key " FILE, " --by " NAME, " --org " NAME, " --previous " REPORT"
+Output path, signing key, operator name, organisation, and the previous report whose SHA-256 is recorded (for a chain).
+.SH EXIT STATUS
+0 success. 1 the report contains P0 findings. 2 usage or scope error. 3 verification failed.
+.SH LIMITS
+The signature proves who produced the file and that it is unedited. It does not prove the findings are true, that you own the scope, or that the organisation is secure. The key is self-issued: compare its key_id with one you received from the operator by another route.
+.SH FILES
+.TP
+.B ~/.config/pqcheck/key.json
+Signing key.
+.TP
+.B ./pqcheck-scope.json
+Scope declaration.
+.SH AUTHOR
+Osama Mohamed. MIT licence. https://github.com/tahsin-pqc/tahsin

@@ -1,0 +1,1057 @@
+{
+  "format": "tahsin-signed-report/1",
+  "report": {
+    "format": "tahsin-report/1",
+    "tool": {
+      "name": "pqcheck",
+      "version": "1.21.0",
+      "engine": "0.5",
+      "rules_date": "2026-11-30"
+    },
+    "generated_at": "2026-12-03T13:58:50.511Z",
+    "operator": "sandbox",
+    "scope": {
+      "format": "tahsin-scope/1",
+      "declared_by": "ci",
+      "declared_at": "2026-12-03T13:58:39.971Z",
+      "inline": false,
+      "entries": [
+        {
+          "type": "host",
+          "value": "127.0.0.1"
+        }
+      ],
+      "statement": "The operator states that they own or are authorised to assess every entry. Tahsin does not verify ownership."
+    },
+    "command": "host 127.0.0.1",
+    "evidence": [
+      {
+        "label": "tahsin-probe",
+        "kind": "tahsin-probe",
+        "sha256": null,
+        "bytes": null,
+        "assets": 9,
+        "excluded_out_of_scope": 0,
+        "unattributed": 0,
+        "notes": [
+          "1 of 1 host:port pair(s) answered"
+        ]
+      }
+    ],
+    "evidence_missing": [
+      {
+        "tool": "nmap",
+        "would_add": "host and port discovery; its XML (-oX) is read by \"pqcheck import\""
+      },
+      {
+        "tool": "tshark",
+        "would_add": "what a host really negotiates on the wire (capture files and tshark -T json are read by \"pqcheck import\")"
+      },
+      {
+        "tool": "msfconsole",
+        "would_add": "reading a Metasploit workspace directly (--workspace); file-based import and export need no Metasploit install"
+      }
+    ],
+    "previous_report_sha256": null,
+    "summary": {
+      "counts": {
+        "raw": 9,
+        "total": 9,
+        "vulnerable": 8,
+        "weak": 0,
+        "review": 0,
+        "ok": 1,
+        "pqc": 0,
+        "hybrid": 0,
+        "P0": 0,
+        "P1": 0,
+        "P2": 7,
+        "P3": 1,
+        "R": 0,
+        "atRisk": 0,
+        "brokenNow": 0,
+        "withContext": 0,
+        "conflicts": 0
+      },
+      "readiness_percent": 0,
+      "risk_level": "medium"
+    },
+    "findings": [
+      {
+        "asset": "ECDHE-RSA-AES128-GCM-SHA256",
+        "type": "cipher suite",
+        "status": "vulnerable",
+        "class": "quantum-vulnerable",
+        "family": "public-key",
+        "priority": "P2",
+        "count": 1,
+        "where": [
+          "127.0.0.1:4443"
+        ]
+      },
+      {
+        "asset": "ECDHE-RSA-AES256-SHA",
+        "type": "cipher suite",
+        "status": "vulnerable",
+        "class": "quantum-vulnerable",
+        "family": "public-key",
+        "priority": "P2",
+        "count": 1,
+        "where": [
+          "127.0.0.1:4443"
+        ]
+      },
+      {
+        "asset": "prime256v1",
+        "type": "key exchange group",
+        "status": "vulnerable",
+        "class": "quantum-vulnerable",
+        "family": "public-key",
+        "priority": "P2",
+        "count": 1,
+        "where": [
+          "127.0.0.1:4443"
+        ]
+      },
+      {
+        "asset": "rsaEncryption 2048",
+        "type": "certificate",
+        "status": "vulnerable",
+        "class": "quantum-vulnerable",
+        "family": "public-key",
+        "priority": "P2",
+        "count": 1,
+        "where": [
+          "127.0.0.1:4443"
+        ]
+      },
+      {
+        "asset": "secp384r1",
+        "type": "key exchange group",
+        "status": "vulnerable",
+        "class": "quantum-vulnerable",
+        "family": "public-key",
+        "priority": "P2",
+        "count": 1,
+        "where": [
+          "127.0.0.1:4443"
+        ]
+      },
+      {
+        "asset": "secp521r1",
+        "type": "key exchange group",
+        "status": "vulnerable",
+        "class": "quantum-vulnerable",
+        "family": "public-key",
+        "priority": "P2",
+        "count": 1,
+        "where": [
+          "127.0.0.1:4443"
+        ]
+      },
+      {
+        "asset": "X25519",
+        "type": "key exchange group",
+        "status": "vulnerable",
+        "class": "quantum-vulnerable",
+        "family": "public-key",
+        "priority": "P2",
+        "count": 1,
+        "where": [
+          "127.0.0.1:4443"
+        ]
+      },
+      {
+        "asset": "sha256WithRSAEncryption",
+        "type": "certificate",
+        "status": "vulnerable",
+        "class": "quantum-vulnerable",
+        "family": "public-key",
+        "priority": "P3",
+        "count": 1,
+        "where": [
+          "127.0.0.1:4443"
+        ]
+      },
+      {
+        "asset": "TLSv1.2",
+        "type": "protocol",
+        "status": "ok",
+        "class": "classical",
+        "family": "protocol",
+        "priority": "none",
+        "count": 1,
+        "where": [
+          "127.0.0.1:4443"
+        ]
+      }
+    ],
+    "analysis": {
+      "tool": "Tahsin PQC readiness",
+      "engine": "0.5",
+      "rules_date": "2026-11-30",
+      "generated": "2026-12-03",
+      "organisation": "",
+      "assumptions": {
+        "Y": 5,
+        "Z_central": 15,
+        "Z_optimistic": 25,
+        "Z_conservative": 10,
+        "team": 2,
+        "units": {
+          "tls": 3,
+          "cert": 4,
+          "code": 6,
+          "other": 5,
+          "weak": 2
+        }
+      },
+      "summary": {
+        "raw": 9,
+        "total": 9,
+        "vulnerable": 8,
+        "weak": 0,
+        "review": 0,
+        "ok": 1,
+        "pqc": 0,
+        "hybrid": 0,
+        "P0": 0,
+        "P1": 0,
+        "P2": 7,
+        "P3": 1,
+        "R": 0,
+        "atRisk": 0,
+        "brokenNow": 0,
+        "withContext": 0,
+        "conflicts": 0
+      },
+      "progress_percent": 0,
+      "risk_level": "medium",
+      "effort_person_days": 30,
+      "effort_months": 1,
+      "inputs": [
+        {
+          "label": "tahsin-probe",
+          "format": "tahsin-probe",
+          "bytes": null,
+          "sha256": null,
+          "assets": 9
+        }
+      ],
+      "conflicts": [],
+      "mosca": [
+        {
+          "id": "optimistic",
+          "Z": 25,
+          "exposed": 0,
+          "total": 7,
+          "maxX": 10,
+          "flag": false
+        },
+        {
+          "id": "central",
+          "Z": 15,
+          "exposed": 0,
+          "total": 7,
+          "maxX": 10,
+          "flag": false
+        },
+        {
+          "id": "conservative",
+          "Z": 10,
+          "exposed": 7,
+          "total": 7,
+          "maxX": 10,
+          "flag": true
+        }
+      ],
+      "timeline": {
+        "as_of_year": 2026,
+        "Z": 15,
+        "Y": 5,
+        "readable_from_year": 2041,
+        "migration_deadline_year": 2036,
+        "exposed_assets": 0,
+        "total_assets": 9
+      },
+      "plan": [
+        {
+          "pr": "P2",
+          "groups": 7,
+          "assets": 7,
+          "occurrences": 7,
+          "days": 26,
+          "weeks": 3,
+          "cost": 0,
+          "rules": [
+            "rsa",
+            "ecc"
+          ]
+        },
+        {
+          "pr": "P3",
+          "groups": 1,
+          "assets": 1,
+          "occurrences": 1,
+          "days": 4,
+          "weeks": 1,
+          "cost": 0,
+          "rules": [
+            "rsa"
+          ]
+        }
+      ],
+      "notices": [],
+      "assets": [
+        {
+          "asset": "ECDHE-RSA-AES128-GCM-SHA256",
+          "type": "cipher suite",
+          "class": "quantum-vulnerable",
+          "family": "public-key",
+          "status": "vulnerable",
+          "usage_role": "conf",
+          "role_source": "name",
+          "source": "tahsin-probe",
+          "count": 1,
+          "priority": "P2",
+          "priority_reason": [
+            "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+          ],
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "recorded traffic decrypted"
+          ],
+          "adversary_gain_ar": [
+            "فك ما سُجّل من حركة المرور"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 3,
+          "locations": [
+            "127.0.0.1:4443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "P2"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "rsa",
+                    "name": "RSA"
+                  },
+                  {
+                    "id": "ecc",
+                    "name": "ECC"
+                  }
+                ]
+              },
+              {
+                "k": "why",
+                "ar": "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+                "en": "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "tahsin-probe"
+              },
+              {
+                "k": "mosca",
+                "cl": 10,
+                "Y": 5,
+                "Z": 15,
+                "sum": 15,
+                "exposed": false
+              },
+              {
+                "k": "effort",
+                "days": 3
+              }
+            ],
+            "en": "Priority P2 (medium). Rules that fired: RSA, ECC. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: 10 years, from the data set «tahsin-probe». The data lifetime plus the migration time is 10 + 5 = 15 against Z = 15: the data is not exposed under these assumptions. Effort estimate: 3 person-days.",
+            "ar": "الأولوية P2 (متوسطة). القواعد التي انطبقت: RSA، ECC. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «tahsin-probe». المجموع 10 + 5 = 15 مقابل Z = 15: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: 3 يوم-فرد.",
+            "htmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA, ECC</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. The data lifetime plus the migration time is <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> against <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: the data is not exposed under these assumptions. Effort estimate: <bdi dir=\"ltr\" style=\"white-space:nowrap\">3</bdi> person-days.",
+            "htmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA، ECC</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. المجموع <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> مقابل <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: <bdi dir=\"ltr\" style=\"white-space:nowrap\">3</bdi> يوم-فرد.",
+            "shortEn": "Priority P2 (medium). Rules that fired: RSA, ECC. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortAr": "الأولوية P2 (متوسطة). القواعد التي انطبقت: RSA، ECC. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "shortHtmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA, ECC</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortHtmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA، ECC</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا."
+          }
+        },
+        {
+          "asset": "ECDHE-RSA-AES256-SHA",
+          "type": "cipher suite",
+          "class": "quantum-vulnerable",
+          "family": "public-key",
+          "status": "vulnerable",
+          "usage_role": "conf",
+          "role_source": "name",
+          "source": "tahsin-probe",
+          "count": 1,
+          "priority": "P2",
+          "priority_reason": [
+            "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+          ],
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "recorded traffic decrypted"
+          ],
+          "adversary_gain_ar": [
+            "فك ما سُجّل من حركة المرور"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 3,
+          "locations": [
+            "127.0.0.1:4443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "P2"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "rsa",
+                    "name": "RSA"
+                  },
+                  {
+                    "id": "ecc",
+                    "name": "ECC"
+                  }
+                ]
+              },
+              {
+                "k": "why",
+                "ar": "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+                "en": "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "tahsin-probe"
+              },
+              {
+                "k": "mosca",
+                "cl": 10,
+                "Y": 5,
+                "Z": 15,
+                "sum": 15,
+                "exposed": false
+              },
+              {
+                "k": "effort",
+                "days": 3
+              }
+            ],
+            "en": "Priority P2 (medium). Rules that fired: RSA, ECC. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: 10 years, from the data set «tahsin-probe». The data lifetime plus the migration time is 10 + 5 = 15 against Z = 15: the data is not exposed under these assumptions. Effort estimate: 3 person-days.",
+            "ar": "الأولوية P2 (متوسطة). القواعد التي انطبقت: RSA، ECC. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «tahsin-probe». المجموع 10 + 5 = 15 مقابل Z = 15: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: 3 يوم-فرد.",
+            "htmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA, ECC</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. The data lifetime plus the migration time is <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> against <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: the data is not exposed under these assumptions. Effort estimate: <bdi dir=\"ltr\" style=\"white-space:nowrap\">3</bdi> person-days.",
+            "htmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA، ECC</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. المجموع <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> مقابل <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: <bdi dir=\"ltr\" style=\"white-space:nowrap\">3</bdi> يوم-فرد.",
+            "shortEn": "Priority P2 (medium). Rules that fired: RSA, ECC. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortAr": "الأولوية P2 (متوسطة). القواعد التي انطبقت: RSA، ECC. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "shortHtmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA, ECC</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortHtmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA، ECC</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا."
+          }
+        },
+        {
+          "asset": "prime256v1",
+          "type": "key exchange group",
+          "class": "quantum-vulnerable",
+          "family": "public-key",
+          "status": "vulnerable",
+          "usage_role": "unknown",
+          "role_source": "unknown",
+          "source": "tahsin-probe",
+          "count": 1,
+          "priority": "P2",
+          "priority_reason": [
+            "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+          ],
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "recorded traffic decrypted"
+          ],
+          "adversary_gain_ar": [
+            "فك ما سُجّل من حركة المرور"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 4,
+          "locations": [
+            "127.0.0.1:4443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "P2"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "ecc",
+                    "name": "ECC"
+                  }
+                ]
+              },
+              {
+                "k": "why",
+                "ar": "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+                "en": "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "tahsin-probe"
+              },
+              {
+                "k": "mosca",
+                "cl": 10,
+                "Y": 5,
+                "Z": 15,
+                "sum": 15,
+                "exposed": false
+              },
+              {
+                "k": "effort",
+                "days": 4
+              }
+            ],
+            "en": "Priority P2 (medium). Rules that fired: ECC. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: 10 years, from the data set «tahsin-probe». The data lifetime plus the migration time is 10 + 5 = 15 against Z = 15: the data is not exposed under these assumptions. Effort estimate: 4 person-days.",
+            "ar": "الأولوية P2 (متوسطة). القواعد التي انطبقت: ECC. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «tahsin-probe». المجموع 10 + 5 = 15 مقابل Z = 15: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: 4 يوم-فرد.",
+            "htmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. The data lifetime plus the migration time is <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> against <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: the data is not exposed under these assumptions. Effort estimate: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> person-days.",
+            "htmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. المجموع <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> مقابل <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> يوم-فرد.",
+            "shortEn": "Priority P2 (medium). Rules that fired: ECC. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortAr": "الأولوية P2 (متوسطة). القواعد التي انطبقت: ECC. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "shortHtmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortHtmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا."
+          }
+        },
+        {
+          "asset": "rsaEncryption 2048",
+          "type": "certificate",
+          "class": "quantum-vulnerable",
+          "family": "public-key",
+          "status": "vulnerable",
+          "usage_role": "conf",
+          "role_source": "name",
+          "source": "tahsin-probe",
+          "count": 1,
+          "priority": "P2",
+          "priority_reason": [
+            "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+          ],
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "signatures forged and accepted as genuine",
+            "a host or service impersonated with a forged certificate",
+            "recorded traffic decrypted"
+          ],
+          "adversary_gain_ar": [
+            "تزوير توقيعات تُقبل على أنها صحيحة",
+            "انتحال مضيف أو خدمة بشهادة مزوّرة",
+            "فك ما سُجّل من حركة المرور"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 4,
+          "locations": [
+            "127.0.0.1:4443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "P2"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "rsa",
+                    "name": "RSA"
+                  }
+                ]
+              },
+              {
+                "k": "why",
+                "ar": "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+                "en": "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "tahsin-probe"
+              },
+              {
+                "k": "mosca",
+                "cl": 10,
+                "Y": 5,
+                "Z": 15,
+                "sum": 15,
+                "exposed": false
+              },
+              {
+                "k": "effort",
+                "days": 4
+              }
+            ],
+            "en": "Priority P2 (medium). Rules that fired: RSA. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: 10 years, from the data set «tahsin-probe». The data lifetime plus the migration time is 10 + 5 = 15 against Z = 15: the data is not exposed under these assumptions. Effort estimate: 4 person-days.",
+            "ar": "الأولوية P2 (متوسطة). القواعد التي انطبقت: RSA. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «tahsin-probe». المجموع 10 + 5 = 15 مقابل Z = 15: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: 4 يوم-فرد.",
+            "htmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. The data lifetime plus the migration time is <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> against <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: the data is not exposed under these assumptions. Effort estimate: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> person-days.",
+            "htmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. المجموع <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> مقابل <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> يوم-فرد.",
+            "shortEn": "Priority P2 (medium). Rules that fired: RSA. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortAr": "الأولوية P2 (متوسطة). القواعد التي انطبقت: RSA. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "shortHtmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortHtmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا."
+          }
+        },
+        {
+          "asset": "secp384r1",
+          "type": "key exchange group",
+          "class": "quantum-vulnerable",
+          "family": "public-key",
+          "status": "vulnerable",
+          "usage_role": "unknown",
+          "role_source": "unknown",
+          "source": "tahsin-probe",
+          "count": 1,
+          "priority": "P2",
+          "priority_reason": [
+            "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+          ],
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "recorded traffic decrypted"
+          ],
+          "adversary_gain_ar": [
+            "فك ما سُجّل من حركة المرور"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 4,
+          "locations": [
+            "127.0.0.1:4443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "P2"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "ecc",
+                    "name": "ECC"
+                  }
+                ]
+              },
+              {
+                "k": "why",
+                "ar": "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+                "en": "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "tahsin-probe"
+              },
+              {
+                "k": "mosca",
+                "cl": 10,
+                "Y": 5,
+                "Z": 15,
+                "sum": 15,
+                "exposed": false
+              },
+              {
+                "k": "effort",
+                "days": 4
+              }
+            ],
+            "en": "Priority P2 (medium). Rules that fired: ECC. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: 10 years, from the data set «tahsin-probe». The data lifetime plus the migration time is 10 + 5 = 15 against Z = 15: the data is not exposed under these assumptions. Effort estimate: 4 person-days.",
+            "ar": "الأولوية P2 (متوسطة). القواعد التي انطبقت: ECC. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «tahsin-probe». المجموع 10 + 5 = 15 مقابل Z = 15: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: 4 يوم-فرد.",
+            "htmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. The data lifetime plus the migration time is <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> against <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: the data is not exposed under these assumptions. Effort estimate: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> person-days.",
+            "htmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. المجموع <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> مقابل <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> يوم-فرد.",
+            "shortEn": "Priority P2 (medium). Rules that fired: ECC. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortAr": "الأولوية P2 (متوسطة). القواعد التي انطبقت: ECC. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "shortHtmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortHtmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا."
+          }
+        },
+        {
+          "asset": "secp521r1",
+          "type": "key exchange group",
+          "class": "quantum-vulnerable",
+          "family": "public-key",
+          "status": "vulnerable",
+          "usage_role": "unknown",
+          "role_source": "unknown",
+          "source": "tahsin-probe",
+          "count": 1,
+          "priority": "P2",
+          "priority_reason": [
+            "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+          ],
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "recorded traffic decrypted"
+          ],
+          "adversary_gain_ar": [
+            "فك ما سُجّل من حركة المرور"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 4,
+          "locations": [
+            "127.0.0.1:4443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "P2"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "ecc",
+                    "name": "ECC"
+                  }
+                ]
+              },
+              {
+                "k": "why",
+                "ar": "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+                "en": "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "tahsin-probe"
+              },
+              {
+                "k": "mosca",
+                "cl": 10,
+                "Y": 5,
+                "Z": 15,
+                "sum": 15,
+                "exposed": false
+              },
+              {
+                "k": "effort",
+                "days": 4
+              }
+            ],
+            "en": "Priority P2 (medium). Rules that fired: ECC. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: 10 years, from the data set «tahsin-probe». The data lifetime plus the migration time is 10 + 5 = 15 against Z = 15: the data is not exposed under these assumptions. Effort estimate: 4 person-days.",
+            "ar": "الأولوية P2 (متوسطة). القواعد التي انطبقت: ECC. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «tahsin-probe». المجموع 10 + 5 = 15 مقابل Z = 15: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: 4 يوم-فرد.",
+            "htmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. The data lifetime plus the migration time is <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> against <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: the data is not exposed under these assumptions. Effort estimate: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> person-days.",
+            "htmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. المجموع <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> مقابل <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> يوم-فرد.",
+            "shortEn": "Priority P2 (medium). Rules that fired: ECC. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortAr": "الأولوية P2 (متوسطة). القواعد التي انطبقت: ECC. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "shortHtmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortHtmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا."
+          }
+        },
+        {
+          "asset": "X25519",
+          "type": "key exchange group",
+          "class": "quantum-vulnerable",
+          "family": "public-key",
+          "status": "vulnerable",
+          "usage_role": "unknown",
+          "role_source": "unknown",
+          "source": "tahsin-probe",
+          "count": 1,
+          "priority": "P2",
+          "priority_reason": [
+            "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+          ],
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "recorded traffic decrypted"
+          ],
+          "adversary_gain_ar": [
+            "فك ما سُجّل من حركة المرور"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 4,
+          "locations": [
+            "127.0.0.1:4443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "P2"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "ecc",
+                    "name": "ECC"
+                  }
+                ]
+              },
+              {
+                "k": "why",
+                "ar": "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+                "en": "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "tahsin-probe"
+              },
+              {
+                "k": "mosca",
+                "cl": 10,
+                "Y": 5,
+                "Z": 15,
+                "sum": 15,
+                "exposed": false
+              },
+              {
+                "k": "effort",
+                "days": 4
+              }
+            ],
+            "en": "Priority P2 (medium). Rules that fired: ECC. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: 10 years, from the data set «tahsin-probe». The data lifetime plus the migration time is 10 + 5 = 15 against Z = 15: the data is not exposed under these assumptions. Effort estimate: 4 person-days.",
+            "ar": "الأولوية P2 (متوسطة). القواعد التي انطبقت: ECC. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «tahsin-probe». المجموع 10 + 5 = 15 مقابل Z = 15: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: 4 يوم-فرد.",
+            "htmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. The data lifetime plus the migration time is <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> against <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: the data is not exposed under these assumptions. Effort estimate: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> person-days.",
+            "htmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. المجموع <bdi dir=\"ltr\" style=\"white-space:nowrap\">10 + 5 = 15</bdi> مقابل <bdi dir=\"ltr\" style=\"white-space:nowrap\">Z = 15</bdi>: البيانات غير معرّضة ضمن هذه الافتراضات. تقدير الجهد: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> يوم-فرد.",
+            "shortEn": "Priority P2 (medium). Rules that fired: ECC. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortAr": "الأولوية P2 (متوسطة). القواعد التي انطبقت: ECC. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "shortHtmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (medium). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortHtmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P2</bdi> (متوسطة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">ECC</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا."
+          }
+        },
+        {
+          "asset": "sha256WithRSAEncryption",
+          "type": "certificate",
+          "class": "quantum-vulnerable",
+          "family": "public-key",
+          "status": "vulnerable",
+          "usage_role": "sig",
+          "role_source": "cbom",
+          "source": "tahsin-probe",
+          "count": 1,
+          "priority": "P3",
+          "priority_reason": [
+            "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+          ],
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "signatures forged and accepted as genuine",
+            "a host or service impersonated with a forged certificate"
+          ],
+          "adversary_gain_ar": [
+            "تزوير توقيعات تُقبل على أنها صحيحة",
+            "انتحال مضيف أو خدمة بشهادة مزوّرة"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 4,
+          "locations": [
+            "127.0.0.1:4443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "P3"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "rsa",
+                    "name": "RSA"
+                  }
+                ]
+              },
+              {
+                "k": "why",
+                "ar": "الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+                "en": "Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict."
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "trust",
+                "from": "dataset",
+                "src": "tahsin-probe"
+              },
+              {
+                "k": "effort",
+                "days": 4
+              }
+            ],
+            "en": "Priority P3 (low). Rules that fired: RSA. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Trust lifetime in this arithmetic: 10 years, from the data set «tahsin-probe». Effort estimate: 4 person-days.",
+            "ar": "الأولوية P3 (منخفضة). القواعد التي انطبقت: RSA. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. مدة الثقة في هذا الحساب: 10 سنة، من مجموعة البيانات «tahsin-probe». تقدير الجهد: 4 يوم-فرد.",
+            "htmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P3</bdi> (low). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict. Trust lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. Effort estimate: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> person-days.",
+            "htmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P3</bdi> (منخفضة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا. مدة الثقة في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>. تقدير الجهد: <bdi dir=\"ltr\" style=\"white-space:nowrap\">4</bdi> يوم-فرد.",
+            "shortEn": "Priority P3 (low). Rules that fired: RSA. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set \"tahsin-probe\" lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortAr": "الأولوية P3 (منخفضة). القواعد التي انطبقت: RSA. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «tahsin-probe» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا.",
+            "shortHtmlEn": "Priority <bdi dir=\"ltr\" style=\"white-space:nowrap\">P3</bdi> (low). Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set &quot;tahsin-probe&quot; lifetime of 10 years was used (the default, because no lifetime was entered for it). The position is a working order, not a verdict.",
+            "shortHtmlAr": "الأولوية <bdi dir=\"ltr\" style=\"white-space:nowrap\">P3</bdi> (منخفضة). القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">RSA</bdi>. الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «<bdi dir=\"ltr\" style=\"white-space:nowrap\">tahsin-probe</bdi>» 10 سنة (الافتراضية، إذ لم تُدخل لها مدة). الترتيب عملي وليس حكمًا نهائيًا."
+          }
+        },
+        {
+          "asset": "TLSv1.2",
+          "type": "protocol",
+          "class": "classical",
+          "family": "protocol",
+          "status": "ok",
+          "usage_role": "unknown",
+          "role_source": "unknown",
+          "source": "tahsin-probe",
+          "count": 1,
+          "priority": "none",
+          "priority_reason": null,
+          "data_lifetime_years": 10,
+          "confidentiality_lifetime_years": 10,
+          "trust_lifetime_years": 10,
+          "change_effort": null,
+          "context_source": "default",
+          "exposure_year": null,
+          "migration_deadline_year": null,
+          "adversary_gain": [
+            "no known gain from this asset today"
+          ],
+          "adversary_gain_ar": [
+            "لا مكسب معروف من هذا الأصل اليوم"
+          ],
+          "sensitivity": "high",
+          "effort_person_days": 0,
+          "locations": [
+            "127.0.0.1:4443"
+          ],
+          "priority_explanation": {
+            "facts": [
+              {
+                "k": "pr",
+                "pr": "none"
+              },
+              {
+                "k": "rules",
+                "rules": [
+                  {
+                    "id": "tls",
+                    "name": "TLS 1.2/1.3"
+                  }
+                ]
+              },
+              {
+                "k": "life",
+                "years": 10,
+                "kind": "data",
+                "from": "dataset",
+                "src": "tahsin-probe"
+              }
+            ],
+            "en": "Priority: none. Rules that fired: TLS 1.2/1.3. Data lifetime in this arithmetic: 10 years, from the data set «tahsin-probe».",
+            "ar": "الأولوية: none. القواعد التي انطبقت: TLS 1.2/1.3. عمر البيانات في هذا الحساب: 10 سنة، من مجموعة البيانات «tahsin-probe».",
+            "htmlEn": "Priority: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">TLS 1.2/1.3</bdi>. Data lifetime in this arithmetic: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> years, from the data set <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>.",
+            "htmlAr": "الأولوية: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">TLS 1.2/1.3</bdi>. عمر البيانات في هذا الحساب: <bdi dir=\"ltr\" style=\"white-space:nowrap\">10</bdi> سنة، من مجموعة البيانات <bdi dir=\"ltr\" style=\"white-space:nowrap\">«tahsin-probe»</bdi>.",
+            "shortEn": "Priority: none. Rules that fired: TLS 1.2/1.3.",
+            "shortAr": "الأولوية: none. القواعد التي انطبقت: TLS 1.2/1.3.",
+            "shortHtmlEn": "Priority: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. Rules that fired: <bdi dir=\"ltr\" style=\"white-space:nowrap\">TLS 1.2/1.3</bdi>.",
+            "shortHtmlAr": "الأولوية: <bdi dir=\"ltr\" style=\"white-space:nowrap\">none</bdi>. القواعد التي انطبقت: <bdi dir=\"ltr\" style=\"white-space:nowrap\">TLS 1.2/1.3</bdi>."
+          }
+        }
+      ]
+    },
+    "limits": [
+      "This report lists the cryptographic algorithms that the named evidence showed. It is not an audit, a penetration test or legal or compliance advice.",
+      "The signature proves that the holder of the signing key produced exactly this report. It does not prove that the findings are true, that the operator owns the scope, or that the organisation is secure.",
+      "Only hosts inside the operator-declared scope are reported. Tahsin does not verify ownership of the scope.",
+      "Evidence that was not collected is listed under evidence_missing. A missing source means that part of the picture is absent, not that it is clean.",
+      "Quantum-risk statuses come from algorithm names and sizes. Timing assumptions are scenarios, not forecasts."
+    ]
+  },
+  "signature": {
+    "alg": "ML-DSA-65",
+    "standard": "FIPS 204",
+    "key_id": "76c5699e33f399a58732aede6dc116eca964e4548fd4658520b69ec8989b807b",
+    "public_key_b64": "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",
+    "signature_b64": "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",
+    "signed_over": "tahsin-report/1\\n + canonical JSON of \"report\" (sorted keys, no whitespace), UTF-8"
+  }
+}

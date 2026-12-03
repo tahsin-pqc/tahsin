@@ -1,0 +1,175 @@
+{
+  "format": "tahsin-signed-report/1",
+  "report": {
+    "format": "tahsin-report/1",
+    "tool": {
+      "name": "pqcheck",
+      "version": "1.21.0",
+      "engine": "0.5",
+      "rules_date": "2026-11-30"
+    },
+    "generated_at": "2026-12-03T13:58:47.940Z",
+    "operator": "sandbox",
+    "scope": {
+      "format": "tahsin-scope/1",
+      "declared_by": "ci",
+      "declared_at": "2026-12-03T13:58:39.971Z",
+      "inline": false,
+      "entries": [
+        {
+          "type": "host",
+          "value": "127.0.0.1"
+        }
+      ],
+      "statement": "The operator states that they own or are authorised to assess every entry. Tahsin does not verify ownership."
+    },
+    "command": "import sslyze.json",
+    "evidence": [
+      {
+        "label": "sslyze.json",
+        "kind": "unreadable",
+        "sha256": null,
+        "bytes": null,
+        "assets": 0,
+        "excluded_out_of_scope": 0,
+        "unattributed": 0,
+        "notes": [
+          "ENOENT: no such file or directory, stat 'sslyze.json'"
+        ]
+      }
+    ],
+    "evidence_missing": [],
+    "previous_report_sha256": null,
+    "summary": {
+      "counts": {
+        "raw": 0,
+        "total": 0,
+        "vulnerable": 0,
+        "weak": 0,
+        "review": 0,
+        "ok": 0,
+        "pqc": 0,
+        "hybrid": 0,
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "P3": 0,
+        "R": 0,
+        "atRisk": 0,
+        "brokenNow": 0,
+        "withContext": 0,
+        "conflicts": 0
+      },
+      "readiness_percent": null,
+      "risk_level": "none"
+    },
+    "findings": [],
+    "analysis": {
+      "tool": "Tahsin PQC readiness",
+      "engine": "0.5",
+      "rules_date": "2026-11-30",
+      "generated": "2026-12-03",
+      "organisation": "",
+      "assumptions": {
+        "Y": 5,
+        "Z_central": 15,
+        "Z_optimistic": 25,
+        "Z_conservative": 10,
+        "team": 2,
+        "units": {
+          "tls": 3,
+          "cert": 4,
+          "code": 6,
+          "other": 5,
+          "weak": 2
+        }
+      },
+      "summary": {
+        "raw": 0,
+        "total": 0,
+        "vulnerable": 0,
+        "weak": 0,
+        "review": 0,
+        "ok": 0,
+        "pqc": 0,
+        "hybrid": 0,
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "P3": 0,
+        "R": 0,
+        "atRisk": 0,
+        "brokenNow": 0,
+        "withContext": 0,
+        "conflicts": 0
+      },
+      "progress_percent": null,
+      "risk_level": "none",
+      "effort_person_days": 0,
+      "effort_months": 0,
+      "inputs": [
+        {
+          "label": "sslyze.json",
+          "format": "unreadable",
+          "bytes": null,
+          "sha256": null,
+          "assets": 0
+        }
+      ],
+      "conflicts": [],
+      "mosca": [
+        {
+          "id": "optimistic",
+          "Z": 25,
+          "exposed": 0,
+          "total": 0,
+          "maxX": 0,
+          "flag": false
+        },
+        {
+          "id": "central",
+          "Z": 15,
+          "exposed": 0,
+          "total": 0,
+          "maxX": 0,
+          "flag": false
+        },
+        {
+          "id": "conservative",
+          "Z": 10,
+          "exposed": 0,
+          "total": 0,
+          "maxX": 0,
+          "flag": false
+        }
+      ],
+      "timeline": {
+        "as_of_year": 2026,
+        "Z": 15,
+        "Y": 5,
+        "readable_from_year": 2041,
+        "migration_deadline_year": 2036,
+        "exposed_assets": 0,
+        "total_assets": 0
+      },
+      "plan": [],
+      "notices": [],
+      "assets": []
+    },
+    "limits": [
+      "This report lists the cryptographic algorithms that the named evidence showed. It is not an audit, a penetration test or legal or compliance advice.",
+      "The signature proves that the holder of the signing key produced exactly this report. It does not prove that the findings are true, that the operator owns the scope, or that the organisation is secure.",
+      "Only hosts inside the operator-declared scope are reported. Tahsin does not verify ownership of the scope.",
+      "Evidence that was not collected is listed under evidence_missing. A missing source means that part of the picture is absent, not that it is clean.",
+      "Quantum-risk statuses come from algorithm names and sizes. Timing assumptions are scenarios, not forecasts."
+    ]
+  },
+  "signature": {
+    "alg": "ML-DSA-65",
+    "standard": "FIPS 204",
+    "key_id": "76c5699e33f399a58732aede6dc116eca964e4548fd4658520b69ec8989b807b",
+    "public_key_b64": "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",
+    "signature_b64": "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",
+    "signed_over": "tahsin-report/1\\n + canonical JSON of \"report\" (sorted keys, no whitespace), UTF-8"
+  }
+}
