@@ -46,16 +46,34 @@ function expand(cidr, max) {
 }
 // ---- consent record: the operator's statement that a named person agreed to deep checks. Recorded, never verified. ----
 const EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
-function makeConsent(entry, person, email, note, now) {
+// Two kinds of consent record, both the operator's statement and neither verified. The owner record
+// covers what only the owner can see (ports, a handshake the server would not give a stranger); the
+// observer record covers what anyone outside can see, and nothing else.
+const CONSENT_KINDS = ['owner', 'observer'];
+const consentKind = c => (c && CONSENT_KINDS.includes(c.kind) ? c.kind : 'owner');
+const KIND_WORDS = { owner: 'as the owner', observer: 'as an external observer' };
+function makeConsent(entry, person, email, note, now, kind) {
   const e = parseEntry(entry); person = String(person || '').replace(/\s+/g, ' ').trim(); email = String(email || '').trim();
+  const k = kind == null || kind === '' ? 'owner' : String(kind).trim().toLowerCase();
+  if (!CONSENT_KINDS.includes(k)) throw new Error('the consent type must be one of: ' + CONSENT_KINDS.join(', '));
   if (person.length < 2 || person.length > 120 || /[\u0000-\u001f\u007f]/.test(person)) throw new Error('the consenting person\'s name is needed (2 to 120 characters)');
   if (!EMAIL.test(email) || email.length > 200) throw new Error('the consenting person\'s email address is needed and must look like name@company.tld');
-  return { entry: e.value, entry_type: e.type, person, email, recorded_at: (now || new Date()).toISOString(), note: String(note || '').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 300), recorded_by: 'operator' };
+  return { entry: e.value, entry_type: e.type, kind: k, person, email, recorded_at: (now || new Date()).toISOString(), note: String(note || '').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 300), recorded_by: 'operator' };
 }
 // The consent records that cover a target. A deep command refuses a target with none.
 const consentFor = (decl, target) => ((decl && decl.consent) || []).filter(c => { try { return covers([parseEntry(c.entry)], target); } catch (e) { return false; } });
 const CONSENT_NOTE = 'This records the operator\'s statement. Tahsin does not verify that the person agreed, that they are who they say, or that they may consent for the organisation.';
-function consentStatement(records) { return 'Scope declared by operator, consent recorded as: ' + records.map(c => c.person + ' <' + c.email + '>, for ' + c.entry + ', recorded ' + c.recorded_at.slice(0, 10) + (c.note ? ' (' + c.note + ')' : '')).join('; ') + '. ' + CONSENT_NOTE; }
+function consentStatement(records) { return 'Scope declared by operator, consent recorded as: ' + records.map(c => c.person + ' <' + c.email + '>, ' + (KIND_WORDS[consentKind(c)] || KIND_WORDS.owner) + ' of ' + c.entry + ', recorded ' + c.recorded_at.slice(0, 10) + (c.note ? ' (' + c.note + ')' : '')).join('; ') + '. ' + CONSENT_NOTE; }
+// Every declared entry, with its type and whether a consent record exists for it. A declared entry
+// with no record is printed as such, so it cannot sit next to a consent sentence and read as covered.
+function scopeRows(decl) {
+  const recs = (decl && decl.consent) || [];
+  return ((decl && decl.entries) || []).map(e => {
+    const c = recs.filter(x => x.entry === e.value)[0];
+    return { entry: e.value, entry_type: e.type, consent: c ? consentKind(c) : 'none', person: c ? c.person : null, recorded_at: c ? c.recorded_at : null };
+  });
+}
+const consentKindFor = (decl, target) => { const c = consentFor(decl, target)[0]; return c ? consentKind(c) : null; };
 function declaration(entries, by, inline) {
   return { format: 'tahsin-scope/1', declared_by: by || '', declared_at: new Date().toISOString(), inline: !!inline,
     entries: entries.map(e => typeof e === 'string' ? parseEntry(e) : e), statement: 'The operator states that they own or are authorised to assess every entry. Tahsin does not verify ownership.' };
@@ -69,4 +87,4 @@ function hostOf(where) {
   if (net.isIPv6(s)) return s;
   return s.replace(/:\d+$/, '');
 }
-module.exports = { makeConsent, consentFor, consentStatement, CONSENT_NOTE, parseEntry, covers, expand, declaration, hostOf, ip4 };
+module.exports = { makeConsent, consentFor, consentStatement, scopeRows, consentKind, consentKindFor, CONSENT_KINDS, CONSENT_NOTE, parseEntry, covers, expand, declaration, hostOf, ip4 };
