@@ -43,10 +43,6 @@ const VERSIONS = [
   { name: 'TLS 1.0', min: 'TLSv1', max: 'TLSv1' },
 ];
 
-// Names that are reserved, private or meaningless on the public internet: a handshake to them says
-// nothing, and they are the shapes someone probes with to reach an internal name.
-const RESERVED_SUFFIXES = ['.local', '.internal', '.localhost', '.localdomain', '.home.arpa', '.test', '.invalid', '.example', '.onion'];
-
 // Best-effort per-IP limiter. A fixed window per IP, in this isolate's memory. It is a real bound on
 // what one isolate will do for one caller, and it is not a global quota: see the header.
 const hits = new Map();
@@ -92,8 +88,12 @@ function isDnsName(value) {
   if (!labels.every((l) => l.length > 0 && l.length <= 63 && !l.startsWith('-') && !l.endsWith('-'))) return false;
   // An IPv4 address is written as four numeric labels and passes the test above; it is not a DNS name.
   if (labels.every((l) => /^[0-9]+$/.test(l))) return false;
+  // Names that are reserved, private or meaningless on the public internet: a handshake to them says
+  // nothing, and they are the shapes someone probes with to reach an internal name. Kept inside the
+  // function so the check stands on its own, with no constant to import.
+  const reserved = ['.local', '.internal', '.localhost', '.localdomain', '.home.arpa', '.test', '.invalid', '.example', '.onion'];
   const lower = '.' + value.toLowerCase().replace(/\.$/, '');
-  if (RESERVED_SUFFIXES.some((s) => lower.endsWith(s))) return false;
+  if (reserved.some((s) => lower.endsWith(s))) return false;
   return true;
 }
 
