@@ -40,7 +40,12 @@ test('the asset table lists every engine row and nothing else', () => {
   const rows = (html.match(/<tr data-p=/g) || []).length;
   assert.strictEqual(rows, b[0].rows.length + b[1].rows.length);
   for (const board of b) {
-    for (const r of board.rows) assert.ok(html.includes('<td dir="ltr">' + r.t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</td>'), 'missing row ' + r.t);
+    // The asset cell may carry extra attributes (the narrow-screen fix adds data-l), so match the
+    // cell by its dir and text rather than by an exact attribute list.
+    for (const r of board.rows) {
+      const text = r.t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      assert.ok(new RegExp('<td[^>]*dir="ltr"[^>]*>' + text + '</td>').test(html), 'missing row ' + r.t);
+    }
   }
 });
 
