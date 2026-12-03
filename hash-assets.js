@@ -22,8 +22,11 @@ function publishedFiles() {
     }
   }
   const fixed = ['tahsin.mjs', 'tahsin-' + version + '.mjs', 'sitemap.xml'];
+  // verify.html prints the manifest, so it cannot be a file the manifest lists: its own bytes would
+  // change the root it is showing. It is therefore the one page outside the signed set, and it says
+  // so on the page. Its scripts and stylesheets are still collected above and stay in the set.
   return [...new Set([...pages, ...refs, ...fixed])]
-    .filter(f => f && !/^(https?:)?\/\//i.test(f) && fs.existsSync(f))
+    .filter(f => f && f !== 'verify.html' && !/^(https?:)?\/\//i.test(f) && fs.existsSync(f))
     .sort();
 }
 
