@@ -143,3 +143,14 @@ input[type=file]{max-width:100%;min-width:0}
    table that actually stacks (.rt): without the :has() guard, an unstacked rank table would spill out
    of the page instead of scrolling inside its box, and browsers without :has() keep the scroll. */
 @media(max-width:640px){.tw.ranks:has(> table.rank.rt){overflow:visible}table.rank.rt{min-width:0}}
+
+/* Narrow screens: a rank table fits its box and wraps instead of scrolling sideways under the reader's
+   thumb, and a command block wraps its long line rather than hiding it behind a 4000px scroll. */
+@media (max-width:640px){
+  table.rank{min-width:0}
+  table.rank th,table.rank td{padding:7px 6px;overflow-wrap:break-word}
+  table.rank th:last-child,table.rank td:last-child{white-space:nowrap}
+  #tables .rank td:first-child,#tables .rank th:first-child{white-space:nowrap}
+  .tw.ranks{overflow-x:visible}
+  pre,pre.code{white-space:pre-wrap;overflow-wrap:anywhere}
+}
