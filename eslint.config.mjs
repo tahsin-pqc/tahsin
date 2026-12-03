@@ -6,7 +6,7 @@ export default [
       ecmaVersion: 2023,
       sourceType: "module",
       globals: {
-        window: "readonly", document: "readonly", navigator: "readonly", location: "readonly",
+        window: "readonly", TahsinI18n: "readonly", document: "readonly", navigator: "readonly", location: "readonly",
         localStorage: "readonly", sessionStorage: "readonly", fetch: "readonly", console: "readonly",
         setTimeout: "readonly", clearTimeout: "readonly", setInterval: "readonly", clearInterval: "readonly",
         Blob: "readonly", URL: "readonly", URLSearchParams: "readonly", File: "readonly", FileReader: "readonly",

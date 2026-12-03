@@ -11,8 +11,10 @@ test('the verify page states the size of the signed set it actually checks', () 
   // The number is generated from the manifest; a written-out number goes stale the moment a file is added.
   assert.equal(/twenty-one|الواحد والعشرون|واحدًا وعشرين/.test(src), false, 'verify-page.js writes the file count out by hand');
   const page = read('verify.html');
-  assert.ok(pageText('verify.html').includes(manifest.files.length + ' files, the ones this page counts'), 'the verify page does not state the manifest size (' + manifest.files.length + ')');
-  assert.ok(page.includes(manifest.files.length + ' ملفًا'), 'the Arabic sentence does not state the manifest size');
+  // The count is data, not part of a translated sentence (b77a002): the label is a key, the number sits in its own element.
+  assert.ok(page.includes('<b dir="ltr">' + manifest.files.length + '</b>'), 'the verify page does not show the manifest size (' + manifest.files.length + ') as data');
+  assert.ok(pageText('verify.html').includes('files in the signed set'), 'the English label for the file count is missing');
+  assert.ok(page.includes('عدد الملفات في المجموعة الموقّعة'), 'the Arabic label for the file count is missing');
   assert.equal(manifest.count, manifest.files.length, 'the manifest count field disagrees with its own file list');
 });
 
