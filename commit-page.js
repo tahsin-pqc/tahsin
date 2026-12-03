@@ -14,10 +14,10 @@
   var FN = { algorithm: ['الخوارزمية', 'Algorithm'], priority: ['الأولوية', 'Priority'], status: ['الحالة', 'Status'], exposure_year: ['سنة التعرّض', 'Exposure year'], asset: ['الأصل', 'Asset'], type: ['النوع', 'Type'], owner: ['المالك', 'Owner'], system: ['النظام', 'System'] };
   function fname(k) { var f = FN[k.toLowerCase()]; return f ? B(f[0], f[1]) + ' <span class="muted" dir="ltr">(' + esc(k) + ')</span>' : '<span dir="ltr">' + esc(k) + '</span>'; }
   function invalidateSigned() { st.signed = null; $('signout').hidden = true; }
-  function parse() {
+  function parse(fromUser) {
     var r = C.parseRecords(inp.value); st.parsed = r; st.tree = null; $('treecard').hidden = true; $('signcard').hidden = true; invalidateSigned();
     $('build').disabled = true; $('fields').innerHTML = '';
-    if (r.error) { if (r.error === 'empty') status.hidden = true; else msg(status, 'err', ERR[r.error][0], ERR[r.error][1]); return; }
+    if (r.error) { if (r.error === 'empty') { if (fromUser) msg(status, 'err', 'لا توجد سجلات في هذا الملف. أضف أصلًا واحدًا على الأقل ثم أعد التحميل.', 'This file has no records. Add at least one asset, then load it again.'); else status.hidden = true; } else msg(status, 'err', ERR[r.error][0], ERR[r.error][1]); return; }
     var ar = r.records.length + ' سجل جاهز', en = r.records.length + ' records ready';
     if (r.dropped.duplicate || r.dropped.empty) { ar += ' (حُذف ' + r.dropped.duplicate + ' مكرر و' + r.dropped.empty + ' فارغ)'; en += ' (' + r.dropped.duplicate + ' duplicate and ' + r.dropped.empty + ' empty dropped)'; }
     msg(status, 'ok', ar + '.', en + '.');
@@ -57,11 +57,11 @@
   }
   function parse_keep() { msg(status, 'ok', st.tree.count + ' سجل جاهز.', st.tree.count + ' records ready.'); }
 
-  inp.addEventListener('input', function () { st.sample = false; $('samplenote').hidden = true; parse(); });
+  inp.addEventListener('input', function () { st.sample = false; $('samplenote').hidden = true; parse(true); });
   $('file').addEventListener('change', function () {
-    readFile($('file'), function (t, e) { if (e) { msg(status, 'err', 'تعذّرت قراءة الملف.', 'Could not read the file.'); return; } inp.value = t; st.sample = false; $('samplenote').hidden = true; parse(); });
+    readFile($('file'), function (t, e) { if (e) { msg(status, 'err', 'تعذّرت قراءة الملف.', 'Could not read the file.'); return; } inp.value = t; st.sample = false; $('samplenote').hidden = true; parse(true); });
   });
-  $('sample').addEventListener('click', function () { inp.value = SAMPLE; st.sample = true; $('samplenote').hidden = false; $('label').value = 'SAMPLE, not a real inventory'; parse(); });
+  $('sample').addEventListener('click', function () { inp.value = SAMPLE; st.sample = true; $('samplenote').hidden = false; $('label').value = 'SAMPLE, not a real inventory'; parse(true); });
   $('build').addEventListener('click', build);
   $('fields').addEventListener('change', function () { renderAgg(); invalidateSigned(); });
   $('label').addEventListener('input', invalidateSigned);
