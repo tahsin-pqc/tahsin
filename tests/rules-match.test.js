@@ -52,3 +52,44 @@ test('the priorities the rule fix touches are unchanged', () => {
   assert.equal(one('HMAC-MD5').pr, 'P3', 'HMAC-MD5 is not urgent');
   assert.equal(one('MD5').pr, 'P0', 'MD5 is broken today');
 });
+
+// HMAC-SHA1 is a MAC, not a signature. It used to fire the SHA-1 rule, whose sentence says
+// collisions are practical and the hash is not safe for signatures: true of SHA-1, false of HMAC.
+test('HMAC-SHA1 has its own rule and does not fire the SHA-1 rule', () => {
+  for (const name of ['HMAC-SHA1', 'HMAC-SHA-1', 'hmac-sha1', 'hmac_sha_1']) {
+    assert.deepEqual(ids(name), ['hmacsha1'], 'HMAC-SHA1 must fire hmacsha1 alone: ' + show(name));
+    assert.ok(!ids(name).includes('sha1'), 'the SHA-1 rule must not fire on a MAC: ' + show(name));
+  }
+  assert.deepEqual(ids('SHA1'), ['sha1'], 'a bare SHA-1 still fires the SHA-1 rule: ' + show('SHA1'));
+  assert.deepEqual(ids('SHA-1'), ['sha1'], 'a bare SHA-1 still fires the SHA-1 rule: ' + show('SHA-1'));
+  assert.deepEqual(ids('SHA256'), ['aes'], 'SHA-256 does not fire the SHA-1 rule: ' + show('SHA256'));
+});
+
+test('the HMAC-SHA1 sentence does not claim SHA-1 is broken for signatures', () => {
+  const why = M.core.classify('HMAC-SHA1').rules[0].why;
+  for (const lang of [0, 1]) {
+    const text = why[lang];
+    assert.ok(!/not safe for signatures|forged signature|Collisions are practical/i.test(text), 'the MAC sentence must not carry the signature claim: ' + text);
+    assert.ok(/message authentication code|رمز مصادقة رسالة/.test(text), 'the sentence must say what a MAC is: ' + text);
+    assert.ok(/margin|هامش/.test(text), 'the sentence must give the real reason to move: ' + text);
+  }
+  const info = M.algoinfo.infoFor('HMAC-SHA1');
+  assert.equal(info.id, 'hmacsha1', 'the panel must read the HMAC rule, got ' + (info && info.id));
+  assert.equal(info.quantum, 'none', 'a MAC has no quantum break at this size, got ' + info.quantum);
+});
+
+// Main's rule for tonight: stop the false sentence, do not reclassify.
+test('HMAC-SHA1 and SHA-1 priorities are unchanged by the new rule', () => {
+  const one = x => M.analyze.analyze({ sources: [{ label: 't', items: [{ text: x }], mode: 'text' }] }).list[0];
+  assert.equal(one('HMAC-SHA1').pr, 'P3', 'HMAC-SHA1 stays P3');
+  assert.equal(one('SHA-1').pr, 'P1', 'a bare SHA-1 stays P1');
+  assert.equal(one('HMAC-SHA1').cls, 'deprecated', 'HMAC-SHA1 stays deprecated, not broken');
+});
+
+test('HMAC-SHA-256 has its own rule too, so the two HMAC cases are consistent', () => {
+  for (const name of ['HMAC-SHA256', 'HMAC-SHA-256', 'hmac-sha2-256', 'HMAC-SHA384']) {
+    assert.ok(ids(name).includes('hmacsha2'), 'HMAC-SHA-2 must fire its own rule: ' + show(name));
+    assert.ok(!ids(name).includes('sha1'), 'no SHA-1 rule on a SHA-2 MAC: ' + show(name));
+  }
+  assert.equal(M.core.classify('HMAC-SHA256').status, 'ok', 'HMAC-SHA-256 is fine today');
+});

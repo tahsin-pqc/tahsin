@@ -87,6 +87,16 @@
       quantum: 'none', nist: { status: 'hmac-md5', cite: RFC6151, disallow: '' },
       replace: ['HMAC-SHA-256 عند الإمكان؛ الأمر ليس عاجلًا، والمصادقة ليست توقيعًا', 'HMAC-SHA-256 when convenient; not urgent, and a MAC is not a signature']
     },
+    hmacsha1: {
+      primitive: ['رمز مصادقة رسالة (HMAC-SHA1)', 'message authentication code (HMAC-SHA1)'],
+      quantum: 'none', nist: { status: 'hmac-sha1', cite: SP131, disallow: '' },
+      replace: ['HMAC-SHA-256 حيث يسمح البروتوكول؛ متقادم وليس مكسورًا اليوم', 'HMAC-SHA-256 where the protocol allows it; deprecated, not broken today']
+    },
+    hmacsha2: {
+      primitive: ['رمز مصادقة رسالة (HMAC-SHA-2)', 'message authentication code (HMAC-SHA-2)'],
+      quantum: 'none', nist: { status: 'hmac-sha2', cite: null, disallow: '' },
+      replace: ['لا إجراء', 'No action']
+    },
     pqcpre: {
       primitive: ['اسم مقاوم للكمّي قبل المعيار النهائي (Kyber/Dilithium/SPHINCS+)', 'pre-standard post-quantum name (Kyber/Dilithium/SPHINCS+)'],
       quantum: 'none', nist: { status: 'pre-standard', cite: F203, disallow: '' },
@@ -144,6 +154,8 @@
     if (s === 'not-final') return ['ليس معيارًا نهائيًا: Falcon هو FN-DSA (مسودة FIPS 206)، وHQC اختير للتوحيد ولم يُنشر بعد، وsntrup ليس خطة NIST', 'not a final standard: Falcon is FN-DSA (draft FIPS 206), HQC was selected for standardization and is not published yet, and sntrup is not a NIST scheme'];
     if (s === 'hybrid-composite') return ['NIST IR 8547 §3.2.1: التركيب الهجين مسموح حتى لو كان أحد المدخلين غير معتمد، ويبقى آمنًا ما دام أحد المكوّنين آمنًا؛ ويُخطَّط لانتقال ثانٍ إلى PQC وحده', 'NIST IR 8547 §3.2.1: the composite is allowed even if one input is not approved, and stays secure while at least one component is secure; plan a second transition to PQC-only'];
     if (s === 'no-nist-date') return ['NIST IR 8547 لا يعطي تاريخًا لهذه الخوارزمية (جداوله تذكر ECDH/MQV وRSA)؛ هي مكسورة أمام Shor بلا موعد رسمي', 'NIST IR 8547 gives no transition date for this algorithm (its tables cover ECDH/MQV and RSA); it is broken by Shor with no official date'];
+    if (s === 'hmac-sha1') return ['NIST SP 800-131A Rev.2 تمنع SHA-1 في التوقيعات الرقمية وليس في HMAC، وNIST SP 800-107 Rev.1 يعالج HMAC: لا هجوم عملي، والانتقال للمهامش والتقادم', 'NIST SP 800-131A Rev.2 disallows SHA-1 for digital signatures, not for HMAC, and NIST SP 800-107 Rev.1 covers HMAC: no practical attack, and the move is about margin and deprecation'];
+    if (s === 'hmac-sha2') return ['NIST SP 800-107 Rev.1: HMAC مع SHA-2 معتمد ولا هجوم عملي عليه', 'NIST SP 800-107 Rev.1: HMAC with SHA-2 is approved and has no practical attack'];
     if (s === 'hmac-md5') return ['RFC 6151 §2: ليس عاجلًا التوقف عن MD5 في HMAC-MD5، لكن التصاميم الجديدة يجب ألا تستخدمه (وMD5 ممنوع في التوقيعات)', 'RFC 6151 §2: it is not urgent to stop using MD5 in HMAC-MD5, but new protocol designs should not employ it (and MD5 must not be used for signatures)'];
     if (s === 'ssh-rsa-sha1') return ['RFC 8332 يعرّف rsa-sha2-256/512، وOpenSSH 8.8 (2021) عطّل ssh-rsa افتراضيًا، وSP 800-131A Rev.2 تمنع SHA-1 في التوقيعات', 'RFC 8332 defines rsa-sha2-256/512, OpenSSH 8.8 (2021) disabled ssh-rsa by default, and SP 800-131A Rev.2 disallows SHA-1 for signatures'];
     if (s === 'no-algorithm') return ['لا خوارزمية أصلًا: التوقيع لا يُتحقق منه', 'no algorithm at all: the signature is not verified'];

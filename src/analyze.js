@@ -20,6 +20,9 @@
     const ids = (it.rules || []).map(r => r.id), t = String(it.text).toLowerCase().replace(/_/g, '-');
     // HMAC-MD5: a MAC, deprecated not broken (RFC 6151). P3, authenticity, never P0.
     if (ids.includes('hmacmd5')) return { pr: 'P3', why: ['HMAC-MD5 is a message authentication code. RFC 6151 says the MD5 collision attacks do not break it and that replacing it is not urgent: what an attacker could gain is a faked message the MAC accepts, not a forged signature, and that is not practical today.', 'HMAC-MD5 رمز مصادقة رسالة. RFC 6151 يقول إن هجمات التصادم على MD5 لا تكسره وإن الاستبدال ليس عاجلًا: ما قد يكسبه المهاجم رسالة مزوّرة يقبلها الرمز، لا توقيعًا مزوّرًا، وهذا غير عملي اليوم.'] };
+    // HMAC-SHA1: a MAC, not a signature. SHA-1's collision attacks do not break it the way they
+    // break signatures, so the priority stays P3: deprecation and margin, not a demonstrated attack.
+    if (ids.includes('hmacsha1')) return { pr: 'P3', why: ['HMAC-SHA1 رمز مصادقة رسالة لا توقيع: هجمات التصادم على SHA-1 لا تكسره كما تكسر التوقيعات، والانتقال إلى HMAC-SHA-256 للمهامش والتقادم لا لهجوم مُثبت.', 'HMAC-SHA1 is a message authentication code, not a signature: SHA-1\'s collision attacks do not break it the way they break signatures, and the move to HMAC-SHA-256 is about margin and deprecation, not a demonstrated attack.'] };
     if (it.weakRsa || ids.includes('md5') || ids.includes('tlsold')) return null;
     const soft3 = /(3des|tdea|triple|des-?ede|cbc3|blowfish)/.test(t), hard = ids.includes('des') && !soft3;
     if (hard || (ids.length && !ids.every(i => i === 'sha1' || i === 'des3' || (i === 'des' && soft3)))) return null;

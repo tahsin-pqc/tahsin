@@ -24,6 +24,9 @@
     { id: 'md5', re: /(^|[^a-z])md-?[245]([^0-9]|$)/, kind: 'weak', sev: 4, name: 'MD5/MD4/MD2',
       why: ['Broken today, no quantum computer needed.', 'مكسورة اليوم دون حاجة لحاسوب كمّي.'],
       fix: ['SHA-256 or SHA-3.', 'استخدم SHA-256 أو SHA-3.'] },
+    { id: 'hmacsha1', re: /hmac[-_ ]?sha-?1(?!\d)/, kind: 'weak', sev: 4, name: 'HMAC-SHA1',
+      why: ['HMAC-SHA1 is a message authentication code, not a signature. SHA-1\'s collision attacks do not break HMAC-SHA1 the way they break signatures: the reason to move is deprecation and margin, not a demonstrated attack on the MAC.', 'HMAC-SHA1 رمز مصادقة رسالة لا توقيع. هجمات التصادم على SHA-1 لا تكسر HMAC-SHA1 كما تكسر التوقيعات: سبب الانتقال هو التقادم وهامش الأمان، لا هجوم مُثبت على الرمز.'],
+      fix: ['Move to HMAC-SHA-256 where the protocol allows it. Deprecated, not broken today.', 'انتقل إلى HMAC-SHA-256 حيث يسمح البروتوكول. متقادم وليس مكسورًا اليوم.'] },
     { id: 'sha1', re: /(^|[^a-z])sha-?1([^0-9]|$)/, kind: 'weak', sev: 4, name: 'SHA-1',
       why: ['Collisions are practical today. Not safe for signatures.', 'التصادمات عملية اليوم. غير آمنة للتوقيعات.'],
       fix: ['SHA-256/384 or SHA-3.', 'SHA-256/384 أو SHA-3.'] },
@@ -45,6 +48,8 @@
     { id: 'tlsold', re: /(ssl[- ]?v?[23]([^0-9]|$)|tls[- ]?v?1(\.[01])?([^0-9.]|$))/, kind: 'weak', sev: 4, name: 'SSL/TLS 1.0-1.1',
       why: ['Obsolete protocol version.', 'إصدار بروتوكول قديم ومتقادم.'],
       fix: ['TLS 1.3 (with hybrid PQC groups when your stack supports them).', 'TLS 1.3 (مع المجموعات الهجينة PQC عندما يدعمها نظامك).'] },
+    { id: 'hmacsha2', re: /hmac[-_ ]?sha-?(?:2[-_ ]?)?(256|384|512)/, kind: 'ok', sev: 0, name: 'HMAC-SHA-2',
+      why: ['HMAC-SHA-256 is a message authentication code over SHA-2: no practical attack today, and the SHA-1 collisions do not apply to it.', 'HMAC-SHA-256 رمز مصادقة رسالة على SHA-2: لا هجوم عملي اليوم، وتصادمات SHA-1 لا تنطبق عليه.'], fix: ['No action.', 'لا إجراء.'] },
     { id: 'aes128', re: /aes[- ]?128/, kind: 'ok', sev: 1, name: 'AES-128',
       why: ['Grover halves the generic key-search margin of AES-128, and NIST still approves AES-128. That margin does not shrink with how long the data is stored: the search happens when the machine exists, not while the ciphertext sits on disk, so the harvest-now-decrypt-later clock does not apply to a symmetric cipher. It applies to RSA and ECC, whose keys are recovered after the fact.', 'خوارزمية جروفر تُنصّف هامش البحث الشامل عن مفتاح AES-128، وNIST ما زالت تقبل AES-128. هذا الهامش لا يتقلّص بطول مدة التخزين: البحث يحدث حين يوجد الحاسوب لا أثناء جلوس النص المشفّر على القرص، فساعة «الجمع الآن وفك التشفير لاحقًا» لا تنطبق على شيفرة متناظرة. تنطبق على RSA وECC التي تُستعاد مفاتيحها بعد التقاطها.'],
       fix: ['AES-256 as defence in depth, and where a policy or CNSA 2.0 requires it. Long storage is not the reason: AES-128 is not made weaker by it.', 'AES-256 كاحتياط مضاعف، وحيث تفرضه سياسة أو CNSA 2.0. طول التخزين ليس السبب: AES-128 لا تصبح أضعف به.'] },
@@ -76,7 +81,7 @@
   // the remove-it fix for a 3DES suite. Fold those longer names to one token before the rules run:
   // the 3DES rule and the HMAC-MD5 rule still match it, and the shorter rules no longer do.
   const SOFT3 = /2-?key-?3des|3des|tdea|triple[-_ ]?des|des[-_ ]?ede3?|des[-_ ]?cbc3/g;
-  const maskLonger = t => t.replace(/hmac[-_ ]?md-?5/g, 'hmacmd5').replace(SOFT3, 'tripledes');
+  const maskLonger = t => t.replace(/hmac[-_ ]?md-?5/g, 'hmacmd5').replace(/hmac[-_ ]?sha-?1(?!\d)/g, 'hmacsha1').replace(SOFT3, 'tripledes');
   function classify0(text) {
     const t = norm(text);
     const hits = R.filter(r => r.re.test(maskLonger(t)));
@@ -111,6 +116,8 @@
     dh: ['quantum-vulnerable', 'public-key', 'NIST IR 8547 (final, Oct 2026; https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf): NIST-approved use deprecated after 2030 and disallowed after 2035. These are NIST dates, not legal deadlines for Gulf or Egyptian firms'],
     dsa: ['quantum-vulnerable', 'public-key', 'FIPS 186-5 (https://csrc.nist.gov/pubs/fips/186-5/final) no longer approves DSA for new signatures; see also NIST IR 8547'],
     md5: ['broken', 'hash', 'Collisions practical; do not use. RFC 6151 (https://www.rfc-editor.org/rfc/rfc6151)'],
+    hmacsha1: ['deprecated', 'hash', 'RFC 6151 and NIST SP 800-107 Rev.1: HMAC-SHA1 does not rely on collision resistance, and NIST SP 800-131A Rev.2 disallows SHA-1 for digital signatures, not for HMAC. Deprecated for margin, not broken'],
+    hmacsha2: ['classical', 'hash', 'HMAC with SHA-2 (NIST SP 800-107 Rev.1): no practical attack, and the SHA-1 collisions do not apply to it'],
     sha1: ['deprecated', 'hash', 'Collisions demonstrated. NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final) disallows SHA-1 for digital signatures; HMAC-SHA1 is a different use (NIST SP 800-107 Rev.1)'],
     des: ['broken', 'symmetric', 'DES and RC4 are broken. Blowfish has a 64-bit block (Sweet32); see NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final)'],
     des3: ['deprecated', 'symmetric', '3DES is deprecated, not broken: 64-bit block (Sweet32) and NIST SP 800-131A Rev.2 disallows it after 2023. No practical key recovery'],
