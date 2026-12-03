@@ -127,3 +127,19 @@ test('dash: every line fits the width (40 and 80), a missing tool is named, an e
   assert.match(run(['dash', 'd1.json', 'd2.json', '--once']).stdout, /CHAIN OK, 2 reports/);
   const d = readJson('d2.json'); d.report.operator = 'x'; fs.writeFileSync(path.join(tmp, 'd2t.json'), JSON.stringify(d)); assert.match(run(['dash', 'd1.json', 'd2t.json', '--once']).stdout, /CHAIN BROKEN/);
 });
+test('hygiene: certificate dates, hostname, SCSV and legacy-protocol checks cite evidence and never claim what was not proven', async () => {
+  const H = require('../cli/lib/hygiene'), net = require('net'), day = 86400000, d = n => new Date(Date.now() + n * day).toUTCString();
+  const st = (cs, id) => cs.find(c => c.id === id).status;
+  let c = H.certChecks('example.org', { valid_from: d(-400), valid_to: d(-3), subjectaltname: 'DNS:example.org' }, 2, null, {}); assert.equal(st(c, 'cert-expired'), 'finding'); assert.match(c[0].evidence, /NotBefore \d{4}-\d\d-\d\d, NotAfter/);
+  c = H.certChecks('example.org', { valid_from: d(-10), valid_to: d(12), subjectaltname: 'DNS:example.org' }, 2, null, {}); assert.equal(st(c, 'cert-expiring'), 'finding'); assert.equal(st(c, 'hostname'), 'ok');
+  c = H.certChecks('example.org', { valid_from: d(-10), valid_to: d(12), subjectaltname: 'DNS:example.org' }, 2, null, { warnDays: 5 }); assert.equal(st(c, 'cert-validity'), 'ok');
+  c = H.certChecks('example.org', { valid_from: d(5), valid_to: d(90), subjectaltname: 'DNS:other.example' }, 6, 'self signed', {}); assert.equal(st(c, 'cert-not-yet-valid'), 'finding'); assert.equal(st(c, 'hostname'), 'finding'); assert.equal(st(c, 'chain-trust'), 'finding'); assert.equal(st(c, 'chain-length'), 'finding');
+  assert.equal(st(H.certChecks('10.0.0.1', { valid_from: d(-1), valid_to: d(90) }, 1, null, {}), 'hostname'), 'not-assessed'); assert.equal(H.certChecks('a.b', null, 0, null, {})[0].status, 'not-assessed');
+  const p = H.protocolChecks(['TLSv1', 'TLSv1.2'], { TLSv1: true, 'TLSv1.1': false }); assert.equal(st(p, 'legacy-TLSv1'), 'finding'); assert.equal(st(p, 'legacy-TLSv1.1'), 'not-assessed'); assert.equal(st(p, 'tls13'), 'finding');
+  const fake = reply => new Promise(r => { const s = net.createServer(k => { k.once('data', () => { k.end(reply); }); }).listen(0, '127.0.0.1', () => r(s)); });
+  const sh = (marker) => { const rnd = Buffer.alloc(32, 1); if (marker) Buffer.from('444f574e47524401', 'hex').copy(rnd, 24); const body = Buffer.concat([Buffer.from([3, 3]), rnd, Buffer.from([0, 0xc0, 0x2f, 0, 0, 0])]); const hs = Buffer.concat([Buffer.from([2, 0, 0, body.length]), body]); return Buffer.concat([Buffer.from([22, 3, 3, hs.length >> 8, hs.length & 255]), hs]); };
+  let s = await fake(Buffer.from([21, 3, 3, 0, 2, 2, 86])); let r = await H.downgrade('127.0.0.1', s.address().port, ['TLSv1.3', 'TLSv1.2'], 2000); s.close(); assert.equal(st(r, 'fallback-scsv'), 'ok');
+  s = await fake(sh(false)); r = await H.downgrade('127.0.0.1', s.address().port, ['TLSv1.3'], 2000); s.close(); assert.equal(st(r, 'fallback-scsv'), 'finding'); assert.equal(st(r, 'downgrade-marker'), 'finding');
+  s = await fake(sh(true)); r = await H.downgrade('127.0.0.1', s.address().port, ['TLSv1.3'], 2000); s.close(); assert.equal(st(r, 'downgrade-marker'), 'ok');
+  assert.equal(st(await H.downgrade('127.0.0.1', 1, ['TLSv1.2'], 500), 'fallback-scsv'), 'not-assessed');
+});

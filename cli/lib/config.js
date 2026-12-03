@@ -2,7 +2,7 @@
 // Defaults for flags. Lookup: --config FILE, then ./pqcheck.config.json, then ~/.config/pqcheck/config.json. A flag on the command line always wins.
 // Scope is not a setting: "own" is refused here so a config file can never widen what Tahsin is allowed to touch.
 const fs = require('fs'), os = require('os'), path = require('path');
-const KEYS = { ports: 'ports to probe, e.g. 443,8443', timeout: 'probe timeout in ms', by: 'operator name recorded in reports', org: 'organisation name', 'secrecy-years': 'X in the exposure window', 'migration-years': 'Y in the exposure window', 'hours-per-site': 'repo effort assumption (hours per code call site)', 'max-hosts': 'cap on hosts per scan', key: 'signing key path', scope: 'scope file path' };
+const KEYS = { ports: 'ports to probe, e.g. 443,8443', timeout: 'probe timeout in ms', by: 'operator name recorded in reports', org: 'organisation name', 'secrecy-years': 'X in the exposure window', 'migration-years': 'Y in the exposure window', 'hours-per-site': 'repo effort assumption (hours per code call site)', 'max-hosts': 'cap on hosts per scan', 'expiry-warn-days': 'warn when a certificate expires within N days (default 30)', 'max-chain': 'flag servers presenting more than N certificates (default 4)', key: 'signing key path', scope: 'scope file path' };
 const userFile = () => path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'pqcheck', 'config.json');
 function locate(explicit) { for (const f of [explicit, 'pqcheck.config.json', userFile()]) if (f && fs.existsSync(f)) return f; return null; }
 function load(explicit) {

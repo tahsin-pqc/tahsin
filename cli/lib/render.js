@@ -17,6 +17,7 @@ function html(doc, ver, fp) {
   o.push('<h2>Post-quantum handshake test</h2>');
   if (r.pq_handshake && r.pq_handshake.length) { o.push('<table><tr><th>host</th><th>result</th></tr>' + r.pq_handshake.map(p => row([e(p.host + ':' + p.port), e(p.verdict)])).join('') + '</table><p class="note">This shows what the server chooses when offered a group. It does not show a key exchange completing: the probe holds no private half.</p>'); }
   else o.push('<p>NOT PERFORMED in this run. Imported files show what a server negotiated, not whether it accepts a post-quantum-only offer.</p>');
+  o.push('<h2>Configuration checks</h2>' + (r.risk_checks ? '<table><tr><th>endpoint</th><th>result</th><th>check</th><th>evidence</th></tr>' + r.risk_checks.map(c => row([e(c.where), c.status === 'finding' ? '<b class="bad">RISK</b>' : c.status === 'ok' ? '<span class="ok">ok</span>' : 'not assessed', e(c.line), e(c.evidence)])).join('') + '</table>' : '<p>NOT PERFORMED in this run. These need a live handshake with a declared host.</p>'));
   o.push('<h2>Findings</h2><table><tr><th>pri</th><th>status</th><th>asset</th><th>type</th><th>where</th></tr>' + r.findings.map(f => row([e(f.priority), e(f.status), e(f.asset), e(f.type), e((f.where || []).join(', '))])).join('') + '</table>');
   o.push('<h2>Exposure window</h2><p>' + e(r.exposure.method) + '</p>');
   (r.exposure.hosts || []).forEach(h => {
