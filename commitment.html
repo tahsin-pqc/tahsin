@@ -1,9 +1,9 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-ScImryFYTxcPB6WkxgvQe88RoCcpopEyYzzEEnaOr1w=' 'sha256-qRQjXWGdTsTL1wsqOrnbQKNknHsBbhkEcJb0ZGktyDI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الالتزام الموقّع | تحصين</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-ScImryFYTxcPB6WkxgvQe88RoCcpopEyYzzEEnaOr1w=' 'sha256-N2umPehTJWJM5qMThwED0MlAyFs+Q92K8lAP/slIPXE='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الالتزام الموقّع | تحصين</title>
 <meta name="description" content="Build a Merkle tree over your asset records in the browser, publish only the root and counts, and sign the root with a key you hold. No records leave the browser."><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/commitment.html"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="Signed commitment | Tahsin · الالتزام الموقّع | تحصين"><meta property="og:description" content="Build a Merkle tree over your asset records in the browser, publish only the root and counts, and sign the root with a key you hold. No records leave the browser. ابنِ شجرة Merkle على سجلات أصولك في المتصفح، وانشر الجذر والأعداد فقط، ووقّع الجذر بمفتاح تملكه. لا تغادر السجلات متصفحك."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/commitment.html"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Signed commitment | Tahsin · الالتزام الموقّع | تحصين"><meta name="twitter:description" content="Build a Merkle tree over your asset records in the browser, publish only the root and counts, and sign the root with a key you hold. No records leave the browser. ابنِ شجرة Merkle على سجلات أصولك في المتصفح، وانشر الجذر والأعداد فقط، ووقّع الجذر بمفتاح تملكه. لا تغادر السجلات متصفحك."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
 <link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
-<link rel="stylesheet" href="design.css?v=4f8fe33c78"><link rel="stylesheet" href="components.css?v=85e4d0d708"><style>/* ---- Signed commitment and Selective disclosure: components on top of the dashboard style ---- */
+<link rel="stylesheet" href="design.css?v=2a139b842d"><link rel="stylesheet" href="components.css?v=85e4d0d708"><style>/* ---- Signed commitment and Selective disclosure: components on top of the dashboard style ---- */
 .card pre.code{background:var(--navy);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:12px 14px;margin:8px 0 14px;font:.82rem/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto}
 .card pre code{background:none;color:inherit}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
@@ -363,10 +363,10 @@ function copy(text, btn) {
   var FN = { algorithm: ['الخوارزمية', 'Algorithm'], priority: ['الأولوية', 'Priority'], status: ['الحالة', 'Status'], exposure_year: ['سنة التعرّض', 'Exposure year'], asset: ['الأصل', 'Asset'], type: ['النوع', 'Type'], owner: ['المالك', 'Owner'], system: ['النظام', 'System'] };
   function fname(k) { var f = FN[k.toLowerCase()]; return f ? B(f[0], f[1]) + ' <span class="muted" dir="ltr">(' + esc(k) + ')</span>' : '<span dir="ltr">' + esc(k) + '</span>'; }
   function invalidateSigned() { st.signed = null; $('signout').hidden = true; }
-  function parse() {
+  function parse(fromUser) {
     var r = C.parseRecords(inp.value); st.parsed = r; st.tree = null; $('treecard').hidden = true; $('signcard').hidden = true; invalidateSigned();
     $('build').disabled = true; $('fields').innerHTML = '';
-    if (r.error) { if (r.error === 'empty') status.hidden = true; else msg(status, 'err', ERR[r.error][0], ERR[r.error][1]); return; }
+    if (r.error) { if (r.error === 'empty') { if (fromUser) msg(status, 'err', 'لا توجد سجلات في هذا الملف. أضف أصلًا واحدًا على الأقل ثم أعد التحميل.', 'This file has no records. Add at least one asset, then load it again.'); else status.hidden = true; } else msg(status, 'err', ERR[r.error][0], ERR[r.error][1]); return; }
     var ar = r.records.length + ' سجل جاهز', en = r.records.length + ' records ready';
     if (r.dropped.duplicate || r.dropped.empty) { ar += ' (حُذف ' + r.dropped.duplicate + ' مكرر و' + r.dropped.empty + ' فارغ)'; en += ' (' + r.dropped.duplicate + ' duplicate and ' + r.dropped.empty + ' empty dropped)'; }
     msg(status, 'ok', ar + '.', en + '.');
@@ -406,11 +406,11 @@ function copy(text, btn) {
   }
   function parse_keep() { msg(status, 'ok', st.tree.count + ' سجل جاهز.', st.tree.count + ' records ready.'); }
 
-  inp.addEventListener('input', function () { st.sample = false; $('samplenote').hidden = true; parse(); });
+  inp.addEventListener('input', function () { st.sample = false; $('samplenote').hidden = true; parse(true); });
   $('file').addEventListener('change', function () {
-    readFile($('file'), function (t, e) { if (e) { msg(status, 'err', 'تعذّرت قراءة الملف.', 'Could not read the file.'); return; } inp.value = t; st.sample = false; $('samplenote').hidden = true; parse(); });
+    readFile($('file'), function (t, e) { if (e) { msg(status, 'err', 'تعذّرت قراءة الملف.', 'Could not read the file.'); return; } inp.value = t; st.sample = false; $('samplenote').hidden = true; parse(true); });
   });
-  $('sample').addEventListener('click', function () { inp.value = SAMPLE; st.sample = true; $('samplenote').hidden = false; $('label').value = 'SAMPLE, not a real inventory'; parse(); });
+  $('sample').addEventListener('click', function () { inp.value = SAMPLE; st.sample = true; $('samplenote').hidden = false; $('label').value = 'SAMPLE, not a real inventory'; parse(true); });
   $('build').addEventListener('click', build);
   $('fields').addEventListener('change', function () { renderAgg(); invalidateSigned(); });
   $('label').addEventListener('input', invalidateSigned);
