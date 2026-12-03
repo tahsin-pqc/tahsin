@@ -76,6 +76,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     'bad-domain': ['هذا ليس نطاقًا صالحًا. اكتب اسمًا مثل example.com بلا https ولا مسار.', 'That is not a valid domain. Enter a name like example.com, with no https and no path.'],
     'ct-no-certificates': ['لم تُرجِع سجلات الشفافية أي شهادة لهذا النطاق.', 'The Certificate Transparency source returned no certificate for this domain.'],
     'ct-names-only': ['وجدت سجلات الشفافية أسماء مضيفين لهذا النطاق، لكن مصدر نصوص الشهادات لم يُرجِع شهادة لتصنيف خوارزمياتها. فالقائمة أعلاه أسماء فقط.', 'The Certificate Transparency logs listed hostnames for this domain, but the certificate source returned no certificate to classify. The list above is names only; no algorithms were read.'],
+    'ct-queried-parent': ['لم تُرجِع سجلات الشهادات شيئًا للاسم كما كُتب (www)، فسُئل أيضًا الاسم بلا www، والشهادات المعروضة له.', 'Nothing was listed for the name as typed (with www), so the name without www was queried too. The certificates shown belong to that name.'],
     'ct-truncated': ['اقتُصرت القراءة على أول 40 شهادة.', 'Only the first 40 certificates were read.'],
     'ct-failed:http-429': ['خدمة الشفافية رفضت الطلب لتجاوز حد الاستخدام (429). أعد المحاولة بعد قليل، أو استخدم ملفًا بدلًا من الاكتشاف.', 'The transparency service refused the request: rate limit (429). Try again in a little while, or use a file instead.'],
     'ct-failed:timeout': ['انتهت مهلة خدمة الشفافية قبل أن تردّ.', 'The transparency service did not answer before the timeout.'],

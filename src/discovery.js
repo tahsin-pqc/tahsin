@@ -159,7 +159,17 @@
     if (crt.ok) { res.names = crt.names; res.issuers = crt.issuers; }
     else res.notes.push('crt-failed:' + crt.error);
 
-    const sp = await spotterCerts(domain, { fetch: f, ms: opts.ms });
+    let sp = await spotterCerts(domain, { fetch: f, ms: opts.ms });
+    res.queried = [domain];
+    // Cert Spotter keys on the exact name: it can hold certificates for example.com and none for
+    // www.example.com. Only a leading "www." is stripped (no public-suffix list is needed for that);
+    // other subdomains are queried as typed, with include_subdomains, and say so in the result.
+    if (sp.ok && !sp.certs.length && /^www\./.test(domain) && domain.split('.').length > 2) {
+      const parent = domain.slice(4);
+      const sp2 = await spotterCerts(parent, { fetch: f, ms: opts.ms });
+      res.queried.push(parent);
+      if (sp2.ok && sp2.certs.length) { sp = sp2; res.notes.push('ct-queried-parent'); }
+    }
     res.sources.push({ name: sp.source, ok: sp.ok, error: sp.error || '', count: sp.certs.length });
     if (sp.ok && sp.certs.length) {
       const a = assetsFromCerts(sp.certs, opts.now);

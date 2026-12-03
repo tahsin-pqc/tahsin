@@ -187,3 +187,15 @@ test('a domain crt.sh names but Cert Spotter has no certificate for is not repor
   assert.ok(!r.notes.includes('ct-no-certificates'), 'contradicting note present: ' + r.notes);
   assert.ok(r.notes.includes('ct-names-only'), r.notes.join());
 });
+
+test('a www host with no certificates also queries the name without www and says so', async () => {
+  const f = fakeFetch([
+    ['crt.sh', { json: [{ name_value: 'www.example.com' }] }],
+    ['domain=www.example.com', { json: [] }],
+    ['dns', { json: { Status: 0, Answer: [] } }]
+  ]);
+  const r = await D.discover('www.example.com', { fetch: f });
+  assert.deepEqual(r.queried, ['www.example.com', 'example.com']);
+  assert.ok(f.calls.some(u => u.includes('domain=example.com&')), 'parent was not queried');
+  assert.ok(r.notes.includes('ct-names-only'), r.notes.join());
+});
