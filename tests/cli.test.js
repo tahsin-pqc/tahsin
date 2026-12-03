@@ -96,3 +96,13 @@ test('repo: every count has a file:line, effort is "cost unknown" unless the ope
   run(['repo', d, '--hours-per-site', '3', '--out', 'rc2.json']); assert.equal(readJson('rc2.json').effort.total_hours, 3); assert.match(readJson('rc2.json').effort.note, /ASSUMPTION/);
   assert.deepEqual(r.dependencies[0].libraries, ['cryptography']);
 });
+test('chain: three linked reports verify, a tampered or missing middle report breaks the chain, diff lists added/removed/changed', () => {
+  run(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--out', 'c1.json']);
+  run(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--previous', 'c1.json', '--out', 'c2.json']);
+  run(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--previous', 'c2.json', '--out', 'c3.json']);
+  const ok = run(['chain', 'c3.json', 'c1.json', 'c2.json']); assert.match(ok.stdout, /CHAIN OK/); assert.equal(ok.status, 0);
+  const d = readJson('c2.json'); d.report.summary.readiness_percent = 77; fs.writeFileSync(path.join(tmp, 'c2t.json'), JSON.stringify(d));
+  const b1 = run(['chain', 'c1.json', 'c2t.json', 'c3.json']); assert.equal(b1.status, 3); assert.match(b1.stdout, /CHAIN BROKEN/);
+  const b2 = run(['chain', 'c1.json', 'c3.json']); assert.equal(b2.status, 3); assert.match(b2.stdout, /not among the files given/);
+  assert.match(run(['diff', 'c1.json', 'c2.json']).stdout, /supersedes old: yes/);
+});

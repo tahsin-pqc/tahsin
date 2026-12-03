@@ -23,6 +23,9 @@ Usage: pqcheck <command> [options]
   verify REPORT      check a signed report offline (--inputs FILE... to check evidence hashes)
   export --to msf REPORT   write findings as a Metasploit resource script (--format rc|xml)
   scope add|show     manage the declaration of what you own (./pqcheck-scope.json)
+  repo PATH          count RSA/ECDSA/ECDH/DH in a source tree (code vs tests, docs, data), file:line for each
+  chain REPORT...    check that signed reports link into one unedited line (supersedes fingerprints)
+  diff OLD NEW       what was added, removed or changed between two signed reports
   keygen             create an ML-DSA-65 signing key
   doctor             which external tools are installed and what each would add
   version | help
@@ -66,7 +69,7 @@ function summary(r, file) {
 }
 async function finish(a, ev, notes, ctx) {
   const sc = ctx.scope, by = a.one('by') || process.env.USER || '';
-  const prev = a.one('previous') ? sha256(fs.readFileSync(a.one('previous'))) : null;
+  let prev = null; if (a.one('previous')) { let pd; try { pd = JSON.parse(fs.readFileSync(a.one('previous'), 'utf8')); } catch (e) { die(a.one('previous') + ' is not JSON'); } if (!pd || pd.format !== R.SIGNED) die(a.one('previous') + ' is not a pqcheck signed report'); prev = require('./lib/chain').fingerprint(pd.report); }
   const missing = ctx.missing || [];
   const rep = R.buildReport(ev, { scope: sc.decl, by, org: a.one('org'), command: ctx.command, previous: prev, missing, pq: ctx.pq || null, secrecyYears: a.has('secrecy-years') ? +a.one('secrecy-years') : undefined, migrationYears: a.has('migration-years') ? +a.one('migration-years') : undefined });
   const k = R.loadKey(a.one('key'), true); if (k.created) console.error('pqcheck: created a new signing key at ' + k.file + ' (keep it private; its key_id is shown by "pqcheck verify")');
@@ -100,6 +103,26 @@ async function main() {
       add.forEach(e => { if (!cur.entries.some(x => x.type === e.type && x.value === e.value)) cur.entries.push(e); }); cur.declared_at = new Date().toISOString(); fs.writeFileSync(f, JSON.stringify(cur, null, 2) + '\n'); console.log(f + ': ' + cur.entries.map(e => e.value).join(', ')); return; }
     if (sub === 'show') { if (!fs.existsSync(f)) die('no ' + f); const d = JSON.parse(fs.readFileSync(f, 'utf8')); console.log(d.entries.map(e => e.type.padEnd(7) + e.value).join('\n') + '\n' + d.statement); return; }
     die('usage: pqcheck scope add|show');
+  }
+  if (cmd === 'chain' || cmd === 'diff') {
+    const CH = require('./lib/chain'), rd = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { die(f + ': cannot read as JSON'); } };
+    if (cmd === 'chain') {
+      if (a.pos.length < 1) die('usage: pqcheck chain REPORT... (any order)');
+      const r = await CH.check(a.pos.map(f => ({ file: f, doc: rd(f) })), d => R.verify(d, {}));
+      console.log('attestation chain, ' + a.pos.length + ' report(s)\n'); r.order.forEach((x, i) => console.log('  ' + (i + 1) + '. ' + x.file + '  ' + x.at + '  fingerprint ' + x.fp.slice(0, 16) + '  key ' + (x.key_id || '?').slice(0, 12) + '  signature ' + (x.ok ? 'ok' : 'FAILED')));
+      console.log(r.ok ? '\nCHAIN OK: every signature verifies and each report names the fingerprint of the one before it.\nThis shows the files are linked and unedited. It does not show nothing was left out: a report can be dropped from the line before the first one you hold.' : '\nCHAIN BROKEN:'); r.problems.forEach(p => console.log('  - ' + p));
+      if (!r.ok) process.exitCode = 3; return;
+    }
+    if (a.pos.length !== 2) die('usage: pqcheck diff OLD NEW');
+    const [o, n] = a.pos.map(rd), [vo, vn] = [await R.verify(o, {}), await R.verify(n, {})];
+    console.log('signature: old ' + (vo.ok ? 'ok' : 'FAILED') + ', new ' + (vn.ok ? 'ok' : 'FAILED') + (vo.ok && vn.ok ? '' : '   (the comparison still runs; do not rely on it)'));
+    if (!o.report || !n.report) die('both files must be pqcheck signed reports');
+    console.log('new report supersedes old: ' + (n.report.supersedes === CH.fingerprint(o.report) ? 'yes (fingerprint matches)' : n.report.supersedes ? 'NO, it names a different report' : 'not stated'));
+    const d = CH.diff(o.report, n.report); console.log('from ' + d.from.count + ' findings (' + d.from.generated_at + ') to ' + d.to.count + ' (' + d.to.generated_at + '). Added ' + d.added.length + ', removed ' + d.removed.length + ', changed ' + d.changed.length + '.\n');
+    d.added.forEach(f => console.log('  + ' + f.asset + ' [' + f.type + '] ' + f.status + ' ' + f.priority + '  ' + (f.where || []).join(', ')));
+    d.removed.forEach(f => console.log('  - ' + f.asset + ' [' + f.type + '] ' + f.status + ' ' + f.priority + '  ' + (f.where || []).join(', ')));
+    d.changed.forEach(c => console.log('  ~ ' + c.asset + '  ' + Object.entries(c.fields).map(([k, v]) => k + ': ' + JSON.stringify(v[0]) + ' -> ' + JSON.stringify(v[1])).join('; ')));
+    if (a.has('json')) fs.writeFileSync(a.one('out') || 'pqcheck-diff.json', JSON.stringify(d, null, 2) + '\n'); return;
   }
   if (cmd === 'repo') {
     if (a.pos.length !== 1) die('usage: pqcheck repo PATH [--hours-per-site N] [--list] [--include-vendored] [--out counts.json]');

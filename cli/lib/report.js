@@ -25,7 +25,7 @@ function buildReport(ev, o) {
     format: FORMAT, tool: { name: 'pqcheck', version: pkg.version, engine: a.version.engine, rules_date: a.version.rules },
     generated_at: date, operator: clean(o.by || ''), scope: o.scope, command: clean(o.command || ''),
     evidence: ev.map(e => ({ label: clean(e.label), kind: e.kind, sha256: e.sha256 || null, bytes: e.bytes || null, assets: e.items.length, excluded_out_of_scope: e.excluded || 0, unattributed: e.unattributed || 0, notes: (e.notes || []).map(clean) })),
-    evidence_missing: o.missing || [], pq_handshake: o.pq && o.pq.length ? o.pq : null, previous_report_sha256: o.previous || null,
+    evidence_missing: o.missing || [], pq_handshake: o.pq && o.pq.length ? o.pq : null, supersedes: o.previous || null,
     summary: { counts: a.counts, readiness_percent: a.progress, risk_level: a.level },
     findings, exposure: expo.compute(a, { secrecyYears: o.secrecyYears, migrationYears: o.migrationYears }), analysis, limits: LIMITS,
   };
