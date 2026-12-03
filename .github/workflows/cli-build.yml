@@ -161,7 +161,7 @@ jobs:
       - name: collect and hash
         run: |
           set -eux
-          mkdir -p rel; find artifacts -type f \( -name 'pqcheck-*' -o -name '*.deb' \) -exec cp {} rel/ \;
+          mkdir -p rel; find artifacts -type f \( -name 'pqcheck-*' -o -name '*.deb' \) ! -name 'pqcheck-scope.json' ! -name 'pqcheck-report*.json' -exec cp {} rel/ \;
           node cli/build.js; cp dist/pqcheck.js rel/pqcheck.js
           cp packaging/install.sh packaging/install.ps1 rel/
           (cd rel && sha256sum * > SHA256SUMS-cli.txt && cat SHA256SUMS-cli.txt)
