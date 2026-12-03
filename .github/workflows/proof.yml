@@ -31,6 +31,19 @@ jobs:
         run: |
           node gen-pages.js
           node hash-assets.js --check
+      # The bug this guard exists for: the rebuild above used to add new strings to i18n/en.json and
+      # i18n/ar.json, both of which are inside the signed set, so the job changed signed files after
+      # signing and the next check refused. Only the signature itself and verify.html (which cannot be
+      # inside the manifest it prints) may change after a sign.
+      - name: Fail if signing changed a published file
+        run: |
+          if git status --porcelain | grep -vE '^( M|M |MM|\?\?) (proof/|verify\.html$)' | grep -q .; then
+            echo "a published file changed after it was signed:"
+            git status --porcelain | grep -vE '^( M|M |MM|\?\?) (proof/|verify\.html$)'
+            exit 1
+          fi
+          echo "no published file changed after signing"
+
       - name: Verify what was signed
         run: node scripts/proof.mjs verify
       - name: Commit the proof
@@ -40,3 +53,14 @@ jobs:
           git add proof verify.html
           git diff --cached --quiet || git commit -m "Sign the published pages with ML-DSA-65 (proof manifest, signature, key, log)"
           git push
+      # The reader's check, in the workflow rather than only in a habit: ask the served site, not the
+      # repository, whether the manifest and the served bytes agree. Pages takes a minute or two.
+      - name: Check the served set against the signed manifest
+        run: |
+          for i in $(seq 1 24); do
+            if node scripts/check-served.mjs; then exit 0; fi
+            echo "attempt $i: not in step yet, waiting 15s"
+            sleep 15
+          done
+          echo "the served set never matched the manifest"
+          exit 1

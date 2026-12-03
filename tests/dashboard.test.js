@@ -4,12 +4,13 @@
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync } = require('child_process');
 const root = path.join(__dirname, '..');
+const { i18nFragment } = require('../i18n-lib.js');
 const { boards } = require(path.join(root, 'board.js'));
 const DASH = require(path.join(root, 'dashboard-page.js'));
 const html = fs.readFileSync(path.join(root, 'dashboard.html'), 'utf8');
 
 test('the page body is exactly what the engine output renders to', () => {
-  assert.ok(html.includes(DASH.bodyHtml(boards())), 'dashboard.html body does not match bodyHtml(boards())');
+  assert.ok(html.includes(i18nFragment(DASH.bodyHtml(boards()), { write: false })), 'dashboard.html body does not match bodyHtml(boards())');
 });
 
 test('the page script is exactly what the engine output renders to', () => {
@@ -33,7 +34,10 @@ test('the landing page preview shows the small sample\'s own numbers', () => {
   assert.ok(ring, 'the landing page has no readiness ring');
   assert.strictEqual(+ring[1], b.progress, 'the ring width is not the sample readiness');
   assert.strictEqual(+ring[2], b.progress, 'the ring number is not the sample readiness');
-  const line = home.match(/X \+ Y = (\d+) \+ (\d+) = (\d+) &gt; Z = (\d+)/);
+  // The line is spelled out now ("X years the data must stay secret + Y years to migrate > Z ..."), so
+  // the check anchors on the numbers inside the preview block rather than on the bare formula it used to be.
+  const preview = home.slice(home.indexOf('class="pv"'));
+  const line = preview.match(/\(<span[^>]*>(\d+) \+ (\d+) = (\d+) &gt; (\d+)<\/span>\)/);
   assert.ok(line, 'the landing page has no Mosca line');
   assert.deepStrictEqual(line.slice(1).map(Number), [b.mosca.X, b.mosca.Y, b.mosca.X + b.mosca.Y, b.mosca.Z],
     'the Mosca line on the landing page is not the sample\'s own arithmetic');
@@ -82,6 +86,6 @@ test('the inlined ECharts file is the vendored one, and its hash is in script-sr
 });
 
 test('the page never fetches: no chart, table or sample loads data at runtime', () => {
-  assert.ok(/connect-src 'none'/.test(html), 'the dashboard CSP must keep connect-src none');
+  assert.ok(/connect-src 'self'(;|$)/.test(html), 'the dashboard CSP must allow only its own language files');
   assert.ok(!/fetch\(|XMLHttpRequest|import\(/.test(DASH.pageScript(boards())), 'the dashboard script must not load anything');
 });

@@ -2,7 +2,7 @@
 // Each test names the sentence it guards, so a failure says which claim went stale.
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
-const { root, read } = require('./helpers');
+const { root, read, pageText } = require('./helpers');
 
 const manifest = JSON.parse(read('proof/manifest.json'));
 
@@ -11,7 +11,7 @@ test('the verify page states the size of the signed set it actually checks', () 
   // The number is generated from the manifest; a written-out number goes stale the moment a file is added.
   assert.equal(/twenty-one|الواحد والعشرون|واحدًا وعشرين/.test(src), false, 'verify-page.js writes the file count out by hand');
   const page = read('verify.html');
-  assert.ok(page.includes(manifest.files.length + ' files, the ones this page counts'), 'the verify page does not state the manifest size (' + manifest.files.length + ')');
+  assert.ok(pageText('verify.html').includes(manifest.files.length + ' files, the ones this page counts'), 'the verify page does not state the manifest size (' + manifest.files.length + ')');
   assert.ok(page.includes(manifest.files.length + ' ملفًا'), 'the Arabic sentence does not state the manifest size');
   assert.equal(manifest.count, manifest.files.length, 'the manifest count field disagrees with its own file list');
 });
@@ -70,6 +70,6 @@ test('the home page prints the hash of the module it ships', () => {
 test('the docs read the ranking test count from the test file, not from a written-out number', () => {
   const n = (read('tests/priority.test.js').match(/^test\(/gm) || []).length;
   assert.equal(/twelve tests|اثني عشر اختبارًا/.test(read('gen-pages.js')), false, 'gen-pages.js writes the ranking test count out by hand');
-  assert.ok(read('docs.html').includes(n + ' tests'), 'docs.html does not state the ranking test count (' + n + ')');
+  assert.ok(pageText('docs.html').includes(n + ' tests'), 'docs.html does not state the ranking test count (' + n + ')');
   assert.ok(read('docs.html').includes(n + ' اختبارًا'), 'the Arabic sentence does not state the ranking test count');
 });

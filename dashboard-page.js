@@ -160,9 +160,7 @@ function show(key){
 document.querySelectorAll('.smp').forEach(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-key'))})});
 function relabel(){var l=document.body.getAttribute('data-lang')==='en'?'en':'ar';document.querySelectorAll('option[data-ar]').forEach(function(o){var t=o.getAttribute('data-'+l);if(t)o.textContent=t})}
 relabel();
-document.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){setTimeout(relabel,0)})});
-document.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){setTimeout(draw,0)})});
-document.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){setTimeout(function(){if(fcountRefresh)fcountRefresh()},0)})});
+window.addEventListener('tahsin:lang',function(){setTimeout(function(){relabel();draw();if(fcountRefresh)fcountRefresh()},0)});
 window.addEventListener('resize',function(){Object.keys(charts).forEach(function(k){charts[k].resize()})});
 function init(){document.querySelectorAll('.boardwrap').forEach(bindFilters);show(B[0].key)}
 if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init);
