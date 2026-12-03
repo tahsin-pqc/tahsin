@@ -11,6 +11,12 @@ const LIMITS = [
   'Evidence that was not collected is listed under evidence_missing. A missing source means that part of the picture is absent, not that it is clean.',
   'Quantum-risk statuses come from algorithm names and sizes. Timing assumptions are scenarios, not forecasts.',
 ];
+const LIMITS_PUBLIC = [
+  'PUBLIC VIEW, NOT AN AUTHORISED ASSESSMENT. The operator of this name did not declare it. Findings describe only what a public visitor can see from a small, fixed set of requests.',
+  'The signature proves that the holder of the signing key produced exactly this report. It does not prove that the findings are true. Nobody has stated that they own or may assess this name.',
+  'This is not an audit, a penetration test or legal or compliance advice, and a clean result does not show the site is secure. The not-covered list on the report says what was not looked at.',
+  'Quantum-risk statuses come from algorithm names and sizes. Timing assumptions are scenarios, not forecasts.',
+];
 // items: [{label, kind, items, notes, bytes, sha256}], returns the unsigned report body.
 function buildReport(ev, o) {
   const sources = ev.map(e => ({ label: e.label, items: e.items, mode: e.kind, warnings: [] }));
@@ -23,11 +29,12 @@ function buildReport(ev, o) {
     where: [...(where.get(g.text.toLowerCase() + '|' + g.type) || [])].filter(Boolean).sort() }));
   return {
     format: FORMAT, tool: { name: 'pqcheck', version: pkg.version, engine: a.version.engine, rules_date: a.version.rules },
+    ...(o.assessment ? { assessment: o.assessment, authorised: false } : {}),
     generated_at: date, operator: clean(o.by || ''), scope: o.scope, command: clean(o.command || ''),
     evidence: ev.map(e => ({ label: clean(e.label), kind: e.kind, sha256: e.sha256 || null, bytes: e.bytes || null, assets: e.items.length, excluded_out_of_scope: e.excluded || 0, unattributed: e.unattributed || 0, notes: (e.notes || []).map(clean) })),
     evidence_missing: o.missing || [], pq_handshake: o.pq && o.pq.length ? o.pq : null, web: o.web || null, risk_checks: o.checks && o.checks.length ? o.checks : null, supersedes: o.previous || null,
     summary: { counts: a.counts, readiness_percent: a.progress, risk_level: a.level },
-    findings, exposure: expo.compute(a, { secrecyYears: o.secrecyYears, migrationYears: o.migrationYears }), analysis, limits: LIMITS,
+    findings, exposure: expo.compute(a, { secrecyYears: o.secrecyYears, migrationYears: o.migrationYears }), analysis, limits: o.assessment === 'public-view' ? LIMITS_PUBLIC : LIMITS,
   };
 }
 const msgFor = r => Buffer.from(FORMAT + '\n' + canon(r), 'utf8');
@@ -58,4 +65,4 @@ async function verify(doc, o) {
   out.ok = out.checks.every(c => c.ok); out.key_id = id; out.generated_at = doc.report.generated_at; out.self_signed_note = 'The file carries its own public key. Compare key_id with one you got from the operator through another channel.';
   return out;
 }
-module.exports = { buildReport, sign, verify, loadKey, keyPath, LIMITS, FORMAT, SIGNED, msgFor };
+module.exports = { LIMITS_PUBLIC, buildReport, sign, verify, loadKey, keyPath, LIMITS, FORMAT, SIGNED, msgFor };

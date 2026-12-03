@@ -89,4 +89,4 @@ async function probeHosts(hosts, ports, o) {
   });
   return res;
 }
-module.exports = { probeHosts, probeEndpoint, tcpOpen, GROUPS };
+module.exports = { probeHosts, probeEndpoint, tcpOpen, GROUPS, hs };

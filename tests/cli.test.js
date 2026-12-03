@@ -161,3 +161,33 @@ test('web: crawl is same-origin, obeys robots.txt and the page cap, flags only c
   const ign = await W.scan(o, { maxPages: 10, delayMs: 1, ignoreRobots: true, paths: false, timeout: 2000 }); assert.equal(ign.options.robots_obeyed, false); assert.ok(hits.some(h => /private\/x/.test(h)));
   srv.close(); assert.equal(W.NOT_COVERED.length > 5, true);
 });
+
+test('look (public view): refuses IP literals and non-public names in code, never connects, and states what it is', async () => {
+  const L = require('../cli/lib/look');
+  ['127.0.0.1', '10.0.0.1', '::1', 'localhost', 'foo.local', 'https://example.org', 'example.org:443', 'a.org/x', '*.example.org', '0x7f000001', '2130706433', ''].forEach(n => assert.throws(() => L.cleanName(n), undefined, n));
+  ['127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.1.1', '169.254.1.1', '100.64.0.1', '0.0.0.0', '224.0.0.1', '::1', 'fe80::1', 'fc00::1', '::ffff:127.0.0.1', '2001:db8::1', '2002:7f00:1::1'].forEach(ip => assert.equal(L.isPublicIp(ip), false, ip));
+  ['8.8.8.8', '172.32.0.1', '2606:4700::1111', '::ffff:8.8.8.8'].forEach(ip => assert.equal(L.isPublicIp(ip), true, ip));
+  let conns = 0; const net = require('net'), orig = net.Socket.prototype.connect; net.Socket.prototype.connect = function () { conns++; return orig.apply(this, arguments); };
+  try { await assert.rejects(L.look('rebind.example.org', { lookup: async () => [{ address: '127.0.0.1', family: 4 }], resolver: { resolveMx: async () => [], resolveNs: async () => [], resolveCaa: async () => [], resolveTxt: async () => [] }, gapMs: 0 }), e => e.refused && /not a public internet address/.test(e.message)); }
+  finally { net.Socket.prototype.connect = orig; }
+  assert.equal(conns, 0, 'a connection was attempted to a non-public address');
+  const r = run(['look', '127.0.0.1']); assert.equal(r.status, 2); assert.match(r.stderr, /IP addresses are refused/);
+  const r2 = run(['look', 'localhost']); assert.equal(r2.status, 2);
+  const r3 = run(['look', 'a.example.org', 'b.example.org']); assert.equal(r3.status, 2); assert.match(r3.stderr, /usage/);
+  assert.ok(!fs.readdirSync(tmp).some(f => /pqcheck-report/.test(f)), 'a refused look wrote a report');
+});
+test('look (public view): stays within 13 operations, paces them, makes one GET /, labels the report as an unauthorised public view, and its output carries no declared-scope language', async () => {
+  const L = require('../cli/lib/look'), https = require('https'), hits = [];
+  const srv = https.createServer({ key: fs.readFileSync(fx('test-key.pem')), cert: fs.readFileSync(fx('test-cert.pem')), ecdhCurve: 'X25519' }, (q, r) => { hits.push(q.method + ' ' + q.url + ' host=' + q.headers.host); r.setHeader('Set-Cookie', 'sid=1'); r.setHeader('content-type', 'text/html'); r.end('<html>x</html>'); });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port, seen = [];
+  const res = { resolveMx: async () => [{ priority: 10, exchange: 'mx.pub.example.org' }], resolveNs: async () => ['ns1.pub.example.org'], resolveCaa: async () => { throw Object.assign(new Error('x'), { code: 'ENODATA' }); },
+    resolveTxt: async n => { seen.push(n); return n === 'pub.example.org' ? [['v=spf1 -all']] : n.startsWith('_dmarc.') ? [['v=DMARC1; p=none']] : (() => { throw Object.assign(new Error('x'), { code: 'ENODATA' }); })(); } };
+  const t0 = Date.now(), out = await L.look('PUB.example.org', { lookup: async () => [{ address: '127.0.0.1', family: 4 }], allowNonPublic: true, resolver: res, port, gapMs: 20, timeout: 3000 });
+  assert.ok(out.operations <= L.CEILING && out.operations === 13, 'operations ' + out.operations); assert.ok(Date.now() - t0 >= 12 * 20, 'not paced');
+  assert.equal(hits.length, 1); assert.equal(hits[0], 'GET / host=pub.example.org:' + port.toString().replace(/^.*$/, port));
+  assert.equal(out.requests_to_host, 6); assert.deepEqual(seen.sort(), ['_dmarc.pub.example.org', '_mta-sts.pub.example.org', 'pub.example.org']);
+  const by = id => out.checks.find(c => c.id === id); assert.equal(by('spf').status, 'ok'); assert.equal(by('dmarc').status, 'finding'); assert.equal(by('hsts').status, 'finding');
+  assert.ok(out.web && out.web.requests === 1 && out.web.tier === 'public-view' && out.web.findings.some(f => f.id === 'cookie-no-secure'));
+  assert.ok(out.web.findings.every(f => f.id !== 'exposed-path') && out.web.pages.length === 1);
+  srv.close();
+});

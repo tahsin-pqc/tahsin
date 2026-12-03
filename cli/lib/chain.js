@@ -20,7 +20,7 @@ function diff(a, b) {
 // docs: [{file, doc}] in any order. Returns ordered links and problems. Verification of each signature is done by the caller-supplied verify().
 async function check(docs, verify) {
   const rows = [];
-  for (const d of docs) { const v = await verify(d.doc); rows.push({ file: d.file, ok: v.ok, key_id: v.key_id, fp: d.doc.report ? fingerprint(d.doc.report) : null, supersedes: d.doc.report ? d.doc.report.supersedes || null : null, at: d.doc.report ? d.doc.report.generated_at : null, bad: v.checks ? v.checks.filter(c => !c.ok).map(c => c.name) : ['format'] }); }
+  for (const d of docs) { const v = await verify(d.doc); rows.push({ file: d.file, ok: v.ok, key_id: v.key_id, fp: d.doc.report ? fingerprint(d.doc.report) : null, supersedes: d.doc.report ? d.doc.report.supersedes || null : null, at: d.doc.report ? d.doc.report.generated_at : null, tier: d.doc.report && d.doc.report.assessment === 'public-view' ? 'public view (not authorised)' : 'declared scope', bad: v.checks ? v.checks.filter(c => !c.ok).map(c => c.name) : ['format'] }); }
   const byFp = new Map(rows.map(r => [r.fp, r])), problems = [];
   const heads = rows.filter(r => !rows.some(o => o.supersedes === r.fp)), roots = rows.filter(r => !r.supersedes || !byFp.has(r.supersedes));
   rows.forEach(r => { if (!r.ok) problems.push(r.file + ': signature or format check failed (' + r.bad.join(', ') + ')'); if (r.supersedes && !byFp.has(r.supersedes)) problems.push(r.file + ' names a predecessor (' + r.supersedes.slice(0, 12) + '...) that is not among the files given'); });

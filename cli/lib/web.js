@@ -101,7 +101,7 @@ function collector() {
   const by = new Map();
   return { add(id, url, evidence, sev) { const r = RULES[id]; let f = by.get(id); if (!f) { f = { id, severity: sev || r[0], title: r[1], reference: r[2], count: 0, instances: [] }; by.set(id, f); } f.count++; if (f.instances.length < 5) f.instances.push({ url, evidence }); }, list: () => [...by.values()].sort((a, b) => ['high', 'medium', 'low', 'info'].indexOf(a.severity) - ['high', 'medium', 'low', 'info'].indexOf(b.severity) || a.id.localeCompare(b.id)) };
 }
-function checkPage(F, p, isHttps, origin) {
+function checkPage(F, p, isHttps, origin, headersOnly) {
   const h = p.headers, u = p.url, html = /html/i.test(h['content-type'] || '');
   if (isHttps && !h['strict-transport-security']) F.add('hsts-missing', u, 'HTTP ' + p.status + ' without Strict-Transport-Security');
   const set = [].concat(h['set-cookie'] || []);
@@ -124,6 +124,7 @@ function checkPage(F, p, isHttps, origin) {
   if (!h['x-frame-options'] && !(cd && cd['frame-ancestors'])) F.add('clickjacking', u, 'neither X-Frame-Options nor CSP frame-ancestors in the response');
   if (!h['referrer-policy']) F.add('referrer-policy-missing', u, 'no Referrer-Policy header');
   if (!h['permissions-policy']) F.add('permissions-policy-missing', u, 'no Permissions-Policy header');
+  if (headersOnly) return null;
   const body = p.body.toString('utf8'), x = parseHtml(body, u), self = new URL(origin).origin;
   if (isHttps) {
     x.scripts.filter(s => s.url.startsWith('http://')).forEach(s => F.add('mixed-active', u, '<script src="' + s.url + '">')); x.styles.filter(s => s.url.startsWith('http://')).forEach(s => F.add('mixed-active', u, '<link rel=stylesheet href="' + s.url + '">'));

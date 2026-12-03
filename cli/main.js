@@ -23,6 +23,8 @@ Usage: pqcheck <command> [options]
   verify REPORT      check a signed report offline (--inputs FILE... to check evidence hashes)
   export --to msf REPORT   write findings as a Metasploit resource script (--format rc|xml)
   scope add|show     manage the declaration of what you own (./pqcheck-scope.json)
+  look DOMAIN        PUBLIC VIEW of any one domain: DNS, TLS, home-page headers. 13 operations, 1 per second. Not an authorised assessment
+  web DOMAIN         deep passive web checks (crawl, cookies, CSP, SRI, exposed files) on a declared host
   repo PATH          count RSA/ECDSA/ECDH/DH in a source tree (code vs tests, docs, data), file:line for each
   dash REPORT...     terminal dashboard: one panel per tool, from what a signed report really collected
   update-check       tell me if a newer release exists (notify only; downloads and installs nothing)
@@ -59,11 +61,11 @@ function filterScope(items, entries, host) {
 }
 function summary(r, file) {
   const c = r.summary.counts, top = r.findings.filter(f => ['weak', 'vulnerable'].includes(f.status)).slice(0, 12);
-  const L = ['', 'Tahsin readiness  ' + r.generated_at.slice(0, 10), 'scope: ' + r.scope.entries.map(e => e.value).join(', '),
+  const L = ['', ...(r.assessment === 'public-view' ? ['*** ' + r.scope.statement, ''] : []), 'Tahsin readiness  ' + r.generated_at.slice(0, 10), (r.assessment === 'public-view' ? 'name (not declared): ' : 'scope: ') + r.scope.entries.map(e => e.value).join(', '),
     'assets ' + c.total + '   broken-today ' + c.weak + '   quantum-vulnerable ' + c.vulnerable + '   review ' + c.review + '   hybrid ' + c.hybrid + '   pqc ' + c.pqc + '   ok ' + c.ok,
     'readiness: ' + (r.summary.readiness_percent == null ? 'n/a (nothing to migrate yet counted)' : r.summary.readiness_percent + '%') + '   overall risk: ' + r.summary.risk_level, ''];
   top.forEach(f => L.push(('  ' + f.priority).padEnd(5) + f.status.padEnd(11) + f.asset.slice(0, 44).padEnd(46) + (f.where[0] || '') + (f.where.length > 1 ? ' +' + (f.where.length - 1) : '')));
-  if (r.web) { const w = r.web; L.push('web checks on ' + w.origin + '  (' + w.pages_fetched + ' pages, ' + w.requests + ' requests, robots.txt ' + (w.options.robots_obeyed ? 'obeyed' : 'IGNORED') + ')'); if (!w.findings.length) L.push('  no findings from these checks. That does not show the site is secure; see the not-covered list in the report.'); w.findings.forEach(f => { L.push('  ' + f.severity.toUpperCase().padEnd(7) + f.title + '  [' + f.id + '] x' + f.count); f.instances.slice(0, 2).forEach(i => L.push('           ' + i.url.replace(w.origin, '') + '  ' + i.evidence)); }); L.push('  pages not followed: ' + w.skipped.robots_disallowed + ' by robots.txt, ' + w.skipped.left_in_queue_at_cap + ' past the page cap, ' + w.skipped.off_origin_links + ' off-origin links', ''); }
+  if (r.web) { const w = r.web; L.push('web checks on ' + w.origin + '  (' + w.pages_fetched + ' pages, ' + w.requests + ' requests, robots.txt ' + (w.options.robots_obeyed === null ? 'not fetched, public view' : w.options.robots_obeyed ? 'obeyed' : 'IGNORED') + ')'); if (!w.findings.length) L.push('  no findings from these checks. That does not show the site is secure; see the not-covered list in the report.'); w.findings.forEach(f => { L.push('  ' + f.severity.toUpperCase().padEnd(7) + f.title + '  [' + f.id + '] x' + f.count); f.instances.slice(0, 2).forEach(i => L.push('           ' + i.url.replace(w.origin, '') + '  ' + i.evidence)); }); if (w.options.robots_obeyed !== null) L.push('  pages not followed: ' + w.skipped.robots_disallowed + ' by robots.txt, ' + w.skipped.left_in_queue_at_cap + ' past the page cap, ' + w.skipped.off_origin_links + ' off-origin links', ''); }
   if (r.risk_checks && r.risk_checks.length) { const by = {}; r.risk_checks.forEach(c => (by[c.where] = by[c.where] || []).push(c)); L.push('configuration checks (each line cites its evidence)'); Object.keys(by).forEach(w => { L.push('  ' + w); by[w].forEach(c => L.push('    ' + (c.status === 'finding' ? 'RISK     ' : c.status === 'ok' ? 'ok       ' : 'not assessed ').padEnd(13) + c.line + '\n                 evidence: ' + c.evidence)); }); L.push(''); } else L.push('configuration checks: NOT PERFORMED (they need a live handshake with a declared host; imports cannot prove them)', '');
   if (r.pq_handshake) { L.push('post-quantum handshake test'); r.pq_handshake.forEach(p => L.push('  ' + p.host + ':' + p.port + '  ' + p.verdict)); L.push(''); } else L.push('post-quantum handshake test: NOT PERFORMED (no host was probed by this run; imported files show what a server negotiated, not whether it accepts a PQ-only offer)', '');
   (r.exposure.hosts || []).forEach(h => { L.push('exposure  ' + h.host); if (!h.scenarios.length) { L.push('  ' + h.statement); return; }
@@ -77,7 +79,7 @@ async function finish(a, ev, notes, ctx) {
   const sc = ctx.scope, by = a.one('by') || process.env.USER || '';
   let prev = null; if (a.one('previous')) { let pd; try { pd = JSON.parse(fs.readFileSync(a.one('previous'), 'utf8')); } catch (e) { die(a.one('previous') + ' is not JSON'); } if (!pd || pd.format !== R.SIGNED) die(a.one('previous') + ' is not a pqcheck signed report'); prev = require('./lib/chain').fingerprint(pd.report); }
   const missing = ctx.missing || [];
-  const rep = R.buildReport(ev, { scope: sc.decl, by, org: a.one('org'), command: ctx.command, previous: prev, missing, pq: ctx.pq || null, web: ctx.web || null, checks: ctx.checks || null, secrecyYears: a.has('secrecy-years') ? +a.one('secrecy-years') : undefined, migrationYears: a.has('migration-years') ? +a.one('migration-years') : undefined });
+  const rep = R.buildReport(ev, { scope: sc.decl, by, org: a.one('org'), command: ctx.command, previous: prev, missing, pq: ctx.pq || null, web: ctx.web || null, checks: ctx.checks || null, assessment: ctx.assessment || null, secrecyYears: a.has('secrecy-years') ? +a.one('secrecy-years') : undefined, migrationYears: a.has('migration-years') ? +a.one('migration-years') : undefined });
   const k = R.loadKey(a.one('key'), true); if (k.created) console.error('pqcheck: created a new signing key at ' + k.file + ' (keep it private; its key_id is shown by "pqcheck verify")');
   const doc = await R.sign(rep, k.key);
   const out = a.one('out') || ('pqcheck-report-' + rep.generated_at.slice(0, 10) + '.json');
@@ -158,8 +160,9 @@ async function main() {
     if (cmd === 'chain') {
       if (a.pos.length < 1) die('usage: pqcheck chain REPORT... (any order)');
       const r = await CH.check(a.pos.map(f => ({ file: f, doc: rd(f) })), d => R.verify(d, {}));
-      console.log('attestation chain, ' + a.pos.length + ' report(s)\n'); r.order.forEach((x, i) => console.log('  ' + (i + 1) + '. ' + x.file + '  ' + x.at + '  fingerprint ' + x.fp.slice(0, 16) + '  key ' + (x.key_id || '?').slice(0, 12) + '  signature ' + (x.ok ? 'ok' : 'FAILED')));
+      console.log('attestation chain, ' + a.pos.length + ' report(s)\n'); r.order.forEach((x, i) => console.log('  ' + (i + 1) + '. ' + x.file + '  ' + x.at + '  [' + x.tier + ']  fingerprint ' + x.fp.slice(0, 16) + '  key ' + (x.key_id || '?').slice(0, 12) + '  signature ' + (x.ok ? 'ok' : 'FAILED')));
       console.log(r.ok ? '\nCHAIN OK: every signature verifies and each report names the fingerprint of the one before it.\nThis shows the files are linked and unedited. It does not show nothing was left out: a report can be dropped from the line before the first one you hold.' : '\nCHAIN BROKEN:'); r.problems.forEach(p => console.log('  - ' + p));
+      if (new Set(r.order.map(x => x.tier)).size > 1) console.log('\nThis chain mixes tiers: public-view reports are not authorised assessments and declared-scope reports are. Read each link by its own label.');
       if (!r.ok) process.exitCode = 3; return;
     }
     if (a.pos.length !== 2) die('usage: pqcheck diff OLD NEW');
@@ -167,11 +170,24 @@ async function main() {
     console.log('signature: old ' + (vo.ok ? 'ok' : 'FAILED') + ', new ' + (vn.ok ? 'ok' : 'FAILED') + (vo.ok && vn.ok ? '' : '   (the comparison still runs; do not rely on it)'));
     if (!o.report || !n.report) die('both files must be pqcheck signed reports');
     console.log('new report supersedes old: ' + (n.report.supersedes === CH.fingerprint(o.report) ? 'yes (fingerprint matches)' : n.report.supersedes ? 'NO, it names a different report' : 'not stated'));
+    const tr = x => x.assessment === 'public-view' ? 'public view (not authorised)' : 'declared scope'; console.log('tier: old ' + tr(o.report) + ', new ' + tr(n.report) + (tr(o.report) !== tr(n.report) ? '   (different tiers: the two reports looked at different amounts, so a difference may only reflect that)' : ''));
     const d = CH.diff(o.report, n.report); console.log('from ' + d.from.count + ' findings (' + d.from.generated_at + ') to ' + d.to.count + ' (' + d.to.generated_at + '). Added ' + d.added.length + ', removed ' + d.removed.length + ', changed ' + d.changed.length + '.\n');
     d.added.forEach(f => console.log('  + ' + f.asset + ' [' + f.type + '] ' + f.status + ' ' + f.priority + '  ' + (f.where || []).join(', ')));
     d.removed.forEach(f => console.log('  - ' + f.asset + ' [' + f.type + '] ' + f.status + ' ' + f.priority + '  ' + (f.where || []).join(', ')));
     d.changed.forEach(c => console.log('  ~ ' + c.asset + '  ' + Object.entries(c.fields).map(([k, v]) => k + ': ' + JSON.stringify(v[0]) + ' -> ' + JSON.stringify(v[1])).join('; ')));
     if (a.has('json')) fs.writeFileSync(a.one('out') || 'pqcheck-diff.json', JSON.stringify(d, null, 2) + '\n'); return;
+  }
+  if (cmd === 'look') {
+    if (a.pos.length !== 1) die('usage: pqcheck look DOMAIN   (public view of one domain name; see "pqcheck help")');
+    const LK = require('./lib/look'); let r;
+    console.error('PUBLIC VIEW of ' + a.pos[0] + ': not an authorised assessment. At most ' + LK.CEILING + ' network operations, one per second, one name. Nothing is crawled, enumerated or probed beyond that.');
+    try { r = await LK.look(a.pos[0], { log: m => console.error('  ' + m) }); } catch (e) { die(e.message); }
+    const nReq = r.requests_to_host, scope = S.declaration([S.parseEntry(r.name)], '', true);
+    scope.statement = LK.STATEMENT(nReq); scope.assessment = 'public-view'; scope.authorised = false; delete scope.inline;
+    const items = r.items.map(i => Object.assign({ where: r.name + ':443' }, i));
+    const notes = r.notes.slice(); notes.unshift(r.operations + ' network operations in this run (' + (r.operations - nReq) + ' DNS queries, ' + nReq + ' requests to the host), at least ' + r.min_gap_ms + ' ms apart');
+    const ev = [{ label: 'public-view:' + r.name, kind: 'tahsin-probe', items, notes, sha256: null }];
+    process.exitCode = await finish(a, ev, [], { scope: { decl: scope, entries: scope.entries }, command: 'look ' + r.name, missing: [], pq: r.pq ? [r.pq] : [], checks: r.checks, web: r.web, assessment: 'public-view' }); return;
   }
   if (cmd === 'repo') {
     if (a.pos.length !== 1) die('usage: pqcheck repo PATH [--hours-per-site N] [--list] [--include-vendored] [--out counts.json]');

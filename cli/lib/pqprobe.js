@@ -67,4 +67,4 @@ async function probe(host, port, timeout) {
     : 'NOT ACCEPTED: offered only X25519MLKEM768 the server answered ' + (only.outcome === 'alert' ? 'with alert ' + only.alert_name : only.outcome === 'retry' ? 'with a HelloRetryRequest for ' + only.group + ' (it falls back to a classical group)' : only.outcome) + '. Offered both, it chose ' + (both.group || both.outcome) + (both.group && both.group !== 'X25519MLKEM768' ? ': it silently falls back to a classical group.' : '.');
   return r;
 }
-module.exports = { probe, parse, clientHello, mlkem768Ek };
+module.exports = { probe, parse, clientHello, mlkem768Ek, ask };

@@ -14,7 +14,7 @@ function box(title, lines, w, o) {
 // model.panels: [{ id, title, state: 'data'|'empty'|'missing-tool', lines: [..] }]
 function panels(m) {
   const P = [];
-  const sum = [m.sig.ok ? C(m.color, '32', 'signature verifies (ML-DSA-65)') : C(m.color, '31;1', 'SIGNATURE DID NOT VERIFY'), 'generated ' + m.report.generated_at.slice(0, 16).replace('T', ' ') + 'Z', 'scope: ' + (m.report.scope.entries || []).map(e => e.value).join(', ')];
+  const sum = [m.sig.ok ? C(m.color, '32', 'signature verifies (ML-DSA-65)') : C(m.color, '31;1', 'SIGNATURE DID NOT VERIFY'), 'generated ' + m.report.generated_at.slice(0, 16).replace('T', ' ') + 'Z', (m.report.assessment === 'public-view' ? 'PUBLIC VIEW, not an authorised assessment; name: ' : 'scope: ') + (m.report.scope.entries || []).map(e => e.value).join(', ')];
   const c = m.report.summary.counts || {}; sum.push('assets ' + c.total + '  vulnerable ' + c.vulnerable + '  hybrid ' + c.hybrid + '  pqc ' + c.pqc + '  ok ' + c.ok, 'readiness ' + m.report.summary.readiness_percent + '%  risk ' + m.report.summary.risk_level, 'These come from the signed report, not from any one tool.');
   P.push({ id: 'summary', title: 'Summary', lines: sum });
   const TOOLS = [
