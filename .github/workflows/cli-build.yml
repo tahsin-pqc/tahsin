@@ -108,6 +108,58 @@ jobs:
             dist/pqcheck_*_all.deb
             out/*
 
+  kali-clean:
+    # A clean Kali: only what apt needs to build the package, then the install lines a user types. apt pulls the Recommends
+    # (nmap, tshark, sslyze, testssl.sh) because it installs recommended packages by default. Then every command runs once,
+    # then the optional tools are removed and the commands run again to show how the tool behaves without them.
+    runs-on: ubuntu-latest
+    container:
+      image: kalilinux/kali-rolling
+      options: --cap-add=NET_ADMIN --cap-add=NET_RAW
+    steps:
+      - name: build prerequisites only
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq git ca-certificates nodejs openssl dpkg-dev libcap2-bin
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: build the .deb
+        run: sh packaging/build-deb.sh
+      - name: install it the way a user does (apt install ./file.deb)
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y ./dist/pqcheck_*_all.deb 2>&1 | tail -n 25
+          for p in nodejs nmap tshark sslyze testssl.sh; do printf '%-12s %s\n' "$p" "$(dpkg-query -W -f='${Version}' "$p" 2>/dev/null || echo NOT-INSTALLED)"; done
+          # the Kali nmap binary carries file capabilities this container may not grant; the same fix as the kali-deb job
+          if command -v nmap >/dev/null && ! nmap --version >/dev/null 2>&1; then setcap -r /usr/lib/nmap/nmap && echo 'removed file capabilities from /usr/lib/nmap/nmap (CI container only)'; fi
+          command -v pqcheck pqcheck-scan pqcheck-web pqcheck-selftest pqcheck-verify-install
+          man -w pqcheck || true
+      - name: every command once, with the optional tools installed
+        run: |
+          pqcheck-verify-install 2>&1 | tee with-tools.txt || true
+          { echo '## kali-clean, optional tools installed'; tail -n 40 with-tools.txt; } >> "$GITHUB_STEP_SUMMARY"
+          printf '::notice title=verify-install-with-tools::%s\n' "$(tail -n 45 with-tools.txt | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}' | head -c 3800)"
+          grep -q ' 0 failed' with-tools.txt
+      - name: optional tools removed, every command once more
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get remove -y -qq nmap tshark sslyze testssl.sh >/dev/null 2>&1 || true
+          for p in nmap tshark sslyze testssl.sh; do command -v "$p" >/dev/null 2>&1 && echo "STILL PRESENT: $p"; done; true
+          pqcheck doctor 2>&1 | tee doctor-without.txt
+          pqcheck-verify-install 2>&1 | tee without-tools.txt || true
+          { echo '## kali-clean, optional tools removed'; head -n 8 doctor-without.txt; tail -n 40 without-tools.txt; } >> "$GITHUB_STEP_SUMMARY"
+          printf '::notice title=verify-install-without-tools::%s\n' "$(tail -n 45 without-tools.txt | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}' | head -c 3800)"
+          grep -q ' 0 failed' without-tools.txt
+      - name: the install.sh route on the same clean machine
+        run: |
+          apt-get remove -y -qq pqcheck >/dev/null 2>&1
+          if command -v pqcheck; then echo 'pqcheck still on PATH after apt remove'; exit 1; fi
+          PREFIX=/opt/pq PQCHECK_FILE="$PWD/dist/pqcheck.js" sh packaging/install.sh
+          ls /opt/pq/bin | tr '\n' ' '
+          PATH=/opt/pq/bin:$PATH PQCHECK=/opt/pq/bin/pqcheck sh packaging/verify-install.sh 2>&1 | tee installsh.txt || true
+          printf '::notice title=verify-install-installsh::%s\n' "$(tail -n 45 installsh.txt | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}' | head -c 3800)"
+          grep -q ' 0 failed' installsh.txt
+
   executables:
     strategy:
       fail-fast: false
@@ -150,7 +202,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [unit, kali-deb, executables]
+    needs: [unit, kali-deb, kali-clean, executables]
     runs-on: ubuntu-latest
     permissions:
       contents: write
