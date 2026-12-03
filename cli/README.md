@@ -1,0 +1,63 @@
+# pqcheck
+
+Post-quantum cryptography readiness from evidence you already hold, as one dated, signed report you can verify offline.
+Part of [Tahsin](https://tahsin-pqc.github.io/tahsin/). MIT licence. Free. No server, no account, no telemetry.
+
+```
+pqcheck scope add example.org 10.0.0.0/24      # declare what you own. Nothing outside it is touched or reported.
+pqcheck host www.example.org                   # TLS handshakes against a declared host, then a signed report
+pqcheck import nmap.xml sslyze.json testssl.json capture.pcap --host www.example.org
+pqcheck verify pqcheck-report-2026-12-03.json  # anyone can run this, offline
+```
+
+## What it does
+
+- Reads what nmap (`-oX`), tshark (`-T json`) or a capture file (pcap and pcapng, parsed by Tahsin itself), sslyze (`--json_out`), testssl.sh (`--jsonfile`, text is read loosely), Metasploit (`db_export -f xml`) and CycloneDX CBOMs already produced. It reads files. It does not link to, bundle or copy any of those programs.
+- `pqcheck host|scan|osint` make plain TLS handshakes to hosts you declared (and, for `osint`, query a public Certificate Transparency search for your own domain).
+- Classifies every algorithm with the same engine as the website, and writes one JSON report signed with ML-DSA-65 (FIPS 204).
+- `pqcheck export --to msf REPORT` writes findings as a Metasploit resource script or XML, as data.
+
+## What it does not do
+
+- It does not exploit, fuzz, brute-force, send payloads or do anything after access. There is no such code in it.
+- It does not scan, probe or report on anything outside your declaration. A CIDR target must sit wholly inside a declared CIDR. Findings in an imported file about hosts you did not declare are dropped and counted. A file that names no host is not attributed to any host unless you pass `--host`.
+- Metasploit never chooses a target. There is no Metasploit module that drives Tahsin. Metasploit supplies data it already gathered, or receives data. That is what keeps every finding tied to a declared host.
+- It does not prove you own the scope. The declaration is yours; the report records it.
+- The signature proves which key produced the file and that nothing was edited. It does not prove the findings are true or that the organisation is secure. The key is self-issued: compare `key_id` with one you received from the operator by another route.
+- Hybrid post-quantum key exchange is only tested when the Node.js running it has OpenSSL 3.5 or newer (Node 24+). On older Node the report says so instead of guessing.
+- It is not an audit and not legal or compliance advice.
+
+## Install
+
+Kali / Debian (package built in CI in a Kali container):
+```
+sudo apt install ./pqcheck_1.21.0_all.deb      # needs nodejs >= 18; recommends nmap tshark sslyze testssl.sh
+```
+Any Unix with Node 18+ (no root needed, installs to ~/.local; verifies a SHA-256 before installing):
+```
+curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/latest/download/install.sh | sh
+```
+Windows (PowerShell) and macOS: standalone executables from the Releases page, built by GitHub Actions on free runners.
+```
+irm https://github.com/tahsin-pqc/tahsin/releases/latest/download/install.ps1 | iex
+```
+**The Windows and macOS executables are not code-signed.** Code-signing certificates cost money and this project is free. Windows SmartScreen may warn; macOS builds are ad-hoc signed only, so Gatekeeper may ask you to allow them. The installer scripts check the file against the release checksum list before keeping it. Until the workflow has run, no Windows or macOS executable has been built or tested by us.
+
+## External tools and their licences
+
+Tahsin runs them as separate programs the operator installs, or reads their output files. None is bundled, linked or copied. Every one is optional: `pqcheck doctor` lists what is missing and what each would add, and the report has an `evidence_missing` section.
+
+| Tool | Licence (verify at the project) | What it means for Tahsin |
+|---|---|---|
+| nmap | Nmap Public Source License (GPLv2-based, with extra terms) | Reading its XML output is fine. Bundling or redistributing nmap has extra conditions; Tahsin does neither. |
+| Wireshark / tshark | GPL-2.0 | Run as a separate program by the operator. Tahsin reads its JSON. |
+| sslyze | AGPL-3.0 | Never linked or bundled. Running it as a separate program and reading the JSON file it writes does not make Tahsin a derivative work. Bundling or importing its code would. |
+| testssl.sh | GPL-2.0 | Same: separate program, output file read. |
+| Metasploit Framework | BSD-3-Clause | Data exchange only (XML in, resource script out). |
+
+This table is a plain summary, not legal advice. Check each project's own licence file before you rely on it.
+Tahsin does bundle one third-party library: `@noble/post-quantum` (MIT) for ML-DSA signing, already vendored in this repository under `vendor/noble/` with its licence.
+
+## Exit codes
+
+0 ok. 1 the report contains P0 findings. 2 usage or scope error. 3 verification failed.

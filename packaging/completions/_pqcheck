@@ -1,0 +1,20 @@
+#compdef pqcheck
+_arguments -C \
+  '1:command:(host scan import osint verify export scope keygen doctor version help)' \
+  '--scope[scope declaration file]:file:_files' \
+  '--own[declare entries inline]:entries:' \
+  '--out[output file]:file:_files' \
+  '--key[signing key file]:file:_files' \
+  '--by[operator name]:name:' \
+  '--org[organisation]:name:' \
+  '--previous[previous report, for a chain]:file:_files' \
+  '--host[host for files that name none]:host:' \
+  '--ports[ports to probe]:ports:' \
+  '--max-hosts[CIDR size limit]:n:' \
+  '--import[add an evidence file to scan]:file:_files' \
+  '--inputs[evidence files to check]:file:_files' \
+  '--to[export target]:target:(msf)' \
+  '--from[import source]:source:(msf)' \
+  '--format[export format]:format:(rc xml)' \
+  '--probe[also probe names found by osint]' \
+  '*:file:_files'

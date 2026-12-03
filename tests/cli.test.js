@@ -1,0 +1,66 @@
+// Tests for the command-line tool (cli/). No network; the TLS target is a local server started by the test.
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), tls = require('tls'), { execFileSync, spawnSync } = require('child_process');
+const root = path.join(__dirname, '..'), fx = f => path.join(root, 'cli/test/fixtures', f), main = path.join(root, 'cli/main.js');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pqcheck-'));
+const env = Object.assign({}, process.env, { PQCHECK_KEY: path.join(tmp, 'key.json'), NO_COLOR: '1' });
+const run = (args, o) => spawnSync(process.execPath, [main, ...args], Object.assign({ cwd: tmp, env, encoding: 'utf8' }, o || {}));
+const readJson = f => JSON.parse(fs.readFileSync(path.join(tmp, f), 'utf8'));
+const S = require('../cli/lib/scope'), msf = require('../cli/lib/msf');
+
+test('scope: domains, hosts and CIDRs cover exactly what was declared', () => {
+  const e = ['example.org', '10.0.0.0/24', '192.0.2.5'].map(S.parseEntry);
+  assert.ok(S.covers(e, 'example.org')); assert.ok(S.covers(e, 'a.b.example.org')); assert.ok(!S.covers(e, 'badexample.org'));
+  assert.ok(S.covers(e, '10.0.0.77')); assert.ok(!S.covers(e, '10.0.1.1')); assert.ok(S.covers(e, '192.0.2.5')); assert.ok(!S.covers(e, '192.0.2.6'));
+  assert.ok(S.covers(e, '10.0.0.0/25')); assert.ok(!S.covers(e, '10.0.0.0/23'));
+  assert.ok(!S.covers(e, '10.0.0.1.example.com'));
+});
+test('scan refuses a target outside the declaration and touches nothing', () => {
+  const r = run(['scan', '127.0.0.1', '--own', 'example.org', '--ports', '1']);
+  assert.equal(r.status, 2); assert.match(r.stderr, /not inside your declared scope/);
+});
+test('scan with no declaration at all is refused', () => { const r = run(['scan', '127.0.0.1']); assert.equal(r.status, 2); assert.match(r.stderr, /no scope declared/); });
+test('oversized CIDR is refused', () => assert.throws(() => S.expand('10.0.0.0/16', 256), /limit is 256/));
+
+test('import: sslyze, testssl JSON, pcap and tshark JSON become signed, verifiable reports', () => {
+  const cases = [['sslyze.json', 'rsaEncryption 2048', '127.0.0.1'], ['testssl.json', 'sha256WithRSAEncryption', '127.0.0.1'], ['tls12-server.pcap', 'ECDHE-RSA-AES128-GCM-SHA256', '10.0.0.9'], ['tshark-synthetic.json', 'X25519MLKEM768', '10.0.0.9']];
+  cases.forEach(([f, asset, host]) => {
+    const out = 'o-' + f + '.json', r = run(['import', fx(f), '--own', host, '--host', host, '--out', out]);
+    assert.ok([0, 1].includes(r.status), f + ': ' + r.stderr);
+    const d = readJson(out); assert.ok(d.report.findings.some(x => x.asset === asset), f + ' missing ' + asset);
+    assert.equal(run(['verify', out]).status, 0, f);
+  });
+});
+test('import: findings on undeclared hosts are dropped and counted, not reported', () => {
+  const r = run(['import', fx('tls12-server.pcap'), '--own', 'example.org', '--out', 'drop.json']); const d = readJson('drop.json');
+  assert.equal(d.report.findings.length, 0); assert.ok(d.report.evidence[0].excluded_out_of_scope > 0); assert.match(r.stderr, /outside your declaration/);
+});
+test('import: a file that names no host is not attributed to anything', () => {
+  run(['import', path.join(root, 'sample-scan.txt'), '--own', 'example.org', '--out', 'un.json']); const d = readJson('un.json');
+  assert.equal(d.report.findings.length, 0); assert.ok(d.report.evidence[0].unattributed > 0);
+});
+test('verify: any edit to the report breaks the signature', () => {
+  run(['import', fx('tls12-server.pcap'), '--own', '10.0.0.9', '--out', 'v.json']);
+  assert.equal(run(['verify', 'v.json']).status, 0);
+  const t = fs.readFileSync(path.join(tmp, 'v.json'), 'utf8').replace('"risk_level": "medium"', '"risk_level": "low"'); fs.writeFileSync(path.join(tmp, 'v2.json'), t);
+  const r = run(['verify', 'v2.json']); assert.equal(r.status, 3); assert.match(r.stdout, /NOT VALID/);
+});
+test('verify: --inputs checks that an evidence file is the one the report names', () => {
+  assert.equal(run(['verify', 'v.json', '--inputs', fx('tls12-server.pcap')]).status, 0);
+  assert.equal(run(['verify', 'v.json', '--inputs', fx('testssl.json')]).status, 3);
+});
+test('metasploit: XML in, resource script out, and scan data cannot add a command', () => {
+  run(['import', fx('msf-export.xml'), '--own', '10.0.0.9', '--out', 'm.json']); const d = readJson('m.json');
+  assert.ok(d.report.findings.some(f => f.asset === 'rsaEncryption 1024')); assert.ok(!d.report.findings.some(f => f.where.includes('203.0.113.7')));
+  const rc = msf.resourceScript({ findings: [{ asset: 'x"; exploit ; $(id) `id`\nuse exploit/x', type: 'cipher suite', status: 'weak', priority: 'P0', where: ['10.0.0.9:443', '10.0.0.9;rm -rf /'] }] });
+  rc.split('\n').filter(l => l && !l.startsWith('#')).forEach(l => assert.match(l, /^(workspace -a [A-Za-z0-9_.-]+|hosts -a [A-Za-z0-9.:-]+|notes -a -t tahsin\.pqc -n "[A-Za-z0-9 .:_\/=,+()?-]*" [A-Za-z0-9.:-]+)$/));
+  assert.throws(() => msf.readMsfXml('<!DOCTYPE x [<!ENTITY a "b">]><MetasploitV5/>'), /DOCTYPE/);
+});
+test('scan: a real handshake against a local server is read and signed', async () => {
+  const server = tls.createServer({ key: fs.readFileSync(fx('test-key.pem')), cert: fs.readFileSync(fx('test-cert.pem')), minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' }, s => s.end());
+  await new Promise(r => server.listen(0, '127.0.0.1', r)); const port = server.address().port;
+  const r = await new Promise(res => require('child_process').execFile(process.execPath, [main, 'scan', '127.0.0.1', '--own', '127.0.0.1', '--ports', String(port), '--out', 'scan.json'], { cwd: tmp, env }, (e, so, se) => res({ status: e ? e.code : 0, so, se })));
+  server.close(); assert.ok([0, 1].includes(r.status), r.se);
+  const d = readJson('scan.json'); assert.ok(d.report.findings.some(f => f.asset === 'TLSv1.2')); assert.ok(d.report.findings.some(f => /rsaEncryption 2048/.test(f.asset)));
+  assert.equal(run(['verify', 'scan.json']).status, 0);
+});
+test('doctor works with no external tool installed', () => { const r = run(['doctor'], { env: Object.assign({}, env, { PATH: '/nonexistent' }) }); assert.equal(r.status, 0); assert.match(r.stdout, /missing\s+sslyze/); });

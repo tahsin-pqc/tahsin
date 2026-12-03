@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('fs'), path = require('path');
+const { M, PQ, pkg } = require('./lib/engine');
+const { sha256, clean } = require('./lib/util');
+const S = require('./lib/scope'), R = require('./lib/report'), I = require('./lib/importers'), D = require('./lib/deps'), msf = require('./lib/msf');
+const VAL = new Set(['out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang']);
+function args(argv) {
+  const pos = [], o = {};
+  for (let i = 0; i < argv.length; i++) { const a = argv[i];
+    if (a.startsWith('--')) { const [k, v] = a.slice(2).split(/=(.*)/s); if (v !== undefined) (o[k] = o[k] || []).push(v); else if (VAL.has(k)) (o[k] = o[k] || []).push(argv[++i]); else o[k] = [true]; }
+    else pos.push(a); }
+  return { pos, o, one: k => o[k] && o[k][0], all: k => o[k] || [], has: k => !!o[k] };
+}
+const die = m => { console.error('pqcheck: ' + m); process.exit(2); };
+const HELP = `pqcheck ${pkg.version} (part of Tahsin) - post-quantum cryptography readiness, from evidence you already hold
+
+Usage: pqcheck <command> [options]
+  host NAME          same as scan for one declared host: negotiated version, suite, groups, certificate
+  scan TARGET...     probe hosts or CIDRs YOU declared (TLS handshakes only), then sign a report
+  import FILE...     read nmap XML, tshark/pcap, sslyze JSON, testssl output, Metasploit XML, CBOM
+  osint DOMAIN       Certificate Transparency names for a domain you declared (--probe to also probe them)
+  verify REPORT      check a signed report offline (--inputs FILE... to check evidence hashes)
+  export --to msf REPORT   write findings as a Metasploit resource script (--format rc|xml)
+  scope add|show     manage the declaration of what you own (./pqcheck-scope.json)
+  keygen             create an ML-DSA-65 signing key
+  doctor             which external tools are installed and what each would add
+  version | help
+
+Scope: nothing is scanned, probed or reported unless it is inside your declaration.
+  --scope FILE   declaration file (default ./pqcheck-scope.json)     --own A,B   declare inline for this run (recorded in the report)
+Common: --out FILE  --key FILE  --by NAME  --org NAME  --previous REPORT  --host NAME (for files that name no host)
+        scan: --ports 443,8443 (default 443)  --max-hosts N (default 256)  --timeout MS
+Exit codes: 0 ok, 1 findings need action at P0, 2 usage or scope error, 3 verification failed.
+`;
+function loadScope(a, needed) {
+  const f = a.one('scope') || 'pqcheck-scope.json'; let entries = [], inline = false, decl = null;
+  if (fs.existsSync(f)) { decl = JSON.parse(fs.readFileSync(f, 'utf8')); if (decl.format !== 'tahsin-scope/1') die(f + ' is not a pqcheck scope file'); entries = decl.entries; }
+  if (a.has('own')) { a.all('own').join(',').split(',').filter(Boolean).forEach(x => { try { entries.push(S.parseEntry(x)); } catch (e) { die(e.message); } }); inline = true; entries = entries.filter((e, i, a2) => a2.findIndex(x => x.type === e.type && x.value === e.value) === i); decl = S.declaration(entries, a.one('by') || process.env.USER || '', true); }
+  if (needed && !entries.length) die('no scope declared. Declare what you own first:\n  pqcheck scope add example.org 10.0.0.0/24\nor pass --own example.org for this run. Tahsin never touches anything outside the declaration.');
+  return { entries, decl: decl || S.declaration([], a.one('by'), false), inline };
+}
+function filterScope(items, entries, host) {
+  const kept = []; let excluded = 0, unattr = 0; const outHosts = new Set();
+  items.forEach(i => {
+    let h = S.hostOf(i.where);
+    if (!h) { if (host) { h = host.toLowerCase(); i = Object.assign({}, i, { where: host }); } else { unattr++; return; } }
+    if (S.covers(entries, h)) kept.push(i); else { excluded++; outHosts.add(h); }
+  });
+  return { kept, excluded, unattr, outHosts };
+}
+function summary(r, file) {
+  const c = r.summary.counts, top = r.findings.filter(f => ['weak', 'vulnerable'].includes(f.status)).slice(0, 12);
+  const L = ['', 'Tahsin readiness  ' + r.generated_at.slice(0, 10), 'scope: ' + r.scope.entries.map(e => e.value).join(', '),
+    'assets ' + c.total + '   broken-today ' + c.weak + '   quantum-vulnerable ' + c.vulnerable + '   review ' + c.review + '   hybrid ' + c.hybrid + '   pqc ' + c.pqc + '   ok ' + c.ok,
+    'readiness: ' + (r.summary.readiness_percent == null ? 'n/a (nothing to migrate yet counted)' : r.summary.readiness_percent + '%') + '   overall risk: ' + r.summary.risk_level, ''];
+  top.forEach(f => L.push(('  ' + f.priority).padEnd(5) + f.status.padEnd(11) + f.asset.slice(0, 44).padEnd(46) + (f.where[0] || '') + (f.where.length > 1 ? ' +' + (f.where.length - 1) : '')));
+  if (r.evidence_missing.length) { L.push('', 'not collected:'); r.evidence_missing.forEach(m => L.push('  - ' + m.tool + ': ' + m.would_add)); }
+  L.push('', 'signed report: ' + file, 'check it:     pqcheck verify ' + file, 'Limits: the signature proves who produced this file and that it is unedited. It does not prove the findings are true.', '');
+  return L.join('\n');
+}
+async function finish(a, ev, notes, ctx) {
+  const sc = ctx.scope, by = a.one('by') || process.env.USER || '';
+  const prev = a.one('previous') ? sha256(fs.readFileSync(a.one('previous'))) : null;
+  const missing = ctx.missing || [];
+  const rep = R.buildReport(ev, { scope: sc.decl, by, org: a.one('org'), command: ctx.command, previous: prev, missing });
+  const k = R.loadKey(a.one('key'), true); if (k.created) console.error('pqcheck: created a new signing key at ' + k.file + ' (keep it private; its key_id is shown by "pqcheck verify")');
+  const doc = await R.sign(rep, k.key);
+  const out = a.one('out') || ('pqcheck-report-' + rep.generated_at.slice(0, 10) + '.json');
+  fs.writeFileSync(out, JSON.stringify(doc, null, 2) + '\n');
+  console.log(summary(rep, out)); notes.forEach(n => console.error('note: ' + n));
+  return rep.findings.some(f => f.priority === 'P0') ? 1 : 0;
+}
+async function collect(a, files, scopeCtx, hostOpt) {
+  const ev = [], notes = [];
+  for (const f of files) {
+    let r; try { r = I.readFile(f, { kind: a.one('kind') }); } catch (e) { notes.push(f + ': ' + e.message); ev.push({ label: path.basename(f), kind: 'unreadable', items: [], notes: [e.message], sha256: null }); continue; }
+    const fl = filterScope(r.items, scopeCtx.entries, hostOpt);
+    if (fl.unattr) notes.push(path.basename(f) + ': ' + fl.unattr + ' finding(s) name no host, so they cannot be tied to your scope and were left out. Pass --host NAME if the whole file is about one declared host.');
+    if (fl.excluded) notes.push(path.basename(f) + ': ' + fl.excluded + ' finding(s) on hosts outside your declaration were left out (' + [...fl.outHosts].slice(0, 5).join(', ') + (fl.outHosts.size > 5 ? ', ...' : '') + ')');
+    ev.push({ label: path.basename(f), kind: r.kind, items: fl.kept, notes: (r.notes || []), bytes: r.bytes, sha256: sha256(r.buf), excluded: fl.excluded, unattributed: fl.unattr });
+  }
+  return { ev, notes };
+}
+const dsum = async () => (await D.check());
+function missingFrom(dep, used) { return dep.filter(d => !d.found && !used.has(d.id)).map(d => ({ tool: d.id, would_add: d.adds })); }
+async function main() {
+  const a = args(process.argv.slice(2)), cmd = a.pos.shift();
+  if (!cmd || cmd === 'help' || a.has('help') || a.has('h')) return console.log(HELP);
+  if (cmd === 'version' || a.has('version')) return console.log('pqcheck ' + pkg.version + ' (engine ' + M.analyze.VERSION.engine + ', rules ' + M.analyze.VERSION.rules + ')');
+  if (cmd === 'keygen') { const f = R.keyPath(a.one('key')); if (fs.existsSync(f)) die(f + ' exists; not overwriting'); const k = R.loadKey(a.one('key'), true); console.log('key written to ' + k.file + ' (mode 600)\nkey_id ' + await PQ.keyId(k.key.publicKey)); return; }
+  if (cmd === 'scope') {
+    const sub = a.pos.shift(), f = a.one('scope') || 'pqcheck-scope.json';
+    if (sub === 'add') { if (!a.pos.length) die('usage: pqcheck scope add ENTRY... (domain, host, IPv4 or CIDR)'); const cur = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : S.declaration([], a.one('by') || process.env.USER || ''); let add; try { add = a.pos.map(S.parseEntry); } catch (e) { die(e.message); }
+      add.forEach(e => { if (!cur.entries.some(x => x.type === e.type && x.value === e.value)) cur.entries.push(e); }); cur.declared_at = new Date().toISOString(); fs.writeFileSync(f, JSON.stringify(cur, null, 2) + '\n'); console.log(f + ': ' + cur.entries.map(e => e.value).join(', ')); return; }
+    if (sub === 'show') { if (!fs.existsSync(f)) die('no ' + f); const d = JSON.parse(fs.readFileSync(f, 'utf8')); console.log(d.entries.map(e => e.type.padEnd(7) + e.value).join('\n') + '\n' + d.statement); return; }
+    die('usage: pqcheck scope add|show');
+  }
+  if (cmd === 'doctor') { const d = await dsum(); console.log('pqcheck ' + pkg.version + ' on node ' + process.version + ' (' + process.platform + ')\n'); d.forEach(t => console.log((t.found ? 'found    ' : 'missing  ') + t.id.padEnd(12) + (t.found ? (t.version || t.path) : 'would add: ' + t.adds))); console.log('\nTahsin runs without any of these. Each one adds evidence; none is bundled or required.'); return; }
+  if (cmd === 'verify') {
+    const f = a.pos[0]; if (!f) die('usage: pqcheck verify REPORT [--inputs FILE...]'); let doc; try { doc = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { die('cannot read ' + f); }
+    const r = await R.verify(doc, { inputs: a.all('inputs').concat(a.has('inputs') ? a.pos.slice(1) : []), trustKeyId: a.one('trust-key-id') });
+    r.checks.forEach(c => console.log((c.ok ? 'ok    ' : 'FAIL  ') + c.name.padEnd(20) + c.detail)); console.log(r.ok ? '\nVALID. key_id ' + r.key_id + '\n' + r.self_signed_note + '\nThis proves who signed it and that it is unedited. It does not prove the findings are true.' : '\nNOT VALID'); process.exit(r.ok ? 0 : 3);
+  }
+  if (cmd === 'export') {
+    if (a.one('to') !== 'msf') die('usage: pqcheck export --to msf REPORT [--format rc|xml] [--out FILE]'); const f = a.pos[0]; if (!f) die('give the signed report to export'); const doc = JSON.parse(fs.readFileSync(f, 'utf8'));
+    const v = await R.verify(doc); if (!v.ok) die('the report does not verify; refusing to export it into another tool'); const fmt = a.one('format') || 'rc';
+    const txt = fmt === 'xml' ? msf.xmlExport(doc.report) : msf.resourceScript(doc.report, a.one('workspace')); const out = a.one('out') || ('pqcheck-msf.' + fmt); fs.writeFileSync(out, txt);
+    return console.log('wrote ' + out + '\n' + (fmt === 'xml' ? 'load with: db_import ' + out : 'load with: msfconsole -q -r ' + out));
+  }
+  if (cmd === 'import') {
+    if (!a.pos.length && !(a.one('from') === 'msf' && a.has('workspace'))) die('usage: pqcheck import FILE... [--host NAME]   |   pqcheck import --from msf FILE.xml   |   pqcheck import --from msf --workspace NAME');
+    const sc = loadScope(a, true); let files = a.pos.slice(), tmp = null;
+    if (a.one('from') === 'msf' && a.has('workspace')) {
+      const mc = D.which('msfconsole'); if (!mc) die('msfconsole is not installed. Run in Metasploit: db_export -f xml workspace.xml and give that file to pqcheck import.');
+      const w = a.one('workspace'); if (!/^[A-Za-z0-9_.-]{1,40}$/.test(w)) die('bad workspace name'); tmp = path.join(require('os').tmpdir(), 'pqcheck-msf-' + process.pid + '.xml');
+      await new Promise((res, rej) => require('child_process').execFile(mc, ['-q', '-x', 'workspace ' + w + '; db_export -f xml ' + tmp + '; exit'], { timeout: 300000 }, e => e ? rej(e) : res())).catch(e => die('msfconsole export failed: ' + e.message)); files.push(tmp);
+    }
+    const { ev, notes } = await collect(a, files, sc, a.one('host')); if (tmp) { try { fs.unlinkSync(tmp); } catch (e) {} }
+    const dep = await dsum(); process.exitCode = await finish(a, ev, notes, { scope: sc, command: 'import ' + a.pos.map(p => path.basename(p)).join(' '), missing: [] }); return;
+  }
+  if (cmd === 'host') { if (a.pos.length !== 1) die('usage: pqcheck host NAME'); }
+  if (cmd === 'scan' || cmd === 'osint' || cmd === 'host') {
+    const sc = loadScope(a, true), probe = require('./lib/probe'); let hosts = [], notes = [], osintEv = [];
+    if (cmd === 'scan' || cmd === 'host') {
+      if (!a.pos.length && !a.has('import')) die('usage: pqcheck scan TARGET... (host, name or CIDR inside your declared scope)');
+      for (const t of a.pos) { if (!S.covers(sc.entries, t)) die(t + ' is not inside your declared scope. Tahsin only touches what you declared. Add it with: pqcheck scope add ' + t); try { /\/\d/.test(t) ? hosts.push(...S.expand(S.parseEntry(t).value, +(a.one('max-hosts') || 256))) : hosts.push(t.toLowerCase()); } catch (e) { die(e.message); } }
+    } else {
+      const dom = (a.pos[0] || '').toLowerCase(); if (!dom) die('usage: pqcheck osint DOMAIN [--probe]'); if (!S.covers(sc.entries, dom)) die(dom + ' is not inside your declared scope');
+      const O = require('./lib/osint'); let names; try { names = await O.ctNames(dom); } catch (e) { die('Certificate Transparency lookup failed: ' + e.message + ' (this step needs internet access; nothing else was done)'); }
+      console.log('Certificate Transparency: ' + names.length + ' name(s) under ' + dom); names.slice(0, 40).forEach(n => console.log('  ' + n.name.padEnd(48) + n.certificates + ' cert(s), last expiry ' + (n.latest_not_after || '?').slice(0, 10)));
+      osintEv = [{ label: 'ct:' + dom, kind: 'ct-names', items: [], notes: ['CT names found: ' + names.length, 'names (first 200): ' + names.slice(0, 200).map(n => n.name).join(' ')], sha256: null }];
+      if (a.has('probe')) { for (const n of names) { if (n.name.includes('*')) continue; if (await O.staysInside(n.name, dom)) hosts.push(n.name); else notes.push(n.name + ' skipped: its CNAME leaves your domain, so the endpoint is not yours'); } notes.push('probed names were not checked for the address being yours; a name inside your domain that points at a provider is probed through your own name only'); }
+    }
+    const ports = (a.one('ports') || '443').split(',').map(Number).filter(p => p > 0 && p < 65536);
+    let ev = osintEv.slice();
+    if (hosts.length) { console.error('probing ' + hosts.length + ' host(s) on port(s) ' + ports.join(',') + ' ...'); const res = await probe.probeHosts(hosts, ports, { timeout: +(a.one('timeout') || 4000) }); const items = []; const pn = []; let open = 0;
+      res.forEach(r => { if (!r.closed) open++; r.items.forEach(i => items.push(i)); r.notes.forEach(n => pn.push(n)); }); pn.unshift(open + ' of ' + res.length + ' host:port pair(s) answered'); ev.push({ label: 'tahsin-probe', kind: 'tahsin-probe', items, notes: [...new Set(pn)].slice(0, 30), sha256: null }); }
+    if (a.has('import')) { const c = await collect(a, a.all('import'), sc, a.one('host')); ev.push(...c.ev); notes.push(...c.notes); }
+    if (!ev.length) die('nothing to report');
+    const dep = await dsum(); process.exitCode = await finish(a, ev, notes, { scope: sc, command: cmd + ' ' + a.pos.join(' '), missing: missingFrom(dep, new Set()) }); return;
+  }
+  die('unknown command "' + cmd + '". Try: pqcheck help');
+}
+main().catch(e => { console.error('pqcheck: ' + (e && e.message || e)); process.exit(2); });

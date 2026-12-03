@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MetasploitV5>
+<generated time="2026-12-03 13:00:00 UTC" user="osama" project="default" product="framework"/>
+<hosts>
+<host><id>1</id><address>10.0.0.9</address><name>app.example.org</name>
+<services><service><id>1</id><port>443</port><proto>tcp</proto><state>open</state><name>https</name><info>nginx 1.18</info></service></services>
+<notes><note><ntype>ssl.certificate</ntype><data>Signature Algorithm: sha1WithRSAEncryption
+Public Key Algorithm: rsaEncryption
+Public-Key: (1024 bit)</data></note></notes></host>
+<host><id>2</id><address>203.0.113.7</address>
+<notes><note><ntype>ssl.certificate</ntype><data>Signature Algorithm: sha256WithRSAEncryption</data></note></notes></host>
+</hosts>
+</MetasploitV5>
