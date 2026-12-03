@@ -174,3 +174,16 @@ test('every discovery note is a bare id, so the UI never prints an internal payl
   assert.ok(r.notes.includes('cert-expiring-count:1'), JSON.stringify(r.notes));
   for (const n of r.notes) assert.match(n, /^[a-z-]+(:[a-z0-9-]+)?$/, JSON.stringify(r.notes));
 });
+
+test('a domain crt.sh names but Cert Spotter has no certificate for is not reported as having no certificate', async () => {
+  const f = fakeFetch([
+    ['crt.sh', { json: [{ name_value: 'www.example.com', issuer_name: 'X' }] }],
+    ['certspotter', { json: [] }],
+    ['dns', { json: { Status: 0, Answer: [] } }]
+  ]);
+  const r = await D.discover('https://www.example.com/ar?utm=1', { fetch: f });
+  assert.equal(r.domain, 'www.example.com');
+  assert.ok(r.names.length > 0, 'crt.sh names were not kept');
+  assert.ok(!r.notes.includes('ct-no-certificates'), 'contradicting note present: ' + r.notes);
+  assert.ok(r.notes.includes('ct-names-only'), r.notes.join());
+});

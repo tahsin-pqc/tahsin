@@ -166,7 +166,11 @@
       res.items = a.items; res.groups = a.groups;
       a.warnings.forEach(w => res.notes.push(w));
       if (sp.certs.length > LIMITS.certs) res.notes.push('ct-truncated:' + LIMITS.certs);
-    } else if (sp.ok) res.notes.push('ct-no-certificates');
+    } else if (sp.ok) {
+      // Cert Spotter returning nothing is not the same as no certificate existing: crt.sh may have named
+      // hosts. Only claim "none" when neither source found anything; otherwise say what is missing.
+      res.notes.push(crt.ok && crt.names.length ? 'ct-names-only' : 'ct-no-certificates');
+    }
     else res.notes.push('ct-failed:' + sp.error);
 
     const caa = await doh(domain, 'CAA', { fetch: f, ms: opts.ms, resolver: opts.resolver });
