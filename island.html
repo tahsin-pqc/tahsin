@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-ZuV06qvBsVGtmeH/dEvapN5bkXYxxj+dKilqBdDiGxQ=' 'sha256-ae/bRKNRvMpdC/bekAUlqrX/Qe8gSzT11VY+NjkqtYU='; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-ZuV06qvBsVGtmeH/dEvapN5bkXYxxj+dKilqBdDiGxQ=' 'sha256-w/W4nrp2H4T705SWdVwVEmtq1ip75FEFSbw1h80lCgo='; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>تحصين | وضع الجزيرة</title><script>/* tahsin-i18n-runtime */
 /* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
    every page at build time, so the CSP script hash covers it like every other inline block.
@@ -311,7 +311,7 @@ function renderSrc(){
   var el=$("src"),fr=freshness(),h="";
   if(SRC.kind==="absent"){
     el.className="src absent";
-    h='<b>'+esc(t("srcAbsent"))+'</b><p>'+esc(t("rWhy"))+'</p><ul>'+SRC.why.map(function(w){return '<li>'+esc(w)+'</li>'}).join("")+'</ul><p>'+esc(t("rNorm"))+'</p>';
+    h='<b>'+esc(t("srcAbsent"))+'</b><p>'+esc(t("rWhy"))+'</p><ul>'+SRC.why.map(function(w){return '<li>'+esc(typeof w==="string"?w:f(w.k,w.o||{}))+'</li>'}).join("")+'</ul><p>'+esc(t("rNorm"))+'</p>';
   }else{
     var stale=SRC.kind==="http"&&fr&&fr.stale;
     el.className="src "+(stale?"stale":SRC.kind==="file"?"live":"live");
@@ -457,8 +457,8 @@ async function load(){
   var why=[];
   try{
     var st=await fetchText(STATE_URL);
-    try{S=parseState(st)}catch(e){S=null;why.push(f("rJson",{u:STATE_URL}))}
-  }catch(e){S=null;why.push(e.status===404?f("r404",{u:STATE_URL}):f("rNet",{u:STATE_URL}))}
+    try{S=parseState(st)}catch(e){S=null;why.push({k:"rJson",o:{u:STATE_URL}})}
+  }catch(e){S=null;why.push(e.status===404?{k:"r404",o:{u:STATE_URL}}:{k:"rNet",o:{u:STATE_URL}})}
   if(S){
     SRC={kind:"http",why:[]};POLL_S=Math.max(5,S.poll_seconds||10);
     try{LOG=parseLog(await fetchText(LOG_URL))}catch(e){LOG=null}
