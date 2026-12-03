@@ -115,7 +115,6 @@ jobs:
         include:
           - { os: ubuntu-latest, name: linux-x64, exe: '' }
           - { os: windows-latest, name: win-x64, exe: '.exe' }
-          - { os: macos-latest, name: macos-arm64, exe: '' }
     runs-on: ${{ matrix.os }}
     defaults: { run: { shell: bash } }
     steps:
