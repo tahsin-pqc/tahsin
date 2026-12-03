@@ -558,6 +558,7 @@
     "kPhDDzW4NFEhO": "Choose a file",
     "kPiSSSxAfQI7J": "The board",
     "kPkWxjlmxTMiG": "Each item shows its verification status: verified after reading the official text, partial, or not verified. The home page currently lists 7 jurisdictions, 3 of them verified. Regulations change, so always go back to the official text and to your legal adviser.",
+    "kPncarG9ox7Aq": "SHA-256 of <code dir=\"ltr\">tahsin.mjs</code> (release 1.24.5): <code dir=\"ltr\">b0d66bf91bd1c3ac6df58e8da616ffefca99846e38949f7aef137cab285afa52</code> — compare it on the <a href=\"trust.html\">trust page</a> and the release page.",
     "kPsJDdhuxqIUB": "<code dir=\"ltr\">analyze(text)</code> returns the classified asset list and counts. <code dir=\"ltr\">reportMD</code> and <code dir=\"ltr\">reportHTML</code> take the result, a language and a date.",
     "kPxC5s92VNFYO": "<b>A proof reveals:</b> the chosen record in full, the total record count, and its position in the tree. <b>It does not reveal:</b> any other record. The attached hashes are salted, so neighbouring records cannot be guessed from them.",
     "kPxsipHTP1fNa": "3. Selective disclosure",
@@ -1394,6 +1395,7 @@
     "kzpGtto8J2iif": "<b>Not a scanner.</b> It scans nothing and contacts no domain. Scanning happens in pqcheck itself, and a visual check is not a substitute for a report.",
     "kzrjJc9ZXCZsC": "Plain signed reports",
     "kzu5D3NTaxp2y": "The code is open source under the MIT licence, copyright Osama Mohamed (2026). You may use, copy, modify, publish and sell it as long as you keep the copyright notice and the licence text. The full text is in the <a href=\"https://github.com/tahsin-pqc/tahsin/blob/main/LICENSE\" dir=\"ltr\">LICENSE</a> file; details are on the <a href=\"copyright.html\">copyright page</a>. The licence covers the code only, not the name and logo.",
+    "kzwJk8iNLDjc8": "The current tool release is <a href=\"https://github.com/tahsin-pqc/tahsin/releases/tag/v1.24.5\" dir=\"ltr\">v1.24.5</a> on GitHub. It has <code dir=\"ltr\">pqcheck.js</code>, a <code dir=\"ltr\">.deb</code> package, Linux and Windows executables, two install scripts and the checksum list <code dir=\"ltr\">SHA256SUMS-cli.txt</code>. Compare any file you download with that list before you run it.",
     "kzxRbtj_o-vVz": "Download ML-DSA key",
     "kzxqC9S8TnV3k": "Files: <a href=\"proof/message.txt\" download>proof/message.txt</a> (the bytes), <a href=\"proof/signature.b64\" download>proof/signature.b64</a> (the signature, base64), <a href=\"proof/public-key.pem\" download>proof/public-key.pem</a> (the public key, PEM), <a href=\"SHA256SUMS.txt\" download>SHA256SUMS.txt</a> (hashes of the published files)."
   }

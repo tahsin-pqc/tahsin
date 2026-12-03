@@ -26,7 +26,7 @@ install -m 0755 "$TMP/pqcheck.js" "$P/lib/pqcheck/pqcheck.js"
 # Termux has no /usr/bin/env, so the "#!/usr/bin/env node" line in pqcheck.js cannot run there. Use a tiny wrapper that calls node directly.
 case "$P" in *com.termux*) WRAP=1;; *) WRAP=0;; esac; [ -x /usr/bin/env ] || WRAP=1
 rm -f "$P/bin/pqcheck"
-CMDS="scan host web look osint import export verify scope selftest doctor keygen dash chain diff config report repo update-check"
+CMDS="scan host web look osint import export verify scope selftest doctor keygen dash chain diff config report repo update-check serve"
 for c in $CMDS; do rm -f "$P/bin/pqcheck-$c"; done
 if [ "$WRAP" = 1 ]; then printf '#!/bin/sh\nexec node "%s/lib/pqcheck/pqcheck.js" "$@"\n' "$P" > "$P/bin/pqcheck"; chmod 0755 "$P/bin/pqcheck"; say "no /usr/bin/env here (Termux): installed a wrapper that calls node directly"
 else ln -s "$P/lib/pqcheck/pqcheck.js" "$P/bin/pqcheck"; fi

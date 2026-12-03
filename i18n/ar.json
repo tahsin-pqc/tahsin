@@ -558,6 +558,7 @@
     "kPhDDzW4NFEhO": "اختر ملفًا",
     "kPiSSSxAfQI7J": "اللوحة",
     "kPkWxjlmxTMiG": "كل بند يعرض حالة تحققه: متحقَّق منه بعد قراءة النص الرسمي، أو جزئي، أو غير متحقق. تعرض الصفحة الرئيسية الآن 7 جهات منها 3 موثّقة رسميًا. اللوائح تتغير، فارجع دائمًا إلى النص الرسمي وإلى مستشارك القانوني.",
+    "kPncarG9ox7Aq": "بصمة ملف <code dir=\"ltr\">tahsin.mjs</code> (SHA-256، الإصدار 1.24.5): <code dir=\"ltr\">b0d66bf91bd1c3ac6df58e8da616ffefca99846e38949f7aef137cab285afa52</code> — قارنها <a href=\"trust.html\">بصفحة الثقة</a> وبصفحة الإصدار.",
     "kPsJDdhuxqIUB": "<code dir=\"ltr\">analyze(text)</code> يعيد قائمة الأصول المصنّفة وعدّادات. <code dir=\"ltr\">reportMD</code> و<code dir=\"ltr\">reportHTML</code> يأخذان النتيجة واللغة والتاريخ.",
     "kPxC5s92VNFYO": "<b>يكشف الدليل:</b> السجل المختار كاملًا، والعدد الكلي للسجلات، وموضعه في الشجرة. <b>لا يكشف:</b> أي سجل آخر. البصمات المرفقة مملّحة، فلا يمكن تخمين السجلات المجاورة منها.",
     "kPxsipHTP1fNa": "٣. الإفصاح الانتقائي",
@@ -1394,6 +1395,7 @@
     "kzpGtto8J2iif": "<b>ليست أداة مسح.</b> لا تفحص شيئًا ولا تتصل بنطاق. المسح في pqcheck نفسه، والفحص اليدوي ليس بديلًا عن تقرير.",
     "kzrjJc9ZXCZsC": "تقارير موقّعة كما هي",
     "kzu5D3NTaxp2y": "الشيفرة مفتوحة المصدر بترخيص MIT، حقوق النشر Osama Mohamed (2026). لك أن تستخدمها وتنسخها وتعدّلها وتنشرها وتبيعها بشرط الإبقاء على إشعار حقوق النشر ونص الترخيص. النص الكامل في ملف <a href=\"https://github.com/tahsin-pqc/tahsin/blob/main/LICENSE\" dir=\"ltr\">LICENSE</a>، والتفاصيل في <a href=\"copyright.html\">صفحة حقوق النشر</a>. الترخيص يشمل الشيفرة فقط، لا الاسم والشعار.",
+    "kzwJk8iNLDjc8": "الإصدار الحالي للأداة هو <a href=\"https://github.com/tahsin-pqc/tahsin/releases/tag/v1.24.5\" dir=\"ltr\">v1.24.5</a> على GitHub. فيه ملف <code dir=\"ltr\">pqcheck.js</code> وحزمة <code dir=\"ltr\">.deb</code> وملف Linux وملف Windows التنفيذيان وملفا التثبيت وقائمة البصمات <code dir=\"ltr\">SHA256SUMS-cli.txt</code>. قارن أي ملف تنزّله بتلك القائمة قبل تشغيله.",
     "kzxRbtj_o-vVz": "تنزيل مفتاح ML-DSA",
     "kzxqC9S8TnV3k": "الملفات: <a href=\"proof/message.txt\" download>proof/message.txt</a> (البايتات)، <a href=\"proof/signature.b64\" download>proof/signature.b64</a> (التوقيع base64)، <a href=\"proof/public-key.pem\" download>proof/public-key.pem</a> (المفتاح العام PEM)، <a href=\"SHA256SUMS.txt\" download>SHA256SUMS.txt</a> (بصمات الملفات المنشورة)."
   }

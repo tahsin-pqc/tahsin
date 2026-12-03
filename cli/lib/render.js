@@ -2,7 +2,7 @@
 // Render a signed report as one self-contained HTML file (no scripts, no external assets, nothing fetched) or plain text.
 // The renderer only re-displays fields that are in the signed report; it adds no numbers of its own.
 const e = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const CSS = 'body{font:15px/1.5 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#111}h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:2rem;border-bottom:1px solid #ccc}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;padding:.25rem .5rem;border-bottom:1px solid #ddd;vertical-align:top}code{font:13px ui-monospace,monospace;word-break:break-all}.ok{color:#0a6b2d;font-weight:600}.bad{color:#b00020;font-weight:700}.note{background:#f5f5f0;padding:.6rem .8rem;border-left:3px solid #888}';
+const CSS = 'body{font:15px/1.5 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#111}h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:2rem;border-bottom:1px solid #ccc}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;padding:.25rem .5rem;border-bottom:1px solid #ddd;vertical-align:top}code{font:13px ui-monospace,monospace;word-break:break-all}.ok{color:#0a6b2d;font-weight:600}.bad{color:#b00020;font-weight:700}.note{background:#f5f5f0;padding:.6rem .8rem;border-left:3px solid #888}@media(max-width:760px){table{display:block;overflow-x:auto}th,td{white-space:normal}}';
 function html(doc, ver, fp) {
   const r = doc.report, s = doc.signature, o = [];
   const row = c => '<tr>' + c.map(x => '<td>' + x + '</td>').join('') + '</tr>';
@@ -15,6 +15,7 @@ function html(doc, ver, fp) {
   o.push('<h2>' + (r.assessment === 'public-view' ? 'Name looked at (not declared by its operator)' : 'Scope') + '</h2><p>' + e(r.scope && r.scope.entries ? r.scope.entries.map(x => x.value).join(', ') : '') + '</p><p>' + e(r.scope && r.scope.statement || '') + '</p>');
   const c = r.summary.counts || {};
   o.push('<h2>Summary</h2><p>' + ['total', 'vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].filter(k => k in c).map(k => e(k) + ' ' + e(c[k])).join(' &middot; ') + '<br>readiness ' + e(r.summary.readiness_percent) + '% &middot; overall risk ' + e(r.summary.risk_level) + '</p>');
+  if (r.web && !(r.findings || []).length) o.push('<p class="note">These counts cover assets assessed from evidence you supplied, and this run assessed none. The web checks are listed below, under their own heading, and are not counted here.</p>');
   o.push('<h2>Post-quantum handshake test</h2>');
   if (r.pq_handshake && r.pq_handshake.length) { o.push('<table><tr><th>host</th><th>result</th></tr>' + r.pq_handshake.map(p => row([e(p.host + ':' + p.port), e(p.verdict)])).join('') + '</table><p class="note">This shows what the server chooses when offered a group. It does not show a key exchange completing: the probe holds no private half.</p>'); }
   else o.push('<p>NOT PERFORMED in this run. Imported files show what a server negotiated, not whether it accepts a post-quantum-only offer.</p>');

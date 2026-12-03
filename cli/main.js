@@ -4,9 +4,9 @@ const fs = require('fs'), path = require('path');
 const { M, PQ, pkg } = require('./lib/engine');
 const { sha256, clean } = require('./lib/util');
 const S = require('./lib/scope'), R = require('./lib/report'), I = require('./lib/importers'), D = require('./lib/deps'), msf = require('./lib/msf');
-const VAL = new Set(['person', 'email', 'note', 'width', 'config', 'hours-per-site', 'out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years', 'max-pages', 'delay-ms', 'expiry-warn-days', 'max-chain']);
+const VAL = new Set(['person', 'email', 'note', 'width', 'config', 'hours-per-site', 'out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years', 'max-pages', 'delay-ms', 'expiry-warn-days', 'max-chain', 'port']);
 // every command that gets a pqcheck-NAME entry point; a test keeps this equal to packaging/commands.txt and to the help text
-const ALIASES = 'scan host web look osint import export verify scope selftest doctor keygen dash chain diff config report repo update-check'.split(' ');
+const ALIASES = 'scan host web look osint import export verify scope selftest doctor keygen dash chain diff config report repo update-check serve'.split(' ');
 function args(argv) {
   const pos = [], o = {};
   for (let i = 0; i < argv.length; i++) { const a = argv[i];
@@ -28,6 +28,7 @@ Usage: pqcheck <command> [options]
   selftest           check this install on this machine (loopback only, writes nothing); paste the output in a bug report
   look DOMAIN        PUBLIC VIEW of any one domain: DNS, TLS, home-page headers. 13 operations, 1 per second. Not an authorised assessment
   web DOMAIN         deep passive web checks (crawl, cookies, CSP, SRI, exposed files, DNS email auth; --check-ports for well-known ports) on a declared host
+  serve              a page on 127.0.0.1 for the same deep web scan, for a browser instead of a command (--port N, --open)
   repo PATH          count RSA/ECDSA/ECDH/DH in a source tree (code vs tests, docs, data), file:line for each
   dash REPORT...     terminal dashboard: one panel per tool, from what a signed report really collected
   update-check       tell me if a newer release exists (notify only; downloads and installs nothing)
@@ -163,6 +164,22 @@ async function main() {
     if (r.status === 'ok') { const c = U.cmp(r.tag, pkg.version); console.log('latest release: ' + r.tag + ' (' + r.published + ')\n' + (c > 0 ? 'A newer release exists: ' + r.url + '\nNothing was downloaded or changed. Check the release checksums, then install it yourself (apt install ./pqcheck_*.deb, or re-run install.sh).' : c === 0 ? 'You are on the latest release.' : 'Your build is newer than the latest published release.')); }
     else { console.log('could not check: ' + r.detail + '. Not an error in your install; nothing was changed.'); if (r.status === 'error') process.exitCode = 4; }
     return;
+  }
+  if (cmd === 'serve') {
+    // The same deep web scan as `web`, driven from a page served on the loopback interface. Nothing is
+    // scanned until the declaration and the consent are in the form, which is the same gate the CLI applies.
+    const SV = require('./lib/serve');
+    const rawPort = a.one('port');
+    if (rawPort != null && !/^[0-9]{1,5}$/.test(String(rawPort))) die('usage: pqcheck serve [--port N] [--open]   (N is 0-65535; 0 picks a free port)');
+    const s = await SV.start({ port: rawPort == null ? 0 : +rawPort });
+    console.log('deep scan page: ' + s.url);
+    console.log('bound to 127.0.0.1 only. Open it in a browser on this machine; Ctrl+C stops it.');
+    if (a.has('open')) {
+      const o = D.which('termux-open') || D.which('xdg-open');
+      if (o) { try { require('child_process').spawn(o, [s.url], { stdio: 'ignore', detached: true }).unref(); console.log('opened with ' + require('path').basename(o)); } catch (e) { console.error('could not open it: ' + e.message); } }
+      else console.error('no termux-open or xdg-open here: open the URL above yourself.');
+    }
+    await new Promise(() => {});
   }
   if (cmd === 'report') {
     if (a.pos.length !== 1) die('usage: pqcheck report SIGNED_REPORT [--md] [--out FILE]');
