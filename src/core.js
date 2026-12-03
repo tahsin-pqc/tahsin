@@ -175,13 +175,25 @@
       const arr = x => Array.isArray(x) ? x : [], isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x), MAXD = 50;
       const comps = arr(data.components).concat(arr(data.services));
       // bom-ref index so certificates and keys can resolve the algorithm they point to
+      // A display label says each thing once: a part already written into the name is not repeated
+      // ("TLS" + type "tls" + version "1.2" is "TLS 1.2", not "TLS tls 1.2"; "RSA-2048" + 2048 stays "RSA-2048").
+      const label = (base, ...parts) => {
+        let out = String(base == null ? '' : base).trim();
+        for (const raw of parts) {
+          const v = String(raw == null ? '' : raw).trim(); if (!v) continue;
+          const re = new RegExp('(^|[^a-z0-9])' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)', 'i');
+          if (out && re.test(out)) continue;
+          out = out ? out + ' ' + v : v;
+        }
+        return out;
+      };
       const refs = Object.create(null); let tooDeep = false;
       const index = (c, d) => { if (!isObj(c)) return; if (d > MAXD) { tooDeep = true; return; } if (c['bom-ref']) refs[String(c['bom-ref'])] = c; arr(c.components).forEach(x => index(x, d + 1)); };
       comps.forEach(x => index(x, 0));
       const refName = (r, depth) => {
         const t = r && refs[r]; if (!t) return ''; const cp = t.cryptoProperties || {}, ap = cp.algorithmProperties || {}, kp = cp.relatedCryptoMaterialProperties || {};
         if (cp.assetType === 'related-crypto-material') { const inner = (depth || 0) < 2 ? refName(kp.algorithmRef, (depth || 0) + 1) : ''; return inner ? inner + (kp.size ? ' ' + kp.size : '') : (isNamedKey(t) ? [t.name, kp.size].filter(Boolean).join(' ') : ''); }
-        return [t.name, ap.parameterSetIdentifier, ap.curve].filter(Boolean).join(' ');
+        return label(t.name, ap.parameterSetIdentifier, ap.curve);
       };
       const isNamedKey = t => { const kp = ((t.cryptoProperties || {}).relatedCryptoMaterialProperties) || {}; return !/secret/.test(String(kp.type || '')) && !/@|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(t.name || '')); };
       let skipped = 0, nonCrypto = 0; const unparsed = [];
@@ -194,8 +206,7 @@
           const loc = (c.evidence && c.evidence.occurrences && c.evidence.occurrences[0] && (c.evidence.occurrences[0].location)) || c['bom-ref'] || '';
           if (cp.assetType === 'protocol') {
             const suites = arr(pp.cipherSuites).map(s => s && typeof s.name === 'string' && s.name).filter(Boolean);
-            const ver = [pp.type, pp.version].filter(Boolean).join(' ');
-            items.push({ text: [c.name, ver].filter(Boolean).join(' '), type: 'protocol', where: loc });
+            items.push({ text: label(c.name, pp.type ? String(pp.type).toUpperCase() : '', pp.version), type: 'protocol', where: loc });
             suites.forEach(s => items.push({ text: s, type: 'cipher suite', where: loc }));
           } else if (cp.assetType === 'certificate') {
             const rel = arr(cert.relatedCryptographicAssets).map(x => refName(x && x.ref)).filter(Boolean);
@@ -212,8 +223,8 @@
             let roleHint = '';
             if (prim === 'signature' || fns.some(f => /sign|verify/.test(f))) roleHint = 'sig';
             else if (/^(kem|key-agree|key-exchange|pke)$/.test(prim) || fns.some(f => /encapsulate|decapsulate|encrypt|decrypt|keyagree/.test(f))) roleHint = 'conf';
-            const cname = [c.name, ap.parameterSetIdentifier, ap.curve].filter(Boolean).join(' ');
-            items.push({ text: [c.name, ap.primitive, ap.parameterSetIdentifier, ap.curve].filter(Boolean).join(' '), cname, type: cp.assetType || 'algorithm', where: loc, roleHint });
+            const cname = label(c.name, ap.parameterSetIdentifier, ap.curve);
+            items.push({ text: cname, cname, type: cp.assetType || 'algorithm', where: loc, roleHint });
           }
         }
         else nonCrypto++;
