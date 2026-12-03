@@ -221,3 +221,13 @@ test('the ranking reason states the attack model for each role and names EO 1441
   assert.match(s.prWhy[1], /only once an attacker can forge it/);
   for (const g of [k, s]) { assert.match(g.prWhy[1], /EO 14412 and OMB M-26-15/); assert.match(g.prWhy[1], /one published expression/); assert.match(g.prWhy[1], /neither binds a Gulf entity/); assert.ok(g.prWhy[0].length > 40); }
 });
+
+test('a lead time entered for an asset that has no migration deadline is said to be unused, not silently dropped', () => {
+  const g = A('ECDH-P256', { 'ecdh-p256': { lt: 3 } }).list[0];
+  assert.equal(g.startBy, null);
+  const ex = M.explain.asset(g, A('ECDH-P256', { 'ecdh-p256': { lt: 3 } }).st);
+  assert.match(ex.htmlEn, /lead time you entered \(3 years\) was not used/);
+  assert.match(ex.htmlAr, /لم تُستعمل/);
+  const w = A('ECDH-P256', { 'ecdh-p256': { cl: 20, lt: 3 } }); const g2 = w.list[0];
+  assert.match(M.explain.asset(g2, w.st).htmlEn, /Start by/);
+});

@@ -18,7 +18,7 @@ const MARK = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-h
 const GROUPS = [
   ['الأداة والعمل', 'Tool and work', [
     ['index.html', 'الأداة', 'Tool'], ['dashboard.html', 'اللوحة', 'Dashboard'], ['sql.html', 'وحدة SQL', 'SQL console'], ['tools.html', 'الأدوات', 'Tools'],
-    ['services.html', 'الخدمات', 'Services'], ['verify.html', 'التحقق', 'Verify'], ['quantum.html', 'محاكي Shor', 'Shor demo']]],
+    ['services.html', 'الخدمات', 'Services'], ['pqcheck.html', 'ثبّت الأداة', 'Install the tool'], ['verify.html', 'التحقق', 'Verify'], ['quantum.html', 'محاكي Shor', 'Shor demo']]],
   ['الوحدات', 'Modules', [
     ['commitment.html', 'الالتزام الموقّع', 'Signed commitment'], ['disclosure.html', 'الإفصاح الانتقائي', 'Selective disclosure'],
     ['scan-diff.html', 'مقارنة الفحص', 'Scan diff'], ['migration-plan.html', 'خطة الترحيل', 'Migration plan'],
