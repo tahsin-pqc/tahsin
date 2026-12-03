@@ -21,10 +21,10 @@
     if (it.weakRsa || ids.includes('md5') || ids.includes('tlsold')) return null;
     const soft3 = /(3des|tdea|triple|des-?ede|cbc3|blowfish)/.test(t), hard = ids.includes('des') && !soft3;
     if (hard || (ids.length && !ids.every(i => i === 'sha1' || (i === 'des' && soft3)))) return null;
-    if (ids.includes('sha1') && /(hmac|hkdf|pbkdf|prf)/.test(t) && !/(with-?(rsa|ecdsa|dsa)|signature|tls-)/.test(t)) return { pr: 'P3', why: ['HMAC-SHA1 does not rely on collision resistance. It is not broken today, but move to HMAC-SHA-256 when convenient.', 'HMAC-SHA1 لا يعتمد على مقاومة التصادم وليس مكسورًا اليوم، لكن يُفضّل الانتقال إلى HMAC-SHA-256 عند الإمكان.'] };
+    if (ids.includes('sha1') && /(hmac|hkdf|pbkdf|prf)/.test(t) && !/(with-?(rsa|ecdsa|dsa)|signature|tls-)/.test(t)) return { pr: 'P3', why: ['HMAC-SHA1 لا يعتمد على مقاومة التصادم وليس مكسورًا اليوم، لكن يُفضّل الانتقال إلى HMAC-SHA-256 عند الإمكان.', 'HMAC-SHA1 does not rely on collision resistance. It is not broken today, but move to HMAC-SHA-256 when convenient.'] };
     const strong = it.role === 'sig' || /(protocol|cipher|certificate)/.test(it.type || '') || /(tls-|ssl|cipher|suite|with-?(rsa|ecdsa|dsa)|signature|cert|-sha1?$|-sha-)/.test(t);
-    if (strong) return { pr: 'P0', why: ['Used in a signature, certificate or TLS/cipher context where the weakness is exploitable today.', 'مستخدم في توقيع أو شهادة أو سياق TLS/تشفير حيث الضعف قابل للاستغلال اليوم.'] };
-    return { pr: 'P1', why: ['Usage context is not stated. Deprecated, not broken everywhere: confirm where it is used. It becomes P0 if it protects a signature or a TLS connection.', 'سياق الاستخدام غير محدد. متقادم وليس مكسورًا في كل حال: تحقّق من مكان استخدامه. يصبح P0 إذا كان يحمي توقيعًا أو اتصال TLS.'] };
+    if (strong) return { pr: 'P0', why: ['مستخدم في توقيع أو شهادة أو سياق TLS/تشفير حيث الضعف قابل للاستغلال اليوم.', 'Used in a signature, certificate or TLS/cipher context where the weakness is exploitable today.'] };
+    return { pr: 'P1', why: ['سياق الاستخدام غير محدد. متقادم وليس مكسورًا في كل حال: تحقّق من مكان استخدامه. يصبح P0 إذا كان يحمي توقيعًا أو اتصال TLS.', 'Usage context is not stated. Deprecated, not broken everywhere: confirm where it is used. It becomes P0 if it protects a signature or a TLS connection.'] };
   }
   const defaults = () => ({ Z: 10, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
   function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
@@ -81,8 +81,13 @@
         const where = i.where ? cleanWhere(i.where) : '';
         if (text !== i.text || where !== (i.where || '')) stripped++;
         const c = P.classify(cname || text);
+        // The role of a certificate is deliberately left as the name reads it, including "key exchange"
+        // for a bare rsaEncryption. A certificate carries a public key that can be used for key transport
+        // as well as for signatures, and a single certificate file does not say which; ranking it as key
+        // exchange is the conservative reading, and the report says so under the asset.
         const role = i.roleHint || roleFromName(text);
-        const it = Object.assign({}, i, { text, where }, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
+        const roleSrc = i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name');
+        const it = Object.assign({}, i, { text, where }, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc });
         const ov = st.over[assetKey(text)] || {};
         it.cl = ov.cl != null ? ov.cl : life;   // confidentiality lifetime used for ranking
         it.tl = ov.tl != null ? ov.tl : life;   // trust lifetime used for signatures
@@ -218,7 +223,9 @@
     }).filter(Boolean);
     // The share is kept as a numerator and a denominator, never as a single percentage headline:
     // it is an internal indicator and is not comparable across scans.
-    const migrated = Math.round((counts.pqc + 0.5 * counts.hybrid) * 10) / 10;
+    // Migrated counts assets, so it is a whole number: a hybrid asset is in transition, not migrated,
+    // and is reported on its own line. The progress percentage gives hybrid half weight and says so.
+    const migrated = counts.pqc;
     return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, migrated, need, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, version: VERSION };
   }
 

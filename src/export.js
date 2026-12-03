@@ -20,9 +20,50 @@
     }, null, 2);
   }
   // CycloneDX 1.6 CBOM export (roadmap phase 4.3). Every finding becomes one cryptographic-asset
-  // component; the status/priority go into description, plainly marked as this tool's assessment.
+  // component. The status and priority are this tool's assessment, so they go into `properties`
+  // under a tahsin: namespace and into the description, never into a CycloneDX field that would
+  // read as a standard verdict. Only values the tool actually knows are emitted: an unknown
+  // primitive stays "unknown" and an unknown key size is left out rather than guessed.
+  // primitive values below are the CycloneDX 1.6 enum for algorithmProperties.primitive.
+  const PRIM = ['drbg', 'mac', 'block-cipher', 'stream-cipher', 'signature', 'hash', 'pke', 'xof', 'kdf', 'key-agree', 'kem', 'ae', 'combiner', 'other', 'unknown'];
+  const PROTO = ['tls', 'ssh', 'ipsec', 'ike', 'sstp', 'wpa', 'other', 'unknown'];
+  // Key size or parameter set written in the asset name, or null when the name does not say.
+  function paramOf(text) {
+    const t = String(text || '').toLowerCase();
+    let m = /(?:rsa|dh)[-_ ]?(\d{3,5})/.exec(t) || /(\d{3,5})[-_ ]?bit/.exec(t);
+    if (m) return m[1];
+    m = /ml-?kem-?(512|768|1024)/.exec(t); if (m) return m[1];
+    m = /ml-?dsa-?(44|65|87)/.exec(t); if (m) return m[1];
+    m = /slh-?dsa-?(128|192|256)/.exec(t); if (m) return m[1];
+    m = /aes-?(128|192|256)/.exec(t); if (m) return m[1];
+    m = /chacha20|chacha-20/.exec(t); if (m) return '256';
+    m = /sha-?(1|224|256|384|512|3-?256|3-?512)/.exec(t); if (m) return m[1].replace('-', '');
+    m = /(?:p-|secp|prime)(256|384|521)/.exec(t); if (m) return m[1];
+    m = /(x25519|x448|ed25519|ed448)/.exec(t); if (m) return m[1];
+    if (/(3des|tdea|des-?ede|cbc3)/.test(t)) return '168';
+    return null;
+  }
+  // What the asset is used for, from the primitive family and the role the analysis assigned.
+  function primitiveOf(g) {
+    const t = String(g.text || '').toLowerCase(), f = g.family, r = g.role;
+    if (/hmac|cmac|poly1305|\bgmac\b/.test(t)) return 'mac';
+    if (/hkdf|pbkdf|kdf|scrypt|argon/.test(t)) return 'kdf';
+    if (/shake/.test(t)) return 'xof';
+    if (/ml-?kem|kyber/.test(t)) return 'kem';
+    if (/ml-?dsa|dilithium|slh-?dsa|sphincs|falcon/.test(t)) return 'signature';
+    if (/ecdsa|eddsa|ed25519|ed448|dsa|with-?rsa|withrsa|pss/.test(t)) return 'signature';
+    if (/ecdh|ffdh|(^|[^a-z])dhe?([^a-z]|$)|x25519|x448|key-?agree|exchange/.test(t)) return 'key-agree';
+    if (/rsa|elgamal/.test(t)) return r === 'sig' ? 'signature' : 'pke';
+    if (/chacha|rc4|salsa/.test(t)) return 'stream-cipher';
+    if (/gcm|ccm|poly1305-?aes|\baead\b/.test(t)) return 'ae';
+    if (/aes|3des|des|idea|blowfish|cast|rc2|aria|camellia|sm4/.test(t)) return 'block-cipher';
+    if (f === 'hash' || /sha|md5|md4|ripemd|blake/.test(t)) return 'hash';
+    if (/secp|p-\d|curve/.test(t)) return r === 'sig' ? 'signature' : 'key-agree';
+    return 'unknown';
+  }
+  const TAH = (name, v) => ({ name: 'tahsin:' + name, value: String(v) });
   function toCBOM(a, date) {
-    const AT = { protocol: 'protocol', certificate: 'certificate', 'cipher suite': 'algorithm', algorithm: 'algorithm', key: 'related-crypto-material', asset: 'algorithm' };
+    const AT = { protocol: 'protocol', certificate: 'certificate', 'cipher suite': 'protocol', algorithm: 'algorithm', key: 'related-crypto-material', asset: 'algorithm' };
     let uuid = '00000000-0000-4000-8000-000000000000';
     try {
       const b = new Uint8Array(16); globalThis.crypto.getRandomValues(b);
@@ -31,12 +72,39 @@
     } catch (e) {}
     return JSON.stringify({
       bomFormat: 'CycloneDX', specVersion: '1.6', serialNumber: 'urn:uuid:' + uuid, version: 1,
-      metadata: { timestamp: new Date(date + 'T00:00:00Z').toISOString(), tools: [{ vendor: 'Tahsin', name: 'tahsin-pqc-ready', version: a.version.engine }] },
-      components: a.list.map((g, i) => ({
-        type: 'cryptographic-asset', 'bom-ref': 'asset-' + (i + 1), name: g.text,
-        description: 'Tahsin readiness assessment (planning aid, not an audit): status=' + g.status + ', priority=' + g.pr + ', source=' + g.src,
-        cryptoProperties: { assetType: AT[g.type] || 'algorithm' }
-      }))
+      metadata: {
+        timestamp: new Date(date + 'T00:00:00Z').toISOString(),
+        tools: [{ vendor: 'Tahsin', name: 'tahsin-pqc-ready', version: a.version.engine }],
+        properties: [TAH('tool', 'Tahsin'), TAH('rules-date', a.version.rules), TAH('assessment', 'planning aid, not an audit')]
+      },
+      components: a.list.map((g, i) => {
+        const assetType = AT[g.type] || 'algorithm', cp = { assetType };
+        if (assetType === 'algorithm') {
+          cp.algorithmProperties = { primitive: primitiveOf(g) };
+          const p = paramOf(g.text); if (p) cp.algorithmProperties.parameterSetIdentifier = p;
+        } else if (assetType === 'protocol') {
+          const t = String(g.text || '');
+          const proto = { type: /ssh/i.test(t) ? 'ssh' : 'tls' };
+          const v = /tlsv?(1\.[0-3])|tls ?(1\.[0-3])/i.exec(t); if (v) proto.version = v[1] || v[2];
+          if (g.type === 'cipher suite') proto.cipherSuites = [{ name: t }];
+          cp.protocolProperties = proto;
+        } else if (assetType === 'certificate') {
+          cp.certificateProperties = { certificateFormat: 'X.509' };
+        } else if (assetType === 'related-crypto-material') {
+          cp.relatedCryptoMaterialProperties = { type: /private/i.test(String(g.text)) ? 'private-key' : 'public-key' };
+          const p = paramOf(g.text); if (p) cp.relatedCryptoMaterialProperties.size = Number(p) || undefined;
+        }
+        const props = [TAH('priority', g.pr), TAH('status', g.status), TAH('class', g.cls), TAH('usage-role', g.role), TAH('source', g.src)];
+        if (g.roleSrc) props.push(TAH('usage-role-source', g.roleSrc));
+        if (g.days) props.push(TAH('effort-person-days', g.days));
+        if (g.wheres && g.wheres.length) props.push(TAH('location', g.wheres.slice(0, 3).join(' | ')));
+        return {
+          type: 'cryptographic-asset', 'bom-ref': 'asset-' + (i + 1), name: g.text,
+          description: 'Tahsin readiness assessment (planning aid, not an audit): ' + g.type + ', ' + g.status + ', priority ' + g.pr + ', from ' + g.src,
+          cryptoProperties: cp,
+          properties: props.filter(x => x.value !== 'undefined' && x.value !== 'null')
+        };
+      })
     }, null, 2);
   }
   // SARIF 2.1.0 export: one result per asset, so GitHub code scanning and other SARIF readers can

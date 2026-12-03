@@ -373,7 +373,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
   function renderDash() {
     const a = last, c = a.counts, R = M.report, H = M.history.load().slice(0, 5);
     const k = (v, l, col, tp, cls) => `<div class="kpi"><b${cls ? ` class="${cls}"` : ''}${col ? ` style="color:${col}"` : ''}>${v}</b><span>${l}${tp || ''}</span></div>`;
-    let h = `<div class="kpis">${k(c.total, T('إجمالي الأصول', 'Total assets'))}${k(c.atRisk, T('معرّض أو مكسور', 'At risk or broken'), '#c2570c')}${k(c.P0, T('P0: مكسور اليوم', 'P0: broken today'), '#b3261e')}${k(c.P1, T('P1: عاجل', 'P1: urgent'), '#c2570c')}${k(a.need ? (a.migrated + ' / ' + a.need) : '—', T('انتُقل / يحتاج انتقالًا', 'Migrated / need migration'), '', tip('عدد الأصول التي انتُقلت (الهجين بنصف وزن) من الأصول التي تحتاج انتقالًا. مؤشر داخلي وليس نسبة معتمدة، ولا يُقارن بين عمليات مسح مختلفة لأن طريقة التصنيف تتغيّر. لا توجد نسبة مئوية واحدة لأنها توحي بدقة غير موجودة.', 'Assets migrated (hybrid counts half) out of assets that need migration. An internal indicator, not a certified score, and not comparable across scans because the classification changes. No single percentage is shown because it would imply precision that does not exist.'))}${k(LV[a.level][I()], T('مستوى الخطر', 'Risk level'), LVC[a.level], '', 'w')}${k(a.days + T(' يوم', ' d'), T('جهد تقديري (أيام-فرد)', 'Estimated effort (person-days)'))}</div>`;
+    let h = `<div class="kpis">${k(c.total, T('إجمالي الأصول', 'Total assets'))}${k(c.atRisk, T('معرّضة على افتراضات موسكا', 'Exposed under Mosca assumptions'), '#c2570c', tip('عدد الأصول التي تحمي بيانات تبقى سرية بعد سنة Z التي افترضتها (X+Y>Z)، أي ما قد يُسجَّل اليوم ويُفك لاحقًا. المكسور اليوم يُحسب في P0 أدناه وليس هنا.', 'Assets whose data stays secret past the Z you assumed (X+Y>Z), so traffic recorded today could be read later. Assets broken today are counted in P0 below, not here.'))}${k(c.P0, T('P0: مكسور اليوم', 'P0: broken today'), '#b3261e')}${k(c.P1, T('P1: عاجل', 'P1: urgent'), '#c2570c')}${k(a.need ? (a.migrated + ' / ' + a.need) : '—', T('انتُقل / يحتاج انتقالًا', 'Migrated / need migration'), '', tip('عدد الأصول التي انتُقلت فعلًا إلى PQC من الأصول التي تحتاج انتقالًا. الأصل الهجين في طور الانتقال ولا يُعدّ منقولًا. مؤشر داخلي وليس نسبة معتمدة، ولا يُقارن بين عمليات مسح مختلفة لأن طريقة التصنيف تتغيّر. لا توجد نسبة مئوية واحدة لأنها توحي بدقة غير موجودة.', 'Assets actually migrated (post-quantum) out of assets that need migration. A hybrid asset is in transition and is not counted as migrated. An internal indicator, not a certified score, and not comparable across scans because the classification changes. No single percentage is shown because it would imply precision that does not exist.'))}${c.hybrid ? k(c.hybrid, T('هجين أثناء الانتقال', 'Hybrid in transition'), '#1b6ec2') : ''}${k(LV[a.level][I()], T('مستوى الخطر', 'Risk level'), LVC[a.level], '', 'w')}${k(a.days + T(' يوم', ' d'), T('جهد تقديري (أيام-فرد)', 'Estimated effort (person-days)'))}</div>`;
     h += `<div class="two"><div class="box"><h3>${T('توزيع الأولويات', 'Priority distribution')}</h3>${bar(T('P0 الآن', 'P0 now'), c.P0, c.total, '#b3261e')}${bar(T('P1 عاجل', 'P1 urgent'), c.P1, c.total, '#c2570c')}${bar(T('P2 مخطط', 'P2 planned'), c.P2, c.total, '#a68a00')}${bar(T('P3 لاحقًا', 'P3 later'), c.P3, c.total, '#6b7685')}${bar(T('للمراجعة', 'Review'), c.R, c.total, '#8e6bbf')}${bar(T('PQC/هجين', 'PQC / hybrid'), c.pqc + c.hybrid, c.total, '#2e7d32')}</div>`;
     h += `<div class="box"><h3>${T('موسكا: ثلاثة سيناريوهات', 'Mosca: three scenarios')}${tip('X+Y>Z يعني أن البيانات قد تُسجَّل اليوم وتُفك لاحقًا. Z افتراض قابل للتعديل في الخطوة 2.', 'X+Y>Z means data could be recorded today and decrypted later. Z is an editable assumption in step 2.')}</h3>
 <table class="mt"><thead><tr><th>${T('السيناريو', 'Scenario')}</th><th>Z</th><th>X+Y</th><th>${T('الحالة', 'Status')}</th></tr></thead><tbody>${a.mosca.scenarios.map(s => `<tr><td>${{ optimistic: T('متفائل', 'Optimistic'), central: T('مركزي', 'Central'), conservative: T('متحفظ', 'Conservative') }[s.id]}</td><td>${s.Z}</td><td>${s.maxX + a.mosca.Y}</td><td><b style="color:${s.flag ? '#b3261e' : '#2e7d32'}">${s.flag ? T('معرّض', 'Exposed') : T('ضمن الهامش', 'Within margin')}</b> <span class="small">(${s.exposed}/${s.total})</span></td></tr>`).join('')}</tbody></table><p class="muted small">${T('افتراضات وليست تنبؤات.', 'Assumptions, not forecasts.')}</p></div></div>`;
@@ -439,7 +439,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
       return `<tr><td data-l="${lbl(0)}" dir="ltr" class="mono">${esc(shortName(g.text))}${g.count > 1 ? ' ×' + g.count : ''}</td><td data-l="${lbl(1)}">${esc(g.type)}</td><td data-l="${lbl(2)}">${esc((R.CLS[g.cls] || [g.cls, g.cls])[I()])}</td><td data-l="${lbl(3)}">${esc(g.src)}</td><td data-l="${lbl(4)}">${pill(R.SRCT[g.status] || ['—', '—', '#666'])}</td><td data-l="${lbl(5)}">${esc(g.cl)} ${T('سنة', 'y')}</td><td data-l="${lbl(6)}">${pill(R.PRN[g.pr] || R.PRN.none)}</td><td data-l="${lbl(7)}">${esc(migStatus(g)[I()])}</td></tr>` + (() => {
         const w = M.algoinfo && M.algoinfo.why ? M.algoinfo.why(g.text, lang, g.role) : null;
         const why = g.prWhy ? `<div>${esc(g.prWhy[I()])}</div>` : '';
-        const gain = g.gain ? `<div class="gain"><b>${T('إن سقط هذا الأصل:', 'If this asset falls:')}</b> ${esc((g.gain[I()] || []).join(' · '))}</div>` : '';
+        const gain = g.gain ? `<div class="gain"><b>${T('إن سقط هذا الأصل:', 'If this asset falls:')}</b> ${esc((g.gain[I() === 0 ? 'ar' : 'en'] || []).join(' · '))}</div>` : '';
         const edit = editable ? ctxBox(g) : '';
         if (!w && !why && !gain && !edit) return '';
         return `<tr class="whyrow"><td colspan="8" class="small muted" style="padding-top:0;border-top:0">${w ? esc(w.text) + (w.cite ? ' — <a href="' + esc(w.cite.url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.cite.label) + '</a>' : '') : ''}${why}${gain}${edit}</td></tr>`;
@@ -467,11 +467,20 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
   }
   document.querySelectorAll('.r1').forEach(b => b.onclick = () => { rlang = b.dataset.v; syncRep(); });
   $('pr').onclick = () => { document.body.classList.add('printing'); window.print(); setTimeout(() => document.body.classList.remove('printing'), 500); };
+  // Every export says on the page what it produced, how many assets it holds and how big it is, so a
+  // reader on a phone who cannot see the download still knows the file exists and what is in it.
+  function xdl(name, text, mime, n) {
+    dl(name, text, mime);
+    const el = $('xstat'); if (!el) return;
+    const kb = Math.max(1, Math.round(new Blob([text]).size / 1024));
+    el.textContent = name + ' · ' + kb + ' KB' + (n == null ? '' : ' · ' + n + ' ' + T('أصلًا', 'assets'));
+  }
   function dl(name, text, mime) { const b = new Blob([text], { type: mime }), u = URL.createObjectURL(b), x = document.createElement('a'); x.href = u; x.download = name; document.body.appendChild(x); x.click(); setTimeout(() => { URL.revokeObjectURL(u); x.remove(); }, 500); }
-  $('xcsv').onclick = () => last && dl('tahsin-assets.csv', M.exporter.toCSV(last), 'text/csv;charset=utf-8');
-  $('xjson').onclick = () => last && dl('tahsin-report.json', M.exporter.toJSON(last, today()), 'application/json');
-  $('xexec').onclick = () => last && dl('tahsin-exec.html', M.report.exec(last, rlang === 'both' ? 'both' : rlang, today()), 'text/html;charset=utf-8');
-  $('xcbom').onclick = () => last && dl('tahsin-cbom.json', M.exporter.toCBOM(last, today()), 'application/json');
+  $('xcsv').onclick = () => last && xdl('tahsin-assets.csv', M.exporter.toCSV(last), 'text/csv;charset=utf-8', last.list.length);
+  $('xjson').onclick = () => last && xdl('tahsin-report.json', M.exporter.toJSON(last, today()), 'application/json', last.list.length);
+  $('xexec').onclick = () => last && xdl('tahsin-exec.html', M.report.exec(last, rlang === 'both' ? 'both' : rlang, today()), 'text/html;charset=utf-8', null);
+  $('xcbom').onclick = () => last && xdl('tahsin-cbom.json', M.exporter.toCBOM(last, today()), 'application/json', last.list.length);
+  $('xsarif').onclick = () => last && xdl('tahsin-results.sarif', M.exporter.toSARIF(last, today()), 'application/sarif+json', last.list.length);
 
   // ---------- solutions ----------
   function renderFix() {

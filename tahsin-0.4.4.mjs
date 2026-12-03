@@ -2432,10 +2432,10 @@
     if (it.weakRsa || ids.includes('md5') || ids.includes('tlsold')) return null;
     const soft3 = /(3des|tdea|triple|des-?ede|cbc3|blowfish)/.test(t), hard = ids.includes('des') && !soft3;
     if (hard || (ids.length && !ids.every(i => i === 'sha1' || (i === 'des' && soft3)))) return null;
-    if (ids.includes('sha1') && /(hmac|hkdf|pbkdf|prf)/.test(t) && !/(with-?(rsa|ecdsa|dsa)|signature|tls-)/.test(t)) return { pr: 'P3', why: ['HMAC-SHA1 does not rely on collision resistance. It is not broken today, but move to HMAC-SHA-256 when convenient.', 'HMAC-SHA1 لا يعتمد على مقاومة التصادم وليس مكسورًا اليوم، لكن يُفضّل الانتقال إلى HMAC-SHA-256 عند الإمكان.'] };
+    if (ids.includes('sha1') && /(hmac|hkdf|pbkdf|prf)/.test(t) && !/(with-?(rsa|ecdsa|dsa)|signature|tls-)/.test(t)) return { pr: 'P3', why: ['HMAC-SHA1 لا يعتمد على مقاومة التصادم وليس مكسورًا اليوم، لكن يُفضّل الانتقال إلى HMAC-SHA-256 عند الإمكان.', 'HMAC-SHA1 does not rely on collision resistance. It is not broken today, but move to HMAC-SHA-256 when convenient.'] };
     const strong = it.role === 'sig' || /(protocol|cipher|certificate)/.test(it.type || '') || /(tls-|ssl|cipher|suite|with-?(rsa|ecdsa|dsa)|signature|cert|-sha1?$|-sha-)/.test(t);
-    if (strong) return { pr: 'P0', why: ['Used in a signature, certificate or TLS/cipher context where the weakness is exploitable today.', 'مستخدم في توقيع أو شهادة أو سياق TLS/تشفير حيث الضعف قابل للاستغلال اليوم.'] };
-    return { pr: 'P1', why: ['Usage context is not stated. Deprecated, not broken everywhere: confirm where it is used. It becomes P0 if it protects a signature or a TLS connection.', 'سياق الاستخدام غير محدد. متقادم وليس مكسورًا في كل حال: تحقّق من مكان استخدامه. يصبح P0 إذا كان يحمي توقيعًا أو اتصال TLS.'] };
+    if (strong) return { pr: 'P0', why: ['مستخدم في توقيع أو شهادة أو سياق TLS/تشفير حيث الضعف قابل للاستغلال اليوم.', 'Used in a signature, certificate or TLS/cipher context where the weakness is exploitable today.'] };
+    return { pr: 'P1', why: ['سياق الاستخدام غير محدد. متقادم وليس مكسورًا في كل حال: تحقّق من مكان استخدامه. يصبح P0 إذا كان يحمي توقيعًا أو اتصال TLS.', 'Usage context is not stated. Deprecated, not broken everywhere: confirm where it is used. It becomes P0 if it protects a signature or a TLS connection.'] };
   }
   const defaults = () => ({ Z: 10, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0, units: { tls: 3, cert: 4, code: 6, other: 5, weak: 2 }, org: '', juris: ['SA', 'AE'], sources: [] });
   function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
@@ -2492,8 +2492,13 @@
         const where = i.where ? cleanWhere(i.where) : '';
         if (text !== i.text || where !== (i.where || '')) stripped++;
         const c = P.classify(cname || text);
+        // The role of a certificate is deliberately left as the name reads it, including "key exchange"
+        // for a bare rsaEncryption. A certificate carries a public key that can be used for key transport
+        // as well as for signatures, and a single certificate file does not say which; ranking it as key
+        // exchange is the conservative reading, and the report says so under the asset.
         const role = i.roleHint || roleFromName(text);
-        const it = Object.assign({}, i, { text, where }, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
+        const roleSrc = i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name');
+        const it = Object.assign({}, i, { text, where }, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc });
         const ov = st.over[assetKey(text)] || {};
         it.cl = ov.cl != null ? ov.cl : life;   // confidentiality lifetime used for ranking
         it.tl = ov.tl != null ? ov.tl : life;   // trust lifetime used for signatures
@@ -2629,7 +2634,9 @@
     }).filter(Boolean);
     // The share is kept as a numerator and a denominator, never as a single percentage headline:
     // it is an internal indicator and is not comparable across scans.
-    const migrated = Math.round((counts.pqc + 0.5 * counts.hybrid) * 10) / 10;
+    // Migrated counts assets, so it is a whole number: a hybrid asset is in transition, not migrated,
+    // and is reported on its own line. The progress percentage gives hybrid half weight and says so.
+    const migrated = counts.pqc;
     return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, migrated, need, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, version: VERSION };
   }
 
@@ -2741,13 +2748,20 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     const pill = (arr) => `<span class="pill" style="background:${arr[2]}">${arr[I()]}</span>`;
     let h = `<article class="rep" dir="${ar ? 'rtl' : 'ltr'}" lang="${lang}">`;
     h += `<header class="rh"><h1>${T('تقرير جاهزية التشفير المقاوم للكمّي (PQC)', 'Post-Quantum Cryptography Readiness Report')}</h1><p class="muted">${st.org ? esc(st.org) + ' · ' : ''}${T('تاريخ الإنشاء', 'Generated')}: ${esc(date)} · ${T('أداة مساعدة للتخطيط وليست تدقيقًا', 'Planning aid, not an audit')}</p></header>`;
-    h += `<div class="cards"><div class="card"><b>${a.need ? a.migrated + ' / ' + a.need : '—'}</b><span>${T('انتُقل / يحتاج انتقالًا (مؤشر داخلي)', 'Migrated / need migration (internal indicator)')}</span></div><div class="card"><b>${c.atRisk}</b><span>${T('أصول معرّضة أو مكسورة', 'At-risk assets')}</span></div><div class="card"><b>${c.total}</b><span>${T(`أصول فريدة (من ${c.raw} نتيجة خام بعد دمج المكرر)`, `Unique assets (from ${c.raw} raw findings, duplicates merged)`)}</span></div><div class="card"><b class="w" style="color:${col}">${lv}</b><span>${T('مستوى الخطر', 'Overall risk')}</span></div><div class="card"><b><bdi dir="ltr">${c.P0} / ${c.P1}</bdi></b><span>${T('P0 الآن / P1 عاجل', 'P0 now / P1 urgent')}</span></div><div class="card"><b>${a.days}</b><span>${T('أيام-فرد تقديرية', 'Est. person-days')} (≈${a.months} ${T('شهر', 'months')})</span></div></div>`;
+    const migLbl = T('انتُقل / يحتاج انتقالًا (مؤشر داخلي)', 'Migrated / need migration (internal indicator)');
+    h += `<div class="cards"><div class="card"><b>${a.need ? a.migrated + ' / ' + a.need : '—'}</b><span>${migLbl}</span></div>`
+      + (c.hybrid ? `<div class="card"><b>${c.hybrid}</b><span>${T('هجين أثناء الانتقال (لا يُعدّ منقولًا)', 'Hybrid in transition (not counted as migrated)')}</span></div>` : '')
+      + `<div class="card"><b>${c.atRisk}</b><span>${T('معرّضة على افتراضات موسكا', 'Exposed under the Mosca assumptions')}</span></div>`
+      + `<div class="card"><b>${c.total}</b><span>${T(`أصول فريدة (من ${c.raw} نتيجة خام${c.raw > c.total ? ' بعد دمج المكرر' : ''})`, `Unique assets (from ${c.raw} raw findings${c.raw > c.total ? ', duplicates merged' : ''})`)}</span></div>`
+      + `<div class="card"><b class="w" style="color:${col}">${lv}</b><span>${T('مستوى الخطر', 'Overall risk')}</span></div>`
+      + `<div class="card"><b>${c.P0}</b><span>${T('P0 الآن', 'P0 now')}</span></div><div class="card"><b>${c.P1}</b><span>${T('P1 عاجل', 'P1 urgent')}</span></div>`
+      + `<div class="card"><b>${a.days}</b><span>${T('أيام-فرد تقديرية', 'Est. person-days')} ${T(`(≈${a.months} ${monthsAr(a.months)})`, `(≈${a.months} mo.)`)}</span></div></div>`;
     // executive summary
     h += `<section><h2>${T('الملخص التنفيذي', 'Executive summary')}</h2><ul>`;
-    h += `<li>${T(`حُلّل ${c.total} أصلًا فريدًا (${c.raw} نتيجة خام قبل دمج المكرر) من ${a.srcInfo.length} مصدر.‏ منها ${c.weak} مكسورة أو متقادمة اليوم، و${c.vulnerable} ضعيفة أمام الحاسوب الكمّي، و${c.review} ${needAr(c.review)} مراجعة يدوية، و${c.pqc + c.hybrid} تستخدم تشفيرًا مقاومًا للكمّي أو هجينًا.`, `${c.total} unique cryptographic assets (${c.raw} raw findings before merging duplicates) were analysed from ${a.srcInfo.length} source(s). ${c.weak} are broken or deprecated today, ${c.vulnerable} are quantum-vulnerable, ${c.review} ${needEn(c.review)} manual review, and ${c.pqc + c.hybrid} use post-quantum or hybrid cryptography.`)}</li>`;
+    h += `<li>${T(`حُلّل ${c.total} أصلًا فريدًا (${c.raw} نتيجة خام${c.raw > c.total ? ' قبل دمج المكرر' : ''}) من ${a.srcInfo.length} مصدر.‏ منها ${c.weak} مكسورة أو متقادمة اليوم، و${c.vulnerable} ضعيفة أمام الحاسوب الكمّي، و${c.review} ${needAr(c.review)} مراجعة يدوية، و${c.pqc + c.hybrid} تستخدم تشفيرًا مقاومًا للكمّي أو هجينًا.`, `${c.total} unique cryptographic assets (${c.raw} raw findings${c.raw > c.total ? ', duplicates merged' : ''}) were analysed from ${a.srcInfo.length} source(s). ${c.weak} are broken or deprecated today, ${c.vulnerable} are quantum-vulnerable, ${c.review} ${needEn(c.review)} manual review, and ${c.pqc + c.hybrid} ${c.pqc + c.hybrid === 1 ? 'uses' : 'use'} post-quantum or hybrid cryptography.`)}</li>`;
     h += `<li>${T(`مستوى الخطر الإجمالي: ${lv}. أولوية P0 (الآن): ${c.P0}. أولوية P1 (عاجل): ${c.P1}.`, `Overall risk: ${lv}. P0 (now): ${c.P0}. P1 (urgent): ${c.P1}.`)}</li>`;
     const sc = m.scenarios; h += `<li>${T(`التعرّض لخطر "الجمع الآن وفك التشفير لاحقًا": ${sc.map(x => x.exposed + ' من ' + x.total).join(' / ')} أصلًا لتبادل المفاتيح في السيناريوهات (متفائل / مركزي / متحفظ). هذه افتراضات وليست تنبؤات.`, `Harvest-now-decrypt-later exposure: ${sc.map(x => x.exposed + ' of ' + x.total).join(' / ')} key-exchange assets in the optimistic / central / conservative scenarios. These are assumptions, not forecasts.`)}</li>`;
-    h += `<li>${T(`تقدير الجهد: ${a.days} يوم-فرد (≈${a.months} ${monthsAr(a.months)}) بأرقام افتراضية قابلة للتعديل.${st.rate ? ' التكلفة التقريبية: ' + (a.days * st.rate).toLocaleString('en-US') + ' (بحسب سعر اليوم الذي أدخلته).' : ''}`, `Effort estimate: ${a.days} person-days (≈${a.months} ${monthsEn(a.months) === 'month' ? 'mo.' : 'mo.'}) using editable placeholder numbers.${st.rate ? ' Indicative cost: ' + (a.days * st.rate).toLocaleString('en-US') + ' (from the day rate you entered).' : ''}`)}</li></ul></section>`;
+    h += `<li>${T(`تقدير الجهد: ${a.days} يوم-فرد (≈${a.months} ${monthsAr(a.months)}) بأرقام التخطيط التي ضبطتها في الخطوة 2.${st.rate ? ' التكلفة التقريبية: ' + (a.days * st.rate).toLocaleString('en-US') + ' (بحسب سعر اليوم الذي أدخلته).' : ''}`, `Effort estimate: ${a.days} person-days (≈${a.months} ${monthsEn(a.months) === 'month' ? 'mo.' : 'mo.'}) using the planning numbers you set in step 2.${st.rate ? ' Indicative cost: ' + (a.days * st.rate).toLocaleString('en-US') + ' (from the day rate you entered).' : ''}`)}</li></ul></section>`;
     // HNDL
     h += `<section><h2>${T('خطر "الجمع الآن وفك التشفير لاحقًا"', 'Harvest-now-decrypt-later exposure')}</h2>`;
     h += `<p>${T('القاعدة (معادلة موسكا): إذا كان عمر سرّية البيانات X + زمن الانتقال Y أكبر من الزمن Z حتى يظهر حاسوب كمّي قادر على كسر RSA/ECC، فالبيانات معرّضة الآن.', 'Rule (Mosca inequality): if the years data must stay secret (X) plus your migration time (Y) exceed the years until a quantum computer can break RSA/ECC (Z), the data is exposed today.')}</p>`;
@@ -2775,7 +2789,8 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
         if (g.mixed) { why = T('يحتوي النص على اسم كلاسيكي واسم PQC معًا، ولا يمكن تأكيد أنه بناء هجين حقيقي. راجعه يدويًا.', 'The text names both a classical and a PQC algorithm, and it cannot be confirmed as a real hybrid construct. Review manually.'); fix = T('تحقق من الإعداد الفعلي (هل يُستخدم الاثنان معًا في تبادل المفاتيح؟).', 'Check the actual configuration (are both used together in the key exchange?).'); }
         if (g.status === 'hybrid') why = T('يجمع خوارزمية كلاسيكية مع PQC. جيد للانتقال.', 'Classical plus PQC. Good for transition.');
         if (g.status === 'vulnerable') why += g.role === 'sig' ? T(' (توقيع: الخطر عند تزوير مستقبلي، وأهم للتوقيعات طويلة الأمد.)', ' (Signature: risk is future forgery; matters most for long-lived signatures.)') : (g.role === 'unknown' ? T(' (الدور غير واضح: عُوملت كتبادل مفاتيح/تشفير احتياطًا.)', ' (Role unclear: treated as key exchange/encryption to be safe.)') : '');
-        if (g.prWhy) why = g.prWhy[ar ? 1 : 0] + ' ' + why;
+        if (g.type === 'certificate' && g.role === 'conf') why += T(' شهادة تحمل مفتاحًا عامًا قد يُستخدم لنقل المفاتيح أيضًا، فتُعامل كتبادل مفاتيح وتوقيع معًا حتى يتبيّن استخدامها.', ' A certificate carries a public key that can also be used for key transport, so it is treated as key exchange as well as signature until its use is clear.');
+        if (g.prWhy) why = g.prWhy[ar ? 0 : 1] + ' ' + why;
         const refSt = g.standard && /NIST IR 8547|FIPS 20[345]/.test(g.standard) ? ` · ${T('تحقق المرجع', 'ref status')}: ${NIST.st === 'verified' ? T('موثّق من النص الرسمي', 'verified from official text') : T('موثّق جزئيًا', 'partly verified')}` : '';
         // URLs in the basis text move to a References list under the table (one entry per URL) so rows stay short.
         const stdTxt = g.standard ? String(g.standard).replace(/(;\s*)?(https?:\/\/[^\s)]+)/g, (m0, sc, u) => { refs.add(u); return (sc ? '; ' : '') + '[' + ([...refs].indexOf(u) + 1) + ']'; }) : '';
@@ -2858,12 +2873,12 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
       const col = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' }[a.level];
       const lv = { none: T('لا بيانات', 'No data'), low: T('منخفض', 'Low'), medium: T('متوسط', 'Medium'), high: T('مرتفع', 'High'), critical: T('حرج', 'Critical') }[a.level];
       const kpi = (v, l, cls) => `<div class="k"><b${cls ? ` class="${cls}"` : ''}>${v}</b><span>${l}</span></div>`;
-      const top = a.list.slice(0, 5).map(g => `<tr><td>${esc(g.pr)}</td><td dir="ltr">${esc(g.text)}</td><td>${esc(g.src)}</td><td>${esc((SRCT[g.status] || [])[I()] || g.status)}</td><td>${esc(g.rules && g.rules[0] ? g.rules[0].fix[I()] : '')}</td></tr>`).join('');
+      const top = a.list.slice(0, 5).map(g => `<tr><td>${esc(g.pr)}</td><td dir="ltr">${esc(g.text)}</td><td>${esc(g.src)}</td><td>${esc((SRCT[g.status] || [])[I()] || g.status)}</td><td>${esc(g.rules && g.rules[0] ? g.rules[0].fix[ar ? 1 : 0] : '')}</td></tr>`).join('');
       const plan = a.plan.map(p => `<tr><td>${p.pr}</td><td>${p.assets}</td><td>${p.days}</td><td>${p.weeks}</td><td>${p.cost ? p.cost.toLocaleString('en-US') : '—'}</td></tr>`).join('');
       return `<article dir="${ar ? 'rtl' : 'ltr'}" lang="${lg}">
 <h1>${T('ملخص تنفيذي: جاهزية التشفير المقاوم للكمّي', 'Executive summary: post-quantum cryptography readiness')}</h1>
 <p class="muted">${a.st.org ? esc(a.st.org) + ' · ' : ''}${T('تاريخ الإنشاء', 'Generated')}: ${esc(date)} · <b>${T('أداة مساعدة للتخطيط وليست تدقيقًا أو شهادة امتثال', 'Planning aid, not an audit or a compliance certification')}</b></p>
-<div class="kpis">${kpi(a.need ? a.migrated + ' / ' + a.need : '—', T('انتُقل / يحتاج انتقالًا', 'Migrated / need migration'))}${kpi(`<span style="color:${col}">${lv}</span>`, T('مستوى الخطر', 'Risk level'), 'w')}${kpi(c.atRisk, T('أصول معرّضة أو مكسورة', 'At-risk or broken assets'))}${kpi(c.P0 + ' / ' + c.P1, 'P0 / P1')}${kpi(a.days, T('يوم-فرد تقديري', 'Est. person-days'))}${a.st.rate ? kpi((a.days * a.st.rate).toLocaleString('en-US'), T('تكلفة إرشادية', 'Indicative cost')) : ''}</div>
+<div class="kpis">${kpi(a.need ? a.migrated + ' / ' + a.need : '—', T('انتُقل / يحتاج انتقالًا', 'Migrated / need migration'))}${kpi(`<span style="color:${col}">${lv}</span>`, T('مستوى الخطر', 'Risk level'), 'w')}${kpi(c.atRisk, T('معرّضة على افتراضات موسكا', 'Exposed under the Mosca assumptions'))}${kpi(c.P0, T('P0 الآن', 'P0 now'))}${kpi(c.P1, T('P1 عاجل', 'P1 urgent'))}${kpi(a.days, T('يوم-فرد تقديري', 'Est. person-days'))}${a.st.rate ? kpi((a.days * a.st.rate).toLocaleString('en-US'), T('تكلفة إرشادية', 'Indicative cost')) : ''}</div>
 <h2>${T('أكبر المخاطر', 'Top risks')}</h2>
 ${a.list.length ? `<table><thead><tr><th>${T('الأولوية', 'Priority')}</th><th>${T('الأصل', 'Asset')}</th><th>${T('المصدر', 'Source')}</th><th>${T('الحالة', 'Status')}</th><th>${T('الإجراء', 'Action')}</th></tr></thead><tbody>${top}</tbody></table><p class="muted">${T(`أول 5 من ${a.list.length} نتيجة مرتبة بالأولوية. التفاصيل الكاملة في التقرير الرئيسي.`, `First 5 of ${a.list.length} findings by priority. Full detail in the main report.`)}</p>` : `<p>${T('لا نتائج.', 'No findings.')}</p>`}
 <h2>${T('الخطة والتكلفة', 'Plan and cost')}</h2>
@@ -3034,9 +3049,50 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
     }, null, 2);
   }
   // CycloneDX 1.6 CBOM export (roadmap phase 4.3). Every finding becomes one cryptographic-asset
-  // component; the status/priority go into description, plainly marked as this tool's assessment.
+  // component. The status and priority are this tool's assessment, so they go into `properties`
+  // under a tahsin: namespace and into the description, never into a CycloneDX field that would
+  // read as a standard verdict. Only values the tool actually knows are emitted: an unknown
+  // primitive stays "unknown" and an unknown key size is left out rather than guessed.
+  // primitive values below are the CycloneDX 1.6 enum for algorithmProperties.primitive.
+  const PRIM = ['drbg', 'mac', 'block-cipher', 'stream-cipher', 'signature', 'hash', 'pke', 'xof', 'kdf', 'key-agree', 'kem', 'ae', 'combiner', 'other', 'unknown'];
+  const PROTO = ['tls', 'ssh', 'ipsec', 'ike', 'sstp', 'wpa', 'other', 'unknown'];
+  // Key size or parameter set written in the asset name, or null when the name does not say.
+  function paramOf(text) {
+    const t = String(text || '').toLowerCase();
+    let m = /(?:rsa|dh)[-_ ]?(\d{3,5})/.exec(t) || /(\d{3,5})[-_ ]?bit/.exec(t);
+    if (m) return m[1];
+    m = /ml-?kem-?(512|768|1024)/.exec(t); if (m) return m[1];
+    m = /ml-?dsa-?(44|65|87)/.exec(t); if (m) return m[1];
+    m = /slh-?dsa-?(128|192|256)/.exec(t); if (m) return m[1];
+    m = /aes-?(128|192|256)/.exec(t); if (m) return m[1];
+    m = /chacha20|chacha-20/.exec(t); if (m) return '256';
+    m = /sha-?(1|224|256|384|512|3-?256|3-?512)/.exec(t); if (m) return m[1].replace('-', '');
+    m = /(?:p-|secp|prime)(256|384|521)/.exec(t); if (m) return m[1];
+    m = /(x25519|x448|ed25519|ed448)/.exec(t); if (m) return m[1];
+    if (/(3des|tdea|des-?ede|cbc3)/.test(t)) return '168';
+    return null;
+  }
+  // What the asset is used for, from the primitive family and the role the analysis assigned.
+  function primitiveOf(g) {
+    const t = String(g.text || '').toLowerCase(), f = g.family, r = g.role;
+    if (/hmac|cmac|poly1305|\bgmac\b/.test(t)) return 'mac';
+    if (/hkdf|pbkdf|kdf|scrypt|argon/.test(t)) return 'kdf';
+    if (/shake/.test(t)) return 'xof';
+    if (/ml-?kem|kyber/.test(t)) return 'kem';
+    if (/ml-?dsa|dilithium|slh-?dsa|sphincs|falcon/.test(t)) return 'signature';
+    if (/ecdsa|eddsa|ed25519|ed448|dsa|with-?rsa|withrsa|pss/.test(t)) return 'signature';
+    if (/ecdh|ffdh|(^|[^a-z])dhe?([^a-z]|$)|x25519|x448|key-?agree|exchange/.test(t)) return 'key-agree';
+    if (/rsa|elgamal/.test(t)) return r === 'sig' ? 'signature' : 'pke';
+    if (/chacha|rc4|salsa/.test(t)) return 'stream-cipher';
+    if (/gcm|ccm|poly1305-?aes|\baead\b/.test(t)) return 'ae';
+    if (/aes|3des|des|idea|blowfish|cast|rc2|aria|camellia|sm4/.test(t)) return 'block-cipher';
+    if (f === 'hash' || /sha|md5|md4|ripemd|blake/.test(t)) return 'hash';
+    if (/secp|p-\d|curve/.test(t)) return r === 'sig' ? 'signature' : 'key-agree';
+    return 'unknown';
+  }
+  const TAH = (name, v) => ({ name: 'tahsin:' + name, value: String(v) });
   function toCBOM(a, date) {
-    const AT = { protocol: 'protocol', certificate: 'certificate', 'cipher suite': 'algorithm', algorithm: 'algorithm', key: 'related-crypto-material', asset: 'algorithm' };
+    const AT = { protocol: 'protocol', certificate: 'certificate', 'cipher suite': 'protocol', algorithm: 'algorithm', key: 'related-crypto-material', asset: 'algorithm' };
     let uuid = '00000000-0000-4000-8000-000000000000';
     try {
       const b = new Uint8Array(16); globalThis.crypto.getRandomValues(b);
@@ -3045,12 +3101,39 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
     } catch (e) {}
     return JSON.stringify({
       bomFormat: 'CycloneDX', specVersion: '1.6', serialNumber: 'urn:uuid:' + uuid, version: 1,
-      metadata: { timestamp: new Date(date + 'T00:00:00Z').toISOString(), tools: [{ vendor: 'Tahsin', name: 'tahsin-pqc-ready', version: a.version.engine }] },
-      components: a.list.map((g, i) => ({
-        type: 'cryptographic-asset', 'bom-ref': 'asset-' + (i + 1), name: g.text,
-        description: 'Tahsin readiness assessment (planning aid, not an audit): status=' + g.status + ', priority=' + g.pr + ', source=' + g.src,
-        cryptoProperties: { assetType: AT[g.type] || 'algorithm' }
-      }))
+      metadata: {
+        timestamp: new Date(date + 'T00:00:00Z').toISOString(),
+        tools: [{ vendor: 'Tahsin', name: 'tahsin-pqc-ready', version: a.version.engine }],
+        properties: [TAH('tool', 'Tahsin'), TAH('rules-date', a.version.rules), TAH('assessment', 'planning aid, not an audit')]
+      },
+      components: a.list.map((g, i) => {
+        const assetType = AT[g.type] || 'algorithm', cp = { assetType };
+        if (assetType === 'algorithm') {
+          cp.algorithmProperties = { primitive: primitiveOf(g) };
+          const p = paramOf(g.text); if (p) cp.algorithmProperties.parameterSetIdentifier = p;
+        } else if (assetType === 'protocol') {
+          const t = String(g.text || '');
+          const proto = { type: /ssh/i.test(t) ? 'ssh' : 'tls' };
+          const v = /tlsv?(1\.[0-3])|tls ?(1\.[0-3])/i.exec(t); if (v) proto.version = v[1] || v[2];
+          if (g.type === 'cipher suite') proto.cipherSuites = [{ name: t }];
+          cp.protocolProperties = proto;
+        } else if (assetType === 'certificate') {
+          cp.certificateProperties = { certificateFormat: 'X.509' };
+        } else if (assetType === 'related-crypto-material') {
+          cp.relatedCryptoMaterialProperties = { type: /private/i.test(String(g.text)) ? 'private-key' : 'public-key' };
+          const p = paramOf(g.text); if (p) cp.relatedCryptoMaterialProperties.size = Number(p) || undefined;
+        }
+        const props = [TAH('priority', g.pr), TAH('status', g.status), TAH('class', g.cls), TAH('usage-role', g.role), TAH('source', g.src)];
+        if (g.roleSrc) props.push(TAH('usage-role-source', g.roleSrc));
+        if (g.days) props.push(TAH('effort-person-days', g.days));
+        if (g.wheres && g.wheres.length) props.push(TAH('location', g.wheres.slice(0, 3).join(' | ')));
+        return {
+          type: 'cryptographic-asset', 'bom-ref': 'asset-' + (i + 1), name: g.text,
+          description: 'Tahsin readiness assessment (planning aid, not an audit): ' + g.type + ', ' + g.status + ', priority ' + g.pr + ', from ' + g.src,
+          cryptoProperties: cp,
+          properties: props.filter(x => x.value !== 'undefined' && x.value !== 'null')
+        };
+      })
     }, null, 2);
   }
   // SARIF 2.1.0 export: one result per asset, so GitHub code scanning and other SARIF readers can
