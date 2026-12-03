@@ -19,7 +19,7 @@
   // English sentence cannot drift from the rule table in src/core.js.
   const AR = {
     rsa: 'RSA', ecc: 'ECC', dh: 'Diffie-Hellman', elgamal: 'ElGamal/ECIES', dsa: 'DSA',
-    hmacmd5: 'HMAC-MD5', md5: 'MD5/MD4/MD2', sha1: 'SHA-1', sshrsa: 'ssh-rsa (RSA/SHA-1)',
+    hmacmd5: 'HMAC-MD5', hmacsha1: 'HMAC-SHA1', hmacsha2: 'HMAC-SHA-2', md5: 'MD5/MD4/MD2', sha1: 'SHA-1', sshrsa: 'ssh-rsa (RSA/SHA-1)',
     sshdss: 'ssh-dss (DSA/SHA-1، 1024 بت)', jwtnone: 'JWT alg none', des3: '3DES',
     des: 'DES/RC4/Blowfish', tlsold: 'SSL/TLS 1.0-1.1', aes128: 'AES-128', aes: 'متماثل/تجزئة',
     tls: 'TLS 1.2/1.3', pqcpre: 'اسم سابق للمعيار (Kyber/Dilithium/SPHINCS+)',

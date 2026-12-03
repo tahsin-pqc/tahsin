@@ -18,7 +18,7 @@ const ASSETS = ['RSA-2048', 'RSA-1024', 'SHA-1', 'HMAC-SHA1', 'AES-256-GCM', 'Ky
 // Every rule name the engine can print, read out of the engine itself rather than copied here: each
 // probe is classified and the names come back from the rule objects. A probe that stops producing its
 // rule fails the first test below instead of quietly weakening the others.
-const PROBES = ['RSA-2048', 'ECDSA-P256', 'FFDHE-2048', 'ElGamal', 'DSA-1024', 'HMAC-MD5', 'MD5', 'SHA-1', 'ssh-rsa', 'ssh-dss', 'JWT none', '3DES', 'DES', 'TLSv1.0', 'AES-128', 'AES-256-GCM', 'TLSv1.2', 'Kyber768', 'ML-KEM-768'];
+const PROBES = ['RSA-2048', 'ECDSA-P256', 'FFDHE-2048', 'ElGamal', 'DSA-1024', 'HMAC-MD5', 'MD5', 'SHA-1', 'ssh-rsa', 'ssh-dss', 'JWT none', '3DES', 'DES', 'TLSv1.0', 'AES-128', 'AES-256-GCM', 'TLSv1.2', 'Kyber768', 'ML-KEM-768', 'HMAC-SHA1', 'HMAC-SHA-256'];
 const NAMES = {};
 PROBES.forEach(p => (M.core.classify(p).rules || []).forEach(r => { NAMES[r.id] = r.name; }));
 
@@ -45,11 +45,16 @@ test('a rule that did not fire is never mentioned', () => {
   ASSETS.forEach(name => {
     const { g, e } = one(name);
     const fired = (g.rules || []).map(r => r.name || '');
+    // The engine's own priority sentence (prWhy) is quoted as it stands, and it names another
+    // algorithm to say it does not apply ("SHA-1's collision attacks do not break it"). The property
+    // here is about the sentence this module writes, so the quoted clause is left out of the scan -
+    // the same exclusion test 8 makes below, and prWhy is covered by the bilingual and priority tests.
+    const prose = M.explain.render(e.facts.filter(f => f.k !== 'why'), 'en');
     Object.keys(NAMES).filter(id => !(g.rules || []).some(r => r.id === id)).forEach(id => {
       const nm = NAMES[id];
       // A name that is a substring of a name that did fire cannot be told apart in prose.
       if (fired.some(f => f.includes(nm))) return;
-      assert.ok(!e.en.includes(nm), name + ': English mentions ' + nm + ', which did not fire: ' + e.en);
+      assert.ok(!prose.includes(nm), name + ': English mentions ' + nm + ', which did not fire: ' + prose);
     });
   });
 });
