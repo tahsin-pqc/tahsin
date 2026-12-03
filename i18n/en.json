@@ -571,6 +571,7 @@
     "kWX4loqkWuRK2": "The tool",
     "kWZ5AdFPphfl4": "Step 3: Rank by priority",
     "kWe_nNspMZQQ9": "<b>Asset role (signature or key exchange):</b> taken from CBOM fields when they are present, otherwise inferred from the name and labelled as such. A certificate alone does not say whether its key is only for signatures or also for key transport, so it is treated as key exchange as well as signature, and the report shows that reason under the asset.",
+    "kWhaVsEZOOyLF": "The same report cites <a href=\"https://www.federalregister.gov/documents/2026/06/25/2026-12909/securing-the-nation-against-advanced-cryptographic-attacks\" dir=\"ltr\">Executive Order 14412</a> and <a href=\"https://www.whitehouse.gov/wp-content/uploads/2026/06/m-26-15-execution-of-the-migration-to-post-quantum-cryptography.pdf\" dir=\"ltr\">OMB M-26-15</a>: PQC key establishment by 31 December 2030 and PQC signatures by 31 December 2031 for the most sensitive federal systems. None of it binds a Gulf entity.",
     "kWkgoA2rpxnJv": "Regulation",
     "kWp167fqtzoW6": "<b>JKS</b> (versions 1 and 2): aliases, entries and certificates are read, and the keystore digest (SHA-1) is checked when you enter the password. The other entry kind, a private key, is reported by presence only.",
     "kWrStuFGqZmNB": "Today: fix without waiting (P0)",
