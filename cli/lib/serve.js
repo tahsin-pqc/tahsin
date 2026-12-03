@@ -57,6 +57,10 @@ function formPage(lang, token, prefill) {
 <input id="person" name="person" type="text" required value="${esc(v.person)}">
 <label for="email">${ar ? 'بريده الإلكتروني' : 'Their email address'}</label>
 <input id="email" name="email" type="email" required value="${esc(v.email)}" dir="ltr">
+<label>${ar ? 'نوع التصريح' : 'The kind of declaration'}</label>
+<div class="row"><label style="font-weight:400"><input type="radio" name="kind" value="owner" ${v.kind === 'observer' ? '' : 'checked'}> ${ar ? 'أنا مالك النطاق' : 'I own the domain'}</label>
+<label style="font-weight:400"><input type="radio" name="kind" value="observer" ${v.kind === 'observer' ? 'checked' : ''}> ${ar ? 'مراقب خارجي: أفحص ما يراه أي زائر' : 'External observer: I check what any visitor can see'}</label></div>
+<p class="muted">${ar ? 'هذه الصفحة لا تفحص المنافذ في الحالتين: تزحف وتصافح فقط. الفرق أن التقرير يسجّل أي تصريح اخترت.' : 'This page scans no ports in either case: it crawls and makes the handshake, nothing more. The difference is which declaration the report records.'}</p>
 <label for="note">${ar ? 'ملاحظة (اختياري)' : 'Note (optional)'}</label>
 <input id="note" name="note" type="text" value="${esc(v.note)}">
 <div class="row"><div><label for="maxpages">${ar ? 'أقصى عدد صفحات' : 'Max pages'}</label><input id="maxpages" name="maxpages" type="number" min="1" max="200" value="${esc(v.maxpages || 50)}"></div>
@@ -113,10 +117,12 @@ async function runScan(fields, opts) {
   if (fields.declare !== 'on') throw new Error(lang === 'ar' ? 'لا فحص بلا تصريح: علّم خانة الإقرار.' : 'No scan without the declaration: tick the box.');
   let entry; try { entry = S.parseEntry(domain); } catch (e) { throw new Error((lang === 'ar' ? 'نطاق غير صالح: ' : 'Not a usable domain: ') + e.message); }
   if (entry.type !== 'domain' && entry.type !== 'host') throw new Error(lang === 'ar' ? 'هذه الصفحة تفحص نطاقًا أو مضيفًا، لا شبكة.' : 'This page scans a domain or a host, not a network.');
-  const consent = S.makeConsent(entry.value, fields.person, fields.email, fields.note);
+  const kind = fields.kind === 'observer' ? 'observer' : 'owner';
+  const consent = S.makeConsent(entry.value, fields.person, fields.email, fields.note, null, kind);
   const decl = S.declaration([entry], 'serve', true);
   decl.consent = [consent];
   decl.statement = S.consentStatement([consent]);
+  decl.rows = S.scopeRows(decl);
   const host0 = entry.value;
   // The form always scans the default https port; the tests point this at a local server.
   const origin = (opts && opts.origin) || 'https://' + host0;

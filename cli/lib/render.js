@@ -12,7 +12,14 @@ function html(doc, ver, fp) {
   o.push('<h2>Signature, checked when this page was made</h2><p class="' + (ver.ok ? 'ok' : 'bad') + '">' + (ver.ok ? 'ML-DSA-65 signature verifies' : 'SIGNATURE DID NOT VERIFY: do not rely on this report') + '</p>');
   o.push('<p>key_id <code>' + e(s.key_id) + '</code><br>report fingerprint (SHA-256 of canonical body) <code>' + e(fp) + '</code><br>supersedes <code>' + e(r.supersedes || 'none: first report in its chain') + '</code></p>');
   o.push('<p class="note">The key is self-issued. The signature shows this file is unedited and was made by the holder of that key. Compare key_id with one you got from the operator by another route. It does not show the findings are true or that the operator owns the scope.</p>');
-  o.push('<h2>' + (r.assessment === 'public-view' ? 'Name looked at (not declared by its operator)' : 'Scope') + '</h2><p>' + e(r.scope && r.scope.entries ? r.scope.entries.map(x => x.value).join(', ') : '') + '</p><p>' + e(r.scope && r.scope.statement || '') + '</p>');
+  {
+    // Every declared entry is printed with its type and whether a consent record exists for it, so a
+    // declared entry with no record cannot sit next to the consent sentence and read as covered.
+    const rows = (r.scope && Array.isArray(r.scope.rows) && r.scope.rows.length) ? r.scope.rows : null;
+    const kindWord = k => k === 'owner' ? 'owner' : k === 'observer' ? 'external observer' : 'none recorded';
+    const table = rows ? '<table><tr><th>declared entry</th><th>type</th><th>consent recorded</th></tr>' + rows.map(x => '<tr><td>' + e(x.entry) + '</td><td>' + e(x.entry_type) + '</td><td>' + (x.consent === 'none' ? '<b class="bad">none recorded</b>' : e(kindWord(x.consent)) + (x.person ? ' (' + e(x.person) + ')' : '')) + '</td></tr>').join('') + '</table>' : '<p>' + e(r.scope && r.scope.entries ? r.scope.entries.map(x => x.value).join(', ') : '') + '</p>';
+    o.push('<h2>' + (r.assessment === 'public-view' ? 'Name looked at (not declared by its operator)' : 'Scope') + '</h2>' + table + '<p>' + e(r.scope && r.scope.statement || '') + '</p>');
+  }
   const c = r.summary.counts || {};
   o.push('<h2>Summary</h2><p>' + ['total', 'vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].filter(k => k in c).map(k => e(k) + ' ' + e(c[k])).join(' &middot; ') + '<br>readiness ' + e(r.summary.readiness_percent) + '% &middot; overall risk ' + e(r.summary.risk_level) + '</p>');
   if (r.web && !(r.findings || []).length) o.push('<p class="note">These counts cover assets assessed from evidence you supplied, and this run assessed none. The web checks are listed below, under their own heading, and are not counted here.</p>');

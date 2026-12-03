@@ -264,3 +264,23 @@ test('entry points: a symlink named pqcheck-NAME runs NAME', () => {
   assert.equal(r.status, 0, r.stderr); assert.ok(fs.existsSync(path.join(d, 'k.json')));
   const bad = spawnSync(process.execPath, [path.join(d, 'pqcheck-nothere')], { encoding: 'utf8' }); assert.notEqual(bad.status, 0);
 });
+
+test('consent kinds: owner and external observer are recorded, printed, and an observer consent never opens a port scan', () => {
+  const sf = 'sc-kind.json', S2 = require('../cli/lib/scope');
+  assert.equal(run(['scope', 'add', 'example.org', '--scope', sf]).status, 0);
+  const bad = run(['scope', 'consent', 'example.org', '--scope', sf, '--person', 'Jo Smith', '--email', 'jo@example.org', '--type', 'boss']);
+  assert.equal(bad.status, 2); assert.match(bad.stderr, /must be one of: owner, observer/);
+  const own = run(['scope', 'consent', 'example.org', '--scope', sf, '--person', 'Jo Smith', '--email', 'jo@example.org', '--type', 'owner']);
+  assert.equal(own.status, 0); assert.match(own.stdout, /as the owner/);
+  const obs = run(['scope', 'consent', 'example.org', '--scope', sf, '--person', 'Jo Smith', '--email', 'jo@example.org', '--type', 'observer']);
+  assert.equal(obs.status, 0); assert.match(obs.stdout, /as an external observer/);
+  const d = JSON.parse(fs.readFileSync(path.join(tmp, sf), 'utf8'));
+  assert.equal(d.consent.length, 1, 'one record per entry, replaced not duplicated');
+  assert.equal(S2.consentKind(d.consent[0]), 'observer');
+  assert.equal(S2.consentKind({ entry: 'example.org' }), 'owner');
+  const host = run(['host', 'example.org', '--scope', sf, '--ports', '443']);
+  assert.equal(host.status, 2); assert.match(host.stderr, /external observer consent/); assert.match(host.stderr, /no port scan/);
+  assert.equal(run(['scope', 'add', 'other.org', '--scope', sf]).status, 0);
+  const dd = JSON.parse(fs.readFileSync(path.join(tmp, sf), 'utf8')), rows = S2.scopeRows(dd);
+  assert.deepEqual(rows.map(r => r.entry + ':' + r.consent).sort(), ['example.org:observer', 'other.org:none']);
+});

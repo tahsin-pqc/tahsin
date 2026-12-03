@@ -86,3 +86,21 @@ test('serve: the real command accepts --port N, prints one URL, and refuses a ba
     assert.match(page, /name="domain"/);
   } finally { ch.kill('SIGKILL'); }
 });
+
+test('serve: the form records which declaration was chosen, and an observer scan carries it into the report', async () => {
+  await withServer(async origin => {
+    const s = await SV.start({ port: 0 });
+    try {
+      const page = await (await fetch(s.url)).text();
+      assert.match(page, /name="kind" value="owner"/); assert.match(page, /name="kind" value="observer"/);
+      assert.match(page, /scans no ports in either case/);
+      const fields = { domain: '127.0.0.1', declare: 'on', person: 'Osama Mohamed', email: 'o@example.com', kind: 'observer', maxpages: '2', delay: '0' };
+      const r = await post(s.url + 'scan', fields);
+      assert.equal(r.status, 200);
+      const rep = JSON.parse(await (await fetch(s.url + 'report')).text());
+      assert.equal(rep.report.scope.consent[0].kind, 'observer');
+      assert.equal(rep.report.scope.rows[0].consent, 'observer');
+      assert.match(rep.report.scope.statement, /as an external observer of 127\.0\.0\.1/);
+    } finally { await s.close(); }
+  });
+});
