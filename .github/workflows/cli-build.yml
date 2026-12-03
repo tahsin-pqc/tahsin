@@ -48,7 +48,9 @@ jobs:
           say() { echo "$*" | tee -a "$S"; }
           fail() { echo "::error title=kali-deb::$*"; say "FAIL: $*"; FAILS=$((FAILS+1)); }
           # run NAME CMD... : prints the command and its output in a fold, records the exit code
-          run() { n="$1"; shift; echo "::group::\$ $*"; set +e; "$@"; rc=$?; set -e; echo "::endgroup::"; echo "$n exit=$rc"; return 0; }
+          # ann TITLE FILE: public annotation with the first 1800 bytes of FILE (annotations are readable through the API without a login)
+          ann() { printf '::notice title=%s::%s\n' "$1" "$(head -c 1800 "$2" 2>/dev/null | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}')"; }
+          run() { n="$1"; shift; echo "::group::\$ $*"; set +e; "$@" >"$n.out" 2>"$n.err"; rc=$?; set -e; cat "$n.out" "$n.err"; echo "::endgroup::"; echo "$n exit=$rc"; { echo "exit=$rc"; echo "--- stderr"; head -c 600 "$n.err"; echo "--- stdout"; head -c 600 "$n.out"; } >"$n.diag"; ann "diag-$n" "$n.diag"; return 0; }
           say "## pqcheck on Kali: real nmap, sslyze, testssl.sh, tshark against a local openssl s_server"
           say "node $(node -v); $(nmap --version | head -1); sslyze $(sslyze --help | head -1 | cut -c1-60); $(tshark --version | head -1)"
           openssl req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -days 2 -subj /CN=localhost 2>/dev/null
@@ -60,12 +62,14 @@ jobs:
           run sslyze sslyze --json_out=sslyze.json 127.0.0.1:4443
           run testssl testssl.sh --warnings off --color 0 --jsonfile testssl.json -p -S -E 127.0.0.1:4443
           run tshark sh -c "tshark -r '$GITHUB_WORKSPACE/cli/test/fixtures/tls12-server.pcap' -Y 'tls.handshake.type == 2' -T json > tshark.json"
+          for f in nmap.xml sslyze.json testssl.json tshark.json; do ls -l "$f" >>files.diag 2>&1 || echo "$f missing" >>files.diag; head -c 700 "$f" >"$f.head" 2>/dev/null || true; ann "head-$f" "$f.head"; done; ann files files.diag
           for f in nmap.xml sslyze.json testssl.json tshark.json; do [ -s "$f" ] || fail "$f was not produced by the real tool"; done
           # Each tool's file is imported on its own, and must yield the findings that target is known to have.
           check() { # file host expected-asset...
             f="$1"; h="$2"; shift 2; out="r-$f.json"
-            if [ "$f" = tshark.json ]; then pqcheck import "$f" --own "$h" --out "$out" >/dev/null || [ $? -eq 1 ] || fail "$f: import failed"
-            else pqcheck import "$f" --host "$h" --out "$out" >/dev/null || [ $? -eq 1 ] || fail "$f: import failed"; fi
+            if [ "$f" = tshark.json ]; then pqcheck import "$f" --own "$h" --out "$out" >"imp-$f.txt" 2>&1 || [ $? -eq 1 ] || fail "$f: import failed"
+            else pqcheck import "$f" --host "$h" --out "$out" >"imp-$f.txt" 2>&1 || [ $? -eq 1 ] || fail "$f: import failed"; fi
+            ann "import-$f" "imp-$f.txt"
             n=$(jq '.report.findings|length' "$out" 2>/dev/null || echo 0)
             say "- $f -> $n finding(s)"
             [ "$n" -gt 0 ] || fail "$f produced zero findings: the importer does not understand this tool's real output"
@@ -79,17 +83,18 @@ jobs:
           run probe pqcheck host 127.0.0.1 --ports 4443 --out probe.json
           jq -e '.report.findings|any(.asset=="rsaEncryption 2048")' probe.json >/dev/null || fail "probe report lacks rsaEncryption 2048"
           run all pqcheck import nmap.xml sslyze.json testssl.json --host 127.0.0.1 --out all.json
-          pqcheck verify all.json --inputs nmap.xml sslyze.json testssl.json || fail "combined report or its input hashes do not verify"
+          pqcheck verify all.json --inputs nmap.xml sslyze.json testssl.json >verify-all.txt 2>&1 || { ann verify-all verify-all.txt; fail "combined report or its input hashes do not verify"; }
           sed 's/"risk_level": "[a-z]*"/"risk_level": "x"/' all.json > tampered.json
           if pqcheck verify tampered.json >/dev/null; then fail "a tampered report verified"; fi
           pqcheck export --to msf all.json --out all.rc && say "- msf resource script: $(grep -c '^notes' all.rc) notes"
           pqcheck host example.org >/dev/null 2>&1 && fail "an undeclared host was accepted" || true
           kill %1 || true
-          mkdir -p "$GITHUB_WORKSPACE/out"; cp ./*.json ./*.xml all.rc "$GITHUB_WORKSPACE/out/" 2>/dev/null || true
+          mkdir -p "$GITHUB_WORKSPACE/out"; cp ./*.json ./*.xml ./*.rc ./*.out ./*.err ./*.diag ./*.txt ./*.log "$GITHUB_WORKSPACE/out/" 2>/dev/null || true
           say ""; say "findings in all.json:"; jq -r '.report.findings[]|"  \(.priority) \(.status) \(.asset) \(.where|join(","))"' all.json | tee -a "$S"
           if [ "$FAILS" -ne 0 ]; then say "**$FAILS check(s) FAILED**"; exit 1; fi
           say "**all checks passed**"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
         with:
           name: kali-deb-evidence
           path: |
@@ -123,14 +128,17 @@ jobs:
           chmod +x "$OUT" || true
       - name: smoke test the executable on this OS
         run: |
-          set -eux
           X="$PWD/dist/pqcheck-${{ matrix.name }}${{ matrix.exe }}"
-          cd "$(mktemp -d)"
-          "$X" version
-          "$X" doctor
-          "$X" import "$GITHUB_WORKSPACE/cli/test/fixtures/tls12-server.pcap" --own 10.0.0.9 --key ./key.json --out r.json || test $? -eq 1
-          "$X" verify r.json --key ./key.json
-          "$X" scan 127.0.0.1 --own example.org --ports 1 && exit 1 || test $? -eq 2
+          cd "$(mktemp -d)"; FAILS=0
+          # step NAME WANT_EXIT_REGEX CMD... : runs it, shows its output, and records it as a public annotation when it is not what was expected
+          step() { n="$1"; want="$2"; shift 2; set +e; "$@" >"$n.out" 2>&1; rc=$?; set -e; echo "::group::\$ $*"; cat "$n.out"; echo "::endgroup::"; echo "$n exit=$rc"
+            if ! echo "$rc" | grep -Eq "^($want)$"; then FAILS=$((FAILS+1)); printf '::error title=smoke-%s::exit=%s (wanted %s) %s\n' "$n" "$rc" "$want" "$(head -c 1500 "$n.out" | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}')"; fi; }
+          step version 0 "$X" version
+          step doctor 0 "$X" doctor
+          step import '0|1' "$X" import "$GITHUB_WORKSPACE/cli/test/fixtures/tls12-server.pcap" --own 10.0.0.9 --key ./key.json --out r.json
+          step verify 0 "$X" verify r.json --key ./key.json
+          step scope-refused 2 "$X" scan 127.0.0.1 --own example.org --ports 1
+          [ "$FAILS" -eq 0 ] || exit 1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: 'pqcheck-${{ matrix.name }}', path: 'dist/pqcheck-${{ matrix.name }}${{ matrix.exe }}' }
 
