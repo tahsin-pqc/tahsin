@@ -331,8 +331,20 @@
     return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
   };
   // CSV cell with spreadsheet formula-injection guard (cells starting with = + - @ are prefixed).
+  // Asset names come from uploaded files, so they can carry invisible characters that reorder the
+  // text on screen (bidi overrides, zero-width spaces) or raw control bytes. Strip those at ingest so
+  // a name cannot be displayed as something other than what the file says. ZWNJ/ZWJ stay: they are
+  // real letters in Arabic and Persian.
+  const BIDI = /[\u061C\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+  const CTRL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
+  // NFC first, so two spellings of the same Arabic or accented name compare equal.
+  const cleanName = s => String(s == null ? '' : s).normalize('NFC').replace(BIDI, '').replace(CTRL, '');
+  // Locations come from the same files: same cleaning, plus a length cap (a path or host name is short).
+  const cleanWhere = s => cleanName(s).slice(0, 200);
+  // Display length cap for a table cell; the full name stays in the CSV/JSON/CBOM exports.
+  const shortName = (s, n) => { s = String(s == null ? '' : s); n = n || 200; return s.length > n ? s.slice(0, n) + '…' : s; };
   const csvCell = v => { let s = String(v == null ? '' : v).replace(/\r?\n/g, ' '); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  M.util = { esc, num, csvCell };
+  M.util = { esc, num, csvCell, cleanName, cleanWhere, shortName };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 // Input parsers: CycloneDX CBOM, testssl JSON, openssl / testssl / sslscan text, plain list.
@@ -2390,7 +2402,7 @@
 // Risk engine: roles, priority, Mosca scenarios, readiness, effort, migration plan.
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
-  const P = M.core, { parseSource } = M.parsers, { num } = M.util;
+  const P = M.core, { parseSource } = M.parsers, { num, cleanName, cleanWhere } = M.util;
   const VERSION = { engine: '0.5', rules: '2026-11-30' };
 
   // Usage role: from CBOM fields when present (roleHint), else guessed from the name.
@@ -2429,7 +2441,9 @@
     st.Y = num(st.Y, 0, 50, 5); st.Z = num(st.Z, 1, 100, 10); st.Zopt = num(st.Zopt, 1, 100, 25); st.Zcons = num(st.Zcons, 1, 100, 10);
     st.team = Math.round(num(st.team, 1, 1000, 2)); st.rate = num(st.rate, 0, 1e7, 0);
     st.now = Math.round(num(st.now, 2000, 2200, new Date().getFullYear()));
-    st.org = String(st.org || '').slice(0, 120);
+    // The organisation name is free text the user types; strip bidi/control characters here too, or a
+    // pasted name can reorder the header line of the report around it.
+    st.org = cleanName(String(st.org || '')).slice(0, 120);
     st.juris = Array.isArray(st.juris) ? st.juris.map(String) : [];
     st.sources = Array.isArray(st.sources) ? st.sources : [];
     // Per-asset context the user sets in the results table: confidentiality lifetime, trust
@@ -2462,11 +2476,15 @@
       ps.errors.forEach(c => issues.push({ src: label, code: c, level: 'error' }));
       ps.warnings.forEach(c => issues.push({ src: label, code: c, level: 'warning' }));
       const lifeGiven = !(s.life == null || s.life === ''), life = num(s.life, 0, 100, 10), sens = ['high', 'medium', 'low'].includes(s.sens) ? s.sens : 'high', impact = ['high', 'medium', 'low'].includes(s.impact) ? s.impact : 'medium';
+      let stripped = 0;
       const items = ps.items.map(i => {
-        const c = P.classify(i.cname || i.text);
-        const role = i.roleHint || roleFromName(i.text);
-        const it = Object.assign({}, i, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
-        const ov = st.over[assetKey(i.text)] || {};
+        const text = cleanName(i.text), cname = cleanName(i.cname || '');
+        const where = i.where ? cleanWhere(i.where) : '';
+        if (text !== i.text || where !== (i.where || '')) stripped++;
+        const c = P.classify(cname || text);
+        const role = i.roleHint || roleFromName(text);
+        const it = Object.assign({}, i, { text, where }, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
+        const ov = st.over[assetKey(text)] || {};
         it.cl = ov.cl != null ? ov.cl : life;   // confidentiality lifetime used for ranking
         it.tl = ov.tl != null ? ov.tl : life;   // trust lifetime used for signatures
         it.ce = ov.ce || '';
@@ -2536,19 +2554,21 @@
         }
         return it;
       });
+      if (stripped) issues.push({ src: label, code: 'bidi-stripped', level: 'warning' });
       const room = MAX_TOTAL - all.length;
       if (items.length > room) { issues.push({ src: label, code: 'total-truncated', level: 'warning' }); }
       for (let k = 0; k < items.length && k < room; k++) all.push(items[k]);
       return { label, mode: ps.mode, n: items.length, life, sens, impact, longSig: !!s.longSig, sha256: String(s.sha256 || ''), bytes: s.bytes || null, streamed: !!(s.items && s.items.length && s.mode) };
     });
-    const groups = {};
+    const groups = Object.create(null);
     all.forEach(i => { const k = (i.text + '|' + i.src).toLowerCase(); const g = groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [] }); g.count++; if (i.where && g.wheres.length < 3 && !g.wheres.includes(i.where)) g.wheres.push(i.where); });
     const order = { P0: 0, P1: 1, P2: 2, P3: 3, R: 4, M: 5, none: 6 };
     const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || (b.cl + b.tl) - (a.cl + a.tl) || b.count - a.count || a.text.localeCompare(b.text));
     // Every total below counts UNIQUE assets (same name + same source merged into one row with a counter). counts.raw is the number of findings before merging.
     // Cross-source conflicts: the same asset seen in two sources that disagree about its status
     // or class. Nothing is merged and no winner is picked; the pair is reported as it stands.
-    const byAsset = {}, conflicts = [];
+    // Null-prototype maps: an asset named constructor or __proto__ is data, not a prototype slot.
+    const byAsset = Object.create(null), conflicts = [];
     list.forEach(g => { const k = assetKey(g.text); (byAsset[k] = byAsset[k] || []).push(g); });
     Object.keys(byAsset).forEach(k => {
       const gs = byAsset[k], srcs = Array.from(new Set(gs.map(g => g.src)));
@@ -2613,7 +2633,7 @@
   const monthsEn = n => n === 1 ? 'month' : 'months';
   const needAr = n => n === 1 ? 'يحتاج' : 'تحتاج';
   const needEn = n => n === 1 ? 'needs' : 'need';
-  const { esc } = M.util, { REG, NIST, CHECKED } = M.regs, P = M.core;
+  const { esc, shortName } = M.util, { REG, NIST, CHECKED } = M.regs, P = M.core;
   const ST = { verified: ['موثّق من النص الرسمي', 'Verified from official text', '#2e7d32'], partial: ['موثّق جزئيًا', 'Partly verified', '#a68a00'], unverified: ['غير موثّق', 'Unverified', '#b3261e'] };
   const SRCT = { vulnerable: ['ضعيف أمام الكمّي', 'Quantum-vulnerable', '#c2570c'], weak: ['مكسور/متقادم اليوم', 'Broken/obsolete today', '#b3261e'], review: ['للمراجعة', 'Needs review', '#a68a00'], ok: ['سليم', 'OK', '#2e7d32'], pqc: ['مقاوم للكمّي', 'Post-quantum', '#1b6ec2'], hybrid: ['هجين', 'Hybrid', '#1b6ec2'] };
   const PRN = { P0: ['P0 الآن', 'P0 Now', '#b3261e'], P1: ['P1 عاجل', 'P1 Urgent', '#c2570c'], P2: ['P2 مخطط', 'P2 Planned', '#a68a00'], P3: ['P3 لاحقًا', 'P3 Later', '#6b6b6b'], R: ['مراجعة', 'Review', '#a68a00'], M: ['مراجعة دورية', 'Periodic review', '#1b6ec2'], none: ['—', '—', '#7a7a7a'] };
@@ -2649,6 +2669,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'not-nmap': ['هذا XML لكنه ليس تقرير nmap (الجذر ليس nmaprun).', 'This is XML but not an nmap report (root element is not nmaprun).'],
     'nmap-no-tls-script': ['وُجدت منافذ TLS بلا مخرجات النصوص ssl-enum-ciphers أو ssl-cert. شغّل nmap بالخيار --script ssl-enum-ciphers,ssl-cert ليظهر ما يُعرض من الخوارزميات. الموقع يقرأ ما في الملف فقط.', 'TLS ports were found without ssl-enum-ciphers or ssl-cert script output. Run nmap with --script ssl-enum-ciphers,ssl-cert to list the algorithms offered. The site only reads what is in the file.'],
     'no-file': ['لم يتم اختيار ملف.', 'No file selected.'],
+    'bidi-stripped': ['أُزيلت محارف تحكّم بالاتجاه أو محارف غير مرئية من أسماء أصول في هذا المصدر، حتى لا يُعرض الاسم بترتيب مضلِّل. قارن الاسم بالملف الأصلي إن بدا مختلفًا.', 'Direction-control or invisible characters were removed from asset names in this source so a name cannot be displayed in a misleading order. Compare a name with the original file if it looks different.'],
     'cert-expired': ['شهادة منتهية الصلاحية. جدّدها؛ المدة في التفاصيل.', 'A certificate has expired. Renew it; details in the notice.'],
     'cert-expiring': ['شهادة تنتهي خلال 30 يومًا. خطط للتجديد الآن.', 'A certificate expires within 30 days. Plan its renewal now.'],
     'cert-bad-base64': ['كتلة شهادة PEM بترميز base64 غير صالح؛ تُركت.', 'A PEM certificate block has invalid base64; it was skipped.'],
@@ -2751,7 +2772,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
         if (stdTxt && !notes.has(stdTxt)) notes.set(stdTxt, notes.size + 1);
         const basis = g.standard ? `<br><small class="muted">${T('الأساس', 'Basis')}: [B${notes.get(stdTxt)}]${refSt}</small>` : '';
         const whyx = explainHtml(g, T, I);
-        h += `<tr><td>${pill(PRN[g.pr])}</td><td dir="ltr" class="mono">${esc(g.text).replace(/([_\-])/g, '$1<wbr>')}${g.parts && g.parts.length > 1 ? `<br><small class="muted">${g.parts.map(p => { const pst = P.classify(p[0]).status; const rl = { kex: T('تبادل مفاتيح', 'key exchange'), signature: T('توقيع', 'signature'), encryption: T('تشفير', 'encryption'), hash: T('تجزئة', 'hash') }[p[1]] || ''; const sl = { weak: T('مكسور/متقادم', 'broken'), vulnerable: T('ضعيف كمّيًا', 'quantum-vulnerable'), ok: T('سليم', 'OK'), review: T('للمراجعة', 'review'), pqc: 'PQC', hybrid: T('هجين', 'hybrid') }[pst] || T('غير مصنَّف', 'unrated'); return esc(p[0]) + ' (' + esc(rl) + ') ' + esc(sl); }).join(' · ')}</small>` : ''}${g.wheres.length ? `<br><small>${esc(g.wheres.join(' | '))}</small>` : ''}<br><small>${CLS[g.cls][I()]}${g.status === 'vulnerable' ? ' · ' + ROLE[g.role][I()] + (SRCNAME[g.roleSrc][I()] ? ' (' + SRCNAME[g.roleSrc][I()] + ')' : '') : ''}</small></td><td>${esc(g.src)}</td><td>${g.count}</td><td>${pill(SRCT[g.status])}</td><td>${esc(why)}${basis}${whyx}</td><td>${esc(fix).replace(/([\/|])/g, '$1<wbr>')}</td><td>${g.days || '—'}</td></tr>`;
+        h += `<tr><td>${pill(PRN[g.pr])}</td><td dir="ltr" class="mono">${esc(shortName(g.text)).replace(/([_\-])/g, '$1<wbr>')}${g.parts && g.parts.length > 1 ? `<br><small class="muted">${g.parts.map(p => { const pst = P.classify(p[0]).status; const rl = { kex: T('تبادل مفاتيح', 'key exchange'), signature: T('توقيع', 'signature'), encryption: T('تشفير', 'encryption'), hash: T('تجزئة', 'hash') }[p[1]] || ''; const sl = { weak: T('مكسور/متقادم', 'broken'), vulnerable: T('ضعيف كمّيًا', 'quantum-vulnerable'), ok: T('سليم', 'OK'), review: T('للمراجعة', 'review'), pqc: 'PQC', hybrid: T('هجين', 'hybrid') }[pst] || T('غير مصنَّف', 'unrated'); return esc(p[0]) + ' (' + esc(rl) + ') ' + esc(sl); }).join(' · ')}</small>` : ''}${g.wheres.length ? `<br><small>${esc(g.wheres.join(' | '))}</small>` : ''}<br><small>${CLS[g.cls][I()]}${g.status === 'vulnerable' ? ' · ' + ROLE[g.role][I()] + (SRCNAME[g.roleSrc][I()] ? ' (' + SRCNAME[g.roleSrc][I()] + ')' : '') : ''}</small></td><td>${esc(g.src)}</td><td>${g.count}</td><td>${pill(SRCT[g.status])}</td><td>${esc(why)}${basis}${whyx}</td><td>${esc(fix).replace(/([\/|])/g, '$1<wbr>')}</td><td>${g.days || '—'}</td></tr>`;
       });
       h += `</tbody></table></div>`;
       if (notes.size) h += `<div class="muted notes"><b>${T('ملاحظات الأساس', 'Basis notes')}</b><ol style="list-style:none;padding-inline-start:0;margin:4px 0">${[...notes].map(([t, i]) => `<li dir="auto">[B${i}] ${esc(t)}</li>`).join('')}</ol></div>`;
@@ -2843,7 +2864,7 @@ ${a.plan.length ? `<table><thead><tr><th>${T('الأولوية', 'Priority')}</t
 </article>`;
     };
     const body = lang === 'both' ? one('ar') + '<hr>' + one('en') : one(lang === 'en' ? 'en' : 'ar');
-    return `<!doctype html><html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tahsin - ${lang === 'en' ? 'Executive summary' : 'ملخص تنفيذي'}</title><style>
+    return `<!doctype html><html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>Tahsin - ${lang === 'en' ? 'Executive summary' : 'ملخص تنفيذي'}</title><style>
 body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;color:#16202b;line-height:1.6}
 h1{font-size:1.35rem;margin:0 0 4px}h2{font-size:1.05rem;margin:18px 0 8px;border-bottom:2px solid #f26a1b;padding-bottom:4px}
 .muted{color:#66707a;font-size:.85rem}.kpis{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.k{border:1px solid #dfe5ea;border-radius:10px;padding:10px 14px;min-width:112px}.k b{display:block;font-size:1.2rem;white-space:nowrap;overflow-wrap:normal;word-break:normal}.k b.w{font-size:1.05rem}.k span{font-size:.75rem;color:#66707a}
@@ -2912,17 +2933,21 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
   const M = root.PQCM = root.PQCM || {};
   const KEY = 'tahsin.history.v1', MAX = 20;
   function store(s) { return s || (typeof localStorage !== 'undefined' ? localStorage : null); }
+  // org is free text from localStorage: strip bidi/control characters so it cannot reorder the row.
+  const cleanStr = v => (M.util && M.util.cleanName ? M.util.cleanName(v) : String(v == null ? '' : v));
   const NUM = ['total', 'atRisk', 'vulnerable', 'weak', 'review', 'pqc', 'P0', 'P1'];
   // Rows come from localStorage, which anything on this origin can edit: coerce numbers, bound strings, drop bad rows.
   function clean(r) {
     if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
-    const o = { t: String(r.t == null ? '' : r.t).replace(/[^0-9A-Za-z:._ -]/g, '').slice(0, 30), org: String(r.org == null ? '' : r.org).slice(0, 60) };
+    const o = { t: String(r.t == null ? '' : r.t).replace(/[^0-9A-Za-z:._ -]/g, '').slice(0, 30), org: String(cleanStr(r.org)).slice(0, 60) };
     for (const k of NUM) { const n = Number(r[k]); o[k] = Number.isFinite(n) ? Math.max(0, Math.min(1e9, Math.round(n))) : 0; }
     const p = r.progress == null ? null : Number(r.progress); o.progress = Number.isFinite(p) ? Math.max(0, Math.min(100, Math.round(p))) : null;
+    ['migrated', 'need'].forEach(k => { const n = r[k] == null ? null : Number(r[k]); o[k] = n != null && Number.isFinite(n) ? Math.max(0, Math.min(1e9, Math.round(n))) : null; });
     return o;
   }
-  function load(s) { try { const v = JSON.parse((store(s) || { getItem() { return null; } }).getItem(KEY) || '[]'); return Array.isArray(v) ? v.map(clean).filter(Boolean).slice(0, MAX) : []; } catch (e) { return []; } }
-  function entry(a, date) { const c = a.counts; return { t: date, org: String(a.st.org || '').slice(0, 60), total: c.total, atRisk: c.atRisk, vulnerable: c.vulnerable, weak: c.weak, review: c.review, pqc: c.pqc + c.hybrid, P0: c.P0, P1: c.P1, progress: a.progress, level: a.level, days: a.days, Z: a.st.Z, Y: a.st.Y }; }
+  // One malformed row must not throw away the rows around it: clean each row on its own.
+  function load(s) { try { const v = JSON.parse((store(s) || { getItem() { return null; } }).getItem(KEY) || '[]'); return Array.isArray(v) ? v.slice(0, MAX).map(r => { try { return clean(r); } catch (e) { return null; } }).filter(Boolean) : []; } catch (e) { return []; } }
+  function entry(a, date) { const c = a.counts; return { t: date, org: String(a.st.org || '').slice(0, 60), total: c.total, atRisk: c.atRisk, vulnerable: c.vulnerable, weak: c.weak, review: c.review, pqc: c.pqc + c.hybrid, P0: c.P0, P1: c.P1, progress: a.progress, migrated: a.migrated == null ? null : a.migrated, need: a.need == null ? null : a.need, level: a.level, days: a.days, Z: a.st.Z, Y: a.st.Y }; }
   function save(a, date, s) { const h = load(s); h.unshift(entry(a, date)); h.length = Math.min(h.length, MAX); try { store(s).setItem(KEY, JSON.stringify(h)); return true; } catch (e) { return false; } }
   function clear(s) { try { store(s).removeItem(KEY); } catch (e) {} }
   function remove(i, s) { const h = load(s); h.splice(i, 1); try { store(s).setItem(KEY, JSON.stringify(h)); } catch (e) {} }
