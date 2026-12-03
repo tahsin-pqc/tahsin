@@ -7,13 +7,6 @@
       "locale": "ar-u-nu-latn"
     },
     {
-      "code": "de",
-      "name": "Deutsch",
-      "dir": "ltr",
-      "locale": "de-DE",
-      "test": true
-    },
-    {
       "code": "en",
       "name": "English",
       "dir": "ltr",

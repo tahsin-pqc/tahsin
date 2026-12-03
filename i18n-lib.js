@@ -68,8 +68,12 @@ function flush() {
 }
 function writeManifest() {
   fs.mkdirSync(DIR, { recursive: true });
+  // A language with meta.test is a test language: it is refused at runtime unless ?testlang=1, so it is
+  // not offered in the manifest a visitor reads. Keeping it out here is what stops a test language
+  // appearing in a production site's list of languages.
   const languages = fs.readdirSync(DIR).filter(f => /^[a-z]{2,3}\.json$/.test(f)).sort()
-    .map(f => (JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')).meta || { code: f.slice(0, -5) }));
+    .map(f => (JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')).meta || { code: f.slice(0, -5) }))
+    .filter(m => !m.test);
   fs.writeFileSync(path.join(DIR, 'languages.json'), JSON.stringify({ languages }, null, 2) + '\n');
   return languages;
 }
