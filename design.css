@@ -205,3 +205,13 @@ input[type=file]::file-selector-button:hover{background:var(--hover);border-colo
 input[type=file].vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 /* the styled label stands in for the browser's button: show where the keyboard is */
 label.fbtn:focus-within,label.fbtn:has(+input[type=file]:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+
+/* ---- brand wordmark ---- */
+/* The full wordmark ("Tahsin · تحصين") is for wide headers. On a phone it collided with the
+   language's own short name (.lgn) that sits beside it, so both drew and the Arabic landed on the
+   Latin. Show exactly one: the full wordmark when there is room, the language's own name when not. */
+.lgtxt .lgn{display:none}
+@media(max-width:560px){.lgtxt .lgw{display:none}.lgtxt .lgn{display:inline}}
+/* the brand may shrink, but it must never be pushed under the menu button */
+nav .logo{flex:0 1 auto;min-width:0}
+nav .lgtxt{min-width:0}
