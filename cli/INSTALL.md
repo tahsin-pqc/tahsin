@@ -11,15 +11,15 @@ pqcheck selftest
 
 ## Status of each route (read this first)
 
-| Route | Built here | Run on a real machine |
-|---|---|---|
-| Linux, Node script (`pqcheck.js`) | yes | run on Linux in a sandbox only |
-| Kali / Debian `.deb` | built with dpkg-deb | **never installed on real Kali or Debian** |
-| Windows `.exe` | built by GitHub Actions; its smoke test (version, doctor, import, verify, scope refusal) passed on a GitHub Windows runner | **not run on a real Windows PC by us** |
-| macOS binary | **not built in v1.21.1** (the free macOS runner did not start; no macOS asset is in this release) | no |
-| Termux (Android) | installer tested with a fake prefix | **no real device** |
+| Route | State |
+|---|---|
+| Linux, Node script (`pqcheck.js`) | built and smoke-tested by CI on a Linux runner (CI run 47164970263, green) |
+| Kali `.deb` | CI installs it in a Kali container and imports real nmap, sslyze, testssl and tshark output (same run, green). **Not yet installed by a person on a real Kali machine.** |
+| Windows `.exe` | built and smoke-tested by CI on a Windows runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Windows machine. Not code-signed.** |
+| macOS | **no native macOS build exists.** The macOS runner never started, so v1.21.1 ships without a macOS asset. Use the Node script route below. The native build is untested. |
+| Termux (Android) | installer tested with a fake prefix only. **No real device.** |
 
-There is no macOS executable in v1.21.1. On a Mac, use the Node route below (Node 18 or newer); it is the way until a later release adds the macOS asset after its job has run green. The Node route works on all three systems if you have Node 18 or newer (Node 24 or newer also tests hybrid key exchange with its own OpenSSL).
+The Node route works on Linux, Windows and macOS with Node 18 or newer (Node 24 or newer also tests hybrid key exchange with its own OpenSSL).
 
 ## Kali Linux / Debian / Ubuntu
 
@@ -39,8 +39,13 @@ If `pqcheck: command not found` after the Node route, add `~/.local/bin` to PATH
 
 ## macOS
 
-1. `brew install node` (free) or nodejs.org, then `node pqcheck.js selftest`. `sh install.sh` also works (it checks SHA-256 with shasum).
-2. v1.21.1 ships no macOS executable. It was not built or tested. Use `node pqcheck.js` as in step 1. Not tested on macOS by us.
+There is no native macOS binary in this release (the CI macOS runner did not start). Use the Node script, which is the same program:
+
+1. `brew install node` (free) or nodejs.org.
+2. Download `pqcheck.js` and `SHA256SUMS-cli.txt` from the release page, check it: `shasum -a 256 pqcheck.js` against the line for pqcheck.js.
+3. `node pqcheck.js selftest`. To get a `pqcheck` command, `PQCHECK_FILE=./pqcheck.js sh install.sh` (installs under ~/.local, checks nothing online) or `sh install.sh` (downloads pqcheck.js and verifies its SHA-256).
+
+Nothing here has been run on macOS by us. A native build, when one exists, will be unsigned and not notarised, and Gatekeeper will warn.
 
 ## Termux (Android)
 
