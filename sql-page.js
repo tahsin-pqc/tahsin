@@ -200,7 +200,7 @@ document.querySelectorAll('.smp.q').forEach(function(b){b.addEventListener('clic
 $('run').addEventListener('click',run);
 $('csv').addEventListener('click',csv);
 $('sql').addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}});
-window.addEventListener('tahsin:lang',function(){setTimeout(function(){if(lastErr!==null)failEngine(lastErr)},0)});
+document.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){setTimeout(function(){if(lastErr!==null)failEngine(lastErr)},0)})});
 function start(){enable(false);status(say('تحميل محرك SQL…','Loading the SQL engine…'));spawn()}
 if(document.readyState!=='loading')start();else document.addEventListener('DOMContentLoaded',start);
 })();`;

@@ -4,15 +4,17 @@
   'use strict';
   var M = window.PQCM, esc = M.util.esc, $ = function (id) { return document.getElementById(id); };
   var MAX_FILE = 32 * 1024 * 1024, ROWS = 500;
-  // The language layer owns the switch, the stored choice, <html lang/dir> and the title. This page
-  // only follows it: L is the active code, and a change re-renders what this page draws itself.
-  var L = (window.TahsinI18n && TahsinI18n.lang()) || 'ar';
-  function setLang(x) {
-    L = x;
-    Array.prototype.forEach.call(document.querySelectorAll('#vf option'), function (o) { o.textContent = o.getAttribute('data-' + x) || o.getAttribute('data-en'); });
+  // Language toggle, same behaviour as the other pages.
+  var L = 'ar';
+  try { var v = localStorage.getItem('tahsin.lang'); L = (v === 'ar' || v === 'en') ? v : (/^ar/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'ar' : 'en'); } catch (e) {}
+  function setLang(x, save) {
+    L = x; document.documentElement.lang = x; document.documentElement.dir = x === 'ar' ? 'rtl' : 'ltr'; document.body.dataset.lang = x;
+    document.title = document.body.getAttribute('data-t-' + x);
+    if (save) try { localStorage.setItem('tahsin.lang', x); } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll('#vf option'), function (o) { o.textContent = o.getAttribute('data-' + x); });
   }
-  setLang(L);
-  window.addEventListener('tahsin:lang', function (e) { setLang(e.detail.lang); if (D) render(); });
+  setLang(L, false);
+  Array.prototype.forEach.call(document.querySelectorAll('.lang button'), function (b) { b.onclick = function () { setLang(b.dataset.l, true); }; });
 
   function bi(ar, en) { return '<span class="ar">' + esc(ar) + '</span><span class="en">' + esc(en) + '</span>'; }
   var SCORE = { P0: 6, P1: 5, P2: 4, P3: 3, R: 2, none: 1, M: 0 };

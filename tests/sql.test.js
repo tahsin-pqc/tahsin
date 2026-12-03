@@ -4,7 +4,6 @@
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
-const { i18nFragment } = require('../i18n-lib.js');
 const { boards } = require(path.join(root, 'board.js'));
 const SQL = require(path.join(root, 'sql-page.js'));
 const html = fs.readFileSync(path.join(root, 'sql.html'), 'utf8');
@@ -25,7 +24,7 @@ for (const sql of refused) test('refuses: ' + JSON.stringify(sql.slice(0, 40)), 
 
 test('the page body and script are what the engine output renders to', () => {
   const b = boards();
-  assert.ok(html.includes(i18nFragment(SQL.bodyHtml(b), { write: false })), 'sql.html body does not match bodyHtml(boards())');
+  assert.ok(html.includes(SQL.bodyHtml(b)), 'sql.html body does not match bodyHtml(boards())');
   assert.ok(html.includes(SQL.pageScript(b)), 'sql.html script does not match pageScript(boards())');
 });
 
@@ -58,10 +57,10 @@ test('the worker parses and makes the database read-only in the engine', () => {
   assert.ok(/PRAGMA query_only = 1/.test(src), 'the worker must open the database read-only');
 });
 
-test('only the console page widens script-src, and every page keeps connect-src to its own origin', () => {
+test('only the console page widens script-src, and it keeps connect-src none', () => {
   assert.ok(/script-src [^;]*'wasm-unsafe-eval'/.test(html), 'sql.html needs wasm-unsafe-eval to compile sql.js');
   assert.ok(/worker-src 'self'/.test(html), 'sql.html needs worker-src self for its worker');
-  assert.ok(/connect-src 'self'(;|$)/.test(html), 'the console may fetch only its own language files');
+  assert.ok(/connect-src 'none'/.test(html), 'the console must not fetch anything');
   const dash = fs.readFileSync(path.join(root, 'dashboard.html'), 'utf8');
   assert.ok(!/wasm-unsafe-eval/.test(dash), 'the dashboard must not carry the console\'s wider policy');
   assert.ok(!/worker-src/.test(dash), 'the dashboard must not carry the console\'s wider policy');

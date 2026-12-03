@@ -250,7 +250,7 @@ test('both pages keep a CSP whose script hashes match their inline scripts', () 
     const h = read(f);
     const m = /Content-Security-Policy" content="([^"]*)"/.exec(h);
     assert.ok(m, f + ' has no CSP');
-    assert.ok(/connect-src 'self'(;|$)/.test(m[1]), f + ' may fetch only its own language files');
+    assert.ok(/connect-src 'none'/.test(m[1]), f + ' must make no network request');
     for (const s of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
       assert.ok(m[1].includes("'sha256-" + crypto.createHash('sha256').update(s[1], 'utf8').digest('base64') + "'"), f + ' script hash missing');
     }

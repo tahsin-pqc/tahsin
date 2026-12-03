@@ -1,12 +1,7 @@
 // Adds a Content-Security-Policy meta tag (script hashes for every inline script) and a no-referrer policy.
 // GitHub Pages cannot send HTTP headers, so a meta CSP is the available mechanism (frame-ancestors is not supported in meta).
 const crypto = require('crypto'), fs = require('fs');
-// Every page passes through the language layer first: bilingual spans become keyed data-i18n
-// elements, the runtime is inlined into <head>, and its hash lands in script-src below like any
-// other inline block.
-const { i18nify } = require('./i18n-lib.js');
 module.exports = function addCsp(html, opts) {
-  html = i18nify(html);
   opts = opts || {};
   const hashes = [];
   // Hashes cover inline scripts only: a browser ignores a hash for a script that has a src, so a page
@@ -29,10 +24,8 @@ module.exports = function addCsp(html, opts) {
   // Both are opt-in per page, so the pages that need neither keep the tighter policy.
   const extra = (opts.scriptExtra && opts.scriptExtra.length) ? opts.scriptExtra : [];
   const scriptSrc = (external ? ["'self'"] : []).concat(sri, hashes, extra).join(' ') || "'none'";
-    // connect-src always carries 'self': the language runtime fetches this site's own i18n/*.json.
-    const connect = ["'self'"].concat(opts.connect || []);
   const csp = ["default-src 'none'", 'script-src ' + scriptSrc, opts.worker ? "worker-src 'self'" : null, "style-src 'self' 'unsafe-inline'", "font-src 'self'",
-    "img-src 'self' data:", "connect-src " + connect.join(' '), "form-action 'none'", "base-uri " + (opts.base ? "'self'" : "'none'"), "object-src 'none'"].filter(Boolean).join('; ');
+    "img-src 'self' data:", "connect-src " + (opts.connect && opts.connect.length ? opts.connect.join(' ') : "'none'"), "form-action 'none'", "base-uri " + (opts.base ? "'self'" : "'none'"), "object-src 'none'"].filter(Boolean).join('; ');
   const tag = '<meta http-equiv="Content-Security-Policy" content="' + csp + '"><meta name="referrer" content="no-referrer">';
   return html.replace(/<meta charset="utf-8">/, m => m + tag);
 };

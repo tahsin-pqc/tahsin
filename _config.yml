@@ -17,11 +17,6 @@ include:
 # these three have no business being in it. The Jekyll defaults are repeated because setting
 # exclude replaces them.
 exclude:
-  # A test language is a source file, not a published one: i18n/de.json is refused at runtime unless
-  # ?testlang=1, so serving it (or naming it in i18n/languages.json) would put a language a visitor
-  # cannot pick into a production site's manifest. The file stays in the repository; only the
-  # published artifact is dropped here.
-  - i18n/de.json
   - dev-page.js
   - package.json
   - RELEASE_READINESS.md

@@ -16,19 +16,9 @@
     return o;
   }
   // One malformed row must not throw away the rows around it: clean each row on its own.
-  function load(s) {
-    try {
-      const v = JSON.parse((store(s) || { getItem() { return null; } }).getItem(KEY) || '[]');
-      if (!Array.isArray(v)) return [];
-      const seen = new Set();
-      // rows written before the one-per-day rule can still hold duplicates: keep the newest of each day
-      return v.slice(0, MAX).map(r => { try { return clean(r); } catch (e) { return null; } }).filter(Boolean).filter(r => (seen.has(r.t) ? false : (seen.add(r.t), true)));
-    } catch (e) { return []; }
-  }
+  function load(s) { try { const v = JSON.parse((store(s) || { getItem() { return null; } }).getItem(KEY) || '[]'); return Array.isArray(v) ? v.slice(0, MAX).map(r => { try { return clean(r); } catch (e) { return null; } }).filter(Boolean) : []; } catch (e) { return []; } }
   function entry(a, date) { const c = a.counts; return { t: date, org: String(a.st.org || '').slice(0, 60), total: c.total, atRisk: c.atRisk, vulnerable: c.vulnerable, weak: c.weak, review: c.review, pqc: c.pqc + c.hybrid, P0: c.P0, P1: c.P1, progress: a.progress, migrated: a.migrated == null ? null : a.migrated, need: a.need == null ? null : a.need, level: a.level, days: a.days, Z: a.st.Z, Y: a.st.Y }; }
-  // one row per day: reloading the dashboard used to append an identical row for the same date.
-  // A later scan on the same day replaces that day's row instead of stacking another one.
-  function save(a, date, s) { const h = load(s).filter(r => r.t !== String(date)); h.unshift(entry(a, date)); h.length = Math.min(h.length, MAX); try { store(s).setItem(KEY, JSON.stringify(h)); return true; } catch (e) { return false; } }
+  function save(a, date, s) { const h = load(s); h.unshift(entry(a, date)); h.length = Math.min(h.length, MAX); try { store(s).setItem(KEY, JSON.stringify(h)); return true; } catch (e) { return false; } }
   function clear(s) { try { store(s).removeItem(KEY); } catch (e) {} }
   function remove(i, s) { const h = load(s); h.splice(i, 1); try { store(s).setItem(KEY, JSON.stringify(h)); } catch (e) {} }
   M.history = { KEY, MAX, load, save, clear, remove, entry };

@@ -1,8 +1,15 @@
 /* Tahsin migration plan page: wiring only. All processing is local; the page makes no network requests. */
 (function () {
   'use strict';
-  // The language layer owns the switch and <html lang/dir>. Nothing here reads the language: every
-  // label this page writes is a bilingual pair, and the stylesheet shows the right one.
+  var l = 'ar';
+  try { var v = localStorage.getItem('tahsin.lang'); l = (v === 'ar' || v === 'en') ? v : (/^ar/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'ar' : 'en'); } catch (e) {}
+  function setLang(x, s) {
+    document.documentElement.lang = x; document.documentElement.dir = x === 'ar' ? 'rtl' : 'ltr'; document.body.dataset.lang = x;
+    document.title = document.body.getAttribute('data-t-' + x);
+    if (s) try { localStorage.setItem('tahsin.lang', x); } catch (e) {}
+  }
+  setLang(l, false);
+  [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.onclick = function () { setLang(b.dataset.l, true); }; });
 
   var P = window.TahsinMigrationPlan;
   var $ = function (id) { return document.getElementById(id); };

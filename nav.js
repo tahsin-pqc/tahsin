@@ -1,8 +1,5 @@
-const { i18nFragment } = require('./i18n-lib.js');
 // The top menu and the footer sitemap, defined once. gen-pages.js, build.js and scripts/apply-design.js
-// all render them from here, so every page carries the same links in the same order. The bilingual
-// spans pass through the language layer's fragment converter, so what every page carries is already
-// keyed data-i18n markup and the strings land in i18n/en.json and i18n/ar.json.
+// all render them from here, so every page carries the same links in the same order.
 const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
 // The module hash note: the SHA-256 of the built tahsin.mjs, printed in the footer of the pages that
 // carry it (index.html, and verify.html where the reader is already checking hashes). It cannot go on
@@ -25,7 +22,7 @@ const GROUPS = [
     ['evidence-pack.html', 'حزمة الأدلة', 'Evidence pack'], ['readiness-badge.html', 'شارة الجاهزية', 'Readiness badge']]],
   ['المعرفة', 'Learn', [
     ['docs.html', 'التوثيق', 'Docs'], ['checklist.html', 'قائمة الإصلاح', 'Checklist'], ['playbook.html', 'دليل الترحيل', 'Playbook'],
-    ['glossary.html', 'المسرد', 'Glossary'], ['faq.html', 'الأسئلة الشائعة', 'FAQ'], ['i18n.html', 'اللغات والترجمة', 'Languages and translation']]],
+    ['glossary.html', 'المسرد', 'Glossary'], ['faq.html', 'الأسئلة الشائعة', 'FAQ']]],
   ['الثقة والحقوق', 'Trust and legal', [
     ['trust.html', 'الثقة', 'Trust'], ['developers.html', 'للمطوّرين', 'Developers'], ['api.html', 'واجهة البرمجة', 'API'],
     ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright'],
@@ -36,14 +33,15 @@ const MORE = GROUPS[1][2].concat(GROUPS[3][2].filter(x => x[0] !== 'sitemap.html
 const FILE_JS = `<script>(function(){function name(el){var f=el.files,i,n=[];if(f)for(i=0;i<f.length;i++)n.push(f[i].name);return n.join('، ');}function bind(el){if(el.__fn)return;el.__fn=1;el.addEventListener('change',function(){var s=el.parentNode&&el.parentNode.querySelector('.fname');if(!s){s=document.createElement('span');s.className='fname';el.parentNode&&el.parentNode.appendChild(s);}s.textContent=name(el);s.title=name(el);});}function scan(r){if(!r.querySelectorAll)return;r.querySelectorAll('input[type=file]').forEach(bind);}if(document.readyState!=='loading')scan(document);else document.addEventListener('DOMContentLoaded',function(){scan(document);});try{new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes&&m.addedNodes.forEach(function(x){if(x.nodeType===1){if(x.matches&&x.matches('input[type=file]'))bind(x);scan(x);}});});}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})()</script>`;
 const MENU_JS = `<script>(function(){var b=document.getElementById('mbtn'),p=document.getElementById('mpanel');if(!b||!p)return;function set(o){p.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');}function close(){set(false);}b.addEventListener('click',function(e){e.stopPropagation();set(!p.classList.contains('open'));});document.addEventListener('click',function(e){if(p.classList.contains('open')&&!p.contains(e.target)&&e.target!==b&&!b.contains(e.target))close();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&p.classList.contains('open')){close();b.focus();}});p.querySelectorAll('a').forEach(function(a){a.addEventListener('click',close);});})()</script>`;
 function navHtml(file, langIds) {
+  const id = (x) => langIds ? ` id="l${x}"` : '';
   const groups = GROUPS.map(g => `<div class="mg"><b>${B(g[0], g[1])}</b>${g[2].map(n => `<a${n[0] === file ? ' class="on" aria-current="page"' : ''} href="${n[0]}">${B(n[1], n[2])}</a>`).join('')}</div>`).join('');
-  return i18nFragment(`<a class="skip" href="#main">${B('تجاوز إلى المحتوى', 'Skip to content')}</a><nav><div class="wrap"><a class="logo" href="index.html">${MARK}<span class="lgtxt"><span class="lgw">Tahsin · تحصين</span><span class="lgn ar">تحصين</span><span class="lgn en">Tahsin</span><small>${B('جاهزية التشفير الكمّي', 'Quantum readiness')}</small></span></a>` +
+  return `<a class="skip" href="#main">${B('تجاوز إلى المحتوى', 'Skip to content')}</a><nav><div class="wrap"><a class="logo" href="index.html">${MARK}<span class="lgtxt"><span class="lgw">Tahsin · تحصين</span><span class="lgn ar">تحصين</span><span class="lgn en">Tahsin</span><small>${B('جاهزية التشفير الكمّي', 'Quantum readiness')}</small></span></a>` +
     `<button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="mpanel" aria-label="القائمة Menu"><span class="mico"><span class="mbar"></span><span class="mbar"></span><span class="mbar"></span></span><span class="msr">${B('القائمة', 'Menu')}</span></button>` +
-    `<span class="sp"></span><div class="lang" id="langs" role="group" aria-label="اللغة Language"></div>` +
-    `<div class="mpanel" id="mpanel" role="dialog" aria-label="القائمة Menu"><div class="mpanel-in">${groups}</div></div></div></nav>${MENU_JS}${FILE_JS}`);
+    `<span class="sp"></span><div class="lang"><button class="lba"${id('ar')} data-l="ar">عربي</button><button class="lbe"${id('en')} data-l="en">English</button></div>` +
+    `<div class="mpanel" id="mpanel" role="dialog" aria-label="القائمة Menu"><div class="mpanel-in">${groups}</div></div></div></nav>${MENU_JS}${FILE_JS}`;
 }
 function footerHtml(file, extra) {
   const groups = GROUPS.map(g => `<div class="fg"><b>${B(g[0], g[1])}</b>${g[2].map(n => `<a${n[0] === file ? ' class="on"' : ''} href="${n[0]}">${B(n[1], n[2])}</a>`).join('')}</div>`).join('');
-  return i18nFragment(`<footer><div class="wrap"><div class="fgrid">${groups}</div>${extra || (file === 'verify.html' ? moduleNote() : '')}<div class="fbot"><span>Tahsin · تحصين</span><span>${B('أداة مجانية للاستخدام. ملفاتك تُعالج في متصفحك.', 'Free to use. Your files are processed in your browser.')}</span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div>${file === 'quantum.html' ? '<div class="fnote">' + B('الأجهزة الكمّية الحقيقية في هذه الصفحة توفّرها منصة Quantum Inspire (QuTech / جامعة دلفت). لا تؤيّد Quantum Inspire مشروع تحصين ولا ترعاه ولا تتحمّل أي مسؤولية عنه أو عن أي نشاط لطرف ثالث.', 'The real quantum hardware shown on this page is provided by Quantum Inspire (QuTech / TU Delft). Quantum Inspire does not endorse or sponsor Tahsin and takes no responsibility for Tahsin or any third-party activity.') + '</div>' : ''}</div></footer>`);
+  return `<footer><div class="wrap"><div class="fgrid">${groups}</div>${extra || (file === 'verify.html' ? moduleNote() : '')}<div class="fbot"><span>Tahsin · تحصين</span><span>${B('أداة مجانية للاستخدام. ملفاتك تُعالج في متصفحك.', 'Free to use. Your files are processed in your browser.')}</span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div>${file === 'quantum.html' ? '<div class="fnote">' + B('الأجهزة الكمّية الحقيقية في هذه الصفحة توفّرها منصة Quantum Inspire (QuTech / جامعة دلفت). لا تؤيّد Quantum Inspire مشروع تحصين ولا ترعاه ولا تتحمّل أي مسؤولية عنه أو عن أي نشاط لطرف ثالث.', 'The real quantum hardware shown on this page is provided by Quantum Inspire (QuTech / TU Delft). Quantum Inspire does not endorse or sponsor Tahsin and takes no responsibility for Tahsin or any third-party activity.') + '</div>' : ''}</div></footer>`;
 }
 module.exports = { NAV, MORE, GROUPS, MARK, navHtml, footerHtml };

@@ -9,7 +9,7 @@
     "build:wasm": "python3 -m ziglang c++ -target wasm32-freestanding -O2 -nostdlib -fno-exceptions -fno-rtti -Wl,--no-entry -Wl,--export=classify -Wl,--export=input -Wl,-z,stack-size=262144 -o classify.wasm cpp/classify.cpp",
     "test:py": "python3 -m unittest discover -s scanner && cd python && python3 -m unittest discover -s tests",
     "test": "node --test tests/*.test.js",
-    "verify": "node build-esm.js && node build.js && node gen-pages.js && node scripts/check-i18n.js && node hash-assets.js --check && node check-repro.js && node scripts/make-examples.mjs && node scripts/proof.mjs verify && node --test tests/*.test.js",
+    "verify": "node build-esm.js && node build.js && node gen-pages.js && node hash-assets.js --check && node check-repro.js && node scripts/make-examples.mjs && node scripts/proof.mjs verify && node --test tests/*.test.js",
     "bundle": "node scripts/make-bundle.mjs"
   },
   "engines": {

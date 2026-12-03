@@ -10,13 +10,7 @@ for (const f of pages) {
   test('inline scripts parse in ' + f, () => {
     const html = fs.readFileSync(path.join(root, f), 'utf8');
     const bodies = [];
-    // A <script type="application/json"> block is data the page reads, not code: the language layer
-    // keeps a page's keys in one (#kmap) so a page that builds its own blocks can name them. Parsing it
-    // as a script would report the JSON's colon as a syntax error. Only JS-typed blocks are code.
-    html.replace(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g, (m, attrs, body) => {
-      if (attrs && /\btype\s*=\s*["'](?!text\/javascript|module|application\/javascript)/i.test(attrs)) return m;
-      bodies.push(body); return m;
-    });
+    html.replace(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g, (m, body) => { bodies.push(body); return m; });
     assert.ok(bodies.length > 0, f + ' has no inline script');
     bodies.forEach((body, i) => {
       assert.doesNotThrow(() => new vm.Script(body, { filename: f + '#script' + i }),

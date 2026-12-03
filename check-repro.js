@@ -31,8 +31,6 @@ for (const line of sums) {
   const parts = line.split(/\s+/), f = parts[1];
   if (!fs.existsSync(f) || sha256(fs.readFileSync(f)) !== parts[0]) { console.error('stale hash in SHA256SUMS.txt for ' + f); bad++; }
 }
-// The English sentence lives in the language file now; the page carries its key and the Arabic.
-const trustText = fs.readFileSync('trust.html', 'utf8') + '\n' + Object.values(JSON.parse(fs.readFileSync('i18n/en.json', 'utf8')).strings).join('\n');
-if (!trustText.includes('does not prevent it')) { console.error('the trust page lost the statement of what the hashes do not do'); bad++; }
+if (!fs.readFileSync('trust.html', 'utf8').includes('does not prevent it')) { console.error('the trust page lost the statement of what the hashes do not do'); bad++; }
 if (bad) process.exit(1);
 console.log('all ' + pages.length + ' pages reproducible, fonts.css pinned, ' + sums.length + ' published hashes verified');

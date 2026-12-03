@@ -20,10 +20,11 @@
   // ---------- language ----------
   function setLang(l, keep) {
     lang = l; rlang = l; if (!keep) try { localStorage.setItem('tahsin.lang', l); } catch (e) {}
-    const d = document.documentElement; d.lang = l; d.dir = window.TahsinI18n ? TahsinI18n.dir() : (l === 'ar' ? 'rtl' : 'ltr'); document.body.dataset.lang = l;
+    const d = document.documentElement; d.lang = l; d.dir = l === 'ar' ? 'rtl' : 'ltr'; document.body.dataset.lang = l;
     document.title = TITLE[l === 'ar' ? 0 : 1];
     document.querySelectorAll('[data-ph-ar]').forEach(e => e.placeholder = e.getAttribute(l === 'ar' ? 'data-ph-ar' : 'data-ph-en'));
     document.querySelectorAll('.tip').forEach(e => e.setAttribute('aria-label', e.getAttribute(l === 'ar' ? 'data-ar' : 'data-en')));
+    $('lar').classList.toggle('on', l === 'ar'); $('len').classList.toggle('on', l === 'en');
     renderJuris(); renderSources(); renderReg(); renderHist(); renderAgility(); if (last) renderAll(); if (!last) syncRep();
     setStatus(statusKey);
   }
@@ -564,10 +565,7 @@ ${(r.tool || []).length ? `<b>${T('ماذا تغطي الأداة', 'Tool covera
   }
 
   // ---------- init ----------
-  // The switch itself belongs to the language layer: it builds the buttons, stores the choice and
-  // sets <html lang/dir> and the title. This page only re-renders what it draws itself.
-  if (window.TahsinI18n) { lang = TahsinI18n.lang(); rlang = lang; }
-  window.addEventListener('tahsin:lang', e => setLang(e.detail.lang, true));
+  $('lar').onclick = () => setLang('ar'); $('len').onclick = () => setLang('en');
   document.querySelectorAll('#go1').forEach(x => x.addEventListener('click', () => goStep(1)));
   S.push(newSrc()); renderJuris();
   setLang(lang, true); goStep(1);

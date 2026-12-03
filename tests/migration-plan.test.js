@@ -1,7 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const P = require('../migration-plan.js');
-const { enStrings } = require('./helpers');
 const mk = (asset, o) => Object.assign({ asset, type: 'protocol', status: 'vulnerable', usage_role: 'kex', priority: 'P2' }, o);
 const plan = (a, rules) => P.buildPlan(P.parseInput(JSON.stringify({ assets: a })).rows, rules);
 const idx = (pl, name) => pl.steps.find(s => s.asset === name).step;
@@ -159,7 +158,7 @@ test('the page exposes the progress, ownership and compare controls in both lang
   const ui = fs.readFileSync(path.join(dir, 'migration-plan-ui.js'), 'utf8');
   for (const id of ['owners', 'done', 'fp', 'diff', 'cmp', 'ball', 'bdoneclear', 'bcopydone', 'bcopysum', 'copyst', 'copypan', 'doneboxwrap', 'cmpst'])
     assert(page.includes('id="' + id + '"'), 'missing control #' + id);
-  const both = page + ui + '\n' + enStrings();
+  const both = page + ui;
   for (const pair of [['المالك والفرق', 'Owners and teams'], ['الخطوات المنجزة', 'Completed steps'], ['قارن بتصدير سابق', 'Compare with an earlier export'], ['المسار الحرج', 'Critical path'], ['علّم الكل كمنجز', 'Mark all done'], ['الجهد الباقي', 'Effort left'], ['هذه الصفحة تحفظ قائمة المنجز في هذا التبويب فقط', 'This page keeps the done list in this tab only'], ['قرار منتج لا ميزة ناقصة', 'a product decision, not a missing feature']])
     assert(both.includes(pair[0]) && both.includes(pair[1]), 'not bilingual: ' + pair.join(' / '));
   assert(ui.includes("'Critical path'") && ui.includes("'Effort left'"));
