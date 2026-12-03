@@ -125,6 +125,11 @@ const PAGES = {
 <div class="tool"><span class="n">08</span><h3>${B('شارة الجاهزية', 'Readiness badge')}</h3><p>${B('شارة SVG بتاريخ التقييم وعدد الأصول وبصمة التقرير، تُولَّد في المتصفح.', 'An SVG badge with the assessment date, the asset count and the report hash, generated in the browser.')}</p><a class="go" href="readiness-badge.html">${B('افتح ←', 'Open →')}</a></div>
 </div>
 <p class="muted">${B('الوحدات الثمانية مفتوحة الآن، وكل واحدة تعمل داخل متصفحك دون رفع أي شيء.', 'All eight modules are open now, and each one runs in your browser without uploading anything.')}</p>`),
+      sec('extra', 'صفحات إضافية', 'Additional pages', `
+<div class="tools">
+<div class="tool"><span class="n">+</span><h3>${B('FAEST في المتصفح', 'FAEST in the browser')}</h3><p>${B('توقيعات ما بعد كمّية من مرشح في الجولة الثالثة من عملية NIST للتواقيع الإضافية: تولّد مفتاحًا، وتوقّع، وتتحقق، وترى محاولة تلاعب مرفوضة، داخل صفحتك. ليست معيارًا، ولا تُستخدم مفاتيحها لشيء حقيقي.', 'Post-quantum signatures from a third-round candidate in NIST\'s additional signatures process: generate a key, sign, verify, and see a tampered signature rejected, inside your page. It is not a standard, and its keys are not for anything real.')}</p><a class="go" href="faest/index.html">${B('افتح ←', 'Open →')}</a></div>
+</div>
+<p class="muted">${B('الصفحة مستقلة: تعمل بقواعد أمان المحتوى الخاصة بها، وتعرض العربية والإنجليزية معًا بدل مفتاح اللغة في الموقع.', 'The page is standalone: it runs under its own content security policy and shows Arabic and English together rather than following the site language switch.')}</p>`),
     ],
   },
   'sitemap.html': {

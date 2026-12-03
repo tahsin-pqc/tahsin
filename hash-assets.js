@@ -90,6 +90,12 @@ function vendorFiles() {
 
 function publishedFiles() {
   const pages = fs.readdirSync('.').filter(f => f.endsWith('.html') && f !== 'tpl-main.html').sort();
+  // A page in its own directory (faest/index.html) is published by Pages like any other page, so it is
+  // signed like any other page: it goes in the list whether or not something links to it yet.
+  const subPages = fs.readdirSync('.', { withFileTypes: true })
+    .filter(e => e.isDirectory() && !['vendor', 'node_modules', '.git', 'tests', 'scripts', 'src', 'proof', 'docs', 'examples', 'fonts', 'i18n', 'brand', 'core', 'cpp', 'python', 'scanner', 'data'].includes(e.name))
+    .map(e => e.name + '/index.html').filter(f => fs.existsSync(f));
+  pages.push(...subPages);
   const refs = new Set();
   for (const p of pages) {
     const html = fs.readFileSync(p, 'utf8');
