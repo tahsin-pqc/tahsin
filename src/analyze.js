@@ -15,7 +15,7 @@
   // Weak (broken or deprecated) assets are not all P0. SHA-1 and 3DES/Blowfish depend on where they are used.
   // P0: MD5, DES, RC4, SSL/TLS 1.0-1.1, RSA below 2048, and SHA-1 or 3DES in signatures, certificates, TLS suites or protocols.
   // P1: SHA-1 or 3DES where the use is unknown (confirm; it becomes P0 if it protects a signature or a TLS connection).
-  // P3: HMAC-SHA1 (not collision-dependent). Rules: NIST SP 800-131A Rev.2, NIST SP 800-107 Rev.1, RFC 8996, Sweet32.
+  // P3: HMAC-SHA1 (not collision-dependent). Rules: NIST SP 800-131A Rev.2, FIPS 198-1 (current HMAC standard; NIST has proposed withdrawing it in favour of SP 800-224, still an initial public draft), RFC 8996, Sweet32.
   function weakContext(it) {
     const ids = (it.rules || []).map(r => r.id), t = String(it.text).toLowerCase().replace(/_/g, '-');
     // HMAC-MD5: a MAC, deprecated not broken (RFC 6151). P3, authenticity, never P0.

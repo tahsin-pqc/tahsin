@@ -116,9 +116,9 @@
     dh: ['quantum-vulnerable', 'public-key', 'NIST IR 8547 (final, Oct 2026; https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf): NIST-approved use deprecated after 2030 and disallowed after 2035. These are NIST dates, not legal deadlines for Gulf or Egyptian firms'],
     dsa: ['quantum-vulnerable', 'public-key', 'FIPS 186-5 (https://csrc.nist.gov/pubs/fips/186-5/final) no longer approves DSA for new signatures; see also NIST IR 8547'],
     md5: ['broken', 'hash', 'Collisions practical; do not use. RFC 6151 (https://www.rfc-editor.org/rfc/rfc6151)'],
-    hmacsha1: ['deprecated', 'hash', 'RFC 6151 and NIST SP 800-107 Rev.1: HMAC-SHA1 does not rely on collision resistance, and NIST SP 800-131A Rev.2 disallows SHA-1 for digital signatures, not for HMAC. Deprecated for margin, not broken'],
-    hmacsha2: ['classical', 'hash', 'HMAC with SHA-2 (NIST SP 800-107 Rev.1): no practical attack, and the SHA-1 collisions do not apply to it'],
-    sha1: ['deprecated', 'hash', 'Collisions demonstrated. NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final) disallows SHA-1 for digital signatures; HMAC-SHA1 is a different use (NIST SP 800-107 Rev.1)'],
+    hmacsha1: ['deprecated', 'hash', 'FIPS 198-1 (https://csrc.nist.gov/pubs/fips/198-1/final) is the current HMAC standard; NIST has proposed withdrawing it in favour of SP 800-224 (https://csrc.nist.gov/pubs/sp/800/224/ipd), which is still an initial public draft. RFC 6151 and NIST SP 800-131A Rev.2: HMAC-SHA1 does not rely on collision resistance, and SP 800-131A Rev.2 disallows SHA-1 for digital signatures, not for HMAC. Deprecated for margin, not broken'],
+    hmacsha2: ['classical', 'hash', 'HMAC with SHA-2 under FIPS 198-1 (https://csrc.nist.gov/pubs/fips/198-1/final), the current HMAC standard; a withdrawal has been proposed and its replacement SP 800-224 is in initial public draft. No practical attack, and the SHA-1 collisions do not apply to it'],
+    sha1: ['deprecated', 'hash', 'Collisions demonstrated. NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final) disallows SHA-1 for digital signatures; HMAC-SHA1 is a different use (FIPS 198-1)'],
     des: ['broken', 'symmetric', 'DES and RC4 are broken. Blowfish has a 64-bit block (Sweet32); see NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final)'],
     des3: ['deprecated', 'symmetric', '3DES is deprecated, not broken: 64-bit block (Sweet32) and NIST SP 800-131A Rev.2 disallows it after 2023. No practical key recovery'],
     hmacmd5: ['deprecated', 'hash', 'RFC 6151 (https://www.rfc-editor.org/rfc/rfc6151): the MD5 collision attacks do not break HMAC-MD5, and replacing it is not urgent. A MAC is not a signature'],
@@ -156,7 +156,7 @@
       else if (fin) pq = 'final';
       if (pq === 'stateful') std = 'NIST SP 800-208 stateful hash-based signatures (XMSS/LMS/HSS). Approved for narrow uses where the private key state can be managed; not FIPS 203/204/205 and not a stateless signature. https://csrc.nist.gov/pubs/sp/800/208/final';
       else if (pq === 'pre-standard') std = 'Pre-standard name (Kyber/Dilithium/SPHINCS+ or a draft hybrid). The final NIST standards are ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205); plan a migration to those. https://csrc.nist.gov/pubs/fips/203/final';
-      else if (pq === 'not-final') std = 'Not one of the final FIPS 203-205 algorithms. FN-DSA (Falcon, planned FIPS 206) and HQC (planned FIPS 207) were not published as final standards when last checked; sntrup is not a NIST standard. Check https://csrc.nist.gov/projects/post-quantum-cryptography before relying on it.';
+      else if (pq === 'not-final') std = 'Not one of the final FIPS 203-205 algorithms. FN-DSA (Falcon, planned FIPS 206, no draft published yet) and HQC (planned FIPS 207, no draft published yet) were not published as final standards when last checked; sntrup is not a NIST standard. Check https://csrc.nist.gov/projects/post-quantum-cryptography before relying on it.';
     }
     if (c.preStandard) {
       // Quantum-resistant in kind, but not a final standard: classed classical, never pqc.
