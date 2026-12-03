@@ -447,7 +447,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
         const gain = g.gain ? `<div class="gain"><b>${T('إن سقط هذا الأصل:', 'If this asset falls:')}</b> ${esc((g.gain[I() === 0 ? 'ar' : 'en'] || []).join(' · '))}</div>` : '';
         const edit = editable ? ctxBox(g) : '';
         if (!w && !why && !gain && !edit) return '';
-        return `<tr class="whyrow"><td colspan="8" class="small muted" style="padding-top:0;border-top:0">${w ? esc(w.text) + (w.cite ? ' — <a href="' + esc(w.cite.url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.cite.label) + '</a>' : '') : ''}${why}${gain}${edit}</td></tr>`;
+        return `<tr class="whyrow"><td colspan="8" class="small muted" style="padding-top:0;border-top:0">${w ? (I() === 0 ? M.util.ltrRuns(w.text) : esc(w.text)) + (w.cite ? ' — <a href="' + esc(w.cite.url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.cite.label) + '</a>' : '') : ''}${why}${gain}${edit}</td></tr>`;
       })();
     }).join('') || `<tr><td>${T('لا نتائج.', 'No results.')}</td></tr>`;
     // Changing a context field re-runs the analysis so the order and the reason line follow it.
