@@ -22,14 +22,16 @@ const local = ref => String(ref).split('?')[0].split('#')[0];
 // Add a line whenever a page starts loading a file from JavaScript. tests/security.test.js fails when a
 // file under vendor/ or a script at the repository root is in neither this list nor EXCLUDED below, so
 // the next runtime-loaded file cannot slip in unnamed.
+// Every version-pinned module at the repository root, read from disk rather than kept by hand: a pinned
+// URL an earlier release published keeps serving, so it stays in the manifest. A hand-kept list missed
+// one — v1.24.0's module went unsigned the moment v1.24.1 added its own line — and the security test
+// caught it only after the tag was cut, which is too late.
+const PINNED_MODULES = fs.readdirSync(__dirname).filter(f => /^tahsin-\d[^/]*\.mjs$/.test(f)).sort();
 const RUNTIME_LOADED = [
   ['tahsin.mjs', 'developer module: imported at runtime by other sites from this URL, which moves with each release'],
-  ['tahsin-0.4.0.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
-  ['tahsin-0.4.1.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
-  ['tahsin-0.4.2.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
-  ['tahsin-0.4.3.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
-  ['tahsin-0.4.4.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
-  ['tahsin-' + version + '.mjs', 'version-pinned developer module: the URL developers.html tells people to import'],
+  ...PINNED_MODULES.map(f => [f, f === 'tahsin-' + version + '.mjs'
+    ? 'version-pinned developer module: the URL developers.html tells people to import'
+    : 'version-pinned developer module: an import URL published in an earlier release and still served']),
   ['sql-worker.js', 'the SQL console starts it with new Worker(): it runs sql.js off the page thread and no tag names it'],
   ['i18n/languages.json', 'the language runtime fetches it at load: the list of languages the switch offers'],
   ['i18n/ar.json', 'the language runtime fetches it when Arabic is chosen: the Arabic strings'],
