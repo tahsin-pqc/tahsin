@@ -88,7 +88,7 @@ static bool m(int node, int pos, Cont* k) {
 }
 static bool search(Pat p, const u8* s, int len) { S = s; SL = len; for (int st = 0; st <= len; st++) if (m(p.root, st, 0)) return true; return false; }
 
-static Pat R_RSA, R_ECC, R_DH, R_DSA, R_MD5, R_SHA1, R_DES, R_TLSOLD, R_PQC, R_HYB, R_STATIC, R_JWTNONE, R_SSHOLD;
+static Pat R_RSA, R_ECC, R_DH, R_DSA, R_MD5, R_SHA1, R_HMACMD5, R_HMACSHA1, R_3DES, R_DES, R_TLSOLD, R_PQC, R_PRE, R_HYB, R_STATIC, R_JWTNONE, R_SSHOLD;
 static Pat R_OK[4];
 static bool inited = false;
 static void init() {
@@ -99,14 +99,22 @@ static void init() {
   R_DSA = compile("(^|[^a-z-])dsa([^a-z]|$)");
   R_MD5 = compile("(^|[^a-z])md-?[245]([^0-9]|$)");
   R_SHA1 = compile("(^|[^a-z])sha-?1([^0-9]|$)");
-  R_DES = compile("(^|[^a-z])(3des|des|tdea|triple-?des|rc4|rc2|arcfour|blowfish)([^a-z]|$)");
+  R_HMACMD5 = compile("hmac[- ]?md-?5");
+  R_HMACSHA1 = compile("hmac[- ]?sha-?1([^0-9]|$)");
+  // Two rules, as in JS: the 3DES rule has no boundaries (so "3deshmac" is still 3DES), the bare
+  // DES/RC4 rule does, so it cannot fire inside a longer name.
+  R_3DES = compile("(3des|tdea|triple-?des|des-?ede|cbc3)");
+  R_DES = compile("(^|[^a-z])(des|rc4|rc2|arcfour|blowfish)([^a-z]|$)");
   R_JWTNONE = compile("jwt[^a-z]none|(^|[^a-z])none[^a-z]jwt");
   R_SSHOLD = compile("(^|[^a-z])ssh-(rsa|dss)([^a-z]|$)");
   R_TLSOLD = compile("(ssl[- ]?v?[23]([^0-9]|$)|tls[- ]?v?1([^0-9.]|$|\\.[01]([^0-9.]|$)))");
   R_OK[0] = compile("aes[- ]?128");
   R_OK[1] = compile("(aes[- ]?(192|256)|chacha20|mgf1|[a-z0-9]kdf|kdf[0-9-]|sha-?(256|384|512)|sha-?3|sha3|hmac|hkdf|argon2|pbkdf2|shake)");
   R_OK[2] = compile("tls[- ]?v?1\\.[23]");
-  R_PQC = compile("(ml-?kem|kyber|ml-?dsa|dilithium|slh-?dsa|sphincs|xmss|hss[\\/_ -]?lms|lms[\\/_ -]?(sha|m32)|hss[\\/_ -]?(sha|lms)|falcon|fn-?dsa|hqc|sntrup)");
+  // Final-standard names only: Kyber, Dilithium and SPHINCS+ are pre-standard (R_PRE), matching the JS rule
+  // set, where the pqc rule does not contain them. Counting them as pqc is what made the wasm disagree.
+  R_PQC = compile("(ml-?kem|ml-?dsa|slh-?dsa|xmss|hss[\\/_ -]?lms|lms[\\/_ -]?(sha|m32)|hss[\\/_ -]?(sha|lms)|falcon|fn-?dsa|hqc|sntrup)");
+  R_PRE = compile("(kyber|dilithium|sphincs)");
   R_HYB = compile("((x25519|x448|secp\\d+r1|p-?256|p-?384|p-?521|curve25519|sntrup\\d*|ed25519|ecdsa|rsa)[-_ ]?(ml-?kem|mlkem|kyber|ml-?dsa|mldsa|dilithium)|(ml-?kem|mlkem|kyber)\\d*[-_ ]?(x25519|x448|secp\\d+r1|p-?256|p-?384|ecdh)|mlkem\\d+x25519|sntrup\\d+x25519)");
   R_STATIC = compile("^[ \t\r\n\f\v]*(aes|camellia|aria|seed)[0-9]*(-gcm)?-sha[0-9]*[ \t\r\n\f\v]*$");
 }
@@ -137,6 +145,49 @@ static int rsaSize(const u8* t, int len) {
   }
   return 0;
 }
+// maskLonger(), mirroring src/core.js: a longer name that contains a short weak token is folded to one
+// token first, so the short rule cannot fire inside it. "HMAC-MD5" is not a bare MD5, "3DES" is not DES.
+static int optsep(const u8* t, int len, int i) { return (i < len && (t[i] == '-' || t[i] == ' ')) ? 1 : 0; }
+static int mHmacMd5(const u8* t, int len, int i) {
+  if (!lit(t, len, i, "hmac")) return 0;
+  int j = i + 4; j += optsep(t, len, j);
+  if (!lit(t, len, j, "md")) return 0; j += 2; j += optsep(t, len, j);
+  return (j < len && t[j] == '5') ? j + 1 - i : 0;
+}
+static int mHmacSha1(const u8* t, int len, int i) {
+  if (!lit(t, len, i, "hmac")) return 0;
+  int j = i + 4; j += optsep(t, len, j);
+  if (!lit(t, len, j, "sha")) return 0; j += 3; j += optsep(t, len, j);
+  if (j < len && t[j] == '1' && !(j + 1 < len && isd(t[j + 1]))) return j + 1 - i;
+  return 0;
+}
+static int mSoft3(const u8* t, int len, int i) {
+  if (i < len && t[i] == '2') {
+    int k = i + 1; k += optsep(t, len, k);
+    if (lit(t, len, k, "key")) { k += 3; k += optsep(t, len, k); if (lit(t, len, k, "3des")) return k + 4 - i; }
+  }
+  if (lit(t, len, i, "3des")) return 4;
+  if (lit(t, len, i, "tdea")) return 4;
+  if (lit(t, len, i, "triple")) { int k = i + 6; k += optsep(t, len, k); if (lit(t, len, k, "des")) return k + 3 - i; }
+  if (lit(t, len, i, "des")) {
+    int k = i + 3; k += optsep(t, len, k);
+    if (lit(t, len, k, "ede")) { k += 3; if (k < len && t[k] == '3') k++; return k - i; }
+    if (lit(t, len, k, "cbc3")) return k + 4 - i;
+  }
+  return 0;
+}
+typedef int (*Matcher)(const u8*, int, int);
+static int applyMask(const u8* in, int len, u8* out, int cap, Matcher fn, const char* rep) {
+  int n = 0, i = 0;
+  while (i < len) {
+    int m = fn(in, len, i);
+    if (m > 0) { for (int k = 0; rep[k] && n < cap; k++) out[n++] = (u8)rep[k]; i += m; }
+    else { if (n < cap) out[n++] = in[i]; i++; }
+  }
+  return n;
+}
+static u8 mask1[4096], mask2[4096], mask3[4096];
+
 static u8 buf[4096], buf2[4096];
 extern "C" {
   u8* input() { return buf; }
@@ -149,15 +200,25 @@ extern "C" {
     int tl = len; const u8* text = t;
     // static-RSA OpenSSL suite names are prefixed before classification
     if (search(R_STATIC, low, len)) { const char* pre = "rsa key exchange "; int pl = 17; for (int i = 0; i < len && i + pl < 4000; i++) buf2[pl + i] = t[i]; for (int i = 0; i < pl; i++) buf2[i] = (u8)pre[i]; tl = len + pl; text = buf2; }
-    bool rsa = search(R_RSA, text, tl), ecc = search(R_ECC, text, tl), dh = search(R_DH, text, tl), dsa = search(R_DSA, text, tl);
-    bool md5 = search(R_MD5, text, tl), sha1 = search(R_SHA1, text, tl), des = search(R_DES, text, tl), old = search(R_TLSOLD, text, tl), jwtnone = search(R_JWTNONE, text, tl), sshold = search(R_SSHOLD, text, tl);
-    bool ok = search(R_OK[0], text, tl) || search(R_OK[1], text, tl) || search(R_OK[2], text, tl);
-    bool pqc = search(R_PQC, text, tl);
-    bool vuln = rsa || ecc || dh || dsa, weak = md5 || sha1 || des || old || jwtnone || sshold;
-    if (!(vuln || weak || ok || pqc)) return jwtnone ? 5 : 0;
-    if (pqc && vuln) return search(R_HYB, text, tl) ? 3 : 0;
+    // Rule matching runs on the masked copy; rsaSize() below reads the unmasked text, as in JS.
+    int n1 = applyMask(text, tl, mask1, 4000, mHmacMd5, "hmacmd5");
+    int n2 = applyMask(mask1, n1, mask2, 4000, mHmacSha1, "hmacsha1");
+    int mtl = applyMask(mask2, n2, mask3, 4000, mSoft3, "tripledes");
+    const u8* mtext = mask3;
+    bool rsa = search(R_RSA, mtext, mtl), ecc = search(R_ECC, mtext, mtl), dh = search(R_DH, mtext, mtl), dsa = search(R_DSA, mtext, mtl);
+    bool md5 = search(R_MD5, mtext, mtl), sha1 = search(R_SHA1, mtext, mtl), des = search(R_DES, mtext, mtl) || search(R_3DES, mtext, mtl), old = search(R_TLSOLD, mtext, mtl), jwtnone = search(R_JWTNONE, mtext, mtl), sshold = search(R_SSHOLD, mtext, mtl);
+    bool hmacmd5 = search(R_HMACMD5, mtext, mtl), hmacsha1 = search(R_HMACSHA1, mtext, mtl);
+    bool ok = search(R_OK[0], mtext, mtl) || search(R_OK[1], mtext, mtl) || search(R_OK[2], mtext, mtl);
+    bool pqc = search(R_PQC, mtext, mtl);
+    // A pre-standard name (Kyber/Dilithium/SPHINCS+) is never counted as pqc: it is review, so it cannot
+    // report an asset as done or raise the readiness percentage. Mirrors classify0() in src/core.js.
+    bool pre = search(R_PRE, mtext, mtl);
+    bool vuln = rsa || ecc || dh || dsa, weak = md5 || sha1 || des || old || jwtnone || sshold || hmacmd5 || hmacsha1;
+    if (!(vuln || weak || ok || pqc || pre)) return jwtnone ? 5 : 0;
+    if ((pqc || pre) && vuln) return search(R_HYB, mtext, mtl) ? 3 : 0;
     if (weak) return 5;
     if (vuln) { int n = rsaSize(text, tl); return (n && n < 2048) ? 5 : 4; }
+    if (pre && !pqc) return 0;
     if (pqc) return 2;
     return 1;
   }
