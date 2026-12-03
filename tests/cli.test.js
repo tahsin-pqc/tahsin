@@ -245,3 +245,22 @@ test('build: the single file has exactly one shebang line, even from CRLF source
   assert.equal(out.split('\n').filter(l => l.startsWith('#!')).length, 1);
   assert.equal(cp.execFileSync(process.execPath, [path.join(tmpd, 'dist', 'pqcheck.js'), 'version']).toString().startsWith('pqcheck '), true);
 });
+
+test('entry points: the alias list, packaging/commands.txt, completions and the help text name the same commands', () => {
+  const root = path.join(__dirname, '..'), main = fs.readFileSync(path.join(root, 'cli', 'main.js'), 'utf8');
+  const alias = /const ALIASES = '([^']+)'/.exec(main)[1].split(' '), file = fs.readFileSync(path.join(root, 'packaging', 'commands.txt'), 'utf8').split('\n').filter(Boolean);
+  assert.deepEqual(alias, file);
+  const help = run(['help']).stdout, shown = [...help.matchAll(/^  ([a-z][a-z-]+)[ |]/gm)].map(m => m[1]).filter(c => !['version', 'help'].includes(c));
+  for (const c of shown) assert.ok(alias.includes(c), c + ' is in the help but has no pqcheck-' + c + ' entry point');
+  for (const c of alias) assert.ok(shown.includes(c), c + ' has an alias but is not in the help');
+  assert.ok(fs.readFileSync(path.join(root, 'packaging', 'install.sh'), 'utf8').includes('CMDS="' + alias.join(' ') + '"'), 'install.sh list differs');
+  for (const f of ['completions/pqcheck.bash', 'completions/_pqcheck']) assert.ok(fs.readFileSync(path.join(root, 'packaging', f), 'utf8').includes(alias.join(' ')), f + ' list differs');
+  assert.ok(fs.readFileSync(path.join(root, 'packaging', 'man', 'pqcheck.1'), 'utf8').includes('pqcheck-update-check'));
+});
+
+test('entry points: a symlink named pqcheck-NAME runs NAME', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'alias-')), src = path.join(__dirname, '..', 'cli', 'main.js'), l = path.join(d, 'pqcheck-keygen');
+  fs.symlinkSync(src, l); const r = spawnSync(process.execPath, [l, '--key', path.join(d, 'k.json')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr); assert.ok(fs.existsSync(path.join(d, 'k.json')));
+  const bad = spawnSync(process.execPath, [path.join(d, 'pqcheck-nothere')], { encoding: 'utf8' }); assert.notEqual(bad.status, 0);
+});

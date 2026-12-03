@@ -5,6 +5,8 @@ const { M, PQ, pkg } = require('./lib/engine');
 const { sha256, clean } = require('./lib/util');
 const S = require('./lib/scope'), R = require('./lib/report'), I = require('./lib/importers'), D = require('./lib/deps'), msf = require('./lib/msf');
 const VAL = new Set(['person', 'email', 'note', 'width', 'config', 'hours-per-site', 'out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years', 'max-pages', 'delay-ms', 'expiry-warn-days', 'max-chain']);
+// every command that gets a pqcheck-NAME entry point; a test keeps this equal to packaging/commands.txt and to the help text
+const ALIASES = 'scan host web look osint import export verify scope selftest doctor keygen dash chain diff config report repo update-check'.split(' ');
 function args(argv) {
   const pos = [], o = {};
   for (let i = 0; i < argv.length; i++) { const a = argv[i];
@@ -102,7 +104,10 @@ async function collect(a, files, scopeCtx, hostOpt) {
 const dsum = async () => (await D.check());
 function missingFrom(dep, used) { return dep.filter(d => !d.found && !used.has(d.id)).map(d => ({ tool: d.id, would_add: d.adds })); }
 async function main() {
-  const a = args(process.argv.slice(2)); let cmd = a.pos.shift();
+  const a = args(process.argv.slice(2));
+  // pqcheck-scan, pqcheck-web ... are symlinks to this file: the name they were started under picks the command
+  const alias = /^pqcheck-([a-z-]+?)(\.js)?$/.exec(path.basename(process.argv[1] || '')); if (alias && ALIASES.includes(alias[1])) a.pos.unshift(alias[1]);
+  let cmd = a.pos.shift();
   const CFG = require('./lib/config'); let cfg; try { cfg = CFG.load(a.one('config')); } catch (e) { die(e.message); }
   if (!['config', 'version', 'help', undefined].includes(cmd)) Object.keys(cfg.values).forEach(k => { if (!a.has(k)) a.o[k] = [String(cfg.values[k])]; });
   if (cmd === 'config') {

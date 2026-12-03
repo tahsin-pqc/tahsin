@@ -2,7 +2,7 @@
 _pqcheck() {
   local cur prev cmds
   cur="${COMP_WORDS[COMP_CWORD]}"; prev="${COMP_WORDS[COMP_CWORD-1]}"
-  cmds="host scan import osint verify export scope keygen doctor version help"
+  cmds="scan host web look osint import export verify scope selftest doctor keygen dash chain diff config report repo update-check version help"
   if [ "$COMP_CWORD" -eq 1 ]; then COMPREPLY=( $(compgen -W "$cmds" -- "$cur") ); return; fi
   case "$prev" in
     --out|--scope|--key|--previous|--import|--inputs) COMPREPLY=( $(compgen -f -- "$cur") ); return;;

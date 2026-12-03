@@ -1,4 +1,4 @@
-.TH PQCHECK 1 "December 2026" "pqcheck 1.21.1" "Tahsin PQC readiness"
+.TH PQCHECK 1 "December 2026" "pqcheck 1.24.2" "Tahsin PQC readiness"
 .SH NAME
 pqcheck \- post-quantum cryptography readiness, from evidence you already hold, as a signed report
 .SH SYNOPSIS
@@ -12,6 +12,8 @@ The report can be checked offline with
 and, by someone else, with openssl and coreutils.
 .PP
 Tahsin never scans, probes or reports on a host outside the scope you declare. It contains no exploit, payload or post-exploitation code.
+.SH ENTRY POINTS
+Every command is also installed as its own program: \fBpqcheck-scan\fR, \fBpqcheck-host\fR, \fBpqcheck-web\fR, \fBpqcheck-look\fR, \fBpqcheck-osint\fR, \fBpqcheck-import\fR, \fBpqcheck-export\fR, \fBpqcheck-verify\fR, \fBpqcheck-scope\fR, \fBpqcheck-selftest\fR, \fBpqcheck-doctor\fR, \fBpqcheck-keygen\fR, \fBpqcheck-dash\fR, \fBpqcheck-chain\fR, \fBpqcheck-diff\fR, \fBpqcheck-config\fR, \fBpqcheck-report\fR, \fBpqcheck-repo\fR, \fBpqcheck-update-check\fR. \fBpqcheck-scan HOST\fR is exactly \fBpqcheck scan HOST\fR. \fBpqcheck-verify-install\fR (Debian package only) runs every command once and prints what happened.
 .SH COMMANDS
 .TP
 .B scan \fITARGET\fR...
