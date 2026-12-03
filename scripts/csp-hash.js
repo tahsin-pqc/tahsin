@@ -5,6 +5,9 @@ for (const f of process.argv.slice(2)) {
   let s = fs.readFileSync(f, 'utf8');
   const hashes = [];
   s.replace(/<script>([\s\S]*?)<\/script>/g, (m, body) => { hashes.push("'sha256-" + crypto.createHash('sha256').update(body, 'utf8').digest('base64') + "'"); return m; });
-  const out = s.replace(/script-src [^;"]*/, hashes.length ? 'script-src ' + hashes.join(' ') : "script-src 'self'");
+  // Keep 'self' when the page loads its own src/ scripts, and never list the same hash twice.
+  const uniq = [...new Set(hashes)];
+  const self = /<script[^>]*\ssrc=/.test(s) ? "'self' " : '';
+  const out = s.replace(/script-src [^;"]*/, 'script-src ' + self + (uniq.length ? uniq.join(' ') : (self ? '' : "'none'")).trim());
   if (out !== s) { fs.writeFileSync(f, out); console.log(f, 'updated', hashes.length); } else console.log(f, 'unchanged', hashes.length);
 }
