@@ -27,6 +27,9 @@
     { id: 'md5', re: /(^|[^a-z])md-?[245]([^0-9]|$)/, kind: 'weak', sev: 4, name: 'MD5/MD4/MD2',
       why: ['Broken today, no quantum computer needed.', 'مكسورة اليوم دون حاجة لحاسوب كمّي.'],
       fix: ['SHA-256 or SHA-3.', 'استخدم SHA-256 أو SHA-3.'] },
+    { id: 'hmacsha1', re: /hmac[-_ ]?sha-?1(?!\d)/, kind: 'weak', sev: 4, name: 'HMAC-SHA1',
+      why: ['HMAC-SHA1 is a message authentication code, not a signature. SHA-1\'s collision attacks do not break HMAC-SHA1 the way they break signatures: the reason to move is deprecation and margin, not a demonstrated attack on the MAC.', 'HMAC-SHA1 رمز مصادقة رسالة لا توقيع. هجمات التصادم على SHA-1 لا تكسر HMAC-SHA1 كما تكسر التوقيعات: سبب الانتقال هو التقادم وهامش الأمان، لا هجوم مُثبت على الرمز.'],
+      fix: ['Move to HMAC-SHA-256 where the protocol allows it. Deprecated, not broken today.', 'انتقل إلى HMAC-SHA-256 حيث يسمح البروتوكول. متقادم وليس مكسورًا اليوم.'] },
     { id: 'sha1', re: /(^|[^a-z])sha-?1([^0-9]|$)/, kind: 'weak', sev: 4, name: 'SHA-1',
       why: ['Collisions are practical today. Not safe for signatures.', 'التصادمات عملية اليوم. غير آمنة للتوقيعات.'],
       fix: ['SHA-256/384 or SHA-3.', 'SHA-256/384 أو SHA-3.'] },
@@ -48,6 +51,8 @@
     { id: 'tlsold', re: /(ssl[- ]?v?[23]([^0-9]|$)|tls[- ]?v?1(\.[01])?([^0-9.]|$))/, kind: 'weak', sev: 4, name: 'SSL/TLS 1.0-1.1',
       why: ['Obsolete protocol version.', 'إصدار بروتوكول قديم ومتقادم.'],
       fix: ['TLS 1.3 (with hybrid PQC groups when your stack supports them).', 'TLS 1.3 (مع المجموعات الهجينة PQC عندما يدعمها نظامك).'] },
+    { id: 'hmacsha2', re: /hmac[-_ ]?sha-?(?:2[-_ ]?)?(256|384|512)/, kind: 'ok', sev: 0, name: 'HMAC-SHA-2',
+      why: ['HMAC-SHA-256 is a message authentication code over SHA-2: no practical attack today, and the SHA-1 collisions do not apply to it.', 'HMAC-SHA-256 رمز مصادقة رسالة على SHA-2: لا هجوم عملي اليوم، وتصادمات SHA-1 لا تنطبق عليه.'], fix: ['No action.', 'لا إجراء.'] },
     { id: 'aes128', re: /aes[- ]?128/, kind: 'ok', sev: 1, name: 'AES-128',
       why: ['Grover halves the generic key-search margin of AES-128, and NIST still approves AES-128. That margin does not shrink with how long the data is stored: the search happens when the machine exists, not while the ciphertext sits on disk, so the harvest-now-decrypt-later clock does not apply to a symmetric cipher. It applies to RSA and ECC, whose keys are recovered after the fact.', 'خوارزمية جروفر تُنصّف هامش البحث الشامل عن مفتاح AES-128، وNIST ما زالت تقبل AES-128. هذا الهامش لا يتقلّص بطول مدة التخزين: البحث يحدث حين يوجد الحاسوب لا أثناء جلوس النص المشفّر على القرص، فساعة «الجمع الآن وفك التشفير لاحقًا» لا تنطبق على شيفرة متناظرة. تنطبق على RSA وECC التي تُستعاد مفاتيحها بعد التقاطها.'],
       fix: ['AES-256 as defence in depth, and where a policy or CNSA 2.0 requires it. Long storage is not the reason: AES-128 is not made weaker by it.', 'AES-256 كاحتياط مضاعف، وحيث تفرضه سياسة أو CNSA 2.0. طول التخزين ليس السبب: AES-128 لا تصبح أضعف به.'] },
@@ -73,9 +78,16 @@
   // Known hybrid constructs (classical + PQC combined in one named mechanism), not just two names in one string.
   const HYBRID = /(x25519|x448|secp\d+r1|p-?256|p-?384|p-?521|curve25519|sntrup\d*|ed25519|ecdsa|rsa)[-_ ]?(ml-?kem|mlkem|kyber|ml-?dsa|mldsa|dilithium)|(ml-?kem|mlkem|kyber)\d*[-_ ]?(x25519|x448|secp\d+r1|p-?256|p-?384|ecdh)|mlkem\d+x25519|sntrup\d+x25519/;
 
+  // A rule that matches a short token also matches it inside a longer name: "3DES" contains "DES",
+  // "HMAC-MD5" contains "MD5", so the broken-ciphers rule and the MD5 rule used to fire on assets
+  // that are neither broken DES nor a bare MD5, and the report then showed the broken sentence and
+  // the remove-it fix for a 3DES suite. Fold those longer names to one token before the rules run:
+  // the 3DES rule and the HMAC-MD5 rule still match it, and the shorter rules no longer do.
+  const SOFT3 = /2-?key-?3des|3des|tdea|triple[-_ ]?des|des[-_ ]?ede3?|des[-_ ]?cbc3/g;
+  const maskLonger = t => t.replace(/hmac[-_ ]?md-?5/g, 'hmacmd5').replace(/hmac[-_ ]?sha-?1(?!\d)/g, 'hmacsha1').replace(SOFT3, 'tripledes');
   function classify0(text) {
     const t = norm(text);
-    const hits = R.filter(r => r.re.test(t));
+    const hits = R.filter(r => r.re.test(maskLonger(t)));
     if (!hits.length) return { status: 'review', sev: 2, rules: [], name: text };
     const hasPqc = hits.some(h => h.kind === 'pqc');
     const vuln = hits.filter(h => h.kind === 'vuln'), weak = hits.filter(h => h.kind === 'weak');
@@ -107,7 +119,9 @@
     dh: ['quantum-vulnerable', 'public-key', 'NIST IR 8547 (final, Oct 2026; https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf): NIST-approved use deprecated after 2030 and disallowed after 2035. These are NIST dates, not legal deadlines for Gulf or Egyptian firms'],
     dsa: ['quantum-vulnerable', 'public-key', 'FIPS 186-5 (https://csrc.nist.gov/pubs/fips/186-5/final) no longer approves DSA for new signatures; see also NIST IR 8547'],
     md5: ['broken', 'hash', 'Collisions practical; do not use. RFC 6151 (https://www.rfc-editor.org/rfc/rfc6151)'],
-    sha1: ['deprecated', 'hash', 'Collisions demonstrated. NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final) disallows SHA-1 for digital signatures; HMAC-SHA1 is a different use (NIST SP 800-107 Rev.1)'],
+    hmacsha1: ['deprecated', 'hash', 'FIPS 198-1 (https://csrc.nist.gov/pubs/fips/198-1/final) is the current HMAC standard; NIST has proposed withdrawing it in favour of SP 800-224 (https://csrc.nist.gov/pubs/sp/800/224/ipd), which is still an initial public draft. RFC 6151 and NIST SP 800-131A Rev.2: HMAC-SHA1 does not rely on collision resistance, and SP 800-131A Rev.2 disallows SHA-1 for digital signatures, not for HMAC. Deprecated for margin, not broken'],
+    hmacsha2: ['classical', 'hash', 'HMAC with SHA-2 under FIPS 198-1 (https://csrc.nist.gov/pubs/fips/198-1/final), the current HMAC standard; a withdrawal has been proposed and its replacement SP 800-224 is in initial public draft. No practical attack, and the SHA-1 collisions do not apply to it'],
+    sha1: ['deprecated', 'hash', 'Collisions demonstrated. NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final) disallows SHA-1 for digital signatures; HMAC-SHA1 is a different use (FIPS 198-1)'],
     des: ['broken', 'symmetric', 'DES and RC4 are broken. Blowfish has a 64-bit block (Sweet32); see NIST SP 800-131A Rev.2 (https://csrc.nist.gov/pubs/sp/800/131/a/r2/final)'],
     des3: ['deprecated', 'symmetric', '3DES is deprecated, not broken: 64-bit block (Sweet32) and NIST SP 800-131A Rev.2 disallows it after 2023. No practical key recovery'],
     hmacmd5: ['deprecated', 'hash', 'RFC 6151 (https://www.rfc-editor.org/rfc/rfc6151): the MD5 collision attacks do not break HMAC-MD5, and replacing it is not urgent. A MAC is not a signature'],
@@ -145,7 +159,7 @@
       else if (fin) pq = 'final';
       if (pq === 'stateful') std = 'NIST SP 800-208 stateful hash-based signatures (XMSS/LMS/HSS). Approved for narrow uses where the private key state can be managed; not FIPS 203/204/205 and not a stateless signature. https://csrc.nist.gov/pubs/sp/800/208/final';
       else if (pq === 'pre-standard') std = 'Pre-standard name (Kyber/Dilithium/SPHINCS+ or a draft hybrid). The final NIST standards are ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205); plan a migration to those. https://csrc.nist.gov/pubs/fips/203/final';
-      else if (pq === 'not-final') std = 'Not one of the final FIPS 203-205 algorithms. FN-DSA (Falcon, planned FIPS 206) and HQC (planned FIPS 207) were not published as final standards when last checked; sntrup is not a NIST standard. Check https://csrc.nist.gov/projects/post-quantum-cryptography before relying on it.';
+      else if (pq === 'not-final') std = 'Not one of the final FIPS 203-205 algorithms. FN-DSA (Falcon, planned FIPS 206, no draft published yet) and HQC (planned FIPS 207, no draft published yet) were not published as final standards when last checked; sntrup is not a NIST standard. Check https://csrc.nist.gov/projects/post-quantum-cryptography before relying on it.';
     }
     if (c.preStandard) {
       // Quantum-resistant in kind, but not a final standard: classed classical, never pqc.
@@ -1383,6 +1397,7 @@
   const IR = { label: 'NIST IR 8547 (final, Oct 2026)', url: 'https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf' };
   const F186 = { label: 'NIST FIPS 186-5', url: 'https://csrc.nist.gov/pubs/fips/186-5/final' };
   const SP131 = { label: 'NIST SP 800-131A Rev.2', url: 'https://csrc.nist.gov/pubs/sp/800/131/a/r2/final' };
+  const FIPS198 = { label: 'NIST FIPS 198-1 (HMAC)', url: 'https://csrc.nist.gov/pubs/fips/198-1/final' };
   const RFC6151 = { label: 'RFC 6151', url: 'https://www.rfc-editor.org/rfc/rfc6151' };
   const RFC9142 = { label: 'RFC 9142', url: 'https://www.rfc-editor.org/rfc/rfc9142' };
   const RFC8996 = { label: 'RFC 8996', url: 'https://www.rfc-editor.org/rfc/rfc8996' };
@@ -1461,6 +1476,16 @@
       quantum: 'none', nist: { status: 'hmac-md5', cite: RFC6151, disallow: '' },
       replace: ['HMAC-SHA-256 عند الإمكان؛ الأمر ليس عاجلًا، والمصادقة ليست توقيعًا', 'HMAC-SHA-256 when convenient; not urgent, and a MAC is not a signature']
     },
+    hmacsha1: {
+      primitive: ['رمز مصادقة رسالة (HMAC-SHA1)', 'message authentication code (HMAC-SHA1)'],
+      quantum: 'none', nist: { status: 'hmac-sha1', cite: FIPS198, disallow: '' },
+      replace: ['HMAC-SHA-256 حيث يسمح البروتوكول؛ متقادم وليس مكسورًا اليوم', 'HMAC-SHA-256 where the protocol allows it; deprecated, not broken today']
+    },
+    hmacsha2: {
+      primitive: ['رمز مصادقة رسالة (HMAC-SHA-2)', 'message authentication code (HMAC-SHA-2)'],
+      quantum: 'none', nist: { status: 'hmac-sha2', cite: FIPS198, disallow: '' },
+      replace: ['لا إجراء', 'No action']
+    },
     pqcpre: {
       primitive: ['اسم مقاوم للكمّي قبل المعيار النهائي (Kyber/Dilithium/SPHINCS+)', 'pre-standard post-quantum name (Kyber/Dilithium/SPHINCS+)'],
       quantum: 'none', nist: { status: 'pre-standard', cite: F203, disallow: '' },
@@ -1515,9 +1540,11 @@
     if (s === 'final-standard') return ['معيار نهائي منشور من NIST (FIPS 203/204/205، أغسطس 2024)', 'published final NIST standard (FIPS 203/204/205, August 2024)'];
     if (s === 'stateful-standard') return ['NIST SP 800-208: توقيعات حالة (XMSS/LMS/HSS) معتمدة لاستخدامات محدودة تشترط إدارة حالة المفتاح؛ ليست FIPS 203/204/205', 'NIST SP 800-208 stateful hash-based signatures (XMSS/LMS/HSS): approved for narrow uses that require key-state management; not FIPS 203/204/205'];
     if (s === 'pre-standard') return ['اسم ما قبل المعيار: Kyber وDilithium وSPHINCS+ تغيّرت أسماؤها ومقاييسها قبل النشر؛ المعايير النهائية هي ML-KEM (FIPS 203) وML-DSA (FIPS 204) وSLH-DSA (FIPS 205)', 'pre-standard name: Kyber, Dilithium and SPHINCS+ changed before publication; the final standards are ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205)'];
-    if (s === 'not-final') return ['ليس معيارًا نهائيًا: Falcon هو FN-DSA (مسودة FIPS 206)، وHQC اختير للتوحيد ولم يُنشر بعد، وsntrup ليس خطة NIST', 'not a final standard: Falcon is FN-DSA (draft FIPS 206), HQC was selected for standardization and is not published yet, and sntrup is not a NIST scheme'];
+    if (s === 'not-final') return ['ليس معيارًا نهائيًا: Falcon هو FN-DSA (FIPS 206، قيد الإعداد ولم تُنشر مسودته بعد)، وHQC اختير للتوحيد وسيصدر في FIPS 207 ولم تُنشر مسودته بعد، وsntrup ليس خطة NIST', 'not a final standard: Falcon is FN-DSA (FIPS 206, in development and no draft published yet), HQC was selected for standardization and will be FIPS 207 (no draft published yet), and sntrup is not a NIST scheme'];
     if (s === 'hybrid-composite') return ['NIST IR 8547 §3.2.1: التركيب الهجين مسموح حتى لو كان أحد المدخلين غير معتمد، ويبقى آمنًا ما دام أحد المكوّنين آمنًا؛ ويُخطَّط لانتقال ثانٍ إلى PQC وحده', 'NIST IR 8547 §3.2.1: the composite is allowed even if one input is not approved, and stays secure while at least one component is secure; plan a second transition to PQC-only'];
     if (s === 'no-nist-date') return ['NIST IR 8547 لا يعطي تاريخًا لهذه الخوارزمية (جداوله تذكر ECDH/MQV وRSA)؛ هي مكسورة أمام Shor بلا موعد رسمي', 'NIST IR 8547 gives no transition date for this algorithm (its tables cover ECDH/MQV and RSA); it is broken by Shor with no official date'];
+    if (s === 'hmac-sha1') return ['FIPS 198-1 هو معيار HMAC الحالي، وقد اقترحت NIST سحبه لصالح SP 800-224 الذي ما زال مسودة أولى؛ وNIST SP 800-131A Rev.2 تمنع SHA-1 في التوقيعات الرقمية وليس في HMAC: لا هجوم عملي، والانتقال للمهامش والتقادم', 'FIPS 198-1 is the current HMAC standard, and NIST has proposed withdrawing it in favour of SP 800-224, which is still an initial public draft; NIST SP 800-131A Rev.2 disallows SHA-1 for digital signatures, not for HMAC: no practical attack, and the move is about margin and deprecation'];
+    if (s === 'hmac-sha2') return ['FIPS 198-1 (الحالي؛ اقترحت NIST سحبه لصالح SP 800-224 في مسودة أولى): HMAC مع SHA-2 معتمد ولا هجوم عملي عليه', 'FIPS 198-1 (current; NIST has proposed withdrawing it in favour of SP 800-224, in initial public draft): HMAC with SHA-2 is approved and has no practical attack'];
     if (s === 'hmac-md5') return ['RFC 6151 §2: ليس عاجلًا التوقف عن MD5 في HMAC-MD5، لكن التصاميم الجديدة يجب ألا تستخدمه (وMD5 ممنوع في التوقيعات)', 'RFC 6151 §2: it is not urgent to stop using MD5 in HMAC-MD5, but new protocol designs should not employ it (and MD5 must not be used for signatures)'];
     if (s === 'ssh-rsa-sha1') return ['RFC 8332 يعرّف rsa-sha2-256/512، وOpenSSH 8.8 (2021) عطّل ssh-rsa افتراضيًا، وSP 800-131A Rev.2 تمنع SHA-1 في التوقيعات', 'RFC 8332 defines rsa-sha2-256/512, OpenSSH 8.8 (2021) disabled ssh-rsa by default, and SP 800-131A Rev.2 disallows SHA-1 for signatures'];
     if (s === 'no-algorithm') return ['لا خوارزمية أصلًا: التوقيع لا يُتحقق منه', 'no algorithm at all: the signature is not verified'];
@@ -2496,11 +2523,14 @@
   // Weak (broken or deprecated) assets are not all P0. SHA-1 and 3DES/Blowfish depend on where they are used.
   // P0: MD5, DES, RC4, SSL/TLS 1.0-1.1, RSA below 2048, and SHA-1 or 3DES in signatures, certificates, TLS suites or protocols.
   // P1: SHA-1 or 3DES where the use is unknown (confirm; it becomes P0 if it protects a signature or a TLS connection).
-  // P3: HMAC-SHA1 (not collision-dependent). Rules: NIST SP 800-131A Rev.2, NIST SP 800-107 Rev.1, RFC 8996, Sweet32.
+  // P3: HMAC-SHA1 (not collision-dependent). Rules: NIST SP 800-131A Rev.2, FIPS 198-1 (current HMAC standard; NIST has proposed withdrawing it in favour of SP 800-224, still an initial public draft), RFC 8996, Sweet32.
   function weakContext(it) {
     const ids = (it.rules || []).map(r => r.id), t = String(it.text).toLowerCase().replace(/_/g, '-');
     // HMAC-MD5: a MAC, deprecated not broken (RFC 6151). P3, authenticity, never P0.
-    if (ids.includes('hmacmd5')) return { pr: 'P3', why: ['HMAC-MD5 is a message authentication code. RFC 6151 says the MD5 collision attacks do not break it and that replacing it is not urgent: what an attacker could gain is a faked message the MAC accepts, not a forged signature, and that is not practical today.', 'HMAC-MD5 رمز مصادقة رسالة. RFC 6151 يقول إن هجمات التصادم على MD5 لا تكسره وإن الاستبدال ليس عاجلًا: ما قد يكسبه المهاجم رسالة مزوّرة يقبلها الرمز، لا توقيعًا مزوّرًا، وهذا غير عملي اليوم.'] };
+    if (ids.includes('hmacmd5')) return { pr: 'P3', why: ['HMAC-MD5 رمز مصادقة رسالة. RFC 6151 يقول إن هجمات التصادم على MD5 لا تكسره وإن الاستبدال ليس عاجلًا: ما قد يكسبه المهاجم رسالة مزوّرة يقبلها الرمز، لا توقيعًا مزوّرًا، وهذا غير عملي اليوم.', 'HMAC-MD5 is a message authentication code. RFC 6151 says the MD5 collision attacks do not break it and that replacing it is not urgent: what an attacker could gain is a faked message the MAC accepts, not a forged signature, and that is not practical today.'] };
+    // HMAC-SHA1: a MAC, not a signature. SHA-1's collision attacks do not break it the way they
+    // break signatures, so the priority stays P3: deprecation and margin, not a demonstrated attack.
+    if (ids.includes('hmacsha1')) return { pr: 'P3', why: ['HMAC-SHA1 رمز مصادقة رسالة لا توقيع: هجمات التصادم على SHA-1 لا تكسره كما تكسر التوقيعات، والانتقال إلى HMAC-SHA-256 للمهامش والتقادم لا لهجوم مُثبت.', 'HMAC-SHA1 is a message authentication code, not a signature: SHA-1\'s collision attacks do not break it the way they break signatures, and the move to HMAC-SHA-256 is about margin and deprecation, not a demonstrated attack.'] };
     if (it.weakRsa || ids.includes('md5') || ids.includes('tlsold')) return null;
     const soft3 = /(3des|tdea|triple|des-?ede|cbc3|blowfish)/.test(t), hard = ids.includes('des') && !soft3;
     if (hard || (ids.length && !ids.every(i => i === 'sha1' || i === 'des3' || (i === 'des' && soft3)))) return null;
@@ -2715,6 +2745,149 @@
   M.analyze = { analyze, defaults, roleFromName, sanitize, assetKey, VERSION };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+// Why an asset has the priority it has, in English and Arabic, from engine fields and nothing else.
+//
+// The rule this module obeys: if a fact is not in the analysis output, there is no sentence for it.
+// No advice, no best practice, and never a claim about a rule that did not fire. Both languages are
+// rendered from the same ordered fact list, so the two cannot carry different facts, and the numbers
+// in the sentence are the numbers the table and the dashboard draw, not recomputed copies of them.
+// This module never decides a priority: it reads one. (Distinct from M.equations.explain, which is
+// the Shor/Grover arithmetic panel.)
+//
+// A clause is built as segments, not as one string: prose, and LTR runs (numbers, arithmetic, file
+// names). The plain text joins them as they are; the HTML rendering isolates each LTR run in <bdi>,
+// because inside an RTL sentence the bidi algorithm reorders "2036 = 2041 − 5" into the reverse and
+// swaps the quotes around a Latin file name. No invisible control characters are added to the text:
+// the isolation lives in the markup, so the CSV and the JSON stay plain.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+
+  // Arabic names for the engine's rule ids. The English name is the engine's own rule.name, so the
+  // English sentence cannot drift from the rule table in src/core.js.
+  const AR = {
+    rsa: 'RSA', ecc: 'ECC', dh: 'Diffie-Hellman', elgamal: 'ElGamal/ECIES', dsa: 'DSA',
+    hmacmd5: 'HMAC-MD5', md5: 'MD5/MD4/MD2', sha1: 'SHA-1', sshrsa: 'ssh-rsa (RSA/SHA-1)',
+    sshdss: 'ssh-dss (DSA/SHA-1، 1024 بت)', jwtnone: 'JWT alg none', des3: '3DES',
+    des: 'DES/RC4/Blowfish', tlsold: 'SSL/TLS 1.0-1.1', aes128: 'AES-128', aes: 'متماثل/تجزئة',
+    tls: 'TLS 1.2/1.3', pqcpre: 'اسم سابق للمعيار (Kyber/Dilithium/SPHINCS+)',
+    pqc: 'مقاوم للكمّي'
+  };
+  // The priority itself, one word. No advice: "fix this" is a recommendation, not a fact.
+  const PR = {
+    P0: ['الأعلى', 'highest'], P1: ['عالية', 'high'], P2: ['متوسطة', 'medium'], P3: ['منخفضة', 'low'],
+    R: ['مراجعة يدوية', 'manual review'], M: ['لا إجراء الآن', 'no action now']
+  };
+  const CE = { config: ['إعداد', 'a configuration setting'], library: ['تحديث مكتبة', 'a library update'], vendor: ['إصدار من المورّد', 'a vendor release'], hardware: ['استبدال عتاد', 'a hardware change'] };
+  const num = n => typeof n === 'number' && isFinite(n);
+
+  // The engine's Mosca set, written exactly as src/analyze.js writes it (counts.atRisk): key
+  // establishment or encryption assets that are vulnerable, or weak but not broken. A signature
+  // asset is not in it, and neither is a broken symmetric or hash asset.
+  const inMosca = g => (g.status === 'vulnerable' || (g.status === 'weak' && g.cls !== 'broken' && g.family === 'public-key')) && g.role !== 'sig';
+
+  // Which engine fields produce a fact, in the order the explanation reads. `st` is the sanitised
+  // settings the run used (a.st): Z, Y and now. Everything else is read from the asset row the
+  // engine produced. An empty list is impossible: the priority itself is always a fact.
+  function facts(g, st) {
+    st = st || {};
+    const f = [], sig = g.role === 'sig';
+    f.push({ k: 'pr', pr: g.pr });
+    const rules = g.rules || [];
+    if (rules.length) f.push({ k: 'rules', rules: rules.map(r => ({ id: r.id, name: r.name })) });
+    else f.push({ k: 'norules' });
+    // Qualifiers the engine set on the row. Each one is a boolean or a number it wrote.
+    if (g.weakRsa) f.push({ k: 'weakrsa', bits: g.weakRsa });
+    if (g.weakFromPart) f.push({ k: 'part' });
+    if (g.staticRsa) f.push({ k: 'staticrsa' });
+    if (g.mixed) f.push({ k: 'mixed' });
+    // The engine's own priority sentence, when it wrote one, quoted as it stands.
+    if (g.prWhy && g.prWhy[0] && g.prWhy[1]) f.push({ k: 'why', ar: g.prWhy[0], en: g.prWhy[1] });
+    // Which lifetime this arithmetic used, and where it came from: the per-asset field the user set,
+    // or the data set's lifetime the ranking fell back to.
+    const years = sig ? g.tl : g.cl, entered = sig ? (g.ctx && g.ctx.tl) : (g.ctx && g.ctx.cl);
+    if (num(years)) f.push({ k: 'life', years, kind: sig ? 'trust' : 'data', from: entered ? 'user' : 'dataset', src: g.src });
+    // Mosca arithmetic: the lifetime plus the migration time against Z.
+    if (inMosca(g) && num(g.cl) && num(st.Y) && num(st.Z)) f.push({ k: 'mosca', cl: g.cl, Y: st.Y, Z: st.Z, sum: g.cl + st.Y, exposed: !!g.atRisk });
+    // Exposure year and the migration deadline, only when the engine computed them.
+    if (num(g.expYear) && num(g.expLife) && num(st.now) && num(st.Z)) f.push({ k: 'exposure', year: g.expYear, life: g.expLife, now: st.now, Z: st.Z, kind: sig ? 'trust' : 'secret' });
+    if (num(g.expDeadline) && num(g.expYear) && num(st.Y)) f.push({ k: 'deadline', year: g.expDeadline, exp: g.expYear, Y: st.Y });
+    if (num(g.days) && g.days > 0) f.push({ k: 'effort', days: g.days });
+    if (g.ctx && g.ctx.ce && g.ce && CE[g.ce]) f.push({ k: 'ce', ce: g.ce });
+    return f;
+  }
+
+  // Segments: { t: prose } or { ltr: run }. A clause is a list of them, so the same clause can be
+  // printed as plain text and as markup without being written twice.
+  const T = s => ({ t: s }), L = s => ({ ltr: s });
+
+  function segments(f, lang) {
+    const ar = lang === 'ar';
+    switch (f.k) {
+      case 'pr': {
+        const p = PR[f.pr];
+        if (!p) return [T(ar ? 'الأولوية: ' : 'Priority: '), L('none'), T('.')];
+        return [T(ar ? 'الأولوية ' : 'Priority '), L(f.pr), T(' (' + p[ar ? 0 : 1] + ').')];
+      }
+      case 'rules': {
+        const names = f.rules.map(r => (ar && AR[r.id]) || r.name).join(ar ? '، ' : ', ');
+        return [T(ar ? 'القواعد التي انطبقت: ' : 'Rules that fired: '), L(names), T('.')];
+      }
+      case 'norules': return [T(ar ? 'لم تنطبق أي قاعدة من قواعد المحرّك على هذا الاسم.' : 'No engine rule fired on this name.')];
+      case 'weakrsa': return ar
+        ? [T('الاسم يذكر مفتاح RSA بحجم '), L(f.bits), T(' بت، وقاعدة RSA في المحرّك تعاملها كضعيفة.')]
+        : [T('The name states a '), L(f.bits), T("-bit RSA key, which the engine's RSA rule treats as weak.")];
+      case 'part': return [T(ar ? 'مجموعة الشفرات تُرتَّب بأضعف مكوّن فيها.' : 'The cipher suite is ranked by its weakest component.')];
+      case 'staticrsa': return [T(ar ? 'تبادل مفاتيح RSA ثابت، فلا سرية تقدمية: حركة مسجّلة اليوم تُقرأ إن كُسر المفتاح لاحقًا.' : 'Static RSA key transport, so no forward secrecy: traffic recorded today is readable if the key is broken later.')];
+      case 'mixed': return [T(ar ? 'الاسم يحمل اسمًا كلاسيكيًا واسم PQC معًا، ولا يمكن تأكيد أنه بناء هجين حقيقي.' : 'The name carries both a classical and a PQC name, and cannot be confirmed as a real hybrid construct.')];
+      case 'why': return [T(ar ? f.ar : f.en)];
+      case 'life': {
+        const what = f.kind === 'trust' ? (ar ? 'مدة الثقة' : 'Trust lifetime') : (ar ? 'عمر البيانات' : 'Data lifetime');
+        if (f.from === 'user') return [T(ar ? what + ' في هذا الحساب: ' : what + ' in this arithmetic: '), L(f.years), T(ar ? ' سنة، أدخلته لهذا الأصل.' : ' years, entered for this asset.')];
+        return [T(ar ? what + ' في هذا الحساب: ' : what + ' in this arithmetic: '), L(f.years), T(ar ? ' سنة، من مجموعة البيانات ' : ' years, from the data set '), L('«' + f.src + '»'), T('.')];
+      }
+      case 'mosca': {
+        const sum = `${f.cl} + ${f.Y} = ${f.sum}`, z = `Z = ${f.Z}`;
+        if (ar) return [T('المجموع '), L(sum), T(' مقابل '), L(z), T(': البيانات ' + (f.exposed ? 'معرّضة لخطر الجمع الآن والفك لاحقًا.' : 'غير معرّضة ضمن هذه الافتراضات.'))];
+        return [T('The data lifetime plus the migration time is '), L(sum), T(' against '), L(z), T(': the data is ' + (f.exposed ? 'exposed to harvest-now-decrypt-later.' : 'not exposed under these assumptions.'))];
+      }
+      case 'exposure': {
+        const subject = f.kind === 'trust' ? (ar ? 'التوقيعات التي يُنتجها هذا الأصل اليوم تبقى موثوقة' : 'signatures this asset makes today stay trusted') : (ar ? 'البيانات التي يحميها هذا الأصل اليوم تبقى سرية' : 'data this asset protects today stays secret');
+        return [T(ar ? 'سنة التعرّض ' : 'Exposure year '), L(f.year), T(ar ? ': ' + subject + ' ' : ': ' + subject + ' for '), L(f.life), T(ar ? ' سنة، والحاسوب المفترض في ' : ' years, and the assumed machine is in '), L(`${f.now} + ${f.Z} = ${f.year}`), T('.')];
+      }
+      case 'deadline': return [T(ar ? 'الموعد النهائي للانتقال: ' : 'Migration deadline: '), L(`${f.year} = ${f.exp} − ${f.Y}`), T('.')];
+      case 'effort': return [T(ar ? 'تقدير الجهد: ' : 'Effort estimate: '), L(f.days), T(ar ? ' يوم-فرد.' : ' person-days.')];
+      case 'ce': return [T(ar ? 'جهد التغيير الذي أدخلته: ' + CE[f.ce][0] + '.' : 'Change effort you entered: ' + CE[f.ce][1] + '.')];
+      default: return [];
+    }
+  }
+
+  // Plain text: what the CSV, the JSON and the log get. No markup, no invisible characters.
+  const clause = (f, lang) => segments(f, lang).map(s => (s.ltr != null ? s.ltr : s.t)).join('');
+  const render = (fs, lang) => fs.map(f => clause(f, lang)).filter(Boolean).join(' ');
+
+  // HTML: the same segments, with each LTR run isolated so an RTL sentence cannot reorder an equation
+  // or swap the quotes around a Latin file name. The run is kept on one line for the same reason.
+  const esc = s => (M.util && M.util.esc ? M.util.esc(s) : String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+  const segHtml = s => (s.ltr != null ? '<bdi dir="ltr" style="white-space:nowrap">' + esc(s.ltr) + '</bdi>' : esc(s.t));
+  const html = (fs, lang) => fs.map(f => segments(f, lang).map(segHtml).join('')).filter(Boolean).join(' ');
+
+  // The whole explanation, plus a short version for a collapsed row: the priority, the rules that
+  // fired and the engine's own reason sentence.
+  const SHORT = ['pr', 'rules', 'norules', 'why'];
+  function asset(g, st) {
+    const fs = facts(g, st), short = fs.filter(f => SHORT.indexOf(f.k) >= 0);
+    return {
+      facts: fs,
+      en: render(fs, 'en'), ar: render(fs, 'ar'),
+      htmlEn: html(fs, 'en'), htmlAr: html(fs, 'ar'),
+      shortEn: render(short, 'en'), shortAr: render(short, 'ar'),
+      shortHtmlEn: html(short, 'en'), shortHtmlAr: html(short, 'ar')
+    };
+  }
+
+  M.explain = { asset, facts, segments, clause, render, html, inMosca, AR, PR };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   // Plural helpers: '1 months' / '1 need' were wrong in both languages.
@@ -2862,14 +3035,18 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
         if (g.status === 'hybrid') why = T('يجمع خوارزمية كلاسيكية مع PQC. جيد للانتقال.', 'Classical plus PQC. Good for transition.');
         if (g.status === 'vulnerable') why += g.role === 'sig' ? T(' (توقيع: الخطر عند تزوير مستقبلي، وأهم للتوقيعات طويلة الأمد.)', ' (Signature: risk is future forgery; matters most for long-lived signatures.)') : (g.role === 'unknown' ? T(' (الدور غير واضح: عُوملت كتبادل مفاتيح/تشفير احتياطًا.)', ' (Role unclear: treated as key exchange/encryption to be safe.)') : '');
         if (g.type === 'certificate' && g.role === 'conf') why += T(' شهادة تحمل مفتاحًا عامًا قد يُستخدم لنقل المفاتيح أيضًا، فتُعامل كتبادل مفاتيح وتوقيع معًا حتى يتبيّن استخدامها.', ' A certificate carries a public key that can also be used for key transport, so it is treated as key exchange as well as signature until its use is clear.');
-        if (g.prWhy) why = g.prWhy[ar ? 0 : 1] + ' ' + why;
         const refSt = g.standard && /NIST IR 8547|FIPS 20[345]/.test(g.standard) ? ` · ${T('تحقق المرجع', 'ref status')}: ${NIST.st === 'verified' ? T('موثّق من النص الرسمي', 'verified from official text') : T('موثّق جزئيًا', 'partly verified')}` : '';
         // URLs in the basis text move to a References list under the table (one entry per URL) so rows stay short.
         const stdTxt = g.standard ? String(g.standard).replace(/(;\s*)?(https?:\/\/[^\s)]+)/g, (m0, sc, u) => { refs.add(u); return (sc ? '; ' : '') + '[' + ([...refs].indexOf(u) + 1) + ']'; }) : '';
         if (stdTxt && !notes.has(stdTxt)) notes.set(stdTxt, notes.size + 1);
         const basis = g.standard ? `<br><small class="muted">${T('الأساس', 'Basis')}: [B${notes.get(stdTxt)}]${refSt}</small>` : '';
         const whyx = explainHtml(g, T, I);
-        h += `<tr><td>${pill(PRN[g.pr])}</td><td dir="ltr" class="mono">${esc(shortName(g.text)).replace(/([_\-])/g, '$1<wbr>')}${g.parts && g.parts.length > 1 ? `<br><small class="muted">${g.parts.map(p => { const pst = P.classify(p[0]).status; const rl = { kex: T('تبادل مفاتيح', 'key exchange'), signature: T('توقيع', 'signature'), encryption: T('تشفير', 'encryption'), hash: T('تجزئة', 'hash') }[p[1]] || ''; const sl = { weak: T('مكسور/متقادم', 'broken'), vulnerable: T('ضعيف كمّيًا', 'quantum-vulnerable'), ok: T('سليم', 'OK'), review: T('للمراجعة', 'review'), pqc: 'PQC', hybrid: T('هجين', 'hybrid') }[pst] || T('غير مصنَّف', 'unrated'); return esc(p[0]) + ' (' + esc(rl) + ') ' + esc(sl); }).join(' · ')}</small>` : ''}${g.wheres.length ? `<br><small>${esc(g.wheres.join(' | '))}</small>` : ''}<br><small>${CLS[g.cls][I()]}${g.status === 'vulnerable' ? ' · ' + ROLE[g.role][I()] + (SRCNAME[g.roleSrc][I()] ? ' (' + SRCNAME[g.roleSrc][I()] + ')' : '') : ''}</small></td><td>${esc(g.src)}</td><td>${g.count}</td><td>${pill(SRCT[g.status])}</td><td>${esc(why)}${basis}${whyx}</td><td>${esc(fix).replace(/([\/|])/g, '$1<wbr>')}</td><td>${g.days || '—'}</td></tr>`;
+        // The deterministic explanation (src/explain.js): same fields the table draws, in the report's
+        // language, with no model and no advice. It carries the engine's own priority sentence (prWhy),
+        // so that sentence is not printed twice above it.
+        const ex = M.explain ? M.explain.asset(g, a.st) : null;
+        const whye = ex ? `<div class="ex" style="margin-top:4px">${ar ? ex.htmlAr : ex.htmlEn}</div>` : '';
+        h += `<tr><td>${pill(PRN[g.pr])}</td><td dir="ltr" class="mono">${esc(shortName(g.text)).replace(/([_\-])/g, '$1<wbr>')}${g.parts && g.parts.length > 1 ? `<br><small class="muted">${g.parts.map(p => { const pst = P.classify(p[0]).status; const rl = { kex: T('تبادل مفاتيح', 'key exchange'), signature: T('توقيع', 'signature'), encryption: T('تشفير', 'encryption'), hash: T('تجزئة', 'hash') }[p[1]] || ''; const sl = { weak: T('مكسور/متقادم', 'broken'), vulnerable: T('ضعيف كمّيًا', 'quantum-vulnerable'), ok: T('سليم', 'OK'), review: T('للمراجعة', 'review'), pqc: 'PQC', hybrid: T('هجين', 'hybrid') }[pst] || T('غير مصنَّف', 'unrated'); return esc(p[0]) + ' (' + esc(rl) + ') ' + esc(sl); }).join(' · ')}</small>` : ''}${g.wheres.length ? `<br><small>${esc(g.wheres.join(' | '))}</small>` : ''}<br><small>${CLS[g.cls][I()]}${g.status === 'vulnerable' ? ' · ' + ROLE[g.role][I()] + (SRCNAME[g.roleSrc][I()] ? ' (' + SRCNAME[g.roleSrc][I()] + ')' : '') : ''}</small></td><td>${esc(g.src)}</td><td>${g.count}</td><td>${pill(SRCT[g.status])}</td><td>${esc(why)}${basis}${whyx}${whye}</td><td>${esc(fix).replace(/([\/|])/g, '$1<wbr>')}</td><td>${g.days || '—'}</td></tr>`;
       });
       h += `</tbody></table></div>`;
       if (notes.size) h += `<div class="muted notes"><b>${T('ملاحظات الأساس', 'Basis notes')}</b><ol style="list-style:none;padding-inline-start:0;margin:4px 0">${[...notes].map(([t, i]) => `<li dir="auto">[B${i}] ${esc(t)}</li>`).join('')}</ol></div>`;
@@ -3103,11 +3280,14 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   const { csvCell } = M.util;
-  const COLS = ['asset', 'type', 'class', 'family', 'status', 'usage_role', 'role_source', 'source', 'count', 'priority', 'data_lifetime_years', 'confidentiality_lifetime_years', 'trust_lifetime_years', 'change_effort', 'context_source', 'exposure_year', 'migration_deadline_year', 'sensitivity', 'effort_person_days', 'locations'];
+  const COLS = ['asset', 'type', 'class', 'family', 'status', 'usage_role', 'role_source', 'source', 'count', 'priority', 'data_lifetime_years', 'confidentiality_lifetime_years', 'trust_lifetime_years', 'change_effort', 'context_source', 'exposure_year', 'migration_deadline_year', 'sensitivity', 'effort_person_days', 'locations', 'priority_explanation_en', 'priority_explanation_ar'];
+  // The explanation is a pure function of the asset row and the run's settings, so it is computed here
+  // and nowhere else: the CSV cell is the same string the table and the report print.
+  const exOf = (g, st) => (M.explain ? M.explain.asset(g, st) : { en: '', ar: '' });
   function toCSV(a) {
     const rows = [COLS.join(',')];
     const ctx = g => (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default';
-    a.list.forEach(g => rows.push([g.text, g.type, g.cls, g.family, g.status, g.role, g.roleSrc, g.src, g.count, g.pr, g.life, g.cl, g.tl, g.ce || '', ctx(g), g.expYear || '', g.expDeadline || '', g.sens, g.days, g.wheres.join(' | ')].map(csvCell).join(',')));
+    a.list.forEach(g => rows.push([g.text, g.type, g.cls, g.family, g.status, g.role, g.roleSrc, g.src, g.count, g.pr, g.life, g.cl, g.tl, g.ce || '', ctx(g), g.expYear || '', g.expDeadline || '', g.sens, g.days, g.wheres.join(' | '), exOf(g, a.st).en, exOf(g, a.st).ar].map(csvCell).join(',')));
     return '\ufeff' + rows.join('\r\n');
   }
   function toJSON(a, date) {
@@ -3117,7 +3297,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
       summary: a.counts, progress_percent: a.progress, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
       inputs: a.srcInfo.map(x => ({ label: x.label, format: x.mode, bytes: x.bytes || null, sha256: x.sha256 || null, assets: x.n })),
       conflicts: (a.conflicts || []).map(c => ({ asset: c.asset, field: c.field, sources: c.sources, merged: false, values: c.rows })), mosca: a.mosca.scenarios, timeline: a.timeline ? { as_of_year: a.timeline.now, Z: a.timeline.Z, Y: a.timeline.Y, readable_from_year: a.timeline.machineYear, migration_deadline_year: a.timeline.deadlineYear, exposed_assets: a.timeline.exposed, total_assets: a.timeline.total } : null, plan: a.plan, notices: a.issues,
-      assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, priority_reason: g.prWhy ? g.prWhy : null, data_lifetime_years: g.life, confidentiality_lifetime_years: g.cl, trust_lifetime_years: g.tl, change_effort: g.ce || null, context_source: (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default', exposure_year: g.expYear || null, migration_deadline_year: g.expDeadline || null, adversary_gain: g.gain ? g.gain.en : null, adversary_gain_ar: g.gain ? g.gain.ar : null, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres }))
+      assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, priority_reason: g.prWhy ? g.prWhy : null, data_lifetime_years: g.life, confidentiality_lifetime_years: g.cl, trust_lifetime_years: g.tl, change_effort: g.ce || null, context_source: (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default', exposure_year: g.expYear || null, migration_deadline_year: g.expDeadline || null, adversary_gain: g.gain ? g.gain.en : null, adversary_gain_ar: g.gain ? g.gain.ar : null, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres, priority_explanation: exOf(g, a.st) }))
     }, null, 2);
   }
   // CycloneDX 1.6 CBOM export (roadmap phase 4.3). Every finding becomes one cryptographic-asset
