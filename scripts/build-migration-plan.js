@@ -37,6 +37,22 @@ function build() {
   });
   if (!/script-src [^;"]*/.test(s)) throw new Error('migration-plan.html: no CSP script-src');
   s = s.replace(/script-src [^;"]*/, () => "script-src 'self' " + hashes.join(' '));
+
+  // The page's own two script files are pinned by their bytes, the same way scripts/pin-scripts.js
+  // does it for the hand-written pages: sha384 on the tag and in script-src. Done here as well so
+  // this generator's output passes scripts/check-pages.js on its own, without a second command.
+  const pins = [];
+  s = s.replace(/<script\s+src="([^"]+)"(?:\s+integrity="sha384-[^"]*")?\s*><\/script>/g, (m, src) => {
+    const h = 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(path.join(ROOT, src))).digest('base64');
+    pins.push("'" + h + "'");
+    return '<script src="' + src + '" integrity="' + h + '"></script>';
+  });
+  if (pins.length) {
+    s = s.replace(/script-src ([^;"]*)/, (m, list) => {
+      const keep = list.trim().split(/\s+/).filter(x => x && !x.startsWith("'sha384-"));
+      return 'script-src ' + keep.concat(pins).join(' ');
+    });
+  }
   return s;
 }
 

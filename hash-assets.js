@@ -1,12 +1,13 @@
 // The published hash manifest: SHA-256 of every file a release ships, in sha256sum format.
 // The list is collected, not written by hand: every page at the repository root (except the page
-// template), every script and stylesheet those pages load, the two ES modules and the sitemap. A page
-// or a script added later is therefore in the manifest without anyone remembering to add it, and the
-// test in tests/publish.test.js fails if a published page or a loaded script is missing from it.
+// template), every script and stylesheet those pages load, the fonts and images those stylesheets
+// name, the two ES modules and the sitemap. A page or a script added later is therefore in the
+// manifest without anyone remembering to add it, and the test in tests/publish.test.js fails if a
+// published page or a loaded script is missing from it.
 // Run after the generators (node build-esm.js && npm run build && node gen-pages.js).
 //   node hash-assets.js          write SHA256SUMS.txt
 //   node hash-assets.js --check  fail if the committed SHA256SUMS.txt is stale (CI runs this)
-const fs = require('fs'), crypto = require('crypto');
+const fs = require('fs'), crypto = require('crypto'), path = require('path');
 const version = require('./package.json').version;
 // The ?v=<hash> cache-buster and any fragment are not part of the file a browser requests.
 const local = ref => String(ref).split('?')[0].split('#')[0];
@@ -17,9 +18,11 @@ function publishedFiles() {
   for (const p of pages) {
     const html = fs.readFileSync(p, 'utf8');
     for (const m of html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"/gi)) refs.add(local(m[1]));
-    for (const m of html.matchAll(/<link\b[^>]*\bhref="([^"]+)"[^>]*>/gi)) {
-      if (/rel="stylesheet"/i.test(m[0])) refs.add(local(m[1]));
-    }
+    // Every local file a page points a browser at, not only its stylesheets: the icons and the
+    // apple-touch-icon are fetched by the browser too, and a file the page loads that the list does
+    // not name is a file the signature does not cover. Absolute URLs (canonical, og:image) are
+    // dropped by the filter below, since they are not files this repository serves.
+    for (const m of html.matchAll(/<link\b[^>]*\bhref="([^"]+)"[^>]*>/gi)) refs.add(local(m[1]));
   }
   const fixed = ['tahsin.mjs', 'tahsin-' + version + '.mjs', 'sitemap.xml',
     // The files a reviewer needs to check the release with openssl instead of our code, and the
@@ -31,6 +34,27 @@ function publishedFiles() {
   // verify.html prints the manifest, so it cannot be a file the manifest lists: its own bytes would
   // change the root it is showing. It is therefore the one page outside the signed set, and it says
   // so on the page. Its scripts and stylesheets are still collected above and stay in the set.
+  // A stylesheet is not the end of the chain: fonts/fonts.css names the woff2 files the pages render in, so
+  // those bytes ship too and belong in the list. Follow url() and @import inside every stylesheet collected here,
+  // once each, keeping only local files that exist. A page that loads a font is then covered by the same list as
+  // the page itself, and a swapped font fails the check instead of silently changing what the page draws.
+  const seenCss = new Set();
+  const queue = [...refs].filter(r => /\.css$/i.test(r));
+  while (queue.length) {
+    const css = queue.shift();
+    if (seenCss.has(css) || !fs.existsSync(css)) continue;
+    seenCss.add(css);
+    const text = fs.readFileSync(css, 'utf8'), dir = path.dirname(css);
+    const add = ref => {
+      const r = local(ref).trim();
+      if (!r || /^(https?:)?\/\//i.test(r) || /^data:/i.test(r) || r.startsWith('#')) return;
+      const rel = path.normalize(path.join(dir, r)).replace(/^\.\//, '');
+      if (!fs.existsSync(rel) || fs.statSync(rel).isDirectory()) return;
+      if (!refs.has(rel)) { refs.add(rel); if (/\.css$/i.test(rel)) queue.push(rel); }
+    };
+    for (const m of text.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)) add(m[1]);
+    for (const m of text.matchAll(/@import\s+(?:url\()?['"]?([^'")\s;]+)/gi)) add(m[1]);
+  }
   return [...new Set([...pages, ...refs, ...fixed])]
     .filter(f => f && f !== 'verify.html' && !/^(https?:)?\/\//i.test(f) && fs.existsSync(f))
     .sort();

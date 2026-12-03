@@ -86,8 +86,7 @@ test('every built page carries a CSP whose script hashes match its inline script
   }
 });
 
-test('every external script is pinned by an integrity hash that the page admits', () => {
-  const crypto = require('node:crypto');
+test('every external script is pinned by an integrity hash that the page admits', () => {  const crypto = require('node:crypto');
   const pages = fs.readdirSync(root).filter(f => f.endsWith('.html'));
   let seen = 0;
   for (const f of pages) {
@@ -105,4 +104,28 @@ test('every external script is pinned by an integrity hash that the page admits'
     }
   }
   assert.ok(seen >= 5, 'expected the pages to load external scripts, found ' + seen);
+});
+
+test('every file a page loads is listed in the published hash manifest', () => {
+  const pages = fs.readdirSync(root).filter(f => f.endsWith('.html') && f !== 'tpl-main.html');
+  const listed = new Set(fs.readFileSync(path.join(root, 'SHA256SUMS.txt'), 'utf8').split('\n')
+    .filter(l => l && !l.startsWith('#')).map(l => l.trim().split(/\s+/)[1]));
+  const missing = [];
+  for (const f of pages) {
+    const html = fs.readFileSync(path.join(root, f), 'utf8');
+    for (const m of html.matchAll(/<(?:script|img)\b[^>]*\bsrc="([^"]+)"/gi)) missing.push(m[1]);
+    for (const m of html.matchAll(/<link\b[^>]*\bhref="([^"]+)"/gi)) {
+      if (/rel="(canonical|alternate)"/i.test(m[0])) continue;
+      missing.push(m[1]);
+    }
+  }
+  // a stylesheet names the fonts it renders in, and those bytes ship too
+  const css = ['design.css', 'components.css', 'fonts/fonts.css'];
+  for (const c of css) {
+    for (const m of fs.readFileSync(path.join(root, c), 'utf8').matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)) missing.push(path.posix.join(path.posix.dirname(c), m[1]));
+  }
+  const absent = [...new Set(missing.map(x => x.split('?')[0].split('#')[0]))]
+    .filter(x => x && !/^(https?:)?\/\//i.test(x) && !x.startsWith('data:') && fs.existsSync(path.join(root, x)))
+    .filter(x => !listed.has(x));
+  assert.deepStrictEqual(absent, [], 'loaded by a page but not listed in SHA256SUMS.txt');
 });
