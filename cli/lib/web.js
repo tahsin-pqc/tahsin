@@ -1,7 +1,7 @@
 'use strict';
 // Passive, read-only web checks for ONE declared origin. GET only. Never POSTs, never submits a form, never runs page JavaScript, sends no payloads.
 // Every finding carries the URL and the evidence that proves it (a response header, a Set-Cookie line, or text found in the HTML).
-const http = require('http'), https = require('https'), { URL } = require('url');
+const http = require('http'), https = require('https'), net = require('net'), { URL } = require('url');
 const UA = 'pqcheck-web (passive check of a host its owner declared; see pqcheck.1)';
 const MAX_BODY = 1 << 20;
 const REF = {
@@ -9,7 +9,7 @@ const REF = {
   xfo: 'RFC 7034 https://www.rfc-editor.org/rfc/rfc7034', cookie: 'RFC 6265bis https://httpwg.org/http-extensions/draft-ietf-httpbis-rfc6265bis.html', mixed: 'W3C Mixed Content https://www.w3.org/TR/mixed-content/',
   sri: 'W3C Subresource Integrity https://www.w3.org/TR/SRI/', referrer: 'W3C Referrer Policy https://www.w3.org/TR/referrer-policy/', permissions: 'W3C Permissions Policy https://www.w3.org/TR/permissions-policy/',
   owaspHeaders: 'OWASP Secure Headers Project https://owasp.org/www-project-secure-headers/', forms: 'OWASP Cheat Sheet: Cross-Site Request Forgery Prevention https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html',
-  robots: 'RFC 9309 https://www.rfc-editor.org/rfc/rfc9309',
+  robots: 'RFC 9309 https://www.rfc-editor.org/rfc/rfc9309', jsvuln: 'short own table (cli/lib/jslibs.js); each advisory page fetched and checked 2026-12-03',
 };
 // pqcheck's own rating, not CVSS. Each rule says why in its reference.
 const RULES = {
@@ -26,6 +26,7 @@ const RULES = {
   'form-password-http': ['high', 'Password field on a page not served over HTTPS', REF.forms], 'form-action-http': ['medium', 'Form posts to an http:// URL', REF.forms],
   'form-no-token': ['low', 'POST form with no token-like hidden field (heuristic, not proof of CSRF)', REF.forms], 'password-autocomplete': ['info', 'Password field with no autocomplete hint', REF.owaspHeaders],
   'exposed-path': ['high', 'Sensitive file reachable and its content matches the expected signature', 'pqcheck path table, one plain GET each'],
+  'js-vuln': ['high', 'JavaScript library version with a known published advisory', REF.jsvuln],
   'robots-sensitive': ['info', 'robots.txt lists paths that name sensitive areas (a hint for readers, not a vulnerability)', REF.robots],
 };
 function req(u, o) {
@@ -173,7 +174,20 @@ async function scan(origin, opts) {
     let ok = false; try { ok = test(r.body, r.headers['content-type'] || ''); } catch (e) {}
     if (ok) { const ev = 'GET ' + p0 + ' answered HTTP 200 and the first bytes match the signature for: ' + name + ' (' + r.body.length + ' bytes read; content not stored)'; F.add('exposed-path', self + p0, ev); pathHits.push(p0); }
   }
-  return { origin: self, started: new Date().toISOString(), options: { max_pages: opts.maxPages, delay_ms: opts.delayMs, robots_obeyed: !opts.ignoreRobots }, requests, pages_fetched: pages.length, pages, robots: robotsInfo, skipped: { robots_disallowed: skipped.robots.length, robots_examples: skipped.robots.slice(0, 5), off_origin_links: skipped.offOrigin, errors: skipped.errors.slice(0, 10), not_html: skipped.nonHtml, left_in_queue_at_cap: skipped.over_cap }, script_urls: [...libs].slice(0, 100), findings: F.list(), notes, path_checks: { tried: PATHS.length, matched: pathHits } };
+  const J = require('./jslibs');
+  for (const u of libs) { const hit = J.match(u); if (!hit) continue;
+    F.add('js-vuln', u, hit.name + ' ' + hit.version + ' at ' + u.slice(0, 120) + ': ' + hit.hits.map(h => h.id + ' (' + h.what + '), ' + h.url).join('; ') + '. Advisories fetched and checked 2026-12-03.'); }
+  // DNS email-authentication checks on the host's name (once each; no DNSSEC), and optional well-known-port connects.
+  const D = require('./dnschecks'), host = base.hostname; let dnsChecks = [], portChecks = [];
+  if (net.isIP(host)) dnsChecks = [{ id: 'dns-email', status: 'not-assessed', line: 'DNS email checks not assessed', evidence: 'the target is an IP address, so there is no domain to query' }];
+  else { const fr = await D.fetch(host, opts.resolver); dnsChecks = D.checks(host, fr, { dkim: true, deep: true }); }
+  if (opts.ports && opts.ports.length) {
+    const risky = { 23: 'telnet', 1433: 'SQL Server', 1521: 'Oracle DB', 3306: 'MySQL', 3389: 'RDP', 5432: 'PostgreSQL', 5900: 'VNC', 6379: 'Redis', 9200: 'Elasticsearch', 27017: 'MongoDB' }, open = [];
+    for (const p of opts.ports) { await sleep(opts.delayMs); if (await new Promise(res => { const s = net.connect({ host, port: p }); const end = ok => { s.destroy(); res(ok); }; s.setTimeout(opts.timeout || 2500, () => end(false)); s.on('connect', () => end(true)); s.on('error', () => end(false)); })) open.push(p); }
+    portChecks = [{ id: 'ports-open', status: 'ok', line: open.length + ' of ' + opts.ports.length + ' well-known ports answered a TCP connect' + (open.length ? ': ' + open.join(', ') : ''), evidence: 'one TCP connect per port, ' + opts.delayMs + ' ms apart, on ' + host + ' (a connect only; nothing was read or sent)' }];
+    const bad = open.filter(p => risky[p]); if (bad.length) portChecks.push({ id: 'ports-risky', status: 'finding', line: 'remote-admin or database port(s) reachable from here: ' + bad.map(p => p + ' (' + risky[p] + ')').join(', '), evidence: 'a TCP connect to each of these ports on ' + host + ' succeeded; reachability is the finding, not proof of a weakness in the service' });
+  }
+  return { origin: self, dns_checks: dnsChecks, port_checks: portChecks, started: new Date().toISOString(), options: { max_pages: opts.maxPages, delay_ms: opts.delayMs, robots_obeyed: !opts.ignoreRobots }, requests, pages_fetched: pages.length, pages, robots: robotsInfo, skipped: { robots_disallowed: skipped.robots.length, robots_examples: skipped.robots.slice(0, 5), off_origin_links: skipped.offOrigin, errors: skipped.errors.slice(0, 10), not_html: skipped.nonHtml, left_in_queue_at_cap: skipped.over_cap }, script_urls: [...libs].slice(0, 100), findings: F.list(), notes, path_checks: { tried: PATHS.length, matched: pathHits } };
 }
 const NOT_COVERED = [
   'Anything that needs JavaScript to run. Pages rendered in the browser show only their shell, and links created by script are not followed.',
@@ -185,5 +199,8 @@ const NOT_COVERED = [
   'Pages past the page cap, pages disallowed by robots.txt (unless the operator overrode it), and pages that were only reachable by submitting a form.',
   'Form protection is judged from the HTML alone. "No token-like field" is a heuristic; the server may protect the form some other way.',
   'Severity is pqcheck\'s own rating by rule, not CVSS, and says nothing about how much a given site is exposed.',
+  'DNS records are the resolver\'s view, read once, without DNSSEC validation. DKIM was tried only at a short list of common selectors: absence proves nothing.',
+  'JavaScript library versions are read from script URLs only and matched against a short table of advisories (cli/lib/jslibs.js). A library with no match is not shown safe.',
+  'The port check, when asked for, makes one TCP connect per well-known port. A port that did not answer may be closed or filtered; no banner was read and no service was identified.',
 ];
-module.exports = { scan, req, parseRobots, robotsAllows, parseHtml, parseCsp, parseCookie, checkPage, collector, RULES, PATHS, NOT_COVERED };
+module.exports = { scan, req, sleep, parseRobots, robotsAllows, parseHtml, parseCsp, parseCookie, checkPage, collector, RULES, PATHS, NOT_COVERED };

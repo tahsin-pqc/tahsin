@@ -36,7 +36,7 @@ Record who agreed to deep checks on a declared entry: the consenting person's na
 Public view of one domain you have not declared: a few DNS queries, four TLS handshakes, one browser-like hybrid hello and one GET of the home page, at most 14 network operations, one per second. Not an authorised assessment; the report says so. Refuses IP addresses and names that resolve to non-public addresses. You are responsible for what you look up.
 .TP
 .B web \fIDOMAIN\fR
-Passive same-origin web checks on a declared host: GET only, robots.txt obeyed (\fB--ignore-robots\fR to override), \fB--max-pages\fR (default 50), \fB--delay-ms\fR (default 500), \fB--no-paths\fR. Reads headers, cookies, CSP, mixed content, SRI, forms and a short list of exposed files.
+Passive same-origin web checks on a declared host: GET only, robots.txt obeyed (\fB--ignore-robots\fR to override), \fB--max-pages\fR (default 50), \fB--delay-ms\fR (default 500), \fB--no-paths\fR. Reads headers, cookies, CSP, mixed content, SRI, forms and a short list of exposed files. Also reads DNS email-authentication records once each (SPF, DMARC, MTA-STS, TLS-RPT, CAA; DKIM at common selectors only) and matches script-URL library versions against a short table of advisories. \fB--check-ports\fR makes one TCP connect to each of 26 well-known ports.
 .TP
 .B scope add|show
 Manage the declaration of what you own (\fB./pqcheck-scope.json\fR).

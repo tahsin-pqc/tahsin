@@ -153,12 +153,16 @@ test('web: crawl is same-origin, obeys robots.txt and the page cap, flags only c
     if (u === '/.git/HEAD') { r.setHeader('content-type', 'text/plain'); return r.end('ref: refs/heads/main\n'); }
     if (u === '/backup.zip') return r.end('<html>soft 404 with status 200</html>');
     r.setHeader('content-type', 'text/html'); r.setHeader('Set-Cookie', 'sessionid=1; Path=/'); r.setHeader('Server', 'nginx/1.18.0');
-    r.end('<a href="/a">a</a><a href="/private/x">p</a><a href="http://other.example/">o</a><form method="post" action="/f"><input type="password" name="p"></form>'); }).listen(0, '127.0.0.1', async () => {});
+    r.end('<script src="/js/jquery-1.12.4.min.js"></script><script src="https://cdn.other.example/lodash-4.17.20.min.js"></script><a href="/a">a</a><a href="/private/x">p</a><a href="http://other.example/">o</a><form method="post" action="/f"><input type="password" name="p"></form>'); }).listen(0, '127.0.0.1', async () => {});
   await new Promise(r => srv.on('listening', r)); const o = 'http://127.0.0.1:' + srv.address().port;
   const res = await W.scan(o, { maxPages: 10, delayMs: 1, timeout: 2000 }); const ids = res.findings.map(f => f.id);
   assert.ok(ids.includes('exposed-path')); assert.deepEqual(res.path_checks.matched, ['/.git/HEAD']); assert.ok(!hits.some(h => /private\/x/.test(h)), 'robots.txt was ignored'); assert.ok(res.skipped.robots_disallowed >= 1);
   assert.ok(hits.every(h => h.startsWith('GET ')), 'a non-GET request was sent'); assert.ok(!hits.some(h => /other\.example/.test(h)));
   assert.ok(ids.includes('cookie-no-httponly') && ids.includes('server-version') && ids.includes('form-password-http') && !ids.includes('hsts-missing'));
+  assert.ok(ids.includes('js-vuln'), 'jquery 1.12.4 and lodash 4.17.20 in script URLs were not matched'); const jf = res.findings.find(f => f.id === 'js-vuln'); assert.match(jf.instances.map(i => i.evidence).join(' '), /CVE-2020-11022/); assert.match(jf.instances.map(i => i.evidence).join(' '), /CVE-2021-23337/); assert.equal(res.dns_checks[0].status, 'not-assessed');
+  const DN = require('../cli/lib/dnschecks'); const fake = { resolveMx: async () => [{ priority: 10, exchange: 'mx.x.org' }], resolveTxt: async n => n.startsWith('_dmarc.') ? [['v=DMARC1; p=reject']] : n.startsWith('default._domainkey') ? [['v=DKIM1; p=abc']] : (() => { throw Object.assign(new Error('x'), { code: 'ENODATA' }); })(), resolveCaa: async () => [] };
+  const fr = await DN.fetch('x.org', fake); const dc = DN.checks('x.org', fr, { dkim: true, deep: true }); const byid = i => dc.find(c => c.id === i); assert.equal(byid('spf').status, 'finding'); assert.equal(byid('dmarc').status, 'ok'); assert.equal(byid('dkim').status, 'ok'); assert.equal(byid('tls-rpt').status, 'not-assessed');
+  const pr = await W.scan(o, { maxPages: 1, delayMs: 1, paths: false, timeout: 2000, ports: [new URL(o).port | 0, 1] }); assert.equal(pr.port_checks[0].status, 'ok'); assert.match(pr.port_checks[0].line, /1 of 2/);
   res.findings.forEach(f => { assert.ok(f.reference && f.instances.length && f.instances[0].evidence && f.instances[0].url); });
   const capped = await W.scan(o, { maxPages: 1, delayMs: 1, paths: false, timeout: 2000 }); assert.equal(capped.pages_fetched, 1); assert.ok(capped.skipped.left_in_queue_at_cap >= 1);
   const ign = await W.scan(o, { maxPages: 10, delayMs: 1, ignoreRobots: true, paths: false, timeout: 2000 }); assert.equal(ign.options.robots_obeyed, false); assert.ok(hits.some(h => /private\/x/.test(h)));

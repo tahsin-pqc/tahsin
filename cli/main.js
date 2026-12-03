@@ -24,7 +24,7 @@ Usage: pqcheck <command> [options]
   export --to msf REPORT   write findings as a Metasploit resource script (--format rc|xml)
   scope add|show     manage the declaration of what you own (./pqcheck-scope.json)
   look DOMAIN        PUBLIC VIEW of any one domain: DNS, TLS, home-page headers. 13 operations, 1 per second. Not an authorised assessment
-  web DOMAIN         deep passive web checks (crawl, cookies, CSP, SRI, exposed files) on a declared host
+  web DOMAIN         deep passive web checks (crawl, cookies, CSP, SRI, exposed files, DNS email auth; --check-ports for well-known ports) on a declared host
   repo PATH          count RSA/ECDSA/ECDH/DH in a source tree (code vs tests, docs, data), file:line for each
   dash REPORT...     terminal dashboard: one panel per tool, from what a signed report really collected
   update-check       tell me if a newer release exists (notify only; downloads and installs nothing)
@@ -238,7 +238,7 @@ async function main() {
     const dep = await dsum(); process.exitCode = await finish(a, ev, notes, { scope: sc, command: 'import ' + a.pos.map(p => path.basename(p)).join(' '), missing: [] }); return;
   }
   if (cmd === 'host') { if (a.pos.length !== 1) die('usage: pqcheck host NAME'); }
-  let isWeb = false; if (cmd === 'web') { isWeb = true; cmd = 'host'; if (a.pos.length !== 1) die('usage: pqcheck web DOMAIN [--ports 443] [--http] [--max-pages 50] [--delay-ms 500] [--ignore-robots] [--no-paths] [--md FILE]'); }
+  let isWeb = false; if (cmd === 'web') { isWeb = true; cmd = 'host'; if (a.pos.length !== 1) die('usage: pqcheck web DOMAIN [--ports 443] [--http] [--max-pages 50] [--delay-ms 500] [--ignore-robots] [--no-paths] [--check-ports] [--md FILE]'); }
   if (cmd === 'scan' || cmd === 'osint' || cmd === 'host') {
     const sc = loadScope(a, true), probe = require('./lib/probe'); let hosts = [], notes = [], osintEv = [];
     if (cmd === 'scan' || cmd === 'host') {
@@ -258,7 +258,7 @@ async function main() {
     let ev = osintEv.slice(); let pqRes = [], chkRes = [], webRes = null;
     if (isWeb) { const W = require('./lib/web'), host0 = hosts[0], port0 = +(a.one('ports') || (a.has('http') ? 80 : 443)); if (!host0) die('nothing to crawl'); const origin = (a.has('http') ? 'http' : 'https') + '://' + host0 + ((a.has('http') ? port0 === 80 : port0 === 443) ? '' : ':' + port0);
       console.error('crawling ' + origin + ' (GET only; max ' + (a.one('max-pages') || 50) + ' pages, ' + (a.one('delay-ms') || 500) + ' ms between requests; robots.txt ' + (a.has('ignore-robots') ? 'IGNORED by your flag' : 'obeyed') + ') ...');
-      webRes = await W.scan(origin, { maxPages: +(a.one('max-pages') || 50), delayMs: +(a.one('delay-ms') || 500), ignoreRobots: a.has('ignore-robots'), paths: !a.has('no-paths'), timeout: +(a.one('timeout') || 6000) }); webRes.not_covered = W.NOT_COVERED; }
+      webRes = await W.scan(origin, { maxPages: +(a.one('max-pages') || 50), delayMs: +(a.one('delay-ms') || 500), ignoreRobots: a.has('ignore-robots'), paths: !a.has('no-paths'), timeout: +(a.one('timeout') || 6000), ports: a.has('check-ports') ? [21, 22, 23, 25, 53, 80, 110, 143, 443, 465, 587, 993, 995, 1433, 1521, 3306, 3389, 5432, 5900, 6379, 8000, 8080, 8081, 8443, 9200, 27017] : null }); webRes.not_covered = W.NOT_COVERED; webRes.dns_checks.concat(webRes.port_checks).forEach(c => c.where = host0); chkRes.push(...webRes.dns_checks, ...webRes.port_checks); }
     if (hosts.length) { console.error('probing ' + hosts.length + ' host(s) on port(s) ' + ports.join(',') + ' ...'); const res = await probe.probeHosts(hosts, ports, { timeout: +(a.one('timeout') || 4000), warnDays: a.has('expiry-warn-days') ? +a.one('expiry-warn-days') : undefined, maxChain: a.has('max-chain') ? +a.one('max-chain') : undefined }); const items = []; const pn = []; let open = 0;
       res.forEach(r => { if (r.pq) pqRes.push(r.pq); if (r.checks) chkRes.push(...r.checks); if (!r.closed) open++; r.items.forEach(i => items.push(i)); r.notes.forEach(n => pn.push(n)); }); pn.unshift(open + ' of ' + res.length + ' host:port pair(s) answered'); ev.push({ label: 'tahsin-probe', kind: 'tahsin-probe', items, notes: [...new Set(pn)].slice(0, 30), sha256: null }); }
     if (a.has('import')) { const c = await collect(a, a.all('import'), sc, a.one('host')); ev.push(...c.ev); notes.push(...c.notes); }
