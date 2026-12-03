@@ -1,0 +1,13 @@
+{
+  "format": "tahsin-scope/1",
+  "declared_by": "ci",
+  "declared_at": "2026-12-03T13:58:39.971Z",
+  "inline": false,
+  "entries": [
+    {
+      "type": "host",
+      "value": "127.0.0.1"
+    }
+  ],
+  "statement": "The operator states that they own or are authorised to assess every entry. Tahsin does not verify ownership."
+}

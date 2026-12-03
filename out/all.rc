@@ -1,0 +1,9 @@
+# Tahsin PQC readiness findings for Metasploit. Generated; contains data only.
+# Run: msfconsole -q -r this-file.rc
+workspace -a pqcheck
+hosts -a 127.0.0.1
+notes -a -t tahsin.pqc -n "status=vulnerable priority=P2 asset=ECDHE-RSA-AES128-GCM-SHA256 type=cipher suite port=4443" 127.0.0.1
+notes -a -t tahsin.pqc -n "status=vulnerable priority=P2 asset=ECDHE-RSA-AES256-SHA type=cipher suite port=4443" 127.0.0.1
+notes -a -t tahsin.pqc -n "status=vulnerable priority=P2 asset=rsaEncryption 2048 type=certificate port=4443" 127.0.0.1
+notes -a -t tahsin.pqc -n "status=vulnerable priority=P3 asset=sha256WithRSAEncryption type=certificate port=4443" 127.0.0.1
+notes -a -t tahsin.pqc -n "status=ok priority=none asset=TLSv1.2 type=protocol port=4443" 127.0.0.1

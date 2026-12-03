@@ -56,7 +56,7 @@ Tahsin runs them as separate programs the operator installs, or reads their outp
 | Metasploit Framework | BSD-3-Clause | Data exchange only (XML in, resource script out). |
 
 This table is a plain summary, not legal advice. Check each project's own licence file before you rely on it.
-Tahsin does bundle one third-party library: `@noble/post-quantum` (MIT) for ML-DSA signing, already vendored in this repository under `vendor/noble/` with its licence.
+One third-party library is bundled, and only one: `@noble/post-quantum` (MIT, Paul Miller) for ML-DSA-65 signing, with its `@noble/hashes` and `@noble/curves` dependencies, vendored in this repository under `vendor/noble/` with their licences. MIT is compatible with Tahsin's MIT licence. Why it is bundled: Node.js 22 has no ML-DSA, and requiring Node 24 or newer only to avoid one small MIT library would gain nothing. It is the same code the website uses to sign and verify, so a report signed here verifies there.
 
 ## Exit codes
 
