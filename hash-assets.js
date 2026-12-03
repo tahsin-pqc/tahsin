@@ -30,6 +30,9 @@ const RUNTIME_LOADED = [
   ['tahsin-0.4.3.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
   ['tahsin-' + version + '.mjs', 'version-pinned developer module: the URL developers.html tells people to import'],
   ['sql-worker.js', 'the SQL console starts it with new Worker(): it runs sql.js off the page thread and no tag names it'],
+  ['i18n/languages.json', 'the language runtime fetches it at load: the list of languages the switch offers'],
+  ['i18n/ar.json', 'the language runtime fetches it when Arabic is chosen: the Arabic strings'],
+  ['i18n/en.json', 'the language runtime fetches it when English is chosen: the English strings, and the fallback for any other language'],
 ];
 
 // Scripts at the repository root that are not in the manifest, each with the reason it is not. They are
@@ -55,6 +58,9 @@ const EXCLUDED = {
   'eslint.config.mjs': 'lint configuration: read by ESLint, not loaded by a page',
   'gen-pages.js': 'generator: writes the static pages',
   'hash-assets.js': 'this script: writes the manifest',
+  'i18n-lib.js': 'build library: the language pass every page goes through at build time',
+  'i18n-page.js': 'build library: the text of i18n.html, inlined into it at build time',
+  'i18n-runtime.js': 'build library: the language runtime, inlined into every page at build time',
   'integrity.js': 'build library: SRI hashes for the pages',
   'learn-pages.js': 'generator: writes docs.html, trust.html and the other learning pages',
   'nav.js': 'build library: the shared menu and footer',

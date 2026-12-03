@@ -34,7 +34,10 @@ body[data-lang=en]{--fb:Inter,"Segoe UI",system-ui,Arial,sans-serif;--fh:Inter,"
 html{scroll-behavior:smooth;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
 body{margin:0;font:var(--t-base)/1.75 var(--fb);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 body[data-lang=en]{line-height:1.65}
-body[data-lang=en] .ar,body[data-lang=ar] .en{display:none!important}
+/* Exactly one language of a bilingual pair shows. Written as "not the other language" rather than
+   "is this language" so a third language, which has no pair of its own, falls back to English text
+   instead of showing both. */
+body:not([data-lang=ar]) .ar,body:not([data-lang=en]) .en{display:none!important}
 a{color:var(--acc2)}.wrap a{overflow-wrap:anywhere}
 h1,h2,h3{margin:0}h1,h2{font-family:var(--fh)}
 body[data-lang=en] h1,body[data-lang=en] h2{letter-spacing:-.01em}
@@ -81,7 +84,7 @@ nav a.l.on{color:#fff;background:rgba(242,106,27,.22)}
 .sp{flex:1}
 .lang{display:flex;border:1px solid rgba(255,255,255,.18);border-radius:11px;overflow:hidden;flex:none}
 .lang button{background:transparent;color:#b9c6dd;border:0;padding:6px 13px;font-size:.82rem;cursor:pointer}
-body[data-lang=ar] .lba,body[data-lang=en] .lbe{background:var(--acc);color:#0b1324;font-weight:600}
+.lang .lsw.on{background:var(--acc);color:#0b1324;font-weight:600}
 .more{position:relative}
 .more>summary{list-style:none;cursor:pointer;color:#b9c6dd;font-size:.88rem;padding:7px 9px;border-radius:var(--r-sm);white-space:nowrap}
 .more>summary::-webkit-details-marker{display:none}

@@ -1,24 +1,210 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-Zf5vqtENEuv4BfxSLr6nrGRE2ZVRI/jKSCAbhA6XZwA='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الأدوات | تحصين</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZuV06qvBsVGtmeH/dEvapN5bkXYxxj+dKilqBdDiGxQ=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الأدوات | تحصين</title><script>/* tahsin-i18n-runtime */
+/* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
+   every page at build time, so the CSP script hash covers it like every other inline block.
+   No library, no build step in the browser, no network beyond this site's own i18n/*.json files,
+   no tracking. The choice persists in localStorage under 'tahsin.lang' (the key the site already used).
+   Default language is Arabic: the pages ship with Arabic inline, so for Arabic nothing is fetched
+   and nothing flashes. */
+(function () {
+  var STORE = 'tahsin.lang', DEF = 'ar';
+  // Right-to-left languages the layer knows about. A language file can override this in its meta.dir.
+  var RTL = { ar: 1, he: 1, fa: 1, ur: 1 };
+  var FALLBACK = { languages: [
+    { code: 'ar', name: 'عربي', dir: 'rtl', locale: 'ar-u-nu-latn' },
+    { code: 'en', name: 'English', dir: 'ltr', locale: 'en' }
+  ] };
+  var cur = DEF, dicts = {}, manifest = null, pending = {}, pseudo = false;
+  var doc = document, de = doc.documentElement;
+  try { var v = localStorage.getItem(STORE); if (v && /^[a-z]{2,3}(-[a-zA-Z0-9]+)?$/i.test(v)) cur = v; } catch (e) {}
+  try { pseudo = /[?&]pseudo=1(?![0-9])/.test(location.search); } catch (e) {}
+
+  function meta(code) {
+    var l = (manifest || FALLBACK).languages;
+    for (var i = 0; i < l.length; i++) if (l[i].code === code) return l[i];
+    return null;
+  }
+  function testOK() { try { return /[?&]testlang=1(?![0-9])/.test(location.search); } catch (e) { return false; } }
+  function isTest(code) { var m = meta(code); return !!(m && m.test); }
+  function dirFor(code) { var m = meta(code); return (m && m.dir) || (RTL[code] ? 'rtl' : 'ltr'); }
+  function localeFor(code) { var m = meta(code); return (m && m.locale) || code; }
+
+  // Set the document language and direction as early as possible so the first paint already
+  // flows the right way. body.dataset.lang drives the font and visibility rules in the CSS.
+  de.lang = cur; de.dir = dirFor(cur);
+
+  // Pseudo-localization for layout testing: ?pseudo=1 accents Latin letters and pads strings by
+  // roughly a third, the expansion German or Finnish typically need. Never a shipped language.
+  var PSEUDO_MAP = { a: 'à', e: 'ë', i: 'ï', o: 'ö', u: 'ü', A: 'À', E: 'Ë', I: 'Ï', O: 'Ö', U: 'Ü', c: 'ç', n: 'ñ', C: 'Ç', N: 'Ñ', s: 'š', S: 'Š', y: 'ÿ', Y: 'Ÿ' };
+  function pseudoText(s) {
+    return '⟦' + s.replace(/[aeiouAEIOUcnCNsSyY]/g, function (ch) { return PSEUDO_MAP[ch]; }) + '⟧' + ' ‾'.repeat(Math.max(1, Math.min(10, Math.round(s.length / 14))));
+  }
+  function pseudoHtml(s) {
+    return s.split(/(<[^>]+>)/g).map(function (p, i) { return i % 2 ? p : pseudoText(p); }).join('');
+  }
+
+  function getJSON(url) {
+    if (pending[url]) return pending[url];
+    pending[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ': ' + r.status); return r.json(); });
+    return pending[url];
+  }
+  function dict(code) {
+    if (dicts[code]) return Promise.resolve(dicts[code]);
+    return getJSON('i18n/' + code + '.json').then(function (j) {
+      dicts[code] = (j && j.strings) || {};
+      if (j && j.meta) {
+        var l = (manifest || FALLBACK).languages;
+        for (var i = 0; i < l.length; i++) if (l[i].code === code) { l[i] = j.meta; break; }
+      }
+      return dicts[code];
+    });
+  }
+  // A key missing from the active language falls back to English, then to the Arabic the page
+  // shipped with. A translator can therefore ship a partial file and nothing renders blank.
+  function lookup(k, done) {
+    var d = dicts[cur];
+    if (d && d[k] != null) return done(d[k]);
+    if (cur === 'en' || cur === DEF) return done(null);
+    dict('en').then(function (en) { done(en[k] != null ? en[k] : null); }, function () { done(null); });
+  }
+
+  function fmtNum(n, o) { try { return new Intl.NumberFormat(localeFor(cur), o).format(n); } catch (e) { return String(n); } }
+  function fmtPct(x, o) { try { return new Intl.NumberFormat(localeFor(cur), Object.assign({ style: 'percent' }, o)).format(x); } catch (e) { return String(x); } }
+  function fmtDate(iso, o) {
+    try { return new Intl.DateTimeFormat(localeFor(cur), Object.assign({ dateStyle: 'long' }, o)).format(new Date(iso)); } catch (e) { return String(iso); }
+  }
+
+  function applyEl(el) {
+    var k = el.getAttribute('data-i18n');
+    if (k) lookup(k, function (v) {
+      if (v == null) return;
+      replaced = true;
+      // The build leaves the old language class on the element so the page works without JavaScript;
+      // once dictionary text is in place the class would only fight the CSS, so it goes.
+      if (el.classList) { el.classList.remove('ar'); el.classList.remove('en'); }
+      if (pseudo) v = pseudoHtml(v);
+      if (el.tagName === 'TITLE') el.textContent = v.replace(/<[^>]+>/g, '');
+      else { el.innerHTML = v; if (v.indexOf('data-i18n') > -1) apply(el); }
+    });
+    k = el.getAttribute('data-i18n-ph');
+    if (k) lookup(k, function (v) { if (v != null) el.setAttribute('placeholder', pseudo ? pseudoText(v.replace(/<[^>]+>/g, '')) : v.replace(/<[^>]+>/g, '')); });
+    k = el.getAttribute('data-i18n-tip');
+    if (k) lookup(k, function (v) {
+      if (v == null) return;
+      v = v.replace(/<[^>]+>/g, '');
+      if (pseudo) v = pseudoText(v);
+      el.setAttribute('aria-label', v); el.setAttribute('data-tip', v);
+    });
+    if (el.hasAttribute('data-num')) el.textContent = fmtNum(parseFloat(el.getAttribute('data-num')));
+    if (el.hasAttribute('data-pct')) el.textContent = fmtPct(parseFloat(el.getAttribute('data-pct')));
+    if (el.hasAttribute('data-date')) { var iso = el.getAttribute('data-date'); el.setAttribute('datetime', iso); el.textContent = fmtDate(iso); }
+  }
+  function apply(root) {
+    root = root || doc;
+    var els = root.querySelectorAll('[data-i18n],[data-i18n-ph],[data-i18n-tip],[data-num],[data-pct],[data-date]');
+    for (var i = 0; i < els.length; i++) applyEl(els[i]);
+  }
+
+  function setTitle() {
+    var b = doc.body;
+    if (!b || !b.getAttribute) return;
+    // The title is a string like any other: it lives in the language file under the key the build
+    // put on <body data-i18n-title>. data-t-ar / data-t-en stay as the no-JavaScript default.
+    var k = b.getAttribute('data-i18n-title');
+    if (k) { lookup(k, function (v) { if (v != null) doc.title = pseudo ? pseudoText(v.replace(/<[^>]+>/g, '')) : v.replace(/<[^>]+>/g, ''); }); return; }
+    var t = b.getAttribute('data-t-' + cur) || b.getAttribute('data-t-en') || b.getAttribute('data-t-ar');
+    if (t) doc.title = pseudo ? pseudoText(t) : t;
+  }
+
+  function buildSwitcher() {
+    var box = doc.getElementById('langs');
+    if (!box) return;
+    box.textContent = '';
+    // A language file marked "test": true is machinery proof, not shipped translation: it stays out
+    // of the menu, and refused by setLang and by a stored choice, unless the page is opened with ?testlang=1.
+    var allowTest = testOK();
+    (manifest || FALLBACK).languages.forEach(function (l) {
+      if (l.test && !allowTest) return;
+      var b = doc.createElement('button');
+      b.type = 'button'; b.className = 'lsw'; b.textContent = l.name; b.setAttribute('dir', 'auto');
+      b.setAttribute('lang', l.code);
+      b.setAttribute('aria-pressed', l.code === cur ? 'true' : 'false');
+      if (l.code === cur) b.classList.add('on');
+      b.addEventListener('click', function () { setLang(l.code); });
+      box.appendChild(b);
+    });
+  }
+
+  function present() {
+    de.lang = cur; de.dir = dirFor(cur);
+    if (doc.body) doc.body.dataset.lang = cur;
+    apply(doc); setTitle(); buildSwitcher();
+    de.classList.remove('iw');
+    try { window.dispatchEvent(new CustomEvent('tahsin:lang', { detail: { lang: cur, dir: dirFor(cur) } })); } catch (e) {}
+  }
+
+  var replaced = false; // true once dictionary text has been written into the page
+  function setLang(code, save) {
+    // Only a language a file backs can be chosen: an unknown code would request a file that is not
+    // there and leave the page in a language nothing can name.
+    if (!meta(code)) return;
+    if (isTest(code) && !testOK()) return;
+    if (save !== false) try { localStorage.setItem(STORE, code); } catch (e) {}
+    cur = code;
+    de.lang = cur; de.dir = dirFor(cur);
+    // Back to Arabic before anything was swapped in: the page still holds its shipped Arabic.
+    if (cur === DEF && !pseudo && !replaced) { present(); return; }
+    dict(cur).then(present, function () { cur = DEF; present(); });
+  }
+
+  // Hide keyed text only while a non-default language is on its way, so a visitor never watches
+  // Arabic swap out from under them. The safety timer always reveals the page again.
+  if (cur !== DEF || pseudo) {
+    de.classList.add('iw');
+    var st = doc.createElement('style');
+    st.textContent = 'html.iw [data-i18n],html.iw [data-i18n-ph],html.iw [data-i18n-tip]{visibility:hidden}';
+    (doc.head || de).appendChild(st);
+    setTimeout(function () { de.classList.remove('iw'); }, 1500);
+  }
+
+  function init() {
+    getJSON('i18n/languages.json').then(function (m) { manifest = m; }, function () {}).then(function () {
+      // A stored choice that names a test language is dropped unless ?testlang=1 is present.
+      if (cur !== DEF && isTest(cur) && !testOK()) { cur = DEF; de.lang = DEF; de.dir = dirFor(DEF); try { localStorage.removeItem(STORE); } catch (e) {} }
+      if (cur === DEF && !pseudo) { present(); return; }
+      dict(cur).then(present, function () { cur = DEF; present(); });
+    });
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
+
+  window.TahsinI18n = {
+    lang: function () { return cur; },
+    dir: function (code) { return dirFor(code || cur); },
+    setLang: setLang,
+    t: function (k, cb) { lookup(k, cb); },
+    apply: apply,
+    num: fmtNum, pct: fmtPct, date: fmtDate,
+    languages: function () { return (manifest || FALLBACK).languages.slice(); }
+  };
+})();
+</script>
 <meta name="description" content="One page per module: assessment, signed commitment, selective disclosure, scan diff, migration plan, evidence pack, verify a release, and the readiness badge."><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/tools.html"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="Tools | Tahsin · الأدوات | تحصين"><meta property="og:description" content="One page per module: assessment, signed commitment, selective disclosure, scan diff, migration plan, evidence pack, verify a release, and the readiness badge. كل وحدة على صفحتها: التقييم، والالتزام الموقّع، والإفصاح الانتقائي، ومقارنة الفحص، وخطة الترحيل، وحزمة الأدلة، والتحقق من الإصدار، وشارة الجاهزية."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/tools.html"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Tools | Tahsin · الأدوات | تحصين"><meta name="twitter:description" content="One page per module: assessment, signed commitment, selective disclosure, scan diff, migration plan, evidence pack, verify a release, and the readiness badge. كل وحدة على صفحتها: التقييم، والالتزام الموقّع، والإفصاح الانتقائي، ومقارنة الفحص، وخطة الترحيل، وحزمة الأدلة، والتحقق من الإصدار، وشارة الجاهزية."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
-<link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7"><link rel="stylesheet" href="design.css?v=12da96ce7f"><link rel="stylesheet" href="components.css?v=531682a6de">
-</head><body data-lang="ar" data-t-ar="الأدوات | تحصين" data-t-en="Tools | Tahsin">
-<a class="skip" href="#main"><span class="ar">تجاوز إلى المحتوى</span><span class="en">Skip to content</span></a><nav><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg><span class="lgtxt"><span class="lgw">Tahsin · تحصين</span><span class="lgn ar">تحصين</span><span class="lgn en">Tahsin</span><small><span class="ar">جاهزية التشفير الكمّي</span><span class="en">Quantum readiness</span></small></span></a><button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="mpanel" aria-label="القائمة Menu"><span class="mico"><span class="mbar"></span><span class="mbar"></span><span class="mbar"></span></span><span class="msr"><span class="ar">القائمة</span><span class="en">Menu</span></span></button><span class="sp"></span><div class="lang"><button class="lba" data-l="ar">عربي</button><button class="lbe" data-l="en">English</button></div><div class="mpanel" id="mpanel" role="dialog" aria-label="القائمة Menu"><div class="mpanel-in"><div class="mg"><b><span class="ar">الأداة والعمل</span><span class="en">Tool and work</span></b><a href="index.html"><span class="ar">الأداة</span><span class="en">Tool</span></a><a href="dashboard.html"><span class="ar">اللوحة</span><span class="en">Dashboard</span></a><a href="sql.html"><span class="ar">وحدة SQL</span><span class="en">SQL console</span></a><a class="on" aria-current="page" href="tools.html"><span class="ar">الأدوات</span><span class="en">Tools</span></a><a href="services.html"><span class="ar">الخدمات</span><span class="en">Services</span></a><a href="verify.html"><span class="ar">التحقق</span><span class="en">Verify</span></a><a href="quantum.html"><span class="ar">محاكي Shor</span><span class="en">Shor demo</span></a></div><div class="mg"><b><span class="ar">الوحدات</span><span class="en">Modules</span></b><a href="commitment.html"><span class="ar">الالتزام الموقّع</span><span class="en">Signed commitment</span></a><a href="disclosure.html"><span class="ar">الإفصاح الانتقائي</span><span class="en">Selective disclosure</span></a><a href="scan-diff.html"><span class="ar">مقارنة الفحص</span><span class="en">Scan diff</span></a><a href="migration-plan.html"><span class="ar">خطة الترحيل</span><span class="en">Migration plan</span></a><a href="evidence-pack.html"><span class="ar">حزمة الأدلة</span><span class="en">Evidence pack</span></a><a href="readiness-badge.html"><span class="ar">شارة الجاهزية</span><span class="en">Readiness badge</span></a></div><div class="mg"><b><span class="ar">المعرفة</span><span class="en">Learn</span></b><a href="docs.html"><span class="ar">التوثيق</span><span class="en">Docs</span></a><a href="checklist.html"><span class="ar">قائمة الإصلاح</span><span class="en">Checklist</span></a><a href="playbook.html"><span class="ar">دليل الترحيل</span><span class="en">Playbook</span></a><a href="glossary.html"><span class="ar">المسرد</span><span class="en">Glossary</span></a><a href="faq.html"><span class="ar">الأسئلة الشائعة</span><span class="en">FAQ</span></a></div><div class="mg"><b><span class="ar">الثقة والحقوق</span><span class="en">Trust and legal</span></b><a href="trust.html"><span class="ar">الثقة</span><span class="en">Trust</span></a><a href="developers.html"><span class="ar">للمطوّرين</span><span class="en">Developers</span></a><a href="api.html"><span class="ar">واجهة البرمجة</span><span class="en">API</span></a><a href="privacy.html"><span class="ar">الخصوصية</span><span class="en">Privacy</span></a><a href="terms.html"><span class="ar">الشروط</span><span class="en">Terms</span></a><a href="copyright.html"><span class="ar">حقوق النشر</span><span class="en">Copyright</span></a><a href="sitemap.html"><span class="ar">خريطة الموقع</span><span class="en">Sitemap</span></a></div></div></div></div></nav><script>(function(){var b=document.getElementById('mbtn'),p=document.getElementById('mpanel');if(!b||!p)return;function set(o){p.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');}function close(){set(false);}b.addEventListener('click',function(e){e.stopPropagation();set(!p.classList.contains('open'));});document.addEventListener('click',function(e){if(p.classList.contains('open')&&!p.contains(e.target)&&e.target!==b&&!b.contains(e.target))close();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&p.classList.contains('open')){close();b.focus();}});p.querySelectorAll('a').forEach(function(a){a.addEventListener('click',close);});})()</script><script>(function(){function name(el){var f=el.files,i,n=[];if(f)for(i=0;i<f.length;i++)n.push(f[i].name);return n.join('، ');}function bind(el){if(el.__fn)return;el.__fn=1;el.addEventListener('change',function(){var s=el.parentNode&&el.parentNode.querySelector('.fname');if(!s){s=document.createElement('span');s.className='fname';el.parentNode&&el.parentNode.appendChild(s);}s.textContent=name(el);s.title=name(el);});}function scan(r){if(!r.querySelectorAll)return;r.querySelectorAll('input[type=file]').forEach(bind);}if(document.readyState!=='loading')scan(document);else document.addEventListener('DOMContentLoaded',function(){scan(document);});try{new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes&&m.addedNodes.forEach(function(x){if(x.nodeType===1){if(x.matches&&x.matches('input[type=file]'))bind(x);scan(x);}});});}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})()</script>
-<header class="hero"><div class="wrap"><div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><h1><span class="ar">الأدوات</span><span class="en">Tools</span></h1><p><span class="ar">كل وحدة على صفحتها: التقييم، والالتزام الموقّع، والإفصاح الانتقائي، ومقارنة الفحص، وخطة الترحيل، وحزمة الأدلة، والتحقق من الإصدار، وشارة الجاهزية.</span><span class="en">One page per module: assessment, signed commitment, selective disclosure, scan diff, migration plan, evidence pack, verify a release, and the readiness badge.</span></p></div></header>
-<div class="wrap layout"><aside class="toc"><b><span class="ar">في هذه الصفحة</span><span class="en">On this page</span></b><a href="#index"><span class="ar">الوحدات</span><span class="en">The modules</span></a></aside><main id="main"><section class="card" id="index"><h2><span class="ar">الوحدات</span><span class="en">The modules</span></h2>
+<link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7"><link rel="stylesheet" href="design.css?v=116d20afbe"><link rel="stylesheet" href="components.css?v=531682a6de">
+</head><body data-lang="ar" data-t-ar="الأدوات | تحصين" data-t-en="Tools | Tahsin" data-i18n-title="koGAoymGkNMBJ">
+<a class="skip" href="#main"><span class="ar" data-i18n="krFdqZtRWPmAD">تجاوز إلى المحتوى</span></a><nav><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg><span class="lgtxt"><span class="lgw">Tahsin · تحصين</span><span class="lgn ar" data-i18n="k9Bch5mTZKK-H">تحصين</span><small><span class="ar" data-i18n="kmqp9qXa93D3I">جاهزية التشفير الكمّي</span></small></span></a><button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="mpanel" aria-label="القائمة Menu"><span class="mico"><span class="mbar"></span><span class="mbar"></span><span class="mbar"></span></span><span class="msr"><span class="ar" data-i18n="kma9mBv-dbNUV">القائمة</span></span></button><span class="sp"></span><div class="lang" id="langs" role="group" aria-label="اللغة Language"></div><div class="mpanel" id="mpanel" role="dialog" aria-label="القائمة Menu"><div class="mpanel-in"><div class="mg"><b><span class="ar" data-i18n="kuwmDd4u7SEOJ">الأداة والعمل</span></b><a href="index.html"><span class="ar" data-i18n="kLlO9zQdAhntZ">الأداة</span></a><a href="dashboard.html"><span class="ar" data-i18n="kZ7aWRoYQuHnt">اللوحة</span></a><a href="sql.html"><span class="ar" data-i18n="kgxPAJVU3kqug">وحدة SQL</span></a><a class="on" aria-current="page" href="tools.html"><span class="ar" data-i18n="k6pPWomLsuHqf">الأدوات</span></a><a href="services.html"><span class="ar" data-i18n="kYE3ORF4ybZUj">الخدمات</span></a><a href="verify.html"><span class="ar" data-i18n="k7qJ0Xihnpncq">التحقق</span></a><a href="quantum.html"><span class="ar" data-i18n="kVE9k6TJjubo3">محاكي Shor</span></a></div><div class="mg"><b><span class="ar" data-i18n="kdshsTDJDK-ML">الوحدات</span></b><a href="commitment.html"><span class="ar" data-i18n="kQhHBPhXVoh2I">الالتزام الموقّع</span></a><a href="disclosure.html"><span class="ar" data-i18n="k-jYx5rl4OfOD">الإفصاح الانتقائي</span></a><a href="scan-diff.html"><span class="ar" data-i18n="kILf6tTm7PNWB">مقارنة الفحص</span></a><a href="migration-plan.html"><span class="ar" data-i18n="kG6bCqAxnAc_f">خطة الترحيل</span></a><a href="evidence-pack.html"><span class="ar" data-i18n="kEyh2eb3d5cKq">حزمة الأدلة</span></a><a href="readiness-badge.html"><span class="ar" data-i18n="kbslQPPs3QrXM">شارة الجاهزية</span></a></div><div class="mg"><b><span class="ar" data-i18n="kzniv0OaiJeys">المعرفة</span></b><a href="docs.html"><span class="ar" data-i18n="kevAjxDATuaU_">التوثيق</span></a><a href="checklist.html"><span class="ar" data-i18n="kc0YDBAC_IDFU">قائمة الإصلاح</span></a><a href="playbook.html"><span class="ar" data-i18n="kXTQfGcgIHSxE">دليل الترحيل</span></a><a href="glossary.html"><span class="ar" data-i18n="kTE5Db5pFPHdt">المسرد</span></a><a href="faq.html"><span class="ar" data-i18n="k28RooUtgHV2S">الأسئلة الشائعة</span></a><a href="i18n.html"><span class="ar" data-i18n="kdSDsXt0HzqMM">اللغات والترجمة</span></a></div><div class="mg"><b><span class="ar" data-i18n="k4Lreq0MMnGMN">الثقة والحقوق</span></b><a href="trust.html"><span class="ar" data-i18n="krekkjgEytBEs">الثقة</span></a><a href="developers.html"><span class="ar" data-i18n="k_HmdogiNTmfo">للمطوّرين</span></a><a href="api.html"><span class="ar" data-i18n="kyOWZj2o5VcId">واجهة البرمجة</span></a><a href="privacy.html"><span class="ar" data-i18n="kVKV8MUfEnzPe">الخصوصية</span></a><a href="terms.html"><span class="ar" data-i18n="k7eVImWSDSlFL">الشروط</span></a><a href="copyright.html"><span class="ar" data-i18n="kjfx3q0CJ4J1D">حقوق النشر</span></a><a href="sitemap.html"><span class="ar" data-i18n="kTbVQzZhAFrkW">خريطة الموقع</span></a></div></div></div></div></nav><script>(function(){var b=document.getElementById('mbtn'),p=document.getElementById('mpanel');if(!b||!p)return;function set(o){p.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');}function close(){set(false);}b.addEventListener('click',function(e){e.stopPropagation();set(!p.classList.contains('open'));});document.addEventListener('click',function(e){if(p.classList.contains('open')&&!p.contains(e.target)&&e.target!==b&&!b.contains(e.target))close();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&p.classList.contains('open')){close();b.focus();}});p.querySelectorAll('a').forEach(function(a){a.addEventListener('click',close);});})()</script><script>(function(){function name(el){var f=el.files,i,n=[];if(f)for(i=0;i<f.length;i++)n.push(f[i].name);return n.join('، ');}function bind(el){if(el.__fn)return;el.__fn=1;el.addEventListener('change',function(){var s=el.parentNode&&el.parentNode.querySelector('.fname');if(!s){s=document.createElement('span');s.className='fname';el.parentNode&&el.parentNode.appendChild(s);}s.textContent=name(el);s.title=name(el);});}function scan(r){if(!r.querySelectorAll)return;r.querySelectorAll('input[type=file]').forEach(bind);}if(document.readyState!=='loading')scan(document);else document.addEventListener('DOMContentLoaded',function(){scan(document);});try{new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes&&m.addedNodes.forEach(function(x){if(x.nodeType===1){if(x.matches&&x.matches('input[type=file]'))bind(x);scan(x);}});});}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})()</script>
+<header class="hero"><div class="wrap"><div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><h1><span class="ar" data-i18n="k6pPWomLsuHqf">الأدوات</span></h1><p><span class="ar" data-i18n="kA48clwMJtysF">كل وحدة على صفحتها: التقييم، والالتزام الموقّع، والإفصاح الانتقائي، ومقارنة الفحص، وخطة الترحيل، وحزمة الأدلة، والتحقق من الإصدار، وشارة الجاهزية.</span></p></div></header>
+<div class="wrap layout"><aside class="toc"><b><span class="ar" data-i18n="ktWWPyO3aJPnJ">في هذه الصفحة</span></b><a href="#index"><span class="ar" data-i18n="kTWmEhiKxXCrh">الوحدات</span></a></aside><main id="main"><section class="card" id="index"><h2><span class="ar" data-i18n="kTWmEhiKxXCrh">الوحدات</span></h2>
 <div class="tools">
-<div class="tool"><span class="n">01</span><h3><span class="ar">التقييم</span><span class="en">Assessment</span></h3><p><span class="ar">اقرأ مخرجات ماسحاتك، وصنّف كل أصل، وأخرج تقرير أولويات عربي وإنجليزي.</span><span class="en">Read your scanner output, classify every asset, and produce a priority report in Arabic and English.</span></p><a class="go" href="index.html"><span class="ar">افتح الأداة ←</span><span class="en">Open the tool →</span></a></div>
-<div class="tool"><span class="n">02</span><h3><span class="ar">الالتزام الموقّع</span><span class="en">Signed commitment</span></h3><p><span class="ar">شجرة Merkle على سجلات الأصول، وجذر موقّع مع أعداد مجمّعة فقط.</span><span class="en">A Merkle tree over the asset records, and a signed root with aggregate counts only.</span></p><a class="go" href="commitment.html"><span class="ar">افتح ←</span><span class="en">Open →</span></a></div>
-<div class="tool"><span class="n">03</span><h3><span class="ar">الإفصاح الانتقائي</span><span class="en">Selective disclosure</span></h3><p><span class="ar">إثبات أصل واحد أمام الجذر دون كشف الباقي.</span><span class="en">Prove one asset against the root without revealing the rest.</span></p><a class="go" href="disclosure.html"><span class="ar">افتح ←</span><span class="en">Open →</span></a></div>
-<div class="tool"><span class="n">04</span><h3><span class="ar">مقارنة الفحص</span><span class="en">Scan diff</span></h3><p><span class="ar">فحصان، وما تحسّن وما تراجع وما ظهر وما اختفى.</span><span class="en">Two scans: what improved, what regressed, what is new and what is gone.</span></p><a class="go" href="scan-diff.html"><span class="ar">افتح ←</span><span class="en">Open →</span></a></div>
-<div class="tool"><span class="n">05</span><h3><span class="ar">خطة الترحيل</span><span class="en">Migration plan</span></h3><p><span class="ar">ترتيب زمني يحترم الاعتماديات: CA قبل الأوراق، وتبادل المفاتيح قبل التوقيعات.</span><span class="en">A sequence that respects dependencies: CAs before leaves, key establishment before signatures.</span></p><a class="go" href="migration-plan.html"><span class="ar">افتح ←</span><span class="en">Open →</span></a></div>
-<div class="tool"><span class="n">06</span><h3><span class="ar">حزمة الأدلة</span><span class="en">Evidence pack</span></h3><p><span class="ar">لكل أصل: البند التنظيمي ومصدره وحالة النص وحالة الأصل، في حزمة موقّعة.</span><span class="en">Per asset: the clause, its source, whether the official text was read, and the asset state, in a signed pack.</span></p><a class="go" href="evidence-pack.html"><span class="ar">افتح ←</span><span class="en">Open →</span></a></div>
-<div class="tool"><span class="n">07</span><h3><span class="ar">التحقق من الإصدار</span><span class="en">Verify a release</span></h3><p><span class="ar">توقيع الصفحات وجذر القائمة وسلسلة السجل وبصمة أي ملف، في متصفحك.</span><span class="en">The page signature, the manifest root, the log chain and the hash of any file, in your browser.</span></p><a class="go" href="verify.html"><span class="ar">افتح التحقق ←</span><span class="en">Open verify →</span></a></div>
-<div class="tool"><span class="n">08</span><h3><span class="ar">شارة الجاهزية</span><span class="en">Readiness badge</span></h3><p><span class="ar">شارة SVG بتاريخ التقييم وعدد الأصول وبصمة التقرير، تُولَّد في المتصفح.</span><span class="en">An SVG badge with the assessment date, the asset count and the report hash, generated in the browser.</span></p><a class="go" href="readiness-badge.html"><span class="ar">افتح ←</span><span class="en">Open →</span></a></div>
+<div class="tool"><span class="n">01</span><h3><span class="ar" data-i18n="keAju60XfoHTi">التقييم</span></h3><p><span class="ar" data-i18n="k4Oqi3EH93n_e">اقرأ مخرجات ماسحاتك، وصنّف كل أصل، وأخرج تقرير أولويات عربي وإنجليزي.</span></p><a class="go" href="index.html"><span class="ar" data-i18n="kr7vz6lxfUQir">افتح الأداة ←</span></a></div>
+<div class="tool"><span class="n">02</span><h3><span class="ar" data-i18n="kQhHBPhXVoh2I">الالتزام الموقّع</span></h3><p><span class="ar" data-i18n="kN6I-0nTowMTD">شجرة Merkle على سجلات الأصول، وجذر موقّع مع أعداد مجمّعة فقط.</span></p><a class="go" href="commitment.html"><span class="ar" data-i18n="kHSkCyoG20tuP">افتح ←</span></a></div>
+<div class="tool"><span class="n">03</span><h3><span class="ar" data-i18n="k-jYx5rl4OfOD">الإفصاح الانتقائي</span></h3><p><span class="ar" data-i18n="kh_T_PZuCdkUn">إثبات أصل واحد أمام الجذر دون كشف الباقي.</span></p><a class="go" href="disclosure.html"><span class="ar" data-i18n="kHSkCyoG20tuP">افتح ←</span></a></div>
+<div class="tool"><span class="n">04</span><h3><span class="ar" data-i18n="kILf6tTm7PNWB">مقارنة الفحص</span></h3><p><span class="ar" data-i18n="kqaMraWWwKd96">فحصان: ما تحسّن وما تراجع وما ظهر وما اختفى.</span></p><a class="go" href="scan-diff.html"><span class="ar" data-i18n="kHSkCyoG20tuP">افتح ←</span></a></div>
+<div class="tool"><span class="n">05</span><h3><span class="ar" data-i18n="kG6bCqAxnAc_f">خطة الترحيل</span></h3><p><span class="ar" data-i18n="kRMO3fm_dqui7">ترتيب زمني يحترم الاعتماديات: CA قبل الأوراق، وتبادل المفاتيح قبل التوقيعات.</span></p><a class="go" href="migration-plan.html"><span class="ar" data-i18n="kHSkCyoG20tuP">افتح ←</span></a></div>
+<div class="tool"><span class="n">06</span><h3><span class="ar" data-i18n="kEyh2eb3d5cKq">حزمة الأدلة</span></h3><p><span class="ar" data-i18n="kYRFSyc4oqXGm">لكل أصل: البند التنظيمي ومصدره وحالة النص وحالة الأصل، في حزمة موقّعة.</span></p><a class="go" href="evidence-pack.html"><span class="ar" data-i18n="kHSkCyoG20tuP">افتح ←</span></a></div>
+<div class="tool"><span class="n">07</span><h3><span class="ar" data-i18n="kR2YKuxWShkXr">التحقق من الإصدار</span></h3><p><span class="ar" data-i18n="kcpTZdbbjY6Lp">توقيع الصفحات وجذر القائمة وسلسلة السجل وبصمة أي ملف، في متصفحك.</span></p><a class="go" href="verify.html"><span class="ar" data-i18n="kfbr7svj07UE6">افتح التحقق ←</span></a></div>
+<div class="tool"><span class="n">08</span><h3><span class="ar" data-i18n="kbslQPPs3QrXM">شارة الجاهزية</span></h3><p><span class="ar" data-i18n="kghWbEfJSF9FT">شارة SVG بتاريخ التقييم وعدد الأصول وبصمة التقرير، تُولَّد في المتصفح.</span></p><a class="go" href="readiness-badge.html"><span class="ar" data-i18n="kHSkCyoG20tuP">افتح ←</span></a></div>
 </div>
-<p class="muted"><span class="ar">الوحدات الثمانية مفتوحة الآن، وكل واحدة تعمل داخل متصفحك دون رفع أي شيء.</span><span class="en">All eight modules are open now, and each one runs in your browser without uploading anything.</span></p></section></main></div>
-<footer><div class="wrap"><div class="fgrid"><div class="fg"><b><span class="ar">الأداة والعمل</span><span class="en">Tool and work</span></b><a href="index.html"><span class="ar">الأداة</span><span class="en">Tool</span></a><a href="dashboard.html"><span class="ar">اللوحة</span><span class="en">Dashboard</span></a><a href="sql.html"><span class="ar">وحدة SQL</span><span class="en">SQL console</span></a><a class="on" href="tools.html"><span class="ar">الأدوات</span><span class="en">Tools</span></a><a href="services.html"><span class="ar">الخدمات</span><span class="en">Services</span></a><a href="verify.html"><span class="ar">التحقق</span><span class="en">Verify</span></a><a href="quantum.html"><span class="ar">محاكي Shor</span><span class="en">Shor demo</span></a></div><div class="fg"><b><span class="ar">الوحدات</span><span class="en">Modules</span></b><a href="commitment.html"><span class="ar">الالتزام الموقّع</span><span class="en">Signed commitment</span></a><a href="disclosure.html"><span class="ar">الإفصاح الانتقائي</span><span class="en">Selective disclosure</span></a><a href="scan-diff.html"><span class="ar">مقارنة الفحص</span><span class="en">Scan diff</span></a><a href="migration-plan.html"><span class="ar">خطة الترحيل</span><span class="en">Migration plan</span></a><a href="evidence-pack.html"><span class="ar">حزمة الأدلة</span><span class="en">Evidence pack</span></a><a href="readiness-badge.html"><span class="ar">شارة الجاهزية</span><span class="en">Readiness badge</span></a></div><div class="fg"><b><span class="ar">المعرفة</span><span class="en">Learn</span></b><a href="docs.html"><span class="ar">التوثيق</span><span class="en">Docs</span></a><a href="checklist.html"><span class="ar">قائمة الإصلاح</span><span class="en">Checklist</span></a><a href="playbook.html"><span class="ar">دليل الترحيل</span><span class="en">Playbook</span></a><a href="glossary.html"><span class="ar">المسرد</span><span class="en">Glossary</span></a><a href="faq.html"><span class="ar">الأسئلة الشائعة</span><span class="en">FAQ</span></a></div><div class="fg"><b><span class="ar">الثقة والحقوق</span><span class="en">Trust and legal</span></b><a href="trust.html"><span class="ar">الثقة</span><span class="en">Trust</span></a><a href="developers.html"><span class="ar">للمطوّرين</span><span class="en">Developers</span></a><a href="api.html"><span class="ar">واجهة البرمجة</span><span class="en">API</span></a><a href="privacy.html"><span class="ar">الخصوصية</span><span class="en">Privacy</span></a><a href="terms.html"><span class="ar">الشروط</span><span class="en">Terms</span></a><a href="copyright.html"><span class="ar">حقوق النشر</span><span class="en">Copyright</span></a><a href="sitemap.html"><span class="ar">خريطة الموقع</span><span class="en">Sitemap</span></a></div></div><div class="fbot"><span>Tahsin · تحصين</span><span><span class="ar">أداة مجانية للاستخدام. ملفاتك تُعالج في متصفحك.</span><span class="en">Free to use. Your files are processed in your browser.</span></span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div></div></footer>
-<script>(function(){var l='ar';try{var v=localStorage.getItem('tahsin.lang');l=(v==='ar'||v==='en')?v:(/^ar/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'')?'ar':'en')}catch(e){}
-function set(x,s){document.documentElement.lang=x;document.documentElement.dir=x==='ar'?'rtl':'ltr';document.body.dataset.lang=x;document.title=document.body.getAttribute('data-t-'+x);if(s)try{localStorage.setItem('tahsin.lang',x)}catch(e){}if(typeof window.TAHSIN_ONLANG==='function')try{window.TAHSIN_ONLANG(x)}catch(e){}}
-set(l,false);document.querySelectorAll('.lang button').forEach(function(b){b.onclick=function(){set(b.dataset.l,true)}})})();</script></body></html>
+<p class="muted"><span class="ar" data-i18n="kzk4b29bLx7Rc">الوحدات الثمانية مفتوحة الآن، وكل واحدة تعمل داخل متصفحك دون رفع أي شيء.</span></p></section></main></div>
+<footer><div class="wrap"><div class="fgrid"><div class="fg"><b><span class="ar" data-i18n="kuwmDd4u7SEOJ">الأداة والعمل</span></b><a href="index.html"><span class="ar" data-i18n="kLlO9zQdAhntZ">الأداة</span></a><a href="dashboard.html"><span class="ar" data-i18n="kZ7aWRoYQuHnt">اللوحة</span></a><a href="sql.html"><span class="ar" data-i18n="kgxPAJVU3kqug">وحدة SQL</span></a><a class="on" href="tools.html"><span class="ar" data-i18n="k6pPWomLsuHqf">الأدوات</span></a><a href="services.html"><span class="ar" data-i18n="kYE3ORF4ybZUj">الخدمات</span></a><a href="verify.html"><span class="ar" data-i18n="k7qJ0Xihnpncq">التحقق</span></a><a href="quantum.html"><span class="ar" data-i18n="kVE9k6TJjubo3">محاكي Shor</span></a></div><div class="fg"><b><span class="ar" data-i18n="kdshsTDJDK-ML">الوحدات</span></b><a href="commitment.html"><span class="ar" data-i18n="kQhHBPhXVoh2I">الالتزام الموقّع</span></a><a href="disclosure.html"><span class="ar" data-i18n="k-jYx5rl4OfOD">الإفصاح الانتقائي</span></a><a href="scan-diff.html"><span class="ar" data-i18n="kILf6tTm7PNWB">مقارنة الفحص</span></a><a href="migration-plan.html"><span class="ar" data-i18n="kG6bCqAxnAc_f">خطة الترحيل</span></a><a href="evidence-pack.html"><span class="ar" data-i18n="kEyh2eb3d5cKq">حزمة الأدلة</span></a><a href="readiness-badge.html"><span class="ar" data-i18n="kbslQPPs3QrXM">شارة الجاهزية</span></a></div><div class="fg"><b><span class="ar" data-i18n="kzniv0OaiJeys">المعرفة</span></b><a href="docs.html"><span class="ar" data-i18n="kevAjxDATuaU_">التوثيق</span></a><a href="checklist.html"><span class="ar" data-i18n="kc0YDBAC_IDFU">قائمة الإصلاح</span></a><a href="playbook.html"><span class="ar" data-i18n="kXTQfGcgIHSxE">دليل الترحيل</span></a><a href="glossary.html"><span class="ar" data-i18n="kTE5Db5pFPHdt">المسرد</span></a><a href="faq.html"><span class="ar" data-i18n="k28RooUtgHV2S">الأسئلة الشائعة</span></a><a href="i18n.html"><span class="ar" data-i18n="kdSDsXt0HzqMM">اللغات والترجمة</span></a></div><div class="fg"><b><span class="ar" data-i18n="k4Lreq0MMnGMN">الثقة والحقوق</span></b><a href="trust.html"><span class="ar" data-i18n="krekkjgEytBEs">الثقة</span></a><a href="developers.html"><span class="ar" data-i18n="k_HmdogiNTmfo">للمطوّرين</span></a><a href="api.html"><span class="ar" data-i18n="kyOWZj2o5VcId">واجهة البرمجة</span></a><a href="privacy.html"><span class="ar" data-i18n="kVKV8MUfEnzPe">الخصوصية</span></a><a href="terms.html"><span class="ar" data-i18n="k7eVImWSDSlFL">الشروط</span></a><a href="copyright.html"><span class="ar" data-i18n="kjfx3q0CJ4J1D">حقوق النشر</span></a><a href="sitemap.html"><span class="ar" data-i18n="kTbVQzZhAFrkW">خريطة الموقع</span></a></div></div><div class="fbot"><span>Tahsin · تحصين</span><span><span class="ar" data-i18n="kn4XV3v4QCjSq">أداة مجانية للاستخدام. ملفاتك تُعالج في متصفحك.</span></span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div></div></footer>
+</body></html>

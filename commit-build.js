@@ -1,5 +1,7 @@
 // Builds commitment.html and disclosure.html. Usage: node commit-build.js
-// The style block, nav, footer and language switch are copied from dashboard.html so both pages match it.
+// The style block is copied from dashboard.html so both pages match it. The menu and the footer come
+// from nav.js, the same source every other page renders them from, so the language layer keys them
+// once and these two pages cannot drift from the rest of the site.
 // commit-core.js and commit-ui.js are inlined unchanged; csp.js adds the script hashes.
 const fs = require('fs'), path = require('path'), addCsp = require('./csp.js');
 const { execFileSync } = require('child_process');
@@ -7,9 +9,7 @@ const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const dash = rd('dashboard.html');
 const between = (s, a, b) => { const i = s.indexOf(a); return s.slice(i + a.length, s.indexOf(b, i + a.length)); };
 const baseCss = (() => { const i = dash.indexOf('<style>'), j = dash.indexOf('</style>'); return i >= 0 && j > i ? dash.slice(i + 7, j) : ''; })();
-const nav = ('<nav>' + between(dash, '<nav>', '</nav>') + '</nav>').replace('class="l on"', 'class="l"');
-const footer = '<footer>' + between(dash, '<footer>', '</footer>') + '</footer>';
-const langJs = between(dash, '</footer>\n<script>', '</script>');
+const { navHtml, footerHtml } = require('./nav.js');
 const extraCss = rd('commit-page.css');
 const core = rd('commit-core.js'), ui = rd('commit-ui.js');
 const MAX_RECORDS = require('./commit-core.js').MAX_RECORDS; // the prose below prints this, not a typed number
@@ -34,7 +34,7 @@ const head = (file, ar, en, desc, ddesc) => `<!doctype html><html lang="ar" dir=
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${en} | Tahsin · ${ar} | تحصين"><meta name="twitter:description" content="${desc} ${ddesc}"><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
 <link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
 <style>${baseCss}${extraCss}</style></head><body data-lang="ar" data-t-ar="${ar} | تحصين" data-t-en="${en} | Tahsin">
-${nav}`;
+${navHtml(file)}`;
 const hero = (icon, ar, en, dar, den) => `<header class="hero"><div class="wrap"><div class="ic" aria-hidden="true">${icon}</div><h1>${T(ar, en)}</h1><p>${T(dar, den)}</p></div></header>`;
 const svg = p => '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
 const icoTree = svg('<circle cx="12" cy="4.5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="3.5" cy="19.5" r="1.8"/><circle cx="8.5" cy="19.5" r="1.8"/><path d="M11 6.2 7 10.3M13 6.2l4 4.1M5 13.8l-1 4M7 13.8l1 4"/>');
@@ -42,7 +42,9 @@ const icoEye = svg('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 
 const pqBundle = rd('vendor/noble/tahsin-dsa.bundle.js'), pqsign = rd('pqsign.js');
 // The ML-DSA code is inlined for the same reason as everything else here: the pages make no network
 // request and the CSP pins each inline script by hash. It is the same bundle /verify uses.
-const tail = (js) => `<script>${langJs}</script><script>${pqBundle}</script><script>${pqsign}</script><script>${core}</script><script>${ui}\n${js}</script></body></html>`;
+// The language switch is the shared one from the runtime i18n-lib.js inlines into <head>; these pages
+// no longer carry a private copy of it.
+const tail = (js) => `<script>${pqBundle}</script><script>${pqsign}</script><script>${core}</script><script>${ui}\n${js}</script></body></html>`;
 const cryptoErr = '<div id="cryptoerr" class="msg err" hidden></div>';
 
 // ---------------- Signed commitment ----------------
@@ -91,7 +93,7 @@ ${sib('disclosure.html', 'التالي: الإفصاح الانتقائي', 'Nex
 <label class="fl" for="kkid">${T('معرّف المفتاح المتوقع (اختياري، من قناة موثوقة)', 'Expected key ID (optional, from a trusted channel)')}</label><input id="kkid" type="text" class="in" dir="ltr" autocomplete="off" spellcheck="false">
 <div class="row"><button class="qb" id="kgo" type="button">${T('تحقّق من الملف', 'Check the file')}</button><button class="qb ghost" id="kuse" type="button" hidden>${T('استخدم ما وقّعته للتو', 'Use what I just signed')}</button></div>
 <div id="kmsg" class="msg" hidden></div><div id="kout" hidden></div></section>
-${limitsCard}</main></div>` + footer + tail(rd('commit-page.js'));
+${limitsCard}</main></div>` + footerHtml('commitment.html') + tail(rd('commit-page.js'));
 
 // ---------------- Selective disclosure ----------------
 const disclosure = head('disclosure.html', 'الإفصاح الانتقائي', 'Selective disclosure',
@@ -128,7 +130,7 @@ const disclosure = head('disclosure.html', 'الإفصاح الانتقائي', 
 <label class="chk long" for="vconf"><input type="checkbox" id="vconf"> ${T('أؤكد أن هذا الجذر جاء من مصدر مستقل: الالتزام الموقّع المنشور أو قناة أخرى، لا من الدليل نفسه.', 'I confirm this root came from an independent source: the published signed commitment or another channel, not from the proof itself.')}</label>
 <div class="row"><button class="qb" id="vgo" type="button">${T('تحقق', 'Check')}</button></div><div id="vmsg" class="msg" hidden></div><div id="vout" hidden></div>
 ${sib('commitment.html', 'السابق: الالتزام الموقّع', 'Previous: Signed commitment', 'ابنِ الشجرة ووقّع الجذر.', 'Build the tree and sign the root.')}</section>
-${limitsCard}</main></div>` + footer + tail(rd('disclosure-page.js'));
+${limitsCard}</main></div>` + footerHtml('disclosure.html') + tail(rd('disclosure-page.js'));
 
 fs.writeFileSync(path.join(__dirname, 'commitment.html'), addCsp(commitment));
 fs.writeFileSync(path.join(__dirname, 'disclosure.html'), addCsp(disclosure));

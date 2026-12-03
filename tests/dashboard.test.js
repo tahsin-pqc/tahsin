@@ -4,12 +4,13 @@
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync } = require('child_process');
 const root = path.join(__dirname, '..');
+const { i18nFragment } = require('../i18n-lib.js');
 const { boards } = require(path.join(root, 'board.js'));
 const DASH = require(path.join(root, 'dashboard-page.js'));
 const html = fs.readFileSync(path.join(root, 'dashboard.html'), 'utf8');
 
 test('the page body is exactly what the engine output renders to', () => {
-  assert.ok(html.includes(DASH.bodyHtml(boards())), 'dashboard.html body does not match bodyHtml(boards())');
+  assert.ok(html.includes(i18nFragment(DASH.bodyHtml(boards()), { write: false })), 'dashboard.html body does not match bodyHtml(boards())');
 });
 
 test('the page script is exactly what the engine output renders to', () => {
@@ -82,6 +83,6 @@ test('the inlined ECharts file is the vendored one, and its hash is in script-sr
 });
 
 test('the page never fetches: no chart, table or sample loads data at runtime', () => {
-  assert.ok(/connect-src 'none'/.test(html), 'the dashboard CSP must keep connect-src none');
+  assert.ok(/connect-src 'self'(;|$)/.test(html), 'the dashboard CSP must allow only its own language files');
   assert.ok(!/fetch\(|XMLHttpRequest|import\(/.test(DASH.pageScript(boards())), 'the dashboard script must not load anything');
 });
