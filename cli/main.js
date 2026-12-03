@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const { M, PQ, pkg } = require('./lib/engine');
 const { sha256, clean } = require('./lib/util');
 const S = require('./lib/scope'), R = require('./lib/report'), I = require('./lib/importers'), D = require('./lib/deps'), msf = require('./lib/msf');
-const VAL = new Set(['width', 'config', 'hours-per-site', 'out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years', 'max-pages', 'delay-ms', 'expiry-warn-days', 'max-chain']);
+const VAL = new Set(['person', 'email', 'note', 'width', 'config', 'hours-per-site', 'out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years', 'max-pages', 'delay-ms', 'expiry-warn-days', 'max-chain']);
 function args(argv) {
   const pos = [], o = {};
   for (let i = 0; i < argv.length; i++) { const a = argv[i];
@@ -46,7 +46,7 @@ Exit codes: 0 ok, 1 findings need action at P0, 2 usage or scope error, 3 verifi
 function loadScope(a, needed) {
   const f = a.one('scope') || 'pqcheck-scope.json'; let entries = [], inline = false, decl = null;
   if (fs.existsSync(f)) { decl = JSON.parse(fs.readFileSync(f, 'utf8')); if (decl.format !== 'tahsin-scope/1') die(f + ' is not a pqcheck scope file'); entries = decl.entries; }
-  if (a.has('own')) { a.all('own').join(',').split(',').filter(Boolean).forEach(x => { try { entries.push(S.parseEntry(x)); } catch (e) { die(e.message); } }); inline = true; entries = entries.filter((e, i, a2) => a2.findIndex(x => x.type === e.type && x.value === e.value) === i); decl = S.declaration(entries, a.one('by') || process.env.USER || '', true); }
+  if (a.has('own')) { a.all('own').join(',').split(',').filter(Boolean).forEach(x => { try { entries.push(S.parseEntry(x)); } catch (e) { die(e.message); } }); inline = true; const prevDecl = decl; entries = entries.filter((e, i, a2) => a2.findIndex(x => x.type === e.type && x.value === e.value) === i); decl = S.declaration(entries, a.one('by') || process.env.USER || '', true); if (prevDecl && prevDecl.consent) decl.consent = prevDecl.consent; }
   if (needed && !entries.length) die('no scope declared. Declare what you own first:\n  pqcheck scope add example.org 10.0.0.0/24\nor pass --own example.org for this run. Tahsin never touches anything outside the declaration.');
   return { entries, decl: decl || S.declaration([], a.one('by'), false), inline };
 }
@@ -117,8 +117,20 @@ async function main() {
     const sub = a.pos.shift(), f = a.one('scope') || 'pqcheck-scope.json';
     if (sub === 'add') { if (!a.pos.length) die('usage: pqcheck scope add ENTRY... (domain, host, IPv4 or CIDR)'); const cur = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : S.declaration([], a.one('by') || process.env.USER || ''); let add; try { add = a.pos.map(S.parseEntry); } catch (e) { die(e.message); }
       add.forEach(e => { if (!cur.entries.some(x => x.type === e.type && x.value === e.value)) cur.entries.push(e); }); cur.declared_at = new Date().toISOString(); fs.writeFileSync(f, JSON.stringify(cur, null, 2) + '\n'); console.log(f + ': ' + cur.entries.map(e => e.value).join(', ')); return; }
-    if (sub === 'show') { if (!fs.existsSync(f)) die('no ' + f); const d = JSON.parse(fs.readFileSync(f, 'utf8')); console.log(d.entries.map(e => e.type.padEnd(7) + e.value).join('\n') + '\n' + d.statement); return; }
-    die('usage: pqcheck scope add|show');
+    if (sub === 'consent') {
+      if (a.pos.length !== 1) die('usage: pqcheck scope consent ENTRY [--person NAME --email ADDRESS --note TEXT]   (ENTRY is a domain, host or CIDR already declared with: pqcheck scope add)');
+      if (!fs.existsSync(f)) die('no ' + f + '. Declare the entry first: pqcheck scope add ' + a.pos[0]);
+      const cur = JSON.parse(fs.readFileSync(f, 'utf8')); let ent; try { ent = S.parseEntry(a.pos[0]); } catch (e) { die(e.message); }
+      if (!cur.entries.some(x => x.type === ent.type && x.value === ent.value)) die(ent.value + ' is not declared in ' + f + '. Declare it first: pqcheck scope add ' + ent.value);
+      let person = a.one('person'), email = a.one('email'); const note = a.one('note') || '';
+      if ((!person || !email) && process.stdin.isTTY) { const rl = require('readline').createInterface({ input: process.stdin, output: process.stderr }), ask = q => new Promise(r => rl.question(q, r));
+        console.error('Record who agreed to deep checks on ' + ent.value + '. This is your statement; pqcheck does not verify it. The date is recorded automatically.');
+        if (!person) person = await ask('Name of the person who consents: '); if (!email) email = await ask('Their email address: '); rl.close(); }
+      let c; try { c = S.makeConsent(ent.value, person, email, note); } catch (e) { die(e.message + (process.stdin.isTTY ? '' : ' (not a terminal: pass --person and --email)')); }
+      cur.consent = (cur.consent || []).filter(x => x.entry !== c.entry).concat(c); fs.writeFileSync(f, JSON.stringify(cur, null, 2) + '\n');
+      console.log('recorded in ' + f + ': ' + c.person + ' <' + c.email + '> for ' + c.entry + ' on ' + c.recorded_at.slice(0, 10) + '\n' + S.CONSENT_NOTE); return; }
+    if (sub === 'show') { if (!fs.existsSync(f)) die('no ' + f); const d = JSON.parse(fs.readFileSync(f, 'utf8')); console.log(d.entries.map(e => e.type.padEnd(7) + e.value).join('\n') + '\n' + d.statement + '\n' + ((d.consent || []).length ? 'consent recorded:\n' + d.consent.map(c => '  ' + c.entry + '  ' + c.person + ' <' + c.email + '>  ' + c.recorded_at.slice(0, 10)).join('\n') + '\n' + S.CONSENT_NOTE : 'no consent recorded: host, scan, web and osint --probe refuse every entry until you run: pqcheck scope consent ENTRY')); return; }
+    die('usage: pqcheck scope add|consent|show');
   }
   if (cmd === 'dash') {
     if (!a.pos.length) die('usage: pqcheck dash REPORT [MORE_REPORTS...] [--once] [--width N] [--ascii]');
@@ -239,6 +251,9 @@ async function main() {
       osintEv = [{ label: 'ct:' + dom, kind: 'ct-names', items: [], notes: ['CT names found: ' + names.length, 'names (first 200): ' + names.slice(0, 200).map(n => n.name).join(' ')], sha256: null }];
       if (a.has('probe')) { for (const n of names) { if (n.name.includes('*')) continue; if (await O.staysInside(n.name, dom)) hosts.push(n.name); else notes.push(n.name + ' skipped: its CNAME leaves your domain, so the endpoint is not yours'); } notes.push('probed names were not checked for the address being yours; a name inside your domain that points at a provider is probed through your own name only'); }
     }
+    { const targets = cmd === 'osint' ? [a.pos[0].toLowerCase()] : a.pos.map(t => t.toLowerCase()), used = new Map();
+      for (const t of targets) { const cs = S.consentFor(sc.decl, t); if (!cs.length) die('no consent is recorded for ' + t + '. Deep checks (' + (isWeb ? 'web' : cmd) + ') contact the host in ways a public visitor would not, so pqcheck needs the operator\'s recorded declaration first:\n  pqcheck scope add ' + t + '\n  pqcheck scope consent ' + t + '   (asks for the consenting person\'s name and email)\nThis records your statement and does not verify it.' + (require('net').isIP(t) ? '' : ' For a quick look at a domain you have no consent for, use: pqcheck look ' + t)); cs.forEach(c => used.set(c.entry + '|' + c.person, c)); }
+      if (targets.length) { const recs = [...used.values()]; sc.decl = Object.assign({}, sc.decl, { consent: recs, statement: S.consentStatement(recs) }); } }
     const ports = (a.one('ports') || '443').split(',').map(Number).filter(p => p > 0 && p < 65536);
     let ev = osintEv.slice(); let pqRes = [], chkRes = [], webRes = null;
     if (isWeb) { const W = require('./lib/web'), host0 = hosts[0], port0 = +(a.one('ports') || (a.has('http') ? 80 : 443)); if (!host0) die('nothing to crawl'); const origin = (a.has('http') ? 'http' : 'https') + '://' + host0 + ((a.has('http') ? port0 === 80 : port0 === 443) ? '' : ':' + port0);

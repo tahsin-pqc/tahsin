@@ -4,7 +4,9 @@ Post-quantum cryptography readiness from evidence you already hold, as one dated
 Part of [Tahsin](https://tahsin-pqc.github.io/tahsin/). MIT licence. Free. No server, no account, no telemetry.
 
 ```
-pqcheck scope add example.org 10.0.0.0/24      # declare what you own. Nothing outside it is touched or reported.
+pqcheck scope add example.org                  # declare a domain
+pqcheck scope consent example.org              # record who agreed (name and email; date is automatic)
+pqcheck look example.org                       # public view of any domain, no declaration needed (labelled, not authorised)
 pqcheck host www.example.org                   # TLS handshakes against a declared host, then a signed report
 pqcheck import nmap.xml sslyze.json testssl.json capture.pcap --host www.example.org
 pqcheck verify pqcheck-report-2026-12-03.json  # anyone can run this, offline
@@ -95,7 +97,7 @@ What was tested: the installer's Termux branch and the wrapper, run in a Linux s
 
 ## Configuration checks on a declared host
 
-`pqcheck host NAME` also runs checks that a handshake or one plain `GET /` proves, each printed with its evidence and also stored in the signed report (`risk_checks`): TLS 1.0 and 1.1 still on, TLS 1.3 not offered, certificate expired / not yet valid / expiring (NotBefore and NotAfter cited; the warning window is an editable default of 30 days, `--expiry-warn-days`, not a standard), certificate not covering the name, chain not validating against Node's built-in trust store, chain longer than `--max-chain` (default 4, a default, not a standard), TLS_FALLBACK_SCSV not enforced (RFC 7507) and the TLS 1.3 downgrade marker (RFC 8446 4.1.3), and no Strict-Transport-Security header. A check that cannot be made says "not assessed" and why. "TLS 1.0 is off" is only claimed after this client completed a TLS 1.0 handshake against a throwaway loopback server, so a refusal is the server's. Same scope rule as everything else: declared hosts only.
+`pqcheck host NAME` also runs checks that a handshake or one plain `GET /` proves, each printed with its evidence and also stored in the signed report (`risk_checks`): TLS 1.0 and 1.1 still on, TLS 1.3 not offered, certificate expired / not yet valid / expiring (NotBefore and NotAfter cited; the alert window is an editable default of 7 days, `--expiry-warn-days`, not a standard, because certificates from automated issuers such as Let's Encrypt renew themselves and a short remaining time is only a problem if renewal has stopped), certificate not covering the name, chain not validating against Node's built-in trust store, chain longer than `--max-chain` (default 4, a default, not a standard), TLS_FALLBACK_SCSV not enforced (RFC 7507) and the TLS 1.3 downgrade marker (RFC 8446 4.1.3), and no Strict-Transport-Security header. A check that cannot be made says "not assessed" and why. "TLS 1.0 is off" is only claimed after this client completed a TLS 1.0 handshake against a throwaway loopback server, so a refusal is the server's. Same scope rule as everything else: declared hosts only.
 ## pqcheck web: passive checks on a declared site
 
 `pqcheck web DOMAIN` crawls pages on a host you declared and reports what the responses themselves show. Declared hosts only, the same scope rule as everything else.
@@ -117,3 +119,17 @@ What was tested: the installer's Termux branch and the wrapper, run in a Linux s
 - The signed report carries `assessment: "public-view"`, `authorised: false` and the statement "Public view, not an authorised assessment. N requests were made to a host the operator has not declared. Findings describe only what a public visitor can see." It never carries the sentence that the operator owns the scope. `report`, `dash`, `chain` and `diff` show the tier label; a chain that mixes tiers shows the tier on each link. Nothing is uploaded or published.
 - A public-view lookup does not declare the domain. `host`, `scan`, `web` and `osint` still refuse it until it is in your scope.
 - The checks that need more than this (crawl, exposed files, other ports, SCSV, cipher lists) are in `pqcheck web` and `pqcheck host`, on hosts you declared.
+
+## Consent record for deep checks
+
+`host`, `scan`, `web` and `osint --probe` contact a host in ways a public visitor would not (crawling, extra handshakes, fallback tests). They refuse any target that has no recorded consent:
+
+```
+pqcheck scope add example.org
+pqcheck scope consent example.org              # prompts for the consenting person's name and email
+pqcheck scope consent example.org --person "Jo Smith" --email jo@example.org --note "agreed by email, 2026-12-01"
+```
+
+The date is stamped by pqcheck. The note is optional. The record is stored in the scope file and printed in the signed report: "Scope declared by operator, consent recorded as: NAME <EMAIL>, for ENTRY, recorded DATE. This records the operator's statement. Tahsin does not verify that the person agreed, that they are who they say, or that they may consent for the organisation."
+
+**This records what the operator says. It does not verify consent.** pqcheck sends nothing to the person, does not check the email address exists or belongs to the company, and cannot tell whether that person may consent for the organisation. If you run it against your own system, record yourself. A consent record covers its entry and subdomains, replaces an earlier one for the same entry, and `--own` on the command line carries none, so it cannot start deep checks. `pqcheck look` and `import` need no record: `look` is the labelled public view, and `import` reads files and contacts nothing.

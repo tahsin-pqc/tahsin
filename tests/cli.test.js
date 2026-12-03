@@ -58,7 +58,8 @@ test('metasploit: XML in, resource script out, and scan data cannot add a comman
 test('scan: a real handshake against a local server is read and signed', async () => {
   const server = tls.createServer({ key: fs.readFileSync(fx('test-key.pem')), cert: fs.readFileSync(fx('test-cert.pem')), minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' }, s => s.end());
   await new Promise(r => server.listen(0, '127.0.0.1', r)); const port = server.address().port;
-  const r = await new Promise(res => require('child_process').execFile(process.execPath, [main, 'scan', '127.0.0.1', '--own', '127.0.0.1', '--ports', String(port), '--out', 'scan.json'], { cwd: tmp, env }, (e, so, se) => res({ status: e ? e.code : 0, so, se })));
+  assert.equal(run(['scope', 'add', '127.0.0.1', '--scope', 'sc61.json']).status, 0); assert.equal(run(['scope', 'consent', '127.0.0.1', '--scope', 'sc61.json', '--person', 'Test Person', '--email', 'tp@example.org']).status, 0);
+  const r = await new Promise(res => require('child_process').execFile(process.execPath, [main, 'scan', '127.0.0.1', '--scope', 'sc61.json', '--ports', String(port), '--out', 'scan.json'], { cwd: tmp, env }, (e, so, se) => res({ status: e ? e.code : 0, so, se })));
   server.close(); assert.ok([0, 1].includes(r.status), r.se);
   const d = readJson('scan.json'); assert.ok(d.report.findings.some(f => f.asset === 'TLSv1.2')); assert.ok(d.report.findings.some(f => /rsaEncryption 2048/.test(f.asset)));
   assert.equal(run(['verify', 'scan.json']).status, 0);
@@ -131,7 +132,9 @@ test('hygiene: certificate dates, hostname, SCSV and legacy-protocol checks cite
   const H = require('../cli/lib/hygiene'), net = require('net'), day = 86400000, d = n => new Date(Date.now() + n * day).toUTCString();
   const st = (cs, id) => cs.find(c => c.id === id).status;
   let c = H.certChecks('example.org', { valid_from: d(-400), valid_to: d(-3), subjectaltname: 'DNS:example.org' }, 2, null, {}); assert.equal(st(c, 'cert-expired'), 'finding'); assert.match(c[0].evidence, /NotBefore \d{4}-\d\d-\d\d, NotAfter/);
-  c = H.certChecks('example.org', { valid_from: d(-10), valid_to: d(12), subjectaltname: 'DNS:example.org' }, 2, null, {}); assert.equal(st(c, 'cert-expiring'), 'finding'); assert.equal(st(c, 'hostname'), 'ok');
+  c = H.certChecks('example.org', { valid_from: d(-10), valid_to: d(12), subjectaltname: 'DNS:example.org' }, 2, null, {}); assert.equal(st(c, 'cert-validity'), 'ok', '12 days left is not flagged under the 7-day default'); assert.match(c[0].line, /auto-renewing/); assert.equal(st(c, 'hostname'), 'ok');
+  c = H.certChecks('example.org', { valid_from: d(-10), valid_to: d(5), subjectaltname: 'DNS:example.org' }, 2, null, {}); assert.equal(st(c, 'cert-expiring'), 'finding'); assert.match(c[0].line, /renew themselves/);
+  c = H.certChecks('example.org', { valid_from: d(-10), valid_to: d(12), subjectaltname: 'DNS:example.org' }, 2, null, { warnDays: 30 }); assert.equal(st(c, 'cert-expiring'), 'finding', 'the window is editable');
   c = H.certChecks('example.org', { valid_from: d(-10), valid_to: d(12), subjectaltname: 'DNS:example.org' }, 2, null, { warnDays: 5 }); assert.equal(st(c, 'cert-validity'), 'ok');
   c = H.certChecks('example.org', { valid_from: d(5), valid_to: d(90), subjectaltname: 'DNS:other.example' }, 6, 'self signed', {}); assert.equal(st(c, 'cert-not-yet-valid'), 'finding'); assert.equal(st(c, 'hostname'), 'finding'); assert.equal(st(c, 'chain-trust'), 'finding'); assert.equal(st(c, 'chain-length'), 'finding');
   assert.equal(st(H.certChecks('10.0.0.1', { valid_from: d(-1), valid_to: d(90) }, 1, null, {}), 'hostname'), 'not-assessed'); assert.equal(H.certChecks('a.b', null, 0, null, {})[0].status, 'not-assessed');
@@ -190,4 +193,20 @@ test('look (public view): stays within 13 operations, paces them, makes one GET 
   assert.ok(out.web && out.web.requests === 1 && out.web.tier === 'public-view' && out.web.findings.some(f => f.id === 'cookie-no-secure'));
   assert.ok(out.web.findings.every(f => f.id !== 'exposed-path') && out.web.pages.length === 1);
   srv.close();
+});
+
+test('consent: deep commands refuse a declared entry that has no recorded consent; the record needs name and email, stamps the date itself, and is printed in the signed report', () => {
+  const sf = 'sc-consent.json'; assert.equal(run(['scope', 'add', 'example.org', '--scope', sf]).status, 0);
+  const r1 = run(['web', 'example.org', '--scope', sf]); assert.equal(r1.status, 2); assert.match(r1.stderr, /no consent is recorded for example\.org/); assert.match(r1.stderr, /does not verify it/);
+  const r1b = run(['host', 'example.org', '--own', 'example.org']); assert.equal(r1b.status, 2); assert.match(r1b.stderr, /no consent is recorded/);
+  assert.equal(run(['scope', 'consent', 'example.org', '--scope', sf, '--person', 'Jo Smith']).status, 2, 'email is required');
+  assert.equal(run(['scope', 'consent', 'example.org', '--scope', sf, '--person', 'Jo Smith', '--email', 'not-an-email']).status, 2);
+  assert.equal(run(['scope', 'consent', 'other.org', '--scope', sf, '--person', 'Jo Smith', '--email', 'jo@other.org']).status, 2, 'consent for an undeclared entry');
+  const ok = run(['scope', 'consent', 'example.org', '--scope', sf, '--person', 'Jo Smith', '--email', 'jo@example.org']); assert.equal(ok.status, 0); assert.match(ok.stdout, /does not verify/);
+  const d = JSON.parse(fs.readFileSync(path.join(tmp, sf), 'utf8')), c = d.consent[0];
+  assert.equal(c.person, 'Jo Smith'); assert.equal(c.email, 'jo@example.org'); assert.equal(c.recorded_by, 'operator'); assert.ok(Math.abs(Date.parse(c.recorded_at) - Date.now()) < 60000, 'date was not stamped automatically');
+  const S2 = require('../cli/lib/scope'); assert.equal(S2.consentFor(d, 'other.org').length, 0); assert.equal(S2.consentFor(d, 'a.example.org').length, 1);
+  assert.match(S2.consentStatement(d.consent), /^Scope declared by operator, consent recorded as: Jo Smith <jo@example\.org>.*does not verify/);
+  const show = run(['scope', 'show', '--scope', sf]); assert.match(show.stdout, /Jo Smith/);
+  const imp = run(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--out', 'noc.json']); assert.equal(imp.status === 0 || imp.status === 1, true, 'import contacts nothing and needs no consent');
 });

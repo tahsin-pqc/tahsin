@@ -47,13 +47,13 @@ async function downgrade(host, port, supported, to) {
 
 // ---- certificate checks from the handshake's own certificate ----
 function certChecks(host, cert, chainLen, authError, o) {
-  const out = [], now = Date.now(), warn = o.warnDays != null ? o.warnDays : 30, maxChain = o.maxChain != null ? o.maxChain : 4;
+  const out = [], now = Date.now(), warn = o.warnDays != null ? o.warnDays : 7, maxChain = o.maxChain != null ? o.maxChain : 4;
   if (!cert) return [R('certificate', 'not-assessed', 'certificate not assessed', 'no certificate was read from a completed handshake')];
   const from = Date.parse(cert.valid_from), to = Date.parse(cert.valid_to), cite = 'handshake certificate: NotBefore ' + new Date(from).toISOString().slice(0, 10) + ', NotAfter ' + new Date(to).toISOString().slice(0, 10);
   if (to < now) out.push(R('cert-expired', 'finding', 'certificate EXPIRED ' + Math.floor((now - to) / day) + ' days ago', cite));
   else if (from > now) out.push(R('cert-not-yet-valid', 'finding', 'certificate is not valid until ' + new Date(from).toISOString().slice(0, 10), cite));
-  else if (to - now <= warn * day) out.push(R('cert-expiring', 'finding', 'certificate expires in ' + Math.ceil((to - now) / day) + ' days (warning window ' + warn + ' days, a default you can change with --expiry-warn-days, not a standard)', cite));
-  else out.push(R('cert-validity', 'ok', 'certificate valid, ' + Math.floor((to - now) / day) + ' days left, issued for ' + Math.round((to - from) / day) + ' days', cite));
+  else if (to - now <= warn * day) out.push(R('cert-expiring', 'finding', 'certificate expires in ' + Math.ceil((to - now) / day) + ' days (inside the ' + warn + '-day alert window; an editable default, --expiry-warn-days, not a standard. Certificates from automated issuers such as Let\'s Encrypt renew themselves, so a short remaining time is only a problem if renewal has stopped)', cite));
+  else out.push(R('cert-validity', 'ok', 'certificate valid, expires in ' + Math.floor((to - now) / day) + ' days (issued for ' + Math.round((to - from) / day) + ' days; auto-renewing certificates are normally replaced before expiry; alert window ' + warn + ' days, editable with --expiry-warn-days)', cite));
   if (net.isIP(host)) out.push(R('hostname', 'not-assessed', 'hostname match not assessed', 'the target was given as an IP address, so there is no name to match against the certificate'));
   else { const err = tls.checkServerIdentity(host, cert), san = cert.subjectaltname || '(no subjectAltName)'; out.push(err ? R('hostname', 'finding', 'certificate does not cover ' + host, 'Node checkServerIdentity: ' + err.reason + '; subjectAltName: ' + san) : R('hostname', 'ok', 'certificate covers ' + host, 'subjectAltName: ' + san)); }
   out.push(authError ? R('chain-trust', 'finding', 'certificate chain does not validate against Node\'s built-in trust store', 'OpenSSL verification error: ' + authError + ' (a private CA also shows up here)') : R('chain-trust', 'ok', 'certificate chain validates against Node\'s built-in trust store', 'OpenSSL verification of the presented chain reported no error'));

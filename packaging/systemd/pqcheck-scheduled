@@ -4,7 +4,7 @@
 set -eu
 ETC="${PQCHECK_ETC:-/etc/pqcheck}"; STATE="${PQCHECK_STATE:-/var/lib/pqcheck}"; BIN="${PQCHECK_BIN:-pqcheck}"
 [ -f "$ETC/targets" ] || { echo "pqcheck-scheduled: no $ETC/targets file. Create it with one declared host per line." >&2; exit 2; }
-[ -f "$ETC/pqcheck-scope.json" ] || { echo "pqcheck-scheduled: no scope file at $ETC/pqcheck-scope.json. Run: pqcheck scope add HOST (in $ETC)." >&2; exit 2; }
+[ -f "$ETC/pqcheck-scope.json" ] || { echo "pqcheck-scheduled: no scope file at $ETC/pqcheck-scope.json. Run in $ETC: pqcheck scope add HOST, then pqcheck scope consent HOST (name and email of the consenting person)." >&2; exit 2; }
 mkdir -p "$STATE/reports"; chmod 700 "$STATE"
 TARGETS="$(grep -v '^[[:space:]]*#' "$ETC/targets" | grep -v '^[[:space:]]*$' || true)"
 [ -n "$TARGETS" ] || { echo "pqcheck-scheduled: $ETC/targets is empty" >&2; exit 2; }
