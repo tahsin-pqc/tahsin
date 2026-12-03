@@ -199,3 +199,9 @@ nav .wrap{position:relative}
    Narrow on purpose: only the button pseudo-element, nothing that clips or hides the field. */
 input[type=file]::file-selector-button{font:inherit;font-size:.85rem;font-weight:600;padding:7px 14px;margin-inline-end:10px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:inherit;cursor:pointer}
 input[type=file]::file-selector-button:hover{background:var(--hover);border-color:var(--acc)}
+
+/* a file input behind a styled label: keep it in the tab order and reachable, but out of sight,
+   so the browser's own grey button is not drawn. Nothing here clips the field the page shows. */
+input[type=file].vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+/* the styled label stands in for the browser's button: show where the keyboard is */
+label.fbtn:focus-within,label.fbtn:has(+input[type=file]:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
