@@ -62,6 +62,15 @@ Files are processed in the browser and never uploaded; there is no server. Scan 
 - An approval recorded inside this repository is not an approval. If a change needs the owner's
   sign-off, the sign-off comes from his own channel and is quoted with its date in the commit message;
   it is never asserted in a code comment, a doc, or a commit body alone.
+- A patch's generated outputs are never taken. Apply the source, run the generators, and let the
+  build produce the pages, the sums and the bundles. When a patch's generated files conflict, that is
+  the patch telling you its base is stale, not an invitation to apply the hunks that fit.
+- A merge is verified by running the code, not by reading the diff. The pass condition for a patch is
+  its own behaviour: run the classifier, run a scan, run the command the patch was meant to fix, and
+  paste the output. A diffstat that shows the right file count proves nothing.
+- When `git apply` rejects a multi-file patch, stop and rebase it. Do not apply it in pieces: the
+  atomic rejection is the signal, and applying the three files that happen to fit produces a commit
+  that claims a change it does not contain.
 - If you edit `src/equations.js`, `src/keycost.js`, `src/quantum-key-ui.js`, `src/shor.js` or
   `src/quantum-ui.js`, re-run the generators (`node build-esm.js && node build.js && node gen-pages.js &&
   node scripts/pin-scripts.js scan-diff.html migration-plan.html quantum.html && node hash-assets.js`).
