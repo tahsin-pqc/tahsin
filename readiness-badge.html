@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-XrG1ctV0jvEgmK00c1FKhL2+HssGOQQ6pxSwZgoOEcY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شارة الجاهزية | تحصين</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-4GOaQ0JBuCuTQ/3TZtCBlDQtalyf7mJP3zic46MXRzM=' 'sha256-50SkSu2f+UlUcE4s5/d0TxrTXAqcSdWJ3ORjvRJCLkU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شارة الجاهزية | تحصين</title>
 <meta name="description" content="An SVG badge made in your browser: assessment date, asset count and report hash. Paste it anywhere without pointing back at this site."><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/readiness-badge.html"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="Readiness badge | Tahsin · شارة الجاهزية | تحصين"><meta property="og:description" content="An SVG badge with assessment date, asset count and report hash, made locally and pasted anywhere. شارة SVG بتاريخ التقييم وعدد الأصول وبصمة التقرير، تُصنع محليًا وتُلصق في أي مكان."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/readiness-badge.html"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
@@ -22,7 +22,7 @@
 <p class="muted"><span class="ar">الختم ذاتي: يثبت أن الحزمة لم تتغيّر منذ ختمها، لا هوية من ختمها. الشارة في هذا الوضع تقول ذلك صراحة.</span><span class="en">The seal is self-signed: it proves the pack is unchanged since sealing, not who sealed it. The badge says so plainly in this mode.</span></p>
 </section>
 <section class="card" id="values"><h2><span class="ar">القيم</span><span class="en">The values</span></h2>
-<p class="muted"><span class="ar">القيم تكتبها أنت بنفسك، والصفحة لا ترسلها ولا تحفظها. لا توجد هنا أي طلبات شبكة.</span><span class="en">You type the values yourself, and the page neither sends nor saves them. There are no network requests here.</span></p>
+<p class="muted" id="manualnote"><span class="ar">القيم تكتبها أنت بنفسك، والصفحة لا ترسلها ولا تحفظها. لا توجد هنا أي طلبات شبكة.</span><span class="en">You type the values yourself, and the page neither sends nor saves them. There are no network requests here.</span></p>
 <div class="tgrid">
 <label><span class="ar">تاريخ التقييم</span><span class="en">Assessment date</span><input id="vdate" type="date"></label>
 <label><span class="ar">عدد الأصول</span><span class="en">Asset count</span><input id="vcount" type="number" min="0" step="1" value="38"></label>
@@ -117,12 +117,23 @@ function build(){
  ['dl','csvg','cmd'].forEach(function(id){document.getElementById(id).disabled=!valid});
  var alt=lang()==='ar'?('شارة جاهزية PQC: '+n+' أصول، تقييم '+d+'، بصمة '+(h===null?'??????????':h)+'، '+(mode==='pack'?'حزمة مختومة ذاتية الختم':(mode==='sample'?'نموذج':'ذاتية الإبلاغ'))):('PQC readiness badge: '+n+' assets, assessed '+d+', hash '+(h===null?'??????????':h)+', '+(mode==='pack'?'sealed pack, self-sealed':(mode==='sample'?'sample':'self-reported')));
  document.getElementById('mdline').value='!['+alt+'](tahsin-readiness-badge.svg)';
- var pn=document.getElementById('packnote');pn.hidden=mode!=='pack';document.getElementById('hashhint').hidden=mode==='pack';document.getElementById('selfnote').hidden=mode==='pack';
+ var pn=document.getElementById('packnote');pn.hidden=mode!=='pack';document.getElementById('manualnote').hidden=mode==='pack';document.getElementById('hashhint').hidden=mode==='pack';document.getElementById('selfnote').hidden=mode==='pack';
 }
 [vd,vc,vh].forEach(function(i){i.addEventListener('input',build);i.addEventListener('change',build)});
 build();
 function lock(on){[vd,vc,vh].forEach(function(i){i.disabled=on})}
-var pstate=null;function pmsg(ok,t,d){pstate={ok:ok,t:t,d:d};var node=document.getElementById('pmsg');node.hidden=false;node.textContent='';var b=document.createElement('b');b.textContent=lang()==='ar'?t[0]:t[1];node.appendChild(b);if(d){node.appendChild(document.createTextNode(lang()==='ar'?d[0]:d[1]))}node.style.borderColor=ok?'rgba(138,217,164,.5)':'rgba(242,106,27,.65)';node.style.background=ok?'rgba(138,217,164,.1)':'rgba(242,106,27,.12)'}
+var pstate=null,preLoad=null;
+function snap(){preLoad={d:vd.value,c:vc.value,h:vh.value,m:pmode}}
+function resetDerived(){
+ pstate=null;var msg=document.getElementById('pmsg');msg.hidden=true;msg.textContent='';msg.style.borderColor='';msg.style.background='';
+ pmode='manual';lock(false);build();
+}
+function restorePre(){if(!preLoad){resetDerived();return}vd.value=preLoad.d;vc.value=preLoad.c;vh.value=preLoad.h;pmode=preLoad.m;lock(preLoad.m==='pack');build()}
+function clearDerived(){vd.value=new Date().toISOString().slice(0,10);vc.value='';vh.value='';vh.classList.remove('bad');pmode='manual';lock(false);build()}
+// A failed load leaves nothing behind: what a pack put on the page is dropped, not kept beside an error.
+// Values the reader typed themselves are theirs, so those are put back instead.
+function fail(t,d){pmsg(false,t,d);if(preLoad&&preLoad.m==='pack')clearDerived();else restorePre()}
+function pmsg(ok,t,d){pstate={ok:ok,t:t,d:d};var node=document.getElementById('pmsg');node.hidden=false;node.textContent='';var b=document.createElement('b');b.textContent=lang()==='ar'?t[0]:t[1];node.appendChild(b);if(d){node.appendChild(document.createTextNode(lang()==='ar'?d[0]:d[1]))}node.style.borderColor=ok?'rgba(138,217,164,.5)':'rgba(242,106,27,.65)';node.style.background=ok?'rgba(138,217,164,.1)':'rgba(242,106,27,.12)'}
 var PMSG={
  'not-json':[['ليس JSON صالحًا','Not valid JSON'],null],
  'not-a-pack':[['ليست حزمة تحصين','Not a Tahsin pack'],['هذه الصفحة تقرأ ملف حزمة الأدلة المختومة.','This page reads a sealed evidence-pack file.']],
@@ -135,13 +146,14 @@ var PMSG={
 };
 document.getElementById('pfile').onchange=function(e){
  var f=e.target.files&&e.target.files[0];if(!f)return;
- if(f.size>5242880){pmsg(false,['الملف كبير جدًا','File too large'],['الحد 5 ميغابايت.','The limit is 5 MB.']);e.target.value='';return}
+ snap();resetDerived();
+ if(f.size>5242880){fail(['الملف كبير جدًا','File too large'],['الحد 5 ميغابايت.','The limit is 5 MB.']);e.target.value='';return}
  var rd=new FileReader();
  rd.onload=function(){
-  var p;try{p=JSON.parse(String(rd.result))}catch(err){pmsg(false,PMSG['not-json'][0],null);return}
-  if(!window.crypto||!window.crypto.subtle||!window.isSecureContext){pmsg(false,['التحقق غير متاح هنا','Verification is unavailable here'],['يحتاج التحقق صفحة HTTPS.','Verification needs an HTTPS page.']);return}
+  var p;try{p=JSON.parse(String(rd.result))}catch(err){fail(PMSG['not-json'][0],null);return}
+  if(!window.crypto||!window.crypto.subtle||!window.isSecureContext){fail(['التحقق غير متاح هنا','Verification is unavailable here'],['يحتاج التحقق صفحة HTTPS.','Verification needs an HTTPS page.']);return}
   verifyPackObject(p,crypto.subtle).then(function(r){
-   if(!r.ok){var m=PMSG[r.reason]||PMSG['seal-data'];pmsg(false,m[0],m[1]);return}
+   if(!r.ok){var m=PMSG[r.reason]||PMSG['seal-data'];fail(m[0],m[1]);return}
    var vals=packBadgeValues(p);
    vd.value=vals.date;vc.value=String(vals.count);vh.value=vals.hash;vh.classList.remove('bad');
    pmode='pack';lock(true);
