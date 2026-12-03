@@ -7,6 +7,10 @@ function dl(name, text, mime) {
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime || 'application/json' }));
   a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
 }
+function dlb(name, bytes, mime) {
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: mime || 'application/octet-stream' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+}
 function readFile(input, cb) {
   var f = input.files && input.files[0]; if (!f) return;
   if (f.size > 40 * 1024 * 1024) { cb(null, 'size'); return; }

@@ -1,6 +1,9 @@
 // Shared tree and signing code for the Signed commitment and Selective disclosure pages.
 // Browser: exposes window.TahsinCommit. Node: module.exports (used by tests/commit-core.test.js).
 // No network, no storage. SHA-256 and ECDSA come from the platform WebCrypto implementation.
+// An ML-DSA-65 signature (FIPS 204) is added over the same bytes when pqsign.js is loaded, so the same
+// statement carries a classical and a post-quantum signature. A document with only the ECDSA signature,
+// which is every commitment made before this, still verifies.
 // commit-build.js inlines this file, unchanged, into both pages.
 (function (root) {
   'use strict';
@@ -189,27 +192,58 @@
     var full = await subtle.exportKey('jwk', key);
     return { privateKey: key, jwk: full };
   }
-  async function sign(stmt, priv) {
+  // The optional pqKey is { secretKey, publicKey } from TahsinPQ.keygen(). When it is absent, or the ML-DSA
+  // code is not loaded in this page, the document is ECDSA-only exactly as before.
+  function pqReady() { return root.TahsinPQ && root.TahsinPQ.available() ? root.TahsinPQ : null; }
+  async function sign(stmt, priv, pqKey) {
     var kid0 = await keyId(pubJwk(priv.jwk));
+    var P = pqReady();
+    var usePq = !!(pqKey && pqKey.secretKey && pqKey.publicKey && P);
     var body = {}; Object.keys(stmt).forEach(function (k) { body[k] = stmt[k]; });
     body.signer_key_id = kid0; // signed, so it cannot be forged without breaking the signature
+    if (usePq) body.pq_signer_key_id = await P.keyId(pqKey.publicKey); // signed by both, for the same reason
     stmt = body;
-    var sig = new Uint8Array(await subtle.sign(SIG, priv.privateKey, enc.encode(canonical(stmt))));
+    var bytes = enc.encode(canonical(stmt));
+    var sig = new Uint8Array(await subtle.sign(SIG, priv.privateKey, bytes));
     var pj = pubJwk(priv.jwk);
     var out = {}; Object.keys(stmt).forEach(function (k) { out[k] = stmt[k]; });
     out.signature = { alg: 'ECDSA-P256-SHA256', encoding: 'raw r||s, base64', sig: b64(sig), public_key: pj, key_id: await keyId(pj) };
+    if (usePq) {
+      var psig = P.sign(bytes, pqKey.secretKey);
+      out.signature_pq = { alg: P.ALG, fips: P.FIPS, encoding: 'raw signature, base64', sig: P.b64(psig),
+        public_key: P.b64(pqKey.publicKey), key_id: body.pq_signer_key_id,
+        note: 'Key generated in this page and never transmitted. Verifiable outside a browser: see the public key PEM.' };
+    }
     return out;
   }
   // Checks a signed commitment document. Does not say who holds the key: compare key_id out of band.
+  // A document that carries signature_pq is only ok when that signature verifies too; a document without one
+  // is a pre-ML-DSA commitment and is judged on its ECDSA signature alone.
   async function verifySigned(doc) {
     if (!doc || doc.format !== FORMAT.commitment || !doc.signature || doc.signature.alg !== 'ECDSA-P256-SHA256') return { ok: false, reason: 'format' };
-    var stmt = {}; Object.keys(doc).forEach(function (k) { if (k !== 'signature') stmt[k] = doc[k]; });
+    var stmt = {}; Object.keys(doc).forEach(function (k) { if (k !== 'signature' && k !== 'signature_pq') stmt[k] = doc[k]; });
+    var bytes = enc.encode(canonical(stmt));
     try {
       var pk = await subtle.importKey('jwk', pubJwk(doc.signature.public_key), ALG, false, ['verify']);
-      var ok = await subtle.verify(SIG, pk, unb64(doc.signature.sig), enc.encode(canonical(stmt)));
+      var ok = await subtle.verify(SIG, pk, unb64(doc.signature.sig), bytes);
       var kid = await keyId(doc.signature.public_key);
       if (ok && stmt.signer_key_id && stmt.signer_key_id !== kid) { ok = false; }
-      return { ok: ok, reason: ok ? null : 'signature', keyId: kid, keyIdMatches: kid === doc.signature.key_id, signerKeyId: stmt.signer_key_id || null, statement: stmt };
+      var pq = null;
+      if (doc.signature_pq) {
+        var P = pqReady();
+        if (!P) pq = { ok: false, reason: 'unavailable' };
+        else {
+          try {
+            var ppk = P.unb64(doc.signature_pq.public_key);
+            var sigOk = P.verify(P.unb64(doc.signature_pq.sig), bytes, ppk);
+            var pkid = await P.keyId(ppk);
+            var idOk = !stmt.pq_signer_key_id || stmt.pq_signer_key_id === pkid;
+            pq = { ok: !!(sigOk && idOk), keyId: pkid, keyIdMatches: pkid === doc.signature_pq.key_id, signerKeyId: stmt.pq_signer_key_id || null };
+          } catch (e2) { pq = { ok: false, reason: 'signature' }; }
+        }
+      }
+      return { ok: ok && (!pq || pq.ok), reason: ok && (!pq || pq.ok) ? null : (ok ? 'pq' : 'signature'),
+        keyId: kid, keyIdMatches: kid === doc.signature.key_id, signerKeyId: stmt.signer_key_id || null, pq: pq, statement: stmt };
     } catch (e) { return { ok: false, reason: 'key' }; }
   }
 
@@ -218,7 +252,7 @@
   // Anyone holding the document can rebuild these exact bytes and check the signature with any ECDSA tool.
   function signedBytes(doc) {
     if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('not a document');
-    var stmt = {}; Object.keys(doc).forEach(function (k) { if (k !== 'signature') stmt[k] = doc[k]; });
+    var stmt = {}; Object.keys(doc).forEach(function (k) { if (k !== 'signature' && k !== 'signature_pq') stmt[k] = doc[k]; });
     return canonical(stmt);
   }
   function unb64url(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return unb64(s); }
@@ -285,6 +319,7 @@
     add('key-id', !!kid && kid === sg.key_id, kid ? kid.slice(0, 16) + '...' : 'no key');
     var v = await verifySigned(doc);
     add('signature', v.ok, v.ok ? 'valid' : (v.reason || 'invalid'));
+    if (doc.signature_pq) add('signature-pq', !!(v.pq && v.pq.ok), v.pq && v.pq.ok ? 'valid' : ((v.pq && v.pq.reason) || 'invalid'));
     statement = v.statement || null;
     if (statement && statement.signer_key_id) add('signer-key-id', statement.signer_key_id === sg.key_id, String(statement.signer_key_id).slice(0, 16) + '...');
     if (opts.expectedKeyId) add('expected-key-id', String(opts.expectedKeyId).toLowerCase() === String(sg.key_id || '').toLowerCase(), String(opts.expectedKeyId).slice(0, 16) + '...');

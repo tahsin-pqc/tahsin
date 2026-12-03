@@ -6,7 +6,7 @@
     'fx-api.sample.test,ECDHE-P256,P2,2027\nledger-ssh-01.sample.test,SSH-RSA,P2,2027\nopenbanking-01.sample.test,ECDHE-P256,P2,2028\n' +
     'atm-switch.sample.test,ECDHE-P256,P3,2028\ntreasury-portal.sample.test,RSA-2048,P4,2029\nhr-portal.sample.test,ML-KEM-768,P4,2029\n' +
     'docs.sample.test,ML-KEM-768,P4,2029\nmail-gw.sample.test,ECDHE-P256,P3,2028\nbackup-vault.sample.test,RSA-2048,P3,2028';
-  var st = { parsed: null, tree: null, sample: false, key: null, signed: null };
+  var st = { parsed: null, tree: null, sample: false, key: null, signed: null, pq: null };
   var inp = $('inp'), status = $('pstat');
   var ERR = { empty: ['لا توجد سجلات بعد.', 'No records yet.'], json: ['JSON غير صالح.', 'That is not valid JSON.'], 'json-shape': ['يجب أن يكون JSON مصفوفة من الكائنات.', 'JSON must be an array of objects.'],
     'csv-header': ['يحتاج CSV إلى صف عناوين بأسماء فريدة وصف بيانات واحد على الأقل.', 'CSV needs a header row with unique names and at least one data row.'], 'too-many': ['أكثر من 50,000 سجل. قسّمها إلى عدة التزامات.', 'More than 50,000 records. Split them into several commitments.'] };
@@ -74,16 +74,23 @@
       if (mode === 'gen') { gen = await C.generateKey(); key = gen; }
       else { key = await C.importPrivate($('keyin').value); }
     } catch (e) { msg(out, 'err', 'تعذّر قراءة المفتاح. المطلوب مفتاح EC P-256 خاص بصيغة PKCS#8 PEM أو JWK.', 'Could not read the key. It must be an EC P-256 private key as PKCS#8 PEM or JWK.'); $('sign').disabled = false; return; }
+    var PQ = window.TahsinPQ && window.TahsinPQ.available() ? window.TahsinPQ : null, pqKey = null;
+    if ($('pqon').checked) {
+      if (!PQ) { msg(out, 'err', 'تعذّر تحميل شيفرة ML-DSA في هذه الصفحة، فلا يمكن إضافة التوقيع المقاوم للكمّ. أعد تحميل الصفحة أو أزل علامة التوقيع المقاوم للكمّ.', 'The ML-DSA code did not load in this page, so the post-quantum signature cannot be added. Reload the page, or clear the post-quantum checkbox.'); $('sign').disabled = false; return; }
+      try { pqKey = PQ.keygen(); } catch (e) { msg(out, 'err', 'تعذّر توليد مفتاح ML-DSA في هذا المتصفح.', 'Could not generate an ML-DSA key in this browser.'); $('sign').disabled = false; return; }
+    }
     var f = chosen(), g = C.aggregates(st.parsed.records, f);
     var s = C.statement({ root: st.tree.root, count: st.tree.count, fields: f, aggregates: g.counts, label: $('label').value.trim(), created: new Date().toISOString() });
-    var doc = await C.sign(s, key), v = await C.verifySigned(JSON.parse(JSON.stringify(doc)));
+    var doc = await C.sign(s, key, pqKey), v = await C.verifySigned(JSON.parse(JSON.stringify(doc)));
     $('sign').disabled = false;
     if (!v.ok) { msg(out, 'err', 'فشل التحقق الذاتي من التوقيع. لا تستخدم هذا الملف.', 'The self-check of the signature failed. Do not use this file.'); return; }
-    st.signed = doc; st.key = gen; $('keyin').value = '';
+    st.signed = doc; st.key = gen; st.pq = doc.signature_pq ? pqKey : null; $('keyin').value = '';
     $('signedjson').value = JSON.stringify(doc, null, 2); $('kid').textContent = doc.signature.key_id; $('signout').hidden = false;
     $('dlkey').hidden = !gen;
     if ($('kuse')) $('kuse').hidden = false;
-    msg(out, 'ok', 'وُقّع الالتزام والتحقق الذاتي نجح. حقل المفتاح فُرِّغ.', 'The commitment is signed and the self-check passed. The key field was cleared.');
+    $('pqout').hidden = !doc.signature_pq; if (doc.signature_pq) $('pqkid').textContent = doc.signature_pq.key_id;
+    msg(out, 'ok', doc.signature_pq ? 'وُقّع الالتزام بتوقيعين، ECDSA وML-DSA-65، والتحقق الذاتي منهما نجح. حقل المفتاح فُرِّغ.' : 'وُقّع الالتزام بـECDSA والتحقق الذاتي نجح. حقل المفتاح فُرِّغ.',
+      doc.signature_pq ? 'The commitment carries two signatures, ECDSA and ML-DSA-65, and both passed the self-check. The key field was cleared.' : 'The commitment is signed with ECDSA and the self-check passed. The key field was cleared.');
   });
   $('dlc').addEventListener('click', function () { if (st.signed) dl('tahsin-commitment.json', JSON.stringify(st.signed, null, 2)); });
   $('cpc').addEventListener('click', function () { if (st.signed) copy(JSON.stringify(st.signed, null, 2), $('cpc')); });
@@ -104,6 +111,7 @@
     'signature-shape': ['شكل التوقيع والمفتاح صحيح', 'Signature and key have the right shape'],
     'key-id': ['معرّف المفتاح يطابق المفتاح العام', 'Key ID matches the public key'],
     signature: ['التوقيع صحيح على هذه البايتات', 'Signature is valid over these bytes'],
+    'signature-pq': ['توقيع ML-DSA-65 صحيح على البايتات نفسها', 'The ML-DSA-65 signature is valid over the same bytes'],
     'signer-key-id': ['المعرّف الموقّع يطابق المفتاح', 'The signed key ID matches the key'],
     'expected-key-id': ['يطابق المعرّف الذي أدخلته', 'Matches the key ID you entered']
   };
@@ -178,6 +186,17 @@
   $('kfile').addEventListener('change', function () { readFile($('kfile'), function (t, e) { if (e) { msg($('kmsg'), 'err', 'تعذّرت قراءة الملف.', 'Could not read the file.'); return; } $('kdoc').value = t; kcheck(); }); });
   $('kuse').addEventListener('click', function () { if (st.signed) { $('kdoc').value = JSON.stringify(st.signed, null, 2); kcheck(); } });
 
+  $('dlpq').addEventListener('click', function () { if (st.pq) dl('tahsin-mldsa-key.json', JSON.stringify(window.TahsinPQ.keyFile(st.pq), null, 2)); });
+  // The three files an outside verifier needs, byte for byte: the statement as signed, the raw signature,
+  // and the public key as PEM. Nothing here is recomputed differently from what was signed.
+  $('dlart').addEventListener('click', function () {
+    if (!st.signed || !st.signed.signature_pq) return;
+    var stmt = {}; Object.keys(st.signed).forEach(function (k) { if (k !== 'signature' && k !== 'signature_pq') stmt[k] = st.signed[k]; });
+    var bytes = new TextEncoder().encode(C.canonical(stmt)), PQ = window.TahsinPQ;
+    dlb('statement.bin', bytes, 'application/octet-stream');
+    dlb('signature.bin', PQ.unb64(st.signed.signature_pq.sig), 'application/octet-stream');
+    dl('public-key.pem', PQ.pem(PQ.unb64(st.signed.signature_pq.public_key)), 'application/x-pem-file');
+  });
   parse();
   if (!window.crypto || !window.crypto.subtle) msg($('cryptoerr'), 'err', 'متصفحك لا يوفّر WebCrypto في هذا السياق (يلزم https أو localhost).', 'Your browser does not offer WebCrypto in this context (https or localhost is required).');
 })();
