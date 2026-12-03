@@ -97,3 +97,8 @@ table.rank tr:last-child td{border-bottom:0}
 .altbody button{justify-self:start;font:600 .82rem var(--fb);padding:8px 14px;border-radius:var(--r-sm);border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
 .altbody button:hover{background:var(--acc2);color:#1a1006}
 @media(prefers-reduced-motion:reduce){.seg path,.fp,.tear{transition:none}}
+
+/* native file inputs keep the browser's own button width; keep them inside their field on narrow screens */
+input[type=file]{max-width:100
+/* native file inputs keep the browser's own button width; keep them inside their field on narrow screens */
+input[type=file]{max-width:100%;min-width:0}
