@@ -28,7 +28,7 @@ function kpis(b) {
 <div class="kpi"><span class="k">${B('الأصول المقيَّمة', 'Assets assessed')}</span><b>${c.total}</b><span class="u">${B('بعد إزالة التكرار من ' + c.raw + ' سجلًّا', 'after de-duplication from ' + c.raw + ' records')}</span></div>
 <div class="kpi hot"><span class="k">${B('معرّضة', 'Exposed')}</span><b>${c.atRisk}</b><span class="u">${B('على افتراضات موسكا المركزية', 'under the central Mosca assumptions')}</span></div>
 <div class="kpi"><span class="k">${B('جاهزية الانتقال', 'Migration readiness')}</span><b>${pct}</b><div class="bar"><i style="width:${b.progress == null ? 0 : b.progress}%"></i></div><span class="u">${B(b.migrated + ' من ' + b.need + ' انتُقلت', b.migrated + ' of ' + b.need + ' migrated')}</span></div>
-<div class="kpi"><span class="k">${B('جهد الانتقال', 'Migration effort')}</span><b>${b.days}</b><span class="u">${B('يوم-فرد تقديري، بفريق من ' + bdi(b.settings.team) + '، نحو ' + bdi(b.months) + ' ' + (b.months === 1 ? 'شهر' : 'أشهر'), 'est. person-days; a team of ' + bdi(b.settings.team) + ', about ' + bdi(b.months) + ' ' + (b.months === 1 ? 'month' : 'months'))}</span></div>
+<div class="kpi"><span class="k">${B('جهد الانتقال', 'Migration effort')}</span><b>${b.days}</b><span class="u">${B('يوم-فرد تقديري، بفريق من ' + bdi(b.settings.team) + '، نحو ' + bdi(b.months) + ' ' + (b.months===1?'شهر':b.months===2?'شهرين':(b.months>=3&&b.months<=10?'أشهر':'شهرًا')), 'est. person-days; a team of ' + bdi(b.settings.team) + ', about ' + bdi(b.months) + ' ' + (b.months === 1 ? 'month' : 'months'))}</span></div>
 </div>`;
 }
 
@@ -140,10 +140,12 @@ function draw(){
   series:[{type:'bar',barWidth:'56%',itemStyle:{color:'#4aa3ff'},data:famr.map(function(f){return f.n}),label:{show:true,position:'right',color:TX,fontSize:11}}]}));
  Object.keys(charts).forEach(function(k){charts[k].resize()});
 }
+var fcountRefresh=null;
 function bindFilters(w){
  var sels=w.querySelectorAll('.filters select'); if(sels.length<3)return;
  var f=sels[0],a=sels[1],s=sels[2],c=w.querySelector('.fcount');
  var rows=[].slice.call(w.querySelectorAll('tbody tr'));
+ fcountRefresh=run;
  function run(){var n=0;rows.forEach(function(r){var ok=(!f.value||r.getAttribute('data-p')===f.value)&&(!a.value||r.getAttribute('data-f')===a.value)&&(!s.value||r.getAttribute('data-s')===s.value);r.style.display=ok?'':'none';if(ok)n++});
   if(c)c.textContent=L2('يُعرض '+n+' من '+rows.length+' أصلًا','Showing '+n+' of '+rows.length+' assets')}
  [f,a,s].forEach(function(x){x.onchange=run});run();
@@ -159,6 +161,7 @@ function relabel(){var l=document.body.getAttribute('data-lang')==='en'?'en':'ar
 relabel();
 document.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){setTimeout(relabel,0)})});
 document.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){setTimeout(draw,0)})});
+document.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){setTimeout(function(){if(fcountRefresh)fcountRefresh()},0)})});
 window.addEventListener('resize',function(){Object.keys(charts).forEach(function(k){charts[k].resize()})});
 function init(){document.querySelectorAll('.boardwrap').forEach(bindFilters);show(B[0].key)}
 if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init);

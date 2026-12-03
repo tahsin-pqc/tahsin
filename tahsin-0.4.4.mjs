@@ -2847,7 +2847,7 @@
   // printed as plain text and as markup without being written twice.
   const T = s => ({ t: s }), L = s => ({ ltr: s });
 
-  function segments(f, lang) {
+  function rawSegments(f, lang) {
     const ar = lang === 'ar';
     switch (f.k) {
       case 'pr': {
@@ -2886,6 +2886,24 @@
       case 'ce': return [T(ar ? 'جهد التغيير الذي أدخلته: ' + CE[f.ce][0] + '.' : 'Change effort you entered: ' + CE[f.ce][1] + '.')];
       default: return [];
     }
+  }
+
+  // Arabic prose can carry a Latin run inside it ("ML-KEM-768 (FIPS 203) لتبادل المفاتيح"). Left as one
+  // RTL string, bidi moves the bracket and the reader sees "(FIPS (203)". Each Latin run is pulled out as
+  // its own LTR segment, so the rendering isolates it and the brackets stay where they were written.
+  const LATIN_RUN = /\(?[A-Za-z][A-Za-z0-9().,+\/*=<>%_\-]*(?: [A-Za-z0-9().,+\/*=<>%_\-]+)*\)?/g;
+  const isolate = s => {
+    const out = []; let last = 0, m; LATIN_RUN.lastIndex = 0;
+    while ((m = LATIN_RUN.exec(s))) { if (m.index > last) out.push(T(s.slice(last, m.index))); out.push(L(m[0])); last = m.index + m[0].length; }
+    if (last < s.length) out.push(T(s.slice(last)));
+    return out.length ? out : [T(s)];
+  };
+  function segments(f, lang) {
+    const a = rawSegments(f, lang);
+    if (lang !== 'ar') return a;
+    const out = [];
+    for (const s of a) { if (s.ltr != null) out.push(s); else out.push.apply(out, isolate(s.t)); }
+    return out;
   }
 
   // Plain text: what the CSV, the JSON and the log get. No markup, no invisible characters.
