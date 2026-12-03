@@ -29,6 +29,12 @@ Check the signature offline. \fB--inputs\fR FILE... also checks that evidence fi
 .B export --to msf \fIREPORT\fR
 Write a Metasploit resource script (\fB--format rc\fR) or XML (\fB--format xml\fR) with one note per finding. The report must verify first.
 .TP
+.B look \fIDOMAIN\fR
+Public view of one domain you have not declared: a few DNS queries, four TLS handshakes, one browser-like hybrid hello and one GET of the home page, at most 14 network operations, one per second. Not an authorised assessment; the report says so. Refuses IP addresses and names that resolve to non-public addresses. You are responsible for what you look up.
+.TP
+.B web \fIDOMAIN\fR
+Passive same-origin web checks on a declared host: GET only, robots.txt obeyed (\fB--ignore-robots\fR to override), \fB--max-pages\fR (default 50), \fB--delay-ms\fR (default 500), \fB--no-paths\fR. Reads headers, cookies, CSP, mixed content, SRI, forms and a short list of exposed files.
+.TP
 .B scope add|show
 Manage the declaration of what you own (\fB./pqcheck-scope.json\fR).
 .TP
