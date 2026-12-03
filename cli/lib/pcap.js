@@ -92,4 +92,4 @@ function analyzeCapture(buf) {
   if (!serverFlows) notes.push('no ServerHello found: the capture holds no complete TLS handshake from a server');
   return { items, notes, hellos, servers: serverFlows };
 }
-module.exports = { analyzeCapture };
+module.exports = { analyzeCapture, serverHello, messages, records };

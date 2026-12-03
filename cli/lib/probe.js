@@ -1,7 +1,7 @@
 'use strict';
 // Active TLS probe of hosts the operator declared. Plain TLS handshakes, nothing else: no payloads, no exploit checks.
 const net = require('net'), tls = require('tls');
-const { certInfo, certItems } = require('./asn1');
+const { certInfo, certItems } = require('./asn1'), pqprobe = require('./pqprobe');
 const VERS = [['SSLv3', null], ['TLSv1', 'TLSv1.0'], ['TLSv1.1', 'TLSv1.1'], ['TLSv1.2', 'TLSv1.2'], ['TLSv1.3', 'TLSv1.3']];
 const GROUPS = ['X25519MLKEM768', 'SecP256r1MLKEM768', 'X25519', 'prime256v1', 'secp384r1', 'secp521r1'];
 
@@ -60,11 +60,13 @@ async function probeEndpoint(host, port, o) {
     }
     if (!supported.includes('TLSv1.3') || true) {
       // If this Node's OpenSSL does not know the hybrid group names, nothing was tested for them. Say so.
-      try { tls.createSecureContext({ ecdhCurve: 'X25519MLKEM768' }); } catch (e) { notes.push('hybrid post-quantum groups were NOT tested: the OpenSSL inside this Node has no X25519MLKEM768 (needs Node 24 or newer, OpenSSL 3.5)'); }
+      try { tls.createSecureContext({ ecdhCurve: 'X25519MLKEM768' }); } catch (e) { notes.push('depending on the Node build, its OpenSSL may not offer X25519MLKEM768; the separate raw ClientHello post-quantum test (pq_handshake in the report) does not depend on it'); }
     }
   }
   if (leaf) leaf.forEach((der, i) => { try { certItems(certInfo(der), where + (i ? ' chain[' + i + ']' : '')).forEach(add); } catch (e) { notes.push('could not read certificate ' + i + ' on ' + where); } });
-  return { where, supported, items, notes };
+  let pq = null;
+  if (supported.length) { try { pq = await pqprobe.probe(host, port, to); if (pq.accepted) add({ text: 'X25519MLKEM768', type: 'key exchange group' }); } catch (e) { notes.push('post-quantum handshake test failed to run on ' + where + ': ' + e.message); } }
+  return { where, supported, items, notes, pq };
 }
 async function pool(list, n, fn) { const out = []; let i = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) { const k = i++; out[k] = await fn(list[k]); } })); return out; }
 async function probeHosts(hosts, ports, o) {

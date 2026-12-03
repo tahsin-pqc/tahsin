@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const { M, PQ, pkg } = require('./lib/engine');
 const { sha256, clean } = require('./lib/util');
 const S = require('./lib/scope'), R = require('./lib/report'), I = require('./lib/importers'), D = require('./lib/deps'), msf = require('./lib/msf');
-const VAL = new Set(['out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang']);
+const VAL = new Set(['out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years']);
 function args(argv) {
   const pos = [], o = {};
   for (let i = 0; i < argv.length; i++) { const a = argv[i];
@@ -30,6 +30,7 @@ Usage: pqcheck <command> [options]
 Scope: nothing is scanned, probed or reported unless it is inside your declaration.
   --scope FILE   declaration file (default ./pqcheck-scope.json)     --own A,B   declare inline for this run (recorded in the report)
 Common: --out FILE  --key FILE  --by NAME  --org NAME  --previous REPORT  --host NAME (for files that name no host)
+        exposure: --secrecy-years N (how long your data must stay secret)  --migration-years N (how long you need to migrate)
         scan: --ports 443,8443 (default 443)  --max-hosts N (default 256)  --timeout MS
 Exit codes: 0 ok, 1 findings need action at P0, 2 usage or scope error, 3 verification failed.
 `;
@@ -55,6 +56,10 @@ function summary(r, file) {
     'assets ' + c.total + '   broken-today ' + c.weak + '   quantum-vulnerable ' + c.vulnerable + '   review ' + c.review + '   hybrid ' + c.hybrid + '   pqc ' + c.pqc + '   ok ' + c.ok,
     'readiness: ' + (r.summary.readiness_percent == null ? 'n/a (nothing to migrate yet counted)' : r.summary.readiness_percent + '%') + '   overall risk: ' + r.summary.risk_level, ''];
   top.forEach(f => L.push(('  ' + f.priority).padEnd(5) + f.status.padEnd(11) + f.asset.slice(0, 44).padEnd(46) + (f.where[0] || '') + (f.where.length > 1 ? ' +' + (f.where.length - 1) : '')));
+  if (r.pq_handshake) { L.push('post-quantum handshake test'); r.pq_handshake.forEach(p => L.push('  ' + p.host + ':' + p.port + '  ' + p.verdict)); L.push(''); } else L.push('post-quantum handshake test: NOT PERFORMED (no host was probed by this run; imported files show what a server negotiated, not whether it accepts a PQ-only offer)', '');
+  (r.exposure.hosts || []).forEach(h => { L.push('exposure  ' + h.host); if (!h.scenarios.length) { L.push('  ' + h.statement); return; }
+    h.scenarios.forEach(x => L.push('  Z=' + String(x.Z).padEnd(3) + x.id.padEnd(13) + (x.arithmetic + "  ").padEnd(16) + (x.exposed ? 'EXPOSED' : 'ok')));
+    L.push('  X=' + h.X_years + ' (' + h.X_source.split(':')[0].toLowerCase() + '), Y=' + h.Y_years + ' (' + h.Y_source.split(':')[0].toLowerCase() + '). Z is a scenario, not a forecast; no break date is claimed.'); (h.resource_estimates || []).slice(0, 6).forEach(e => L.push('  ' + e.key + ': ' + e.logical_qubits + ' logical qubits, ' + e.toffoli_gates.toExponential(2) + ' Toffoli' + (e.interpolated ? ' (interpolated)' : '') + ' [Roetteler et al. 2017, Table 2]')); L.push(''); });
   if (r.evidence_missing.length) { L.push('', 'not collected:'); r.evidence_missing.forEach(m => L.push('  - ' + m.tool + ': ' + m.would_add)); }
   L.push('', 'signed report: ' + file, 'check it:     pqcheck verify ' + file, 'Limits: the signature proves who produced this file and that it is unedited. It does not prove the findings are true.', '');
   return L.join('\n');
@@ -63,7 +68,7 @@ async function finish(a, ev, notes, ctx) {
   const sc = ctx.scope, by = a.one('by') || process.env.USER || '';
   const prev = a.one('previous') ? sha256(fs.readFileSync(a.one('previous'))) : null;
   const missing = ctx.missing || [];
-  const rep = R.buildReport(ev, { scope: sc.decl, by, org: a.one('org'), command: ctx.command, previous: prev, missing });
+  const rep = R.buildReport(ev, { scope: sc.decl, by, org: a.one('org'), command: ctx.command, previous: prev, missing, pq: ctx.pq || null, secrecyYears: a.has('secrecy-years') ? +a.one('secrecy-years') : undefined, migrationYears: a.has('migration-years') ? +a.one('migration-years') : undefined });
   const k = R.loadKey(a.one('key'), true); if (k.created) console.error('pqcheck: created a new signing key at ' + k.file + ' (keep it private; its key_id is shown by "pqcheck verify")');
   const doc = await R.sign(rep, k.key);
   const out = a.one('out') || ('pqcheck-report-' + rep.generated_at.slice(0, 10) + '.json');
@@ -133,12 +138,12 @@ async function main() {
       if (a.has('probe')) { for (const n of names) { if (n.name.includes('*')) continue; if (await O.staysInside(n.name, dom)) hosts.push(n.name); else notes.push(n.name + ' skipped: its CNAME leaves your domain, so the endpoint is not yours'); } notes.push('probed names were not checked for the address being yours; a name inside your domain that points at a provider is probed through your own name only'); }
     }
     const ports = (a.one('ports') || '443').split(',').map(Number).filter(p => p > 0 && p < 65536);
-    let ev = osintEv.slice();
+    let ev = osintEv.slice(); let pqRes = [];
     if (hosts.length) { console.error('probing ' + hosts.length + ' host(s) on port(s) ' + ports.join(',') + ' ...'); const res = await probe.probeHosts(hosts, ports, { timeout: +(a.one('timeout') || 4000) }); const items = []; const pn = []; let open = 0;
-      res.forEach(r => { if (!r.closed) open++; r.items.forEach(i => items.push(i)); r.notes.forEach(n => pn.push(n)); }); pn.unshift(open + ' of ' + res.length + ' host:port pair(s) answered'); ev.push({ label: 'tahsin-probe', kind: 'tahsin-probe', items, notes: [...new Set(pn)].slice(0, 30), sha256: null }); }
+      res.forEach(r => { if (r.pq) pqRes.push(r.pq); if (!r.closed) open++; r.items.forEach(i => items.push(i)); r.notes.forEach(n => pn.push(n)); }); pn.unshift(open + ' of ' + res.length + ' host:port pair(s) answered'); ev.push({ label: 'tahsin-probe', kind: 'tahsin-probe', items, notes: [...new Set(pn)].slice(0, 30), sha256: null }); }
     if (a.has('import')) { const c = await collect(a, a.all('import'), sc, a.one('host')); ev.push(...c.ev); notes.push(...c.notes); }
     if (!ev.length) die('nothing to report');
-    const dep = await dsum(); process.exitCode = await finish(a, ev, notes, { scope: sc, command: cmd + ' ' + a.pos.join(' '), missing: missingFrom(dep, new Set()) }); return;
+    const dep = await dsum(); process.exitCode = await finish(a, ev, notes, { scope: sc, command: cmd + ' ' + a.pos.join(' '), missing: missingFrom(dep, new Set()), pq: pqRes }); return;
   }
   die('unknown command "' + cmd + '". Try: pqcheck help');
 }

@@ -2,7 +2,7 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 const { M, PQ, pkg } = require('./engine');
 const { sha256, canon, clean } = require('./util');
-const scope = require('./scope');
+const scope = require('./scope'), expo = require('./exposure');
 const FORMAT = 'tahsin-report/1', SIGNED = 'tahsin-signed-report/1';
 const LIMITS = [
   'This report lists the cryptographic algorithms that the named evidence showed. It is not an audit, a penetration test or legal or compliance advice.',
@@ -25,9 +25,9 @@ function buildReport(ev, o) {
     format: FORMAT, tool: { name: 'pqcheck', version: pkg.version, engine: a.version.engine, rules_date: a.version.rules },
     generated_at: date, operator: clean(o.by || ''), scope: o.scope, command: clean(o.command || ''),
     evidence: ev.map(e => ({ label: clean(e.label), kind: e.kind, sha256: e.sha256 || null, bytes: e.bytes || null, assets: e.items.length, excluded_out_of_scope: e.excluded || 0, unattributed: e.unattributed || 0, notes: (e.notes || []).map(clean) })),
-    evidence_missing: o.missing || [], previous_report_sha256: o.previous || null,
+    evidence_missing: o.missing || [], pq_handshake: o.pq && o.pq.length ? o.pq : null, previous_report_sha256: o.previous || null,
     summary: { counts: a.counts, readiness_percent: a.progress, risk_level: a.level },
-    findings, analysis, limits: LIMITS,
+    findings, exposure: expo.compute(a, { secrecyYears: o.secrecyYears, migrationYears: o.migrationYears }), analysis, limits: LIMITS,
   };
 }
 const msgFor = r => Buffer.from(FORMAT + '\n' + canon(r), 'utf8');

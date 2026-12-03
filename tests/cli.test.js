@@ -64,3 +64,28 @@ test('scan: a real handshake against a local server is read and signed', async (
   assert.equal(run(['verify', 'scan.json']).status, 0);
 });
 test('doctor works with no external tool installed', () => { const r = run(['doctor'], { env: Object.assign({}, env, { PATH: '/nonexistent' }) }); assert.equal(r.status, 0); assert.match(r.stdout, /missing\s+sslyze/); });
+
+test('post-quantum probe: parses a ServerHello that selects X25519MLKEM768, and a plain server rejects a PQ-only offer', async () => {
+  const pq = require('../cli/lib/pqprobe');
+  // ServerHello (TLS 1.3) with supported_versions=0x0304 and key_share group 0x11ec, hand-built to test the parser only.
+  const ext = (t, d) => Buffer.concat([Buffer.from([t >> 8, t & 255, d.length >> 8, d.length & 255]), d]);
+  const exts = Buffer.concat([ext(43, Buffer.from([3, 4])), ext(51, Buffer.from([0x11, 0xec, 0, 2, 9, 9]))]);
+  const body = Buffer.concat([Buffer.from([3, 3]), Buffer.alloc(32, 7), Buffer.from([0]), Buffer.from([0x13, 0x02, 0]), Buffer.from([exts.length >> 8, exts.length & 255]), exts]);
+  const hs = Buffer.concat([Buffer.from([2, 0, body.length >> 8, body.length & 255]), body]);
+  const rec = Buffer.concat([Buffer.from([22, 3, 3, hs.length >> 8, hs.length & 255]), hs]);
+  const r = pq.parse(rec); assert.equal(r.outcome, 'server-hello'); assert.equal(r.group, 'X25519MLKEM768'); assert.equal(r.version, 'TLSv1.3');
+  assert.equal(pq.parse(Buffer.from([21, 3, 3, 0, 2, 2, 40])).alert_name, 'handshake_failure');
+  assert.equal(pq.mlkem768Ek().length, 1184);
+  // A real local TLS 1.3 server restricted to X25519: the control must answer, the PQ-only offer must not be accepted.
+  const server = tls.createServer({ key: fs.readFileSync(fx('test-key.pem')), cert: fs.readFileSync(fx('test-cert.pem')), minVersion: 'TLSv1.3', ecdhCurve: 'X25519' }, s => { s.on('error', () => {}); s.end(); });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const res = await pq.probe('127.0.0.1', server.address().port, 3000); server.close();
+  assert.equal(res.control.outcome, 'server-hello'); assert.equal(res.accepted, false); assert.match(res.verdict, /NOT ACCEPTED/);
+});
+test('exposure: arithmetic is shown, Z is a scenario, and X is labelled an assumption unless given', () => {
+  run(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--out', 'x1.json']); const d = readJson('x1.json').report.exposure.hosts[0];
+  assert.match(d.X_source, /ASSUMPTION/); assert.equal(d.scenarios.length, 3); d.scenarios.forEach(s => assert.ok(s.arithmetic.includes(String(s.Z))));
+  run(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--secrecy-years', '20', '--migration-years', '3', '--out', 'x2.json']); const e = readJson('x2.json').report.exposure.hosts[0];
+  assert.equal(e.X_years, 20); assert.equal(e.Y_years, 3); assert.match(e.X_source, /operator input/); assert.ok(e.scenarios.every(s => s.exposed === (23 > s.Z)));
+  assert.ok(e.not_known.some(x => /no break year/.test(x)));
+});
