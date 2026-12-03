@@ -508,6 +508,70 @@ const PAGES = {
     icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 4 5.6 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.6-4-9s1.4-6.4 4-9z"/></svg>',
     body: require('./i18n-page.js')({ sec, P, UL, B }),
   },
+  'deep.html': {
+    t: ['الفحص العميق من جهازك', 'The deep scan, from your own machine'],
+    lead: ['هذا الموقع صفحة ثابتة: لا خادم له، ولا يفتح اتصالًا بأي نطاق. الفحص العميق يجري في pqcheck على جهازك أنت، ويبدأ من صفحة على <span dir="ltr">127.0.0.1</span> يفتحها أمر واحد. هذه الصفحة تقول ما يفعله، وكيف تنزّله وتفتحه، وما يخرج منه، وما لا يفعله.',
+      'This site is a static page: it has no server and opens no connection to any domain. The deep scan runs in pqcheck on your own machine, from a page on <span dir="ltr">127.0.0.1</span> that one command opens. This page says what it does, how to download and open it, what comes out, and what it does not do.'],
+    icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h6"/><circle cx="18" cy="16" r="3.2"/><path d="M20.4 18.4L22 20"/></svg>',
+    body: [
+      sec('what', 'ما يفعله، وما هو ليس به', 'What it does, and what it is not',
+        P('الفحص العميق يفتح اتصالًا حقيقيًا بالنطاق الذي تكتبه، من جهازك، كما يفعل أي زائر: يزحف على عدد صفحات تختاره، ويقرأ الكوكيز وسياسة أمان المحتوى والملفات المكشوفة وسجلات البريد (SPF وDMARC وMX وCAA)، ويجرّب المصافحة على المنفذ 443 ليقرأ ما يتفاوض عليه الخادم فعلًا. ثم يكتب تقريرًا موقّعًا بمفتاح على جهازك.',
+          'The deep scan opens a real connection to the domain you type, from your machine, the way any visitor does: it crawls a number of pages you choose, reads cookies, Content Security Policy, exposed files and the mail records (SPF, DMARC, MX, CAA), and it makes a handshake on port 443 to read what the server actually negotiates. It then writes a report signed with a key on your machine.') +
+        P('وهو <b>ليس</b> تقييمًا معتمدًا ولا شهادة ولا تدقيقًا رسميًا، وليس اختبار اختراق: لا يجرّب كلمات مرور، ولا يستغل ثغرة، ولا يتجاوز أي حماية. وهو ليس بديلًا عن مراجعة بشرية للنتائج.',
+          'It is <b>not</b> an accredited assessment, a certificate or a formal audit, and not a penetration test: it tries no password, exploits no vulnerability, and goes around no protection. It is not a substitute for a person reading the findings.') +
+        P('والفرق بينه وبين <a href="domain.html">صفحة فحص النطاق</a> على هذا الموقع: تلك تقرأ سجلات عامة من خدمات خارجية ولا تفتح اتصالًا بالنطاق أصلًا. الفحص العميق يفتح الاتصال، ولهذا يطلب منك أن تقرّ بأن النطاق لك وأن تسجّل موافقة.',
+          'The difference from the <a href="domain.html">domain check page</a> on this site: that one reads public records from outside services and opens no connection to the domain at all. The deep scan opens the connection, which is why it asks you to state that the domain is yours and to record a consent.')),
+
+      sec('get', 'التنزيل والتثبيت', 'Download and install',
+        P('الإصدار الحالي <a href="' + REPO + '/releases/tag/v' + CLI_VERSION + '" dir="ltr">v' + CLI_VERSION + '</a>. كل رابط أدناه يشير إلى <code dir="ltr">releases/latest/download</code>، فيبقى صالحًا بعد كل إصدار ولا يشير إلى وسم قديم. قارن ما تنزّله بقائمة البصمات <a href="' + REPO + '/releases/latest/download/SHA256SUMS-cli.txt" dir="ltr">SHA256SUMS-cli.txt</a> قبل تشغيله.',
+          'The current release is <a href="' + REPO + '/releases/tag/v' + CLI_VERSION + '" dir="ltr">v' + CLI_VERSION + '</a>. Every link below points at <code dir="ltr">releases/latest/download</code>, so it keeps working after each release and never points at an old tag. Compare what you download with the checksum list <a href="' + REPO + '/releases/latest/download/SHA256SUMS-cli.txt" dir="ltr">SHA256SUMS-cli.txt</a> before you run it.') +
+        '<h3>' + B('الملف الواحد، بلا تثبيت (كل الأنظمة)', 'The single file, no install (any system)') + '</h3>' +
+        P('يحتاج Node.js 18 أو أحدث. نزّل <a href="' + REPO + '/releases/latest/download/pqcheck.js" dir="ltr">pqcheck.js</a> (الإصدار ' + CLI_VERSION + ')، ثم:', 'Needs Node.js 18 or newer. Download <a href="' + REPO + '/releases/latest/download/pqcheck.js" dir="ltr">pqcheck.js</a> (release ' + CLI_VERSION + '), then:') +
+        code('node pqcheck.js serve') +
+        '<h3>' + B('Kali وDebian وUbuntu', 'Kali, Debian and Ubuntu') + '</h3>' +
+        P('حزمة <code dir="ltr">.deb</code> بالإصدار ' + CLI_VERSION + '، تُثبّت بأمر واحد ثم يتحقق منها أمر آخر:', 'The <code dir="ltr">.deb</code> package at release ' + CLI_VERSION + ', installed with one command and checked with another:') +
+        code('curl -LO ' + REPO + '/releases/latest/download/pqcheck_' + CLI_VERSION + '_all.deb\nsudo apt install ./pqcheck_' + CLI_VERSION + '_all.deb\npqcheck-verify-install') +
+        '<h3>' + B('Termux على أندرويد', 'Termux on Android') + '</h3>' +
+        P('ثبّت Node من مستودع Termux، ثم نزّل سكربت التثبيت وشغّله. بلا صلاحية root يثبّت تحت <code dir="ltr">~/.local</code>:', 'Install Node from the Termux repository, then download the install script and run it. Without root it installs under <code dir="ltr">~/.local</code>:') +
+        code('pkg install nodejs\ncurl -fsSL ' + REPO + '/releases/latest/download/install.sh | sh\npqcheck selftest') +
+        '<h3>' + B('Windows 10 و11', 'Windows 10 and 11') + '</h3>' +
+        P('سكربت PowerShell ينزّل <code dir="ltr">pqcheck-win-x64.exe</code> ويقارنه بقائمة البصمات ويرفض عند عدم التطابق. الملف التنفيذي غير موقّع رقميًا:', 'A PowerShell script downloads <code dir="ltr">pqcheck-win-x64.exe</code>, checks it against the checksum list and refuses on a mismatch. The executable is not code-signed:') +
+        code('irm ' + REPO + '/releases/latest/download/install.ps1 | iex') +
+        '<h3>' + B('Linux وmacOS: ملف تنفيذي جاهز', 'Linux and macOS: a ready executable') + '</h3>' +
+        P('لينكس: <a href="' + REPO + '/releases/latest/download/pqcheck-linux-x64" dir="ltr">pqcheck-linux-x64</a>. ويندوز: <a href="' + REPO + '/releases/latest/download/pqcheck-win-x64.exe" dir="ltr">pqcheck-win-x64.exe</a>. كلاهما بالإصدار ' + CLI_VERSION + '، وغير موقّع رقميًا، فقارن بصمته قبل أن تشغّله.',
+          'Linux: <a href="' + REPO + '/releases/latest/download/pqcheck-linux-x64" dir="ltr">pqcheck-linux-x64</a>. Windows: <a href="' + REPO + '/releases/latest/download/pqcheck-win-x64.exe" dir="ltr">pqcheck-win-x64.exe</a>. Both at release ' + CLI_VERSION + ', neither code-signed, so compare the hash before you run it.')),
+
+      sec('open', 'كيف تفتح صفحة الفحص', 'How to open the scan page',
+        P('أمر واحد. يطبع عنوانًا واحدًا على <code dir="ltr">127.0.0.1</code> فقط، على مسار عشوائي هو العنوان الوحيد الذي يستجيب:', 'One command. It prints one address on <code dir="ltr">127.0.0.1</code> only, at a random path that is the only address that answers:') +
+        code('pqcheck serve') +
+        P('ثم افتح العنوان المطبوع في متصفح على الجهاز نفسه. <code dir="ltr">--port N</code> يختار المنفذ، و<code dir="ltr">--open</code> يحاول فتحه في المتصفح مباشرة (termux-open على أندرويد، xdg-open على لينكس). الصفحة لا تحمل أي سكربت، ولا تكلّم أي خادم خارجي.',
+          'Then open the printed address in a browser on that same machine. <code dir="ltr">--port N</code> picks the port, and <code dir="ltr">--open</code> tries to open it in the browser directly (termux-open on Android, xdg-open on Linux). The page carries no script and talks to no outside server.') +
+        P('في الصفحة ثلاثة حقول لا بد منها: النطاق الذي تملكه، وإقرار بأنه لك وأن لك حق فحصه، واسم الشخص الذي يوافق وبريده. ثم زر واحد يبدأ الفحص. بلا الإقرار وبلا الموافقة لا يبدأ أي فحص، والصفحة تقول ذلك في مكانها.',
+          'The page has three fields it will not do without: the domain you own, a statement that it is yours and that you may assess it, and the name and email of the person who consents. Then one button starts the scan. Without the declaration and the consent no scan starts, and the page says so where you need it.')),
+
+      sec('out', 'ما يخرج منه', 'What comes out',
+        P('صفحة نتيجة فيها ما وُجد، مرتّبة كما يرتّبها التقرير نفسه: الملخّص، وفحوص الإعداد، ونتائج الويب، وما لم يُفحص ولماذا. وفوقها شريط واحد فيه شيئان: تنزيل التقرير الموقّع، والعودة إلى النموذج لنطاق آخر.',
+          'A result page with what was found, ordered the way the report orders it: the summary, the configuration checks, the web findings, and what was not checked and why. Above it one bar with two things: the download of the signed report, and the way back to the form for another domain.') +
+        P('التقرير ملف JSON واحد، موقّع بـ ML-DSA-65 بمفتاح على جهازك. تحقّق منه في أي وقت، على أي جهاز فيه pqcheck:', 'The report is one JSON file, signed with ML-DSA-65 using a key on your machine. Verify it at any time, on any machine with pqcheck:') +
+        code('pqcheck verify pqcheck-report-YYYY-MM-DD.json') +
+        P('و<code dir="ltr">pqcheck report</code> يحوّل الملف الموقّع إلى صفحة HTML واحدة بلا سكربت، و<code dir="ltr">pqcheck chain</code> يتحقق من سلسلة تقارير يخلف بعضها بعضًا. المفتاح الذي يوقّع هو مفتاحك أنت، لا مفتاحنا: التوقيع يقول إن الملف لم يُعدَّل بعد كتابته، لا أن النتائج صحيحة.',
+          'And <code dir="ltr">pqcheck report</code> turns the signed file into one HTML page with no script, while <code dir="ltr">pqcheck chain</code> verifies a chain of reports that supersede one another. The signing key is yours, not ours: the signature says the file was not edited after it was written, not that the findings are true.')),
+
+      sec('limits', 'الحدود، بصراحة', 'The limits, plainly',
+        UL([
+          ['<b>الموافقة تصريح منك، ولا يتحقق منها شيء.</b> الأداة تسجّل ما كتبته: من وافق، وبريده، وتاريخ التسجيل. لا ترسل رسالة إلى ذلك الشخص، ولا تتأكد أنه هو، ولا أن له حق الموافقة عن مؤسسة. الصفحة والتقرير يقولان ذلك بالنص.',
+            '<b>The consent is your statement, and nothing verifies it.</b> The tool records what you typed: who consented, their email, and the date. It sends that person no message, does not confirm who they are, and does not confirm that they may consent for an organisation. The page and the report say so in words.'],
+          ['<b>الفحص العميق لمن يملك النطاق أو يُصرّح له بفحصه.</b> من يفحص نطاق غيره بلا تصريح يخالف شروط الخدمة والقانون في كثير من البلدان، وقد يُحجب. للنطاقات التي لا تملكها استعمل <a href="domain.html">فحص النطاق من سجلات عامة</a> أو <code dir="ltr">pqcheck look</code>.',
+            '<b>The deep scan is for domains you own or are authorised to assess.</b> Scanning someone else\'s domain without permission breaks the terms of service and, in many countries, the law, and can get you blocked. For domains you do not own, use the <a href="domain.html">domain check from public records</a> or <code dir="ltr">pqcheck look</code>.'],
+          ['<b>الأدوات الاختيارية اختيارية.</b> nmap وtshark وsslyze وtestssl.sh تُوسّع ما يُقرأ، ولا تُشترط: بلا واحد منها يعمل الفحص ويكتب في التقرير ما لم يُفحص ولماذا.',
+            '<b>The optional tools are optional.</b> nmap, tshark, sslyze and testssl.sh widen what is read and are not required: without any of them the scan still runs and the report says what was not checked and why.'],
+          ['<b>لا شيء يُحفظ عندنا.</b> لا خادم لنا، ولا حساب، ولا يُرسل إلينا ملف. الفحص يبقى بين جهازك والنطاق الذي كتبته، والتقرير يبقى عندك.',
+            '<b>Nothing is kept by us.</b> We run no server, there is no account, and no file is sent to us. The scan stays between your machine and the domain you typed, and the report stays with you.'],
+          ['<b>ما لم نجرّبه.</b> Termux لم يُجرّب على هاتف حقيقي، والمتصفحات غير Chrome لم تُجرّب، والملفات التنفيذية غير موقّعة رقميًا. التقرير نفسه يقول ما لم يُفحص في كل جولة.',
+            '<b>What we have not tested.</b> Termux has not been tried on a real phone, browsers other than Chrome have not been tried, and the executables are not code-signed. The report itself says what was not checked in each run.'],
+        ])),
+    ],
+  },
   ...require('./learn-pages.js')({ sec, P, UL, B, REPO }),
 };
 
@@ -540,7 +604,7 @@ console.log('generated', Object.keys(PAGES).join(', '));
 const MAP = ['index.html', 'dashboard.html', 'sql.html', 'tools.html', 'verify.html', 'quantum.html', 'domain.html', 'docs.html',
   'checklist.html', 'playbook.html', 'glossary.html', 'faq.html', 'i18n.html', 'trust.html', 'developers.html',
   'api.html', 'privacy.html', 'terms.html', 'copyright.html', 'sitemap.html', 'services.html',
-  'pqcheck.html', 'commitment.html', 'disclosure.html', 'scan-diff.html', 'migration-plan.html', 'evidence-pack.html', 'readiness-badge.html'];
+  'pqcheck.html', 'deep.html', 'commitment.html', 'disclosure.html', 'scan-diff.html', 'migration-plan.html', 'evidence-pack.html', 'readiness-badge.html'];
 fs.writeFileSync('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   MAP.map(f => '  <url><loc>' + (SITE || 'https://tahsin-pqc.github.io/tahsin/') + f + '</loc><lastmod>' + DATE + '</lastmod></url>').join('\n') +
