@@ -15,11 +15,11 @@ pqcheck selftest
 |---|---|---|
 | Linux, Node script (`pqcheck.js`) | yes | run on Linux in a sandbox only |
 | Kali / Debian `.deb` | built with dpkg-deb | **never installed on real Kali or Debian** |
-| Windows `.exe` | **not built** (GitHub Actions workflow has never run) | no |
-| macOS binary | **not built** (same) | no |
+| Windows `.exe` | built by GitHub Actions; its smoke test (version, doctor, import, verify, scope refusal) passed on a GitHub Windows runner | **not run on a real Windows PC by us** |
+| macOS binary | **not built in v1.21.1** (the free macOS runner did not start; no macOS asset is in this release) | no |
 | Termux (Android) | installer tested with a fake prefix | **no real device** |
 
-Until the release workflow is green, the Windows and macOS routes below that use the executable do not exist yet. The Node route works on all three systems if you have Node 18 or newer (Node 24 or newer also tests hybrid key exchange with its own OpenSSL).
+There is no macOS executable in v1.21.1. On a Mac, use the Node route below (Node 18 or newer); it is the way until a later release adds the macOS asset after its job has run green. The Node route works on all three systems if you have Node 18 or newer (Node 24 or newer also tests hybrid key exchange with its own OpenSSL).
 
 ## Kali Linux / Debian / Ubuntu
 
@@ -40,8 +40,7 @@ If `pqcheck: command not found` after the Node route, add `~/.local/bin` to PATH
 ## macOS
 
 1. `brew install node` (free) or nodejs.org, then `node pqcheck.js selftest`. `sh install.sh` also works (it checks SHA-256 with shasum).
-2. The workflow targets Apple silicon only (pqcheck-macos-arm64); there is no Intel build. The binary is **not signed or notarised**. If Gatekeeper blocks it, right-click and Open, or `xattr -d com.apple.quarantine ./pqcheck-macos-arm64`, after checking `shasum -a 256` against SHA256SUMS-cli.txt.
-Not tested on macOS by us.
+2. v1.21.1 ships no macOS executable. It was not built or tested. Use `node pqcheck.js` as in step 1. Not tested on macOS by us.
 
 ## Termux (Android)
 

@@ -41,11 +41,11 @@ Any Unix with Node 18+ (no root needed, installs to ~/.local; verifies a SHA-256
 ```
 curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/latest/download/install.sh | sh
 ```
-Windows (PowerShell) and macOS: standalone executables from the Releases page, built by GitHub Actions on free runners.
+Windows (PowerShell): a standalone executable from the Releases page, built by GitHub Actions on a free runner. macOS: no executable in v1.21.1 (not built or tested); use the Node route above.
 ```
 irm https://github.com/tahsin-pqc/tahsin/releases/latest/download/install.ps1 | iex
 ```
-**The Windows and macOS executables are not code-signed.** Code-signing certificates cost money and this project is free. Windows SmartScreen may warn; macOS builds are ad-hoc signed only, so Gatekeeper may ask you to allow them. The installer scripts check the file against the release checksum list before keeping it. Until the workflow has run, no Windows or macOS executable has been built or tested by us.
+**The Windows executable is not code-signed.** Code-signing certificates cost money and this project is free. Windows SmartScreen may warn. The installer scripts check the file against the release checksum list before keeping it. The Windows executable passed its smoke test on a GitHub runner only; we have not run it on a real Windows PC. No macOS executable exists yet.
 
 ## External tools and their licences
 
