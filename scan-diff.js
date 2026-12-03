@@ -46,7 +46,12 @@
       a.entries.forEach(function (e) { if (first || sc(e.pr) > sc(worst)) worst = e.pr; first = false; riskSum += risk(e.pr); });
       a.worst = worst; a.riskSum = riskSum;
     });
-    return { r: r, assets: assets, algos: algos, mode: (r.srcInfo[0] && r.srcInfo[0].mode) || '', n: r.items.length };
+    // Count what was read against what the input held. A scan cut at the parser cap must not be
+    // compared as if it were complete: the hosts that fell off would show as new or gone.
+    var codes = (r.issues || []).map(function (i) { return i.code; });
+    var cut = codes.indexOf('truncated') >= 0 || codes.indexOf('total-truncated') >= 0;
+    var lines = String(text).split('\n').filter(function (l) { return l.trim(); }).length;
+    return { r: r, assets: assets, algos: algos, mode: (r.srcInfo[0] && r.srcInfo[0].mode) || '', n: r.items.length, codes: codes, cut: cut, lines: lines };
   }
 
   // ---- the comparison ----
@@ -84,6 +89,24 @@
 
   // ---- rendering ----
   var D = null, SA = null, SB = null, sampleMode = false;
+  // Parser notes in words. A code this page does not know is shown as the code itself, not guessed at.
+  var NOTE = {
+    'truncated': ['اقتُطع عند الحد الأقصى للمحلل (20,000 بند).', 'Cut at the parser limit (20,000 entries).'],
+    'total-truncated': ['اقتُطع لأن مجموع البنود بلغ الحد الأقصى.', 'Cut because the total entry count hit the limit.'],
+    'plain-lines-merged': ['سطور قائمة عادية دُمجت مع قراءة مخرجات الماسح حتى لا يسقط أصل.', 'Plain list lines were merged with the scanner reading so no asset is dropped.'],
+    'unrecognised-lines-ignored': ['سطور لا تسمّي خوارزمية معروفة تُركت خارج الحساب.', 'Lines naming no recognised algorithm were left out.'],
+    'bidi-stripped': ['أُزيلت محارف تحكّم بالاتجاه أو محارف غير مرئية من الأسماء والمواقع.', 'Direction-control or invisible characters were removed from names and locations.'],
+    'no-recognised-algorithm': ['لم يُعرف أي اسم خوارزمية في هذا المصدر.', 'No algorithm name was recognised in this source.'],
+    'binary-input': ['المدخل يبدو بيانات ثنائية لا نصًا مقروءًا.', 'The input looks like binary data, not readable text.'],
+    'line-too-long': ['سطر واحد أطول من الحد (16 ميغابايت).', 'One line is longer than the limit (16 MB).'],
+    'too-large': ['النص أكبر من حد القراءة.', 'The text is over the read limit.'],
+    'invalid-json': ['JSON غير صالح.', 'Invalid JSON.'],
+    'not-cyclonedx': ['JSON ليس ملف CycloneDX.', 'The JSON is not a CycloneDX file.'],
+    'xml-doctype': ['XML فيه DOCTYPE أو ENTITY، ورُفض للأمان.', 'The XML carries DOCTYPE or ENTITY and was refused for safety.'],
+    'no-assets': ['لا أصول تشفير في هذا المصدر.', 'No cryptographic assets in this source.'],
+    'spec-version': ['إصدار CycloneDX غير مختبر؛ قُرئ بأفضل جهد.', 'Untested CycloneDX version, read on a best-effort basis.']
+  };
+  function noteText(c) { var k = String(c).split(':')[0], t = NOTE[k]; return t ? (L === 'ar' ? t[0] : t[1]) : String(c); }
   var algoLabel = function (n) { return n === '\u0000other' ? bi('بلا قاعدة مطابقة', 'No rule matched') : '<span dir="ltr">' + esc(n) + '</span>'; };
   function chgHtml(ch) {
     if (!ch.length) return '<span class="muted">—</span>';
@@ -114,12 +137,16 @@
       kpi('', 'اختفت', 'Gone', c.gone, 'لم يعد الماسح يذكرها', 'no longer reported') +
       kpi('', 'بلا تغيير', 'Unchanged', c.unchanged, D.nA + ' أصلًا قبل، ' + D.nB + ' بعد', 'of ' + D.nA + ' before, ' + D.nB + ' after') +
       kpi(D.riskB > D.riskA ? 'hot' : D.riskB < D.riskA ? 'good' : '', 'بنود تحتاج إجراء', 'Entries needing action', '<span class="arrow">' + D.riskA + ' → ' + D.riskB + '</span>', 'P0–P3، قبل ثم بعد', 'P0–P3, before then after');
-    $('sumNote').innerHTML = bi('الفحص القديم: ' + SA.n + ' بندًا (' + modeAr(SA.mode) + '). الفحص الجديد: ' + SB.n + ' بندًا (' + modeAr(SB.mode) + ').', 'Earlier scan: ' + SA.n + ' entries (' + SA.mode + '). Later scan: ' + SB.n + ' entries (' + SB.mode + ').');
+    $('sumNote').innerHTML = bi('الفحص القديم: ' + SA.n + ' بندًا من ' + SA.lines + ' سطرًا (' + modeAr(SA.mode) + '). الفحص الجديد: ' + SB.n + ' بندًا من ' + SB.lines + ' سطرًا (' + modeAr(SB.mode) + ').', 'Earlier scan: ' + SA.n + ' entries from ' + SA.lines + ' lines (' + SA.mode + '). Later scan: ' + SB.n + ' entries from ' + SB.lines + ' lines (' + SB.mode + ').');
     var w = [];
     [['أ', 'Earlier', SA], ['ب', 'Later', SB]].forEach(function (p) {
       var iss = p[2].r.issues || [];
-      if (iss.length) w.push('<div class="warn"><b>' + bi('الفحص ' + (p[0] === 'أ' ? 'القديم' : 'الجديد') + ': ملاحظات من المحلل', p[1] + ' scan: notes from the parser') + '</b><span dir="ltr">' + esc(iss.map(function (i) { return i.code; }).join(', ')) + '</span></div>');
+      var side = p[0] === 'أ' ? ['القديم', 'earlier'] : ['الجديد', 'later'];
+      if (p[2].cut) w.push('<div class="warn"><b>' + bi('الفحص ' + side[0] + ': اقتُطع عند حد المحلل', side[1] + ' scan: cut at the parser limit') + '</b>' + bi('قُرئ ' + p[2].n + ' بندًا من ' + p[2].lines + ' سطرًا فقط، لأن الملف بلغ الحد الأقصى (20,000 بند). ما بعد الحد ليس في هذه المقارنة، فالمضيفات التي سقطت ستظهر جديدة أو مختفية بلا سبب. قسّم الملف وقارن على دفعات.', 'Only ' + p[2].n + ' entries were read from ' + p[2].lines + ' lines, because the file hit the parser cap (20,000 entries). What is past the cap is not in this comparison, so hosts that fell off will look new or gone. Split the file and compare it in parts.') + '</div>');
+      else if (p[2].mode === 'scan' && p[2].lines > p[2].n + 20) w.push('<div class="warn"><b>' + bi('الفحص ' + side[0] + ': سطور بلا بند', side[1] + ' scan: lines with no entry') + '</b>' + bi('من ' + p[2].lines + ' سطرًا غير فارغ قُرئ ' + p[2].n + ' بندًا. بقية السطور لا تسمّي خوارزمية معروفة، فلا تدخل المقارنة ولا تُخمَّن.', p[2].lines + ' non-empty lines gave ' + p[2].n + ' entries. The rest name no recognised algorithm, so they are not compared and nothing is guessed.') + '</div>');
+      if (iss.length) w.push('<div class="warn"><b>' + bi('الفحص ' + (p[0] === 'أ' ? 'القديم' : 'الجديد') + ': ملاحظات من المحلل', p[1] + ' scan: notes from the parser') + '</b><ul class="pn">' + iss.map(function (i) { return '<li>' + esc(noteText(i.code)) + '</li>'; }).join('') + '</ul></div>');
     });
+    if (SA.mode === SB.mode && SA.lines > 0 && SB.lines * 5 < SA.lines * 3) w.push('<div class="warn"><b>' + bi('الفحص الجديد أقصر بكثير', 'The later scan is much shorter') + '</b>' + bi('الفحص الجديد فيه ' + SB.lines + ' سطرًا مقابل ' + SA.lines + ' في القديم. إن كان الملف مقطوعًا أو ناقصًا، فالمضيفات التي سقطت ستظهر مختفية، وأي عودة لها ستظهر جديدة. تحقّق من الملف قبل الاعتماد على صفوف «اختفت».', 'The later scan has ' + SB.lines + ' lines against ' + SA.lines + ' earlier. If the file was cut or is incomplete, hosts that fell off show as gone and any return shows as new. Check the file before relying on the "gone" rows.') + '</div>');
     if (SA.mode !== SB.mode) w.push('<div class="warn"><b>' + bi('صيغتان مختلفتان', 'Different formats') + '</b>' + bi('الفحصان بصيغتين مختلفتين، فقد تختلف أسماء المواقع وتظهر أصول كثيرة جديدة ومختفية بلا سبب حقيقي.', 'The two scans are in different formats, so location names may differ and many assets can show as new and gone for no real reason.') + '</div>');
     $('warns').innerHTML = w.join('');
     $('sampleNote').hidden = !sampleMode;
@@ -180,7 +207,7 @@
   $('csv').onclick = function () {
     if (!D) return;
     var lines = [['level', 'name', 'verdict', 'priority_before', 'priority_after', 'changes'].map(cell).join(',')];
-    D.rows.forEach(function (r) { lines.push(['asset', r.name, r.v, r.from || '', r.to || '', r.changes.map(function (c) { return c[0] + ' ' + c[1] + ' ' + c[2] + (c[3] ? '>' + c[3] : ''); }).join(' | ')].map(cell).join(',')); });
+    D.rows.forEach(function (r) { lines.push(['asset', r.name, r.v, r.from || '', r.to || '', r.changes.map(function (c) { return c[0] === '+' ? 'added ' + c[1] + ' (' + (c[3] || '-') + ')' : c[0] === '-' ? 'removed ' + c[1] + ' (' + (c[2] || '-') + ')' : 'changed ' + c[1] + ' (' + (c[2] || '-') + ' to ' + (c[3] || '-') + ')'; }).join(' | ')].map(cell).join(',')); });
     D.grows.forEach(function (g) { lines.push(['algorithm', g.name === '\u0000other' ? 'no rule matched' : g.name, g.v, g.wa || '', g.wb || '', 'entries ' + g.ea + '>' + g.eb + '; needing action ' + g.na + '>' + g.nb].map(cell).join(',')); });
     var blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'tahsin-scan-diff.csv'; document.body.appendChild(a); a.click(); a.remove();
