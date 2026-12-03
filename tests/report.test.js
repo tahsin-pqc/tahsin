@@ -19,3 +19,8 @@ test('solutions only include guides relevant to findings', () => {
 test('every issue code has Arabic and English text', () => {
   for (const c of Object.keys(M.report.ISSUE)) { assert.ok(M.report.issueText(c, 'ar')); assert.ok(M.report.issueText(c, 'en')); }
 });
+test('number pairs keep their order in Arabic: the migrated / need pair is isolated left-to-right', () => {
+  const ar = M.report.report(a, 'ar', '2026-01-01');
+  assert.ok(/<bdi dir="ltr">\d+ \/ \d+<\/bdi>/.test(ar), 'migrated / need pair is not wrapped');
+  assert.ok(!/<b>\d+ \/ \d+<\/b>/.test(ar) && !/<td>\d+ \/ \d+<\/td>/.test(ar), 'a bare number pair remains');
+});
