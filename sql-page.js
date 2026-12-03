@@ -108,14 +108,34 @@ function spawn(){
  worker.onmessage=function(e){var m=e.data||{};if(m.type==='ready'){status(say('قاعدة البيانات جاهزة','Database ready')+' · '+m.tables.map(function(t){return t.name+' '+t.rows}).join(' · '));enable(true)}
   else if(m.type==='fatal'){fail(say('تعذّر تحميل محرك SQL: ','Could not load the SQL engine: ')+m.message);enable(false)}
   else if(m.type==='result'&&waiting&&m.id===waiting){done(m)}
-  else if(m.type==='error'&&waiting&&m.id===waiting){stop();fail(say('المحرّك رفض الاستعلام: ','The engine refused the query: ')+m.message);waiting=null}};
+  else if(m.type==='error'&&waiting&&m.id===waiting){stop();failEngine(m.message);waiting=null}};
  worker.onerror=function(e){stop();fail(say('تعذّر تشغيل العامل: ','The worker failed to start: ')+(e.message||''))};
  worker.postMessage({type:'init',tables:T[cur].tables});
 }
 function enable(on){var b=$('run');b.disabled=!on;b.classList.toggle('off',!on)}
 function status(html){$('status').innerHTML=html}
 function fail(html){var e=$('err');e.hidden=false;e.innerHTML=html;status('');enable(true)}
-function clearErr(){$('err').hidden=true;$('err').innerHTML=''}
+// The engine answers in English. An Arabic reader gets the reason in Arabic and the engine's own words
+// kept underneath, in a details block, because that text is evidence of what happened.
+var lastErr=null;
+function errText(raw){
+ var m=String(raw||''),near=(m.match(/near "([^"]*)"/)||[])[1]||'';
+ if(/no such table/i.test(m))return['لا يوجد جدول بهذا الاسم في هذه القاعدة.','There is no table with that name in this database.'];
+ if(/no such column/i.test(m))return['لا يوجد عمود بهذا الاسم.','There is no column with that name.'];
+ if(/no such function/i.test(m))return['لا توجد دالة بهذا الاسم في هذه القاعدة.','There is no function with that name in this database.'];
+ if(/ambiguous column/i.test(m))return['اسم العمود موجود في أكثر من جدول؛ أضف اسم الجدول قبله.','That column name exists in more than one table; put the table name before it.'];
+ if(/datatype mismatch/i.test(m))return['نوع القيمة لا يطابق نوع العمود.','The value type does not match the column type.'];
+ if(/syntax error/i.test(m))return['صياغة الاستعلام غير صحيحة'+(near?' عند «'+near+'»':'')+'.','The query syntax is wrong'+(near?' at "'+near+'"':'')+'.'];
+ if(/incomplete input/i.test(m))return['الاستعلام غير مكتمل.','The query is incomplete.'];
+ return['تعذّر تنفيذ الاستعلام.','The query could not run.'];
+}
+function failEngine(raw){
+ lastErr=String(raw||'');
+ var e=$('err'),t=errText(lastErr);e.hidden=false;
+ e.innerHTML='<b>'+esc(say(t[0],t[1]))+'</b><details><summary>'+esc(say('نص المحرك كما وصل','The engine message as received'))+'</summary><code dir="ltr" style="white-space:pre-wrap;word-break:break-word">'+esc(lastErr)+'</code></details>';
+ status('');enable(true);
+}
+function clearErr(){$('err').hidden=true;$('err').innerHTML='';lastErr=null}
 function stop(){if(timer){clearTimeout(timer);timer=null}}
 function done(m){
  stop();
@@ -172,7 +192,7 @@ document.querySelectorAll('.smp.q').forEach(function(b){b.addEventListener('clic
 $('run').addEventListener('click',run);
 $('csv').addEventListener('click',csv);
 $('sql').addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}});
-document.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){setTimeout(function(){if($('err')&&!$('err').hidden&&last===null&&$('err').innerHTML){}},0)})});
+document.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){setTimeout(function(){if(lastErr!==null)failEngine(lastErr)},0)})});
 function start(){enable(false);status(say('تحميل محرك SQL…','Loading the SQL engine…'));spawn()}
 if(document.readyState!=='loading')start();else document.addEventListener('DOMContentLoaded',start);
 })();`;
