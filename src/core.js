@@ -70,9 +70,16 @@
   // Known hybrid constructs (classical + PQC combined in one named mechanism), not just two names in one string.
   const HYBRID = /(x25519|x448|secp\d+r1|p-?256|p-?384|p-?521|curve25519|sntrup\d*|ed25519|ecdsa|rsa)[-_ ]?(ml-?kem|mlkem|kyber|ml-?dsa|mldsa|dilithium)|(ml-?kem|mlkem|kyber)\d*[-_ ]?(x25519|x448|secp\d+r1|p-?256|p-?384|ecdh)|mlkem\d+x25519|sntrup\d+x25519/;
 
+  // A rule that matches a short token also matches it inside a longer name: "3DES" contains "DES",
+  // "HMAC-MD5" contains "MD5", so the broken-ciphers rule and the MD5 rule used to fire on assets
+  // that are neither broken DES nor a bare MD5, and the report then showed the broken sentence and
+  // the remove-it fix for a 3DES suite. Fold those longer names to one token before the rules run:
+  // the 3DES rule and the HMAC-MD5 rule still match it, and the shorter rules no longer do.
+  const SOFT3 = /2-?key-?3des|3des|tdea|triple[-_ ]?des|des[-_ ]?ede3?|des[-_ ]?cbc3/g;
+  const maskLonger = t => t.replace(/hmac[-_ ]?md-?5/g, 'hmacmd5').replace(SOFT3, 'tripledes');
   function classify0(text) {
     const t = norm(text);
-    const hits = R.filter(r => r.re.test(t));
+    const hits = R.filter(r => r.re.test(maskLonger(t)));
     if (!hits.length) return { status: 'review', sev: 2, rules: [], name: text };
     const hasPqc = hits.some(h => h.kind === 'pqc');
     const vuln = hits.filter(h => h.kind === 'vuln'), weak = hits.filter(h => h.kind === 'weak');
