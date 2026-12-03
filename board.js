@@ -27,7 +27,7 @@ const SAMPLES = [
   {
     key: 'small',
     label: ['المجموعة الصغيرة', 'Small set'],
-    what: ['ملفان مرفقان في المستودع: CBOM صغير ومخرجات فحص نصية. ٢٢ أصلًا بعد إزالة التكرار.',
+    what: ['ملفان مرفقان في المستودع: CBOM صغير ومخرجات فحص نصية. 22 أصلًا بعد إزالة التكرار.',
       'Two files that ship with the repository: a small CBOM and a text scanner output. 22 assets after de-duplication.'],
     files: [
       { path: 'sample-cbom.json', life: 15, sens: 'high', impact: 'medium' },
@@ -37,7 +37,7 @@ const SAMPLES = [
   {
     key: 'bank',
     label: ['بنك متوسط (مُولَّد)', 'Mid-size bank (generated)'],
-    what: ['CBOM صناعي لبنك متوسط، مُولَّد بسكربت ثابت البذرة في المستودع: ٣٢٢ مكوّنًا. ليس فحصًا حقيقيًا لأي شبكة.',
+    what: ['CBOM صناعي لبنك متوسط، مُولَّد بسكربت ثابت البذرة في المستودع: 322 مكوّنًا. ليس فحصًا حقيقيًا لأي شبكة.',
       'A synthetic CBOM for a mid-size bank, produced by the seeded generator in the repository: 322 components. Not a real scan of any network.'],
     files: [
       { path: 'data/sample-bank-cbom.json', life: 10, sens: 'high', impact: 'medium' },
