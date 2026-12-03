@@ -225,3 +225,23 @@ test('built single file contains every cli/lib module (a missing one broke look 
   const src = fs.readFileSync(d, 'utf8');
   for (const f of fs.readdirSync(path.join(__dirname, '..', 'cli', 'lib'))) assert.ok(src.includes("__defs[\"lib/" + f.slice(0, -3) + "\"]") || src.includes('"lib/' + f.slice(0, -3) + '"'), f + ' missing from dist');
 });
+
+test('tshark JSON: a packet with several TLS records (repeated "tls.record" key) still yields the ServerHello findings', () => {
+  const T = require('../cli/lib/tshark'), txt = fs.readFileSync(path.join(__dirname, '..', 'cli', 'test', 'fixtures', 'tshark-dup-keys.json'), 'utf8');
+  assert.equal(JSON.parse(txt)[0]._source.layers.tls['tls.record']['tls.handshake']['tls.handshake.type'], '14', 'plain JSON.parse keeps only the last record');
+  const r = T.fromTsharkJson(txt), have = r.items.map(i => i.text);
+  assert.ok(have.includes('TLSv1.2') && have.includes('ECDHE-RSA-AES256-GCM-SHA384'), have.join(','));
+  assert.throws(() => T.parseKeepingDuplicates('{"a":1,'), /./);
+});
+
+test('build: the single file has exactly one shebang line, even from CRLF sources (Windows checkout broke the executable once)', () => {
+  const cp = require('child_process'), tmpd = fs.mkdtempSync(path.join(os.tmpdir(), 'crlf-')), root = path.join(__dirname, '..');
+  for (const d of ['src', 'cli', 'vendor/noble']) fs.cpSync(path.join(root, d), path.join(tmpd, d), { recursive: true });
+  for (const f of ['pqsign.js', 'package.json']) fs.copyFileSync(path.join(root, f), path.join(tmpd, f));
+  const crlf = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const p = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'fixtures') crlf(p); } else if (e.name.endsWith('.js')) fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/\r?\n/g, '\r\n')); });
+  crlf(path.join(tmpd, 'src')); crlf(path.join(tmpd, 'cli'));
+  cp.execFileSync(process.execPath, [path.join(tmpd, 'cli', 'build.js')], { stdio: 'pipe' });
+  const out = fs.readFileSync(path.join(tmpd, 'dist', 'pqcheck.js'), 'utf8');
+  assert.equal(out.split('\n').filter(l => l.startsWith('#!')).length, 1);
+  assert.equal(cp.execFileSync(process.execPath, [path.join(tmpd, 'dist', 'pqcheck.js'), 'version']).toString().startsWith('pqcheck '), true);
+});

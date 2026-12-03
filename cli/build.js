@@ -2,7 +2,7 @@
 // Builds dist/pqcheck.js: one self-contained file (engine + ML-DSA + CLI). Run: node cli/build.js
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
+const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n').replace(/^#![^\n]*\n/, '');
 const version = rd('cli/VERSION').trim();
 const ENGINE = ['core', 'util', 'parsers', 'suites', 'stream', 'confscan', 'x509', 'discovery', 'algoinfo', 'keystore', 'jscrypto', 'impact', 'agility', 'regs', 'equations', 'keycost', 'analyze', 'explain', 'report', 'solutions', 'history', 'compare', 'export'];
 const mods = {};

@@ -1,0 +1,24 @@
+[
+  {
+    "_index": "packets",
+    "_type": "doc",
+    "_source": {
+      "layers": {
+        "ip": { "ip.src": "127.0.0.1", "ip.dst": "127.0.0.1" },
+        "tcp": { "tcp.srcport": "4443", "tcp.dstport": "51000" },
+        "tls": {
+          "tls.record": {
+            "tls.record.content_type": "22",
+            "tls.record.version": "0x0303",
+            "tls.handshake": { "tls.handshake.type": "2", "tls.handshake.version": "0x0303", "tls.handshake.ciphersuite": "0xc030" }
+          },
+          "tls.record": {
+            "tls.record.content_type": "22",
+            "tls.record.version": "0x0303",
+            "tls.handshake": { "tls.handshake.type": "14" }
+          }
+        }
+      }
+    }
+  }
+]
