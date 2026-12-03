@@ -11,7 +11,8 @@ test('MD5, DES, RC4, SSLv3 and RSA-1024 stay P0 in any context', () => {
   const p = pr('MD5\nDES\nRC4\nSSLv3\nRSA-1024'); Object.values(p).forEach(v => assert.equal(v, 'P0'));
 });
 test('the P1 explanation says the usage context is unknown', () => {
-  const g = run('SHA1').list[0]; assert.match(g.prWhy[0], /context is not stated/);
+  const g = run('SHA1').list[0]; assert.match(g.prWhy[1], /context is not stated/);
+  assert.match(g.prWhy[0], /سياق الاستخدام غير محدد/, 'Arabic reason sits at index 0');
 });
 test('CBOM key material without an algorithm is listed as not interpreted', () => {
   const a = run(read('tests/fixtures/cbomkit-keycloak.json'));
