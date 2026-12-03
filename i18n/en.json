@@ -1280,6 +1280,7 @@
     "ku2rqKHOWN-oO": "Audit",
     "ku3O17yGGSkqr": "Use is educational, non-commercial and limited: visitors cannot trigger the hardware from this page, and results are added by hand, a few runs at a time. The site holds no access token.",
     "ku5OyRlONfORB": "<a href=\"playbook.html\">Playbook</a> — dependencies, ordering and common mistakes.",
+    "ku5wV462Ch9vD": "The current tool release is <a href=\"https://github.com/tahsin-pqc/tahsin/releases/tag/v1.24.4\" dir=\"ltr\">v1.24.4</a> on GitHub. It has <code dir=\"ltr\">pqcheck.js</code>, a <code dir=\"ltr\">.deb</code> package, Linux and Windows executables, two install scripts and the checksum list <code dir=\"ltr\">SHA256SUMS-cli.txt</code>. Compare any file you download with that list before you run it.",
     "ku9S2qGvGW2rI": "Changes",
     "kuCZqK5A92hI2": "Step 7: Ask your vendors",
     "kuDlLq7PZKOVR": "<b>Pack mode ties the badge to a file:</b> built from a sealed evidence pack, the badge carries the full fingerprint inside its SVG data (a metadata element and a data-sha256 attribute), not just the first 10 characters. Checking the seal does not make the badge a Tahsin attestation.",
