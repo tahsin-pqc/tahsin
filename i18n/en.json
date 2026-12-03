@@ -748,6 +748,7 @@
     "kerktQ8gBLNeD": "Z optimistic (late)",
     "kevAjxDATuaU_": "Docs",
     "kexsNC14YctQn": "When you press \"Assemble the pack\", the browser builds one JSON file holding every asset with its clause, source, read status and state, then computes a SHA-256 fingerprint of the file and signs it twice with keys generated in your browser at that moment: ECDSA on P-256, and ML-DSA-65, which is post-quantum. Download the file and hand it to anyone with the fingerprint.",
+    "kf0k8Gx1_NjXv": "Two numbers appear in this project and neither is a mistake: 0.4.4 is the version of the classifier package, the module whose hash the footer prints, and v1.20.x is the site release, which comes from the signed manifest. The first does not move with every release; the second does.",
     "kf5khVS7vXDhc": "Deploying the server version on Kubernetes (Helm): a Dockerfile exists in python/ and the design is described there; the deployment itself is not done.",
     "kf7s8z5ZAZR9p": "Proof",
     "kfLdrSvEqu4DV": "Entries",
