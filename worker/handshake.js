@@ -1,28 +1,69 @@
 // Tahsin TLS handshake probe - a Cloudflare Worker. MIT licence, Copyright (c) 2026 Osama Mohamed.
 // Part of Tahsin. Deployed by the operator under their own Cloudflare account; this repository never deploys it.
 //
-// What it does: one GET with ?host=<dns name> opens a real TLS connection to that host on 443,
-// once per protocol version (1.3, 1.2, 1.1, 1.0, in that order), and returns what the handshake
-// showed: the peer certificate chain, the negotiated protocol and cipher, ALPN, whether the
-// certificate chain validated, the ephemeral key parameters when the runtime exposes them, and
-// which of the four versions the host accepted.
+// What it does: one GET with ?host=<dns name> opens a real TLS connection to that host on port 443,
+// once per protocol version the runtime can offer (1.3, 1.2, 1.1, 1.0, in that order), and returns
+// what the handshake showed: the peer certificate chain, the negotiated protocol and cipher, ALPN,
+// whether the certificate chain validated, the ephemeral key parameters when the runtime exposes them,
+// and - separately - which versions the runtime could actually test here and which it could not.
 //
-// What it is not: a scanner. It opens no port but 443, reads no HTTP response, follows no link,
-// stores nothing and keeps no log of hosts beyond Cloudflare's own edge cache entry for an hour.
-// The connection is made from Cloudflare's edge, not from the visitor's machine.
+// What it does not claim: that all four versions were tested. A runtime that cannot offer TLS 1.0 or
+// 1.1 (OpenSSL 3 dropped them, and a Worker's runtime is not this repository's to choose) returns
+// tested: false for that version with a note. "Not tested here" is never reported as "refused", and
+// the answer names those versions in versions_not_testable_here so a reader can see the difference.
+//
+// What it is not: a scanner. Port 443 is a constant in this file and there is no port parameter; it
+// opens no other port, reads no HTTP response, follows no link, and stores nothing beyond Cloudflare's
+// own edge cache entry for an hour. The connection is made from Cloudflare's edge, not from the
+// visitor's machine, and every answer is labelled an external observation: what an outside party sees,
+// not what the host's owner declares.
+//
+// What bounds it: a per-IP rate limit and a cap on probes in flight in this isolate, both below. They
+// are best-effort - a Worker isolate is short-lived and there can be many of them - so they bound one
+// isolate's work, not the whole edge. For a hard global bound the operator adds a Cloudflare rate
+// limiting rule on the worker's route, which is free; worker/README.md gives the steps. CORS is a
+// browser rule, not authorization: it keeps another site's page from reading answers in a visitor's
+// browser, and does nothing about a caller that is not a browser. The rate limit is what bounds that.
 
 import tls from 'node:tls';
 
 const ALLOWED_ORIGIN = 'https://tahsin-pqc.github.io';
-const PORT = 443;
+const PORT = 443; // the only port this worker will ever open; there is no parameter for it
 const TIMEOUT_MS = 8000;
 const CACHE_SECONDS = 3600;
+const RATE_LIMIT = 5; // requests per IP per window
+const RATE_WINDOW_MS = 60000;
+const MAX_IN_FLIGHT = 2; // probes running at once in this isolate
+const MAX_TRACKED_IPS = 5000; // keeps the in-memory limiter from growing without bound
+
 const VERSIONS = [
   { name: 'TLS 1.3', min: 'TLSv1.3', max: 'TLSv1.3' },
   { name: 'TLS 1.2', min: 'TLSv1.2', max: 'TLSv1.2' },
   { name: 'TLS 1.1', min: 'TLSv1.1', max: 'TLSv1.1' },
   { name: 'TLS 1.0', min: 'TLSv1', max: 'TLSv1' },
 ];
+
+// Names that are reserved, private or meaningless on the public internet: a handshake to them says
+// nothing, and they are the shapes someone probes with to reach an internal name.
+const RESERVED_SUFFIXES = ['.local', '.internal', '.localhost', '.localdomain', '.home.arpa', '.test', '.invalid', '.example', '.onion'];
+
+// Best-effort per-IP limiter. A fixed window per IP, in this isolate's memory. It is a real bound on
+// what one isolate will do for one caller, and it is not a global quota: see the header.
+const hits = new Map();
+function rateLimited(ip) {
+  const now = Date.now();
+  if (hits.size > MAX_TRACKED_IPS) hits.clear(); // a burst of distinct IPs must not grow this map forever
+  const entry = hits.get(ip);
+  if (!entry || now - entry.start >= RATE_WINDOW_MS) {
+    hits.set(ip, { start: now, count: 1 });
+    return { limited: false, remaining: RATE_LIMIT - 1 };
+  }
+  entry.count += 1;
+  const retryAfter = Math.max(1, Math.ceil((entry.start + RATE_WINDOW_MS - now) / 1000));
+  return { limited: entry.count > RATE_LIMIT, remaining: Math.max(0, RATE_LIMIT - entry.count), retryAfter };
+}
+
+let inFlight = 0;
 
 function corsHeaders() {
   return {
@@ -33,10 +74,10 @@ function corsHeaders() {
   };
 }
 
-function json(body, status = 200) {
+function json(body, status = 200, extra = {}) {
   return new Response(JSON.stringify(body, null, 2), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', ...corsHeaders() },
+    headers: { 'content-type': 'application/json; charset=utf-8', ...corsHeaders(), ...extra },
   });
 }
 
@@ -51,6 +92,8 @@ function isDnsName(value) {
   if (!labels.every((l) => l.length > 0 && l.length <= 63 && !l.startsWith('-') && !l.endsWith('-'))) return false;
   // An IPv4 address is written as four numeric labels and passes the test above; it is not a DNS name.
   if (labels.every((l) => /^[0-9]+$/.test(l))) return false;
+  const lower = '.' + value.toLowerCase().replace(/\.$/, '');
+  if (RESERVED_SUFFIXES.some((s) => lower.endsWith(s))) return false;
   return true;
 }
 
@@ -77,16 +120,17 @@ function chainOf(socket) {
 function probe(host, version) {
   return new Promise((resolve) => {
     let settled = false;
+    let socket;
     const done = (result) => {
       if (settled) return;
       settled = true;
-      try { socket.destroy(); } catch { /* already gone */ }
+      try { if (socket) socket.destroy(); } catch { /* already gone */ }
       resolve(result);
     };
 
     const options = {
       host,
-      port: PORT,
+      port: PORT, // fixed: this is the port a browser would use, not a chosen one
       servername: host,
       minVersion: version.min,
       maxVersion: version.max,
@@ -97,12 +141,11 @@ function probe(host, version) {
       timeout: TIMEOUT_MS,
     };
 
-    let socket;
     try {
       socket = tls.connect(options);
     } catch (e) {
       // A runtime that cannot even offer the version (OpenSSL 3 drops TLS 1.0 and 1.1) throws here.
-      // That is "could not test", not "refused", and the answer says so.
+      // That is "could not test here", not "refused", and the answer says so in three places.
       resolve({ version: version.name, tested: false, accepted: null, note: String(e && e.code || e && e.message || e) });
       return;
     }
@@ -135,15 +178,22 @@ async function probeHost(host) {
   const results = [];
   for (const v of VERSIONS) results.push(await probe(host, v));
 
+  const tested = results.filter((r) => r.tested !== false).map((r) => r.version);
   const accepted = results.filter((r) => r.accepted).map((r) => r.version);
   const untested = results.filter((r) => r.tested === false).map((r) => r.version);
   const best = results.find((r) => r.accepted) || null;
 
   return {
+    // Every answer carries what it is: an observation by an outside party, not a declaration by the
+    // host's owner, and not a scan of anything but port 443.
+    observation: 'external',
+    declared_by_owner: false,
+    method: 'TLS handshake to port ' + PORT + ' only, one connection per protocol version. Not a port scan.',
     host,
     port: PORT,
     probed_at: new Date().toISOString(),
     elapsed_ms: Date.now() - started,
+    versions_tested: tested,
     versions_accepted: accepted,
     versions_not_testable_here: untested,
     best: best ? { version: best.version, protocol: best.protocol, cipher: best.cipher, alpn: best.alpn } : null,
@@ -161,7 +211,11 @@ async function probeHost(host) {
       error: r.error || null,
       note: r.note || null,
     })),
-    note: 'Recorded by this Worker from Cloudflare\'s edge. It says what one handshake to port 443 showed; it says nothing about the rest of the host, and Tahsin does not verify the answer.',
+    note:
+      'Recorded by this Worker from Cloudflare\'s edge: an external observation, not a statement by the host\'s owner. ' +
+      'It is one handshake to port ' + PORT + ', the port a browser uses, and says nothing about any other port or about the rest of the host. ' +
+      (untested.length ? 'The runtime could not offer ' + untested.join(', ') + ' here, so those are not tested, not refused. ' : '') +
+      'Tahsin does not verify the answer.',
   };
 }
 
@@ -178,12 +232,19 @@ export default {
     if (!url.pathname.endsWith('/handshake')) {
       return json({ error: 'use /handshake?host=example.com' }, 404);
     }
+    // Port is not a parameter and never will be: asking for one is refused rather than ignored, so
+    // nobody reads a port in the URL as a thing this worker does.
+    if (url.searchParams.has('port')) {
+      return json({ error: 'this worker opens port 443 only; there is no port parameter and it is not a scanner' }, 400);
+    }
 
     const host = (url.searchParams.get('host') || '').trim().toLowerCase().replace(/\.$/, '');
     if (!isDnsName(host)) {
-      return json({ error: 'host must be a DNS name, for example example.com; no scheme, port, path or IP address' }, 400);
+      return json({ error: 'host must be a DNS name, for example example.com; no scheme, port, path, IP address or reserved name' }, 400);
     }
 
+    // A cache hit costs no outbound connection, so it is answered before the limiter: a popular host
+    // should not spend a caller's budget.
     const cache = caches.default;
     const key = new Request('https://handshake.tahsin.internal/cache/' + host, { method: 'GET' });
     const hit = await cache.match(key);
@@ -192,11 +253,31 @@ export default {
       return json({ ...body, cached: true });
     }
 
-    const body = await probeHost(host);
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const limit = rateLimited(ip);
+    if (limit.limited) {
+      return json(
+        { error: 'too many requests from this address', limit: RATE_LIMIT, window_seconds: RATE_WINDOW_MS / 1000, retry_after_seconds: limit.retryAfter || 60 },
+        429,
+        { 'retry-after': String(limit.retryAfter || 60) }
+      );
+    }
+    if (inFlight >= MAX_IN_FLIGHT) {
+      return json({ error: 'this worker is already running its maximum number of probes; try again in a moment', max_in_flight: MAX_IN_FLIGHT }, 429, { 'retry-after': '5' });
+    }
+
+    inFlight += 1;
+    let body;
+    try {
+      body = await probeHost(host);
+    } finally {
+      inFlight -= 1;
+    }
+
     const stored = new Response(JSON.stringify(body), {
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'max-age=' + CACHE_SECONDS },
     });
     await cache.put(key, stored);
-    return json({ ...body, cached: false });
+    return json({ ...body, cached: false, rate_limit_remaining: limit.remaining });
   },
 };
