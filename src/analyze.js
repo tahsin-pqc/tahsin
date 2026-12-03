@@ -1,7 +1,7 @@
 // Risk engine: roles, priority, Mosca scenarios, readiness, effort, migration plan.
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
-  const P = M.core, { parseSource } = M.parsers, { num } = M.util;
+  const P = M.core, { parseSource } = M.parsers, { num, cleanName, cleanWhere } = M.util;
   const VERSION = { engine: '0.5', rules: '2026-11-30' };
 
   // Usage role: from CBOM fields when present (roleHint), else guessed from the name.
@@ -40,7 +40,9 @@
     st.Y = num(st.Y, 0, 50, 5); st.Z = num(st.Z, 1, 100, 10); st.Zopt = num(st.Zopt, 1, 100, 25); st.Zcons = num(st.Zcons, 1, 100, 10);
     st.team = Math.round(num(st.team, 1, 1000, 2)); st.rate = num(st.rate, 0, 1e7, 0);
     st.now = Math.round(num(st.now, 2000, 2200, new Date().getFullYear()));
-    st.org = String(st.org || '').slice(0, 120);
+    // The organisation name is free text the user types; strip bidi/control characters here too, or a
+    // pasted name can reorder the header line of the report around it.
+    st.org = cleanName(String(st.org || '')).slice(0, 120);
     st.juris = Array.isArray(st.juris) ? st.juris.map(String) : [];
     st.sources = Array.isArray(st.sources) ? st.sources : [];
     // Per-asset context the user sets in the results table: confidentiality lifetime, trust
@@ -73,11 +75,15 @@
       ps.errors.forEach(c => issues.push({ src: label, code: c, level: 'error' }));
       ps.warnings.forEach(c => issues.push({ src: label, code: c, level: 'warning' }));
       const lifeGiven = !(s.life == null || s.life === ''), life = num(s.life, 0, 100, 10), sens = ['high', 'medium', 'low'].includes(s.sens) ? s.sens : 'high', impact = ['high', 'medium', 'low'].includes(s.impact) ? s.impact : 'medium';
+      let stripped = 0;
       const items = ps.items.map(i => {
-        const c = P.classify(i.cname || i.text);
-        const role = i.roleHint || roleFromName(i.text);
-        const it = Object.assign({}, i, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
-        const ov = st.over[assetKey(i.text)] || {};
+        const text = cleanName(i.text), cname = cleanName(i.cname || '');
+        const where = i.where ? cleanWhere(i.where) : '';
+        if (text !== i.text || where !== (i.where || '')) stripped++;
+        const c = P.classify(cname || text);
+        const role = i.roleHint || roleFromName(text);
+        const it = Object.assign({}, i, { text, where }, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc: i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name') });
+        const ov = st.over[assetKey(text)] || {};
         it.cl = ov.cl != null ? ov.cl : life;   // confidentiality lifetime used for ranking
         it.tl = ov.tl != null ? ov.tl : life;   // trust lifetime used for signatures
         it.ce = ov.ce || '';
@@ -147,19 +153,21 @@
         }
         return it;
       });
+      if (stripped) issues.push({ src: label, code: 'bidi-stripped', level: 'warning' });
       const room = MAX_TOTAL - all.length;
       if (items.length > room) { issues.push({ src: label, code: 'total-truncated', level: 'warning' }); }
       for (let k = 0; k < items.length && k < room; k++) all.push(items[k]);
       return { label, mode: ps.mode, n: items.length, life, sens, impact, longSig: !!s.longSig, sha256: String(s.sha256 || ''), bytes: s.bytes || null, streamed: !!(s.items && s.items.length && s.mode) };
     });
-    const groups = {};
+    const groups = Object.create(null);
     all.forEach(i => { const k = (i.text + '|' + i.src).toLowerCase(); const g = groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [] }); g.count++; if (i.where && g.wheres.length < 3 && !g.wheres.includes(i.where)) g.wheres.push(i.where); });
     const order = { P0: 0, P1: 1, P2: 2, P3: 3, R: 4, M: 5, none: 6 };
     const list = Object.values(groups).sort((a, b) => order[a.pr] - order[b.pr] || (b.cl + b.tl) - (a.cl + a.tl) || b.count - a.count || a.text.localeCompare(b.text));
     // Every total below counts UNIQUE assets (same name + same source merged into one row with a counter). counts.raw is the number of findings before merging.
     // Cross-source conflicts: the same asset seen in two sources that disagree about its status
     // or class. Nothing is merged and no winner is picked; the pair is reported as it stands.
-    const byAsset = {}, conflicts = [];
+    // Null-prototype maps: an asset named constructor or __proto__ is data, not a prototype slot.
+    const byAsset = Object.create(null), conflicts = [];
     list.forEach(g => { const k = assetKey(g.text); (byAsset[k] = byAsset[k] || []).push(g); });
     Object.keys(byAsset).forEach(k => {
       const gs = byAsset[k], srcs = Array.from(new Set(gs.map(g => g.src)));
