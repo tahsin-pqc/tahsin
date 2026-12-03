@@ -9,6 +9,7 @@
   const M = root.PQCM = root.PQCM || {};
   const SRC = {
     spotter: 'https://api.certspotter.com/v1/issuances',
+    crt: 'https://crt.sh/?q=',
     cloudflare: 'https://cloudflare-dns.com/dns-query',
     google: 'https://dns.google/resolve'
   };
@@ -126,6 +127,40 @@
     return { source: 'Cert Spotter', ok: true, status: r.status, ms: r.ms, certs: certs, total: rows.length, url: url };
   }
 
+  // crt.sh, used only when Cert Spotter refuses: it answers a browser, but it is slow and it hands
+  // back names, issuers and dates only. No certificate body, so no key type and no algorithm.
+  async function crtFallback(domain, opts) {
+    opts = opts || {};
+    const f = fetchOf(opts);
+    // crt.sh answers a browser with CORS headers for this exact query shape only: the wildcard form
+    // (?q=%.example.com) and any extra parameter are refused by the browser before the page sees them.
+    const url = SRC.crt + encodeURIComponent(domain) + '&output=json';
+    const out = { source: 'crt.sh', ok: false, error: '', names: [], issuers: [], entries: 0, earliest: null, latest: null, noKeyType: true, url: url };
+    if (!f) { out.error = 'no-fetch'; return out; }
+    const r = await getText(url, f, opts.ms || 30000);
+    if (!r.ok) { out.error = r.error || 'http-' + r.status; out.ms = r.ms; return out; }
+    let rows = null;
+    try { rows = JSON.parse(r.text); } catch (e) { rows = null; }
+    if (!Array.isArray(rows)) { out.error = 'not-json'; out.ms = r.ms; return out; }
+    const names = [];
+    rows.slice(0, 200).forEach(x => {
+      String(x.name_value || '').split(/\n/).forEach(n => {
+        const v = String(n).trim().toLowerCase();
+        if (v && v.length <= 253 && names.length < 200 && names.indexOf(v) < 0) names.push(v);
+      });
+      const iss = String(x.issuer_name || '').slice(0, 120);
+      if (iss && out.issuers.indexOf(iss) < 0 && out.issuers.length < 10) out.issuers.push(iss);
+      const a = Date.parse(x.not_after || ''), b = Date.parse(x.not_before || '');
+      if (!isNaN(a) && (out.latest == null || a > out.latest)) out.latest = a;
+      if (!isNaN(b) && (out.earliest == null || b < out.earliest)) out.earliest = b;
+    });
+    out.names = names;
+    out.entries = rows.length;
+    out.ms = r.ms;
+    out.ok = true;
+    return out;
+  }
+
   // ---- What the certificates say, grouped ----
   function certSummary(ct, now) {
     const at = now == null ? Date.now() : now;
@@ -223,7 +258,7 @@
     const domain = cleanDomain(input);
     const res = {
       domain: domain, startedAt: new Date().toISOString(), ok: false, sources: [], notes: [],
-      certs: certSummary(null), dns: { caa: [], mx: [], spf: null, dmarc: null, dnssec: null, txt: [] },
+      certs: certSummary(null), failed: [], dns: { caa: [], mx: [], spf: null, dmarc: null, dnssec: null, txt: [] },
       findings: [], counts: { P0: 0, P1: 0, P2: 0, P3: 0 }, level: 'none', mosca: null
     };
     if (!domain) { res.notes.push('bad-domain'); return res; }
@@ -240,9 +275,20 @@
 
     res.sources.push({ name: 'Cert Spotter (Certificate Transparency)', ok: ct.ok, error: ct.error || '', ms: ct.ms || null, count: ct.certs.length, url: ct.url });
     res.certs = certSummary(ct, opts.now);
+    res.certs.read = ct.ok;
+    res.certs.from = ct.ok ? 'spotter' : null;
     if (ct.ok && !ct.certs.length) res.notes.push('ct-empty');
     if (ct.ok && res.certs.truncated) res.notes.push('ct-truncated:' + LIMITS.certs);
-    if (!ct.ok) res.notes.push('ct-failed:' + ct.error);
+    if (!ct.ok) {
+      res.notes.push('ct-failed:' + ct.error);
+      res.failed.push('ct');
+      // The reader still deserves to see that certificates exist: crt.sh is slower and carries no key
+      // type, and the page says exactly that rather than filling the gap with a zero.
+      const fb = await crtFallback(domain, { fetch: opts.fetch, ms: opts.crtMs });
+      res.sources.push({ name: 'crt.sh (fallback: names, issuers and dates only)', ok: fb.ok, error: fb.error || '', ms: fb.ms || null, count: fb.entries, url: fb.url });
+      if (fb.ok) { res.certs.fallback = fb; res.certs.from = 'crt.sh'; res.certs.read = true; }
+      else res.notes.push('crt-failed:' + fb.error);
+    }
 
     const dnsSrc = (label, r, extra) => res.sources.push(Object.assign({ name: label, ok: r.ok, error: r.error || '', ms: r.ms || null, count: (r.answers || []).length, url: r.url || null, resolver: r.resolver }, extra || {}));
     dnsSrc('CAA', caa); dnsSrc('MX', mx); dnsSrc('SPF (TXT)', txt); dnsSrc('DMARC (_dmarc TXT)', dmarcTxt); dnsSrc('DS', ds); dnsSrc('DNSKEY', dnskey);
@@ -263,7 +309,7 @@
     };
     ['caa', 'mx', 'spf', 'dmarc'].forEach(k => {
       const r = k === 'caa' ? caa : k === 'mx' ? mx : k === 'spf' ? txt : dmarcTxt;
-      if (r && !r.ok) res.notes.push(k + '-failed:' + (r.error || 'unknown'));
+      if (r && !r.ok) { res.notes.push(k + '-failed:' + (r.error || 'unknown')); if (res.failed.indexOf(k) < 0) res.failed.push(k); }
     });
 
     res.findings = classify(res, opts.now);
@@ -325,5 +371,5 @@
   }
   const num = (v, d) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= 100 ? n : d; };
 
-  M.domain = { check, cleanDomain, doh, ctCerts, certSummary, classify, countByPr, levelOf, moscaWindow, readSpf, readDmarc, readMx, pemOf, SRC, LIMITS };
+  M.domain = { check, cleanDomain, doh, ctCerts, crtFallback, certSummary, classify, countByPr, levelOf, moscaWindow, readSpf, readDmarc, readMx, pemOf, SRC, LIMITS };
 })(typeof window !== 'undefined' ? window : globalThis);

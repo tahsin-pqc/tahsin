@@ -49,38 +49,88 @@ function evidence(r, f) {
   } else if (f.id.indexOf('dmarc') === 0) {
     var dm = srcOf(r, 'DMARC'); ev.src = dm.name; ev.url = dm.url || ''; ev.raw = r.dns.dmarc.raw || '—';
   } else if (f.id === 'caa-missing') {
-    var ca = srcOf(r, 'CAA'); ev.src = ca.name; ev.url = ca.url || ''; ev.raw = r.dns.caa.length ? r.dns.caa.join(' | ') : 'no CAA answer';
+    var ca = srcOf(r, 'CAA'); ev.src = ca.name; ev.url = ca.url || '';
+    if (r.dns.caa.length) ev.raw = r.dns.caa.join(' | ');
+    else ev.rawB = ['لا يوجد رد CAA', 'no CAA answer'];
   } else if (f.id === 'dnssec-off') {
     var ds = srcOf(r, 'DS'); ev.src = ds.name; ev.url = ds.url || ''; ev.raw = 'DS answers: ' + r.dns.dnssec.ds + ' · DNSKEY answers: ' + r.dns.dnssec.dnskey;
   }
   return ev;
 }
 
+var SRCNAME = { ct: ['سجلات الشفافية', 'the transparency logs'], spf: ['SPF', 'SPF'], dmarc: ['DMARC', 'DMARC'], caa: ['CAA', 'CAA'], mx: ['MX', 'MX'] };
+function missingNames(r) {
+  return (r.failed || []).map(function (k) {
+    // The log was read from the fallback, so what is missing is the key type, not the log itself.
+    if (k === 'ct' && r.certs && r.certs.fallback) return ['سجلات الشفافية بلا نوع مفتاح', 'the logs without a key type'];
+    return SRCNAME[k] || [k, k];
+  });
+}
 function verdict(r) {
   var c = r.counts, lvl = LVL[r.level] || LVL.none;
-  var cls = r.level === 'critical' ? 'p-bad' : (r.level === 'high' ? 'p-warn' : 'p-ok');
+  var miss = missingNames(r), incomplete = miss.length > 0;
+  // A level is a statement about what was read. When a source did not answer, the page says so instead
+  // of printing a calmer level than the evidence supports.
+  var cls = incomplete ? 'p-warn' : (r.level === 'critical' ? 'p-bad' : (r.level === 'high' ? 'p-warn' : 'p-ok'));
   var h = '<div id="tierbar">' +
-    '<span class="p-badge ' + cls + '"><b>' + B(lvl[0], lvl[1]) + '</b></span>' +
+    '<span class="p-badge ' + cls + '"><b>' + (incomplete ? (r.certs && r.certs.fallback ? B('ناقص', 'Partial') : B('غير مكتمل', 'Incomplete')) : B(lvl[0], lvl[1])) + '</b></span>' +
     '<span class="p-badge">P0 ' + c.P0 + ' · P1 ' + c.P1 + ' · P2 ' + c.P2 + ' · P3 ' + c.P3 + '</span>' +
+    (incomplete ? '<span class="p-badge p-warn">' + B('لم يجب: ', 'no answer from: ') + miss.map(function (m) { return B(m[0], m[1]); }).join(' · ') + '</span>' : '') +
     '<span class="p-badge" dir="ltr">' + esc(r.domain) + '</span>' +
     '<span class="p-badge">' + B('قرئ في', 'read at') + ' <span dir="ltr">' + esc(new Date(r.startedAt).toISOString().slice(0, 16).replace('T', ' ')) + 'Z</span></span>' +
     '</div>';
-  var kpi = '<div id="kpis">' +
-    kpiBox(r.certs.total, 'شهادة منشورة', 'published certificates') +
-    kpiBox((r.certs.issuers || []).length, 'جهة إصدار', 'issuers') +
-    kpiBox(r.certs.medianDays == null ? '—' : r.certs.medianDays, 'وسيط العمر بالأيام', 'median lifetime, days') +
-    kpiBox(r.certs.expiring30, 'تنتهي خلال ٣٠ يومًا', 'expiring in 30 days') +
-    kpiBox(r.certs.wildcards, 'بنطاق شامل *', 'wildcard') +
-    kpiBox(r.dns.dnssec.signed ? B('موقّع', 'signed') : B('غير موقّع', 'not signed'), 'DNSSEC', 'DNSSEC') +
+  var kpi = '<div id="kpis">' + certKpis(r) +
+    kpiBox(r.dns.dnssec.answered ? (r.dns.dnssec.signed ? B('موقّع', 'signed') : B('غير موقّع', 'not signed')) : unknown(), 'DNSSEC', 'DNSSEC') +
     '</div>';
   return h + kpi;
 }
-function kpiBox(v, ar, en) { return '<div class="p-kpi"><span class="p-k">' + B(ar, en) + '</span><b>' + (typeof v === 'string' ? v : esc(v)) + '</b></div>'; }
+// "—" is not zero: a cell whose source did not answer says so in words next to it.
+function unknown() { return B('— غير معروف', '— unknown'); }
+function kpiBox(v, ar, en, note) {
+  var shown = (v === null || v === undefined || v === '') ? unknown() : (typeof v === 'string' ? v : esc(v));
+  return '<div class="p-kpi"><span class="p-k">' + B(ar, en) + '</span><b>' + shown + '</b>' + (note ? '<span class="p-k">' + note + '</span>' : '') + '</div>';
+}
+function certKpis(r) {
+  var c = r.certs, fb = c.fallback;
+  if (fb) {
+    // crt.sh knows names, issuers and dates. It does not hand over the certificate, so the key type,
+    // the lifetime and the expiry count are not known, and the cells say that instead of zero.
+    return kpiBox(fb.names.length, 'اسم في السجلات', 'names in the logs', B('من crt.sh، بلا نوع مفتاح', 'from crt.sh, no key type')) +
+      kpiBox(fb.issuers.length, 'جهة إصدار', 'issuers') +
+      kpiBox(fb.entries, 'إصدار في السجل', 'log entries') +
+      kpiBox(null, 'وسيط العمر بالأيام', 'median lifetime, days') +
+      kpiBox(null, 'تنتهي خلال ٣٠ يومًا', 'expiring in 30 days') +
+      kpiBox(null, 'بنطاق شامل *', 'wildcard');
+  }
+  if (!c.read) {
+    return kpiBox(null, 'شهادة منشورة', 'published certificates') + kpiBox(null, 'جهة إصدار', 'issuers') +
+      kpiBox(null, 'وسيط العمر بالأيام', 'median lifetime, days') + kpiBox(null, 'تنتهي خلال ٣٠ يومًا', 'expiring in 30 days') +
+      kpiBox(null, 'بنطاق شامل *', 'wildcard');
+  }
+  return kpiBox(c.total, 'شهادة منشورة', 'published certificates') +
+    kpiBox((c.issuers || []).length, 'جهة إصدار', 'issuers') +
+    kpiBox(c.medianDays == null ? null : c.medianDays, 'وسيط العمر بالأيام', 'median lifetime, days') +
+    kpiBox(c.expiring30, 'تنتهي خلال ٣٠ يومًا', 'expiring in 30 days') +
+    kpiBox(c.wildcards, 'بنطاق شامل *', 'wildcard');
+}
 
 function certsSection(r) {
   var c = r.certs, ct = srcOf(r, 'Cert Spotter');
   var h = '<h2>' + B('الشهادات المنشورة', 'Published certificates') + '</h2>';
+  if (!ct.ok && c.fallback) {
+    var fb = c.fallback;
+    h += '<p class="p-note warn-note">' + BR('لم تُجب خدمة سجلات الشفافية الأولى (' + esc(ct.error === 'rate-limited' ? 'حد الاستخدام 429' : (ct.error || 'خطأ')) + ')، فقُرئ السجل من crt.sh. <b>crt.sh لا يعطي جسم الشهادة، فلا نوع مفتاح ولا خوارزمية:</b> سؤال "أي خوارزمية تُوقّع بها هذه الشهادات" بلا جواب هنا، ولم تُصنَّف شهادة واحدة. الأسماء وتواريخ الصلاحية وجهات الإصدار أدناه كما نُشرت.',
+      'The first transparency service did not answer (' + esc(ct.error === 'rate-limited' ? 'rate limit, 429' : (ct.error || 'error')) + '), so the log was read from crt.sh. <b>crt.sh does not hand over the certificate, so there is no key type and no algorithm:</b> the question "which algorithm signs these certificates" is unanswered here, and no certificate was classified. The names, dates and issuers below are as published.') + '</p>';
+    h += '<div class="d-grid">' +
+      '<div class="d-cell"><b>' + B('أسماء في السجل', 'names in the logs') + '</b><div class="d-raw" dir="ltr">' + esc(fb.names.slice(0, 12).join('\n')) + '</div></div>' +
+      '<div class="d-cell"><b>' + B('جهات الإصدار', 'issuers') + '</b><div class="d-raw" dir="ltr">' + esc(fb.issuers.join('\n')) + '</div></div>' +
+      '<div class="d-cell"><b>' + B('أقدم إصدار / أحدث انتهاء', 'earliest issue / latest expiry') + '</b><div class="d-raw" dir="ltr">' + when(fb.earliest) + ' / ' + when(fb.latest) + '</div></div>' +
+      '</div>';
+    h += '<p class="p-note">' + B('المصدر: ', 'Source: ') + '<a href="' + esc(fb.url || '') + '" rel="noopener noreferrer" dir="ltr">crt.sh</a> · ' + esc(fb.entries) + ' ' + B('إصدار في الرد', 'log entries in the answer') + '</p>';
+    return h;
+  }
   if (!ct.ok) {
+    h += '<p class="p-note warn-note">' + BR('<b>الشهادات هنا غير معروفة، وليست صفرًا.</b> لم يُقرأ أي سجل، فالصفحة لا تقول عن هذا الاسم شيئًا عن شهاداته.', '<b>The certificates here are unknown, not zero.</b> No log was read, so this page says nothing about this name\'s certificates.') + '</p>';
     h += '<p class="p-note warn-note">' + B('لم تُقرأ سجلات الشفافية: ' + (ct.error === 'rate-limited' ? 'الخدمة رفضت الطلب لحد الاستخدام (429). أعد المحاولة بعد قليل.' : 'الطلب فشل (' + (ct.error || 'unknown') + ').'), 'The transparency logs were not read: ' + (ct.error === 'rate-limited' ? 'the service refused the request on its rate limit (429). Try again shortly.' : 'the request failed (' + (ct.error || 'unknown') + ').')) + '</p>';
     return h;
   }
@@ -130,7 +180,8 @@ function findingsSection(r) {
       h += '<div class="d-f d-' + pr + '"><div class="d-fh"><span class="d-pr">' + esc(pr) + '</span><span class="d-pl">' + B(PRN[pr][0], PRN[pr][1]) + '</span></div>' +
         '<p>' + B(fill(t[0], f.args), fill(t[1], f.args)) + '</p>' +
         '<p class="p-note">' + B('المصدر: ', 'Source: ') + esc(ev.src) + (ev.url ? ' · <a href="' + esc(ev.url) + '" rel="noopener noreferrer" dir="ltr">' + B('الطلب', 'request') + '</a>' : '') + '</p>' +
-        (ev.raw ? '<div class="d-raw" dir="ltr">' + esc(ev.raw).slice(0, 400) + '</div>' : '') + '</div>';
+        (ev.raw ? '<div class="d-raw" dir="ltr">' + esc(ev.raw).slice(0, 400) + '</div>' : '') +
+        (ev.rawB ? '<div class="d-raw">' + B(ev.rawB[0], ev.rawB[1]) + '</div>' : '') + '</div>';
     });
   });
   h += '</div>';
@@ -188,7 +239,7 @@ async function run() {
   S.running = true;
   var btn = $('go');
   btn.disabled = true;
-  setMsg($('dmsg'), 'warn', 'يُقرأ الآن من ثلاث خدمات عامة. قد يأخذ هذا بضع ثوانٍ؛ لا شيء يُرسل إلى النطاق نفسه.', 'Reading from three public services now. This can take a few seconds; nothing is sent to the domain itself.');
+  setMsg($('dmsg'), 'warn', 'يُقرأ الآن من الخدمات العامة. عادةً ثوانٍ قليلة، وإذا رفضت خدمة الشفافية الأولى فالبديل قد يستغرق حتى نصف دقيقة. لا شيء يُرسل إلى النطاق نفسه.', 'Reading from the public services now. Usually a few seconds; if the first transparency service refuses, the fallback can take up to half a minute. Nothing is sent to the domain itself.');
   try {
     var r = await D.check(dom, {});
     r.now = Date.now();

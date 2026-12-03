@@ -177,3 +177,49 @@ test('every request the page makes goes to one of the three named hosts', async 
   assert.deepEqual([...hosts].sort(), ['api.certspotter.com', 'cloudflare-dns.com']);
   for (const u of f.calls) assert.ok(!/example\.com/.test(new URL(u).host), 'nothing is sent to the domain itself');
 });
+
+test('when Cert Spotter refuses, crt.sh fills the log and the page says it has no key type', async () => {
+  const f = fakeFetch([
+    ['api.certspotter.com', { status: 429, text: '{}' }],
+    ['crt.sh', { json: [
+      { name_value: 'example.com\nwww.example.com', issuer_name: 'CA one', not_before: '2026-01-01T00:00:00', not_after: '2026-06-01T00:00:00' },
+      { name_value: 'example.com', issuer_name: 'CA two', not_before: '2025-01-01T00:00:00', not_after: '2027-01-01T00:00:00' }
+    ] }],
+    ['cloudflare-dns.com', { json: { Status: 0, Answer: [{ type: 257, data: '0 issue "letsencrypt.org"' }] } }]
+  ]);
+  const r = await D.check('example.com', { fetch: f });
+  assert.equal(r.certs.from, 'crt.sh');
+  assert.equal(r.certs.read, true, 'the log was read, just from the second source');
+  assert.deepEqual(r.failed, ['ct']);
+  assert.deepEqual(r.certs.fallback.names, ['example.com', 'www.example.com']);
+  assert.deepEqual(r.certs.fallback.issuers, ['CA one', 'CA two']);
+  assert.equal(r.certs.fallback.earliest, Date.parse('2025-01-01T00:00:00'));
+  assert.equal(r.certs.fallback.latest, Date.parse('2027-01-01T00:00:00'));
+  assert.equal(r.certs.fallback.noKeyType, true);
+  assert.equal(r.findings.filter(x => /^cert-/.test(x.id)).length, 0, 'no certificate finding without a certificate');
+  assert.equal(r.certs.total, 0, 'nothing was classified');
+});
+
+test('when both transparency sources refuse, the certificates are unknown and the check says so', async () => {
+  const f = fakeFetch([
+    ['api.certspotter.com', { status: 429, text: '{}' }],
+    ['crt.sh', { status: 503, text: 'busy' }],
+    ['cloudflare-dns.com', { json: { Status: 0, Answer: [] } }]
+  ]);
+  const r = await D.check('example.com', { fetch: f });
+  assert.equal(r.certs.read, false);
+  assert.equal(r.certs.from, null);
+  assert.deepEqual(r.failed, ['ct']);
+  assert.ok(r.notes.includes('crt-failed:http-503'));
+  assert.equal(r.findings.filter(x => /^cert-/.test(x.id)).length, 0);
+});
+
+test('a failing DNS source is listed as a gap, not left out of the verdict', async () => {
+  const f = fakeFetch([
+    ['api.certspotter.com', { json: [] }],
+    ['dns.google', null],
+    ['cloudflare-dns.com', (url) => (/_dmarc/.test(url) ? null : { json: { Status: 0, Answer: [] } })]
+  ]);
+  const r = await D.check('example.com', { fetch: f });
+  assert.ok(r.failed.indexOf('dmarc') >= 0, 'the DMARC source is named as missing');
+});
