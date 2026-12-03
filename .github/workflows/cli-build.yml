@@ -23,14 +23,20 @@ jobs:
 
   kali-deb:
     runs-on: ubuntu-latest
-    container: kalilinux/kali-rolling
+    container:
+      image: kalilinux/kali-rolling
+      options: --cap-add=NET_ADMIN --cap-add=NET_RAW
     steps:
       - name: tools
         run: |
           export DEBIAN_FRONTEND=noninteractive
           apt-get update -qq
-          apt-get install -y -qq git ca-certificates nodejs openssl jq nmap sslyze testssl.sh tshark dpkg-dev
-          echo "node $(node -v)"; nmap --version | head -1; sslyze --help | head -1; testssl.sh --version 2>&1 | head -3; tshark --version | head -1
+          apt-get install -y -qq git ca-certificates nodejs openssl jq nmap sslyze testssl.sh tshark dpkg-dev libcap2-bin
+          # the Kali nmap binary carries file capabilities; a container that cannot grant them makes exec fail with 'Operation not permitted' (seen in run 47164184325)
+          if ! nmap --version >/dev/null 2>&1; then echo "nmap did not start; capabilities on the binary: $(getcap /usr/lib/nmap/nmap 2>&1)"; setcap -r /usr/lib/nmap/nmap && echo 'removed file capabilities from /usr/lib/nmap/nmap (CI container only)'; fi
+          # the Kali package installs testssl.sh as 'testssl' (run 47164184325: 'testssl.sh: not found')
+          command -v testssl || command -v testssl.sh
+          echo "node $(node -v)"; nmap --version | head -1; sslyze --help | head -1; (testssl --version 2>&1 || testssl.sh --version 2>&1) | head -3; tshark --version | head -1
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - name: build the .deb
         run: sh packaging/build-deb.sh
@@ -60,7 +66,8 @@ jobs:
           pqcheck scope consent 127.0.0.1 --person 'CI runner' --email ci@example.invalid --note 'own local test server'
           run nmap nmap -p 4443 --script ssl-enum-ciphers,ssl-cert -oX nmap.xml 127.0.0.1
           run sslyze sslyze --json_out=sslyze.json 127.0.0.1:4443
-          run testssl testssl.sh --warnings off --color 0 --jsonfile testssl.json -p -S -E 127.0.0.1:4443
+          TESTSSL=$(command -v testssl || command -v testssl.sh)
+          run testssl "$TESTSSL" --warnings off --color 0 --jsonfile testssl.json -p -S -E 127.0.0.1:4443
           run tshark sh -c "tshark -r '$GITHUB_WORKSPACE/cli/test/fixtures/tls12-server.pcap' -Y 'tls.handshake.type == 2' -T json > tshark.json"
           for f in nmap.xml sslyze.json testssl.json tshark.json; do ls -l "$f" >>files.diag 2>&1 || echo "$f missing" >>files.diag; head -c 700 "$f" >"$f.head" 2>/dev/null || true; ann "head-$f" "$f.head"; done; ann files files.diag
           for f in nmap.xml sslyze.json testssl.json tshark.json; do [ -s "$f" ] || fail "$f was not produced by the real tool"; done
