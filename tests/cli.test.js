@@ -89,3 +89,10 @@ test('exposure: arithmetic is shown, Z is a scenario, and X is labelled an assum
   assert.equal(e.X_years, 20); assert.equal(e.Y_years, 3); assert.match(e.X_source, /operator input/); assert.ok(e.scenarios.every(s => s.exposed === (23 > s.Z)));
   assert.ok(e.not_known.some(x => /no break year/.test(x)));
 });
+test('repo: every count has a file:line, effort is "cost unknown" unless the operator supplies hours', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-')); fs.writeFileSync(path.join(d, 'a.py'), 'x = 1\nk = rsa.generate_private_key(65537, 2048)\n'); fs.writeFileSync(path.join(d, 'requirements.txt'), 'cryptography==42\n');
+  run(['repo', d, '--out', 'rc.json']); const r = readJson('rc.json'); const rsa = r.families.find(f => f.family === 'RSA');
+  assert.equal(rsa.call_sites, 1); assert.equal(rsa.locations[0].at, 'a.py:2'); assert.match(r.effort.note, /cost unknown/); assert.equal(r.effort.total_hours, null);
+  run(['repo', d, '--hours-per-site', '3', '--out', 'rc2.json']); assert.equal(readJson('rc2.json').effort.total_hours, 3); assert.match(readJson('rc2.json').effort.note, /ASSUMPTION/);
+  assert.deepEqual(r.dependencies[0].libraries, ['cryptography']);
+});

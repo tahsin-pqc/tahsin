@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const { M, PQ, pkg } = require('./lib/engine');
 const { sha256, clean } = require('./lib/util');
 const S = require('./lib/scope'), R = require('./lib/report'), I = require('./lib/importers'), D = require('./lib/deps'), msf = require('./lib/msf');
-const VAL = new Set(['out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years']);
+const VAL = new Set(['hours-per-site', 'out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years']);
 function args(argv) {
   const pos = [], o = {};
   for (let i = 0; i < argv.length; i++) { const a = argv[i];
@@ -100,6 +100,19 @@ async function main() {
       add.forEach(e => { if (!cur.entries.some(x => x.type === e.type && x.value === e.value)) cur.entries.push(e); }); cur.declared_at = new Date().toISOString(); fs.writeFileSync(f, JSON.stringify(cur, null, 2) + '\n'); console.log(f + ': ' + cur.entries.map(e => e.value).join(', ')); return; }
     if (sub === 'show') { if (!fs.existsSync(f)) die('no ' + f); const d = JSON.parse(fs.readFileSync(f, 'utf8')); console.log(d.entries.map(e => e.type.padEnd(7) + e.value).join('\n') + '\n' + d.statement); return; }
     die('usage: pqcheck scope add|show');
+  }
+  if (cmd === 'repo') {
+    if (a.pos.length !== 1) die('usage: pqcheck repo PATH [--hours-per-site N] [--list] [--out counts.json]');
+    if (!fs.existsSync(a.pos[0]) || !fs.statSync(a.pos[0]).isDirectory()) die(a.pos[0] + ' is not a directory');
+    const r = require('./lib/repo').scan(a.pos[0], { hoursPerSite: a.has('hours-per-site') ? +a.one('hours-per-site') : null });
+    console.log('pqcheck repo ' + r.root + '  (' + r.source_files_read + ' source files read of ' + r.files_walked + ' walked)\n');
+    r.families.forEach(x => console.log('  ' + x.family.padEnd(6) + String(x.call_sites).padStart(5) + ' call sites in ' + x.files + ' files' + (x.examples.length ? '   e.g. ' + x.examples.slice(0, 2).join(', ') : '')));
+    if (a.has('list')) r.families.forEach(x => x.locations.forEach(l => console.log('    ' + x.family.padEnd(6) + l.at + '  (' + l.matches + ')  ' + l.text)));
+    console.log('  total ' + r.total_call_sites + ' call sites; ' + r.certificate_count + ' certificates in ' + r.certificates.length + ' files');
+    r.dependencies.forEach(d => console.log('  deps  ' + d.file + ': ' + d.libraries.join(', ')));
+    console.log('\nmethod: ' + r.method + '\neffort: ' + r.effort.note + (r.effort.total_hours != null ? '\n  ' + r.effort.total_hours + ' hours' : '') + '\nwould sharpen: ' + r.would_sharpen.join('; ') + '\nThis output is unsigned counts, not a signed report.');
+    if (a.one('out')) fs.writeFileSync(a.one('out'), JSON.stringify(r, null, 2) + '\n');
+    return;
   }
   if (cmd === 'doctor') { const d = await dsum(); console.log('pqcheck ' + pkg.version + ' on node ' + process.version + ' (' + process.platform + ')\n'); d.forEach(t => console.log((t.found ? 'found    ' : 'missing  ') + t.id.padEnd(12) + (t.found ? (t.version || t.path) : 'would add: ' + t.adds))); console.log('\nTahsin runs without any of these. Each one adds evidence; none is bundled or required.'); return; }
   if (cmd === 'verify') {

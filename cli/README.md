@@ -61,3 +61,13 @@ One third-party library is bundled, and only one: `@noble/post-quantum` (MIT, Pa
 ## Exit codes
 
 0 ok. 1 the report contains P0 findings. 2 usage or scope error. 3 verification failed.
+
+## Exposure window and the limit of the post-quantum test
+
+`pqcheck host` prints, per host, the Mosca inequality X + Y > Z (Mosca 2015, ePrint 2015/1075). X is `--secrecy-years`, Y is `--migration-years`; if you give neither they print as assumptions. Z is shown only as three labelled scenarios (10, 15, 25 years), never a forecast. Resource rows come from Roetteler et al. 2017, Table 2.
+
+The post-quantum handshake test sends three raw TLS 1.3 ClientHellos: a classical control, X25519MLKEM768 only, and X25519MLKEM768 with X25519. It proves what the server chooses when it is offered a group. It proves nothing about the key exchange completing: the ML-KEM key in the probe is well formed but Tahsin does not hold its private half, so no handshake is ever finished. If the test cannot run, the output says it was not performed and why.
+
+## pqcheck repo
+
+`pqcheck repo PATH --list` counts lines that look like RSA, ECDSA, ECDH or DH use, plus certificates and crypto dependencies. `--list` (and the `--out` JSON) give the file and line behind every count. Matching is by regex, so a count is a mention that looks like use, not proof it is reachable. Effort is "cost unknown" unless you pass `--hours-per-site N`, which is then labelled as your assumption.
