@@ -2,6 +2,7 @@
 // The style block, nav, footer and language switch are copied from dashboard.html so both pages match it.
 // commit-core.js and commit-ui.js are inlined unchanged; csp.js adds the script hashes.
 const fs = require('fs'), path = require('path'), addCsp = require('./csp.js');
+const { execFileSync } = require('child_process');
 const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const dash = rd('dashboard.html');
 const between = (s, a, b) => { const i = s.indexOf(a); return s.slice(i + a.length, s.indexOf(b, i + a.length)); };
@@ -87,7 +88,7 @@ const disclosure = head('disclosure.html', 'الإفصاح الانتقائي', 
 <li>${T('تحتاج <b>الحزمة الخاصة</b> من <a href="commitment.html">الالتزام الموقّع</a> لإصدار دليل. فحص الدليل (القسم ٢) لا يحتاج إلا إلى الدليل والجذر.', 'To issue a proof you need the <b>private bundle</b> from <a href="commitment.html">Signed commitment</a>. Checking a proof (section 2) needs only the proof and the root.')}</li></ul></section>
 <section class="card" id="prove"><h2>${T('١ · أثبت أصلًا', '1 · Prove one asset')}</h2>
 <p>${T('افتح ملف الحزمة الخاصة (tahsin-commitment-private.json). تُعاد الشجرة وتُقارن بالجذر المكتوب.', 'Open the private bundle file (tahsin-commitment-private.json). The tree is rebuilt and compared with the root written in it.')}</p>
-<div class="row"><label class="qb ghost filebtn" for="bfile">${T('فتح الحزمة الخاصة…', 'Open private bundle…')}</label><input id="bfile" type="file" accept=".json,application/json,text/plain" class="vh"></div>
+<div class="row"><label class="qb ghost filebtn" for="bfile">${T('فتح الحزمة الخاصة…', 'Open private bundle…')}</label><input id="bfile" type="file" accept=".json,application/json,text/plain" class="vh"><span class="fname"><span class="ar">لم يتم اختيار ملف</span><span class="en">No file chosen</span></span></div>
 <details class="gd"><summary>${T('أو الصق محتواها', 'Or paste its contents')}</summary><textarea id="bin" class="in" rows="6" dir="ltr" spellcheck="false"></textarea><div class="row"><button class="qb ghost" id="bload" type="button">${T('حمّل', 'Load')}</button></div></details>
 <div id="bmsg" class="msg" hidden></div>
 <div id="pick" hidden><div class="kpis"><div class="kpi"><span class="k">${T('السجلات', 'Records')}</span><b id="b_n">0</b></div></div><b>${T('الجذر المعاد حسابه', 'Recomputed root')}</b><div class="hash" id="b_root" dir="ltr"></div>
@@ -101,10 +102,10 @@ const disclosure = head('disclosure.html', 'الإفصاح الانتقائي', 
 <p class="muted">${T('أرسل مع الدليل الالتزام الموقّع المنشور ليتحقق المستلم من التوقيع أيضًا. لا ترسل الحزمة الخاصة.', 'Send the published signed commitment along with the proof so the recipient can check the signature too. Do not send the private bundle.')}</p></div></div></section>
 <section class="card" id="verifycard"><h2>${T('٢ · تحقق من دليل', '2 · Check a proof')}</h2>
 <p>${T('لمن يتلقى الدليل. أدخل الجذر الذي حصلت عليه <b>من مصدر آخر تثق به</b>، لا الجذر المكتوب داخل الدليل.', 'For whoever receives a proof. Enter the root you got <b>from another source you trust</b>, not the root written inside the proof.')}</p>
-<div class="row"><label class="qb ghost filebtn" for="vfile">${T('فتح ملف الدليل…', 'Open proof file…')}</label><input id="vfile" type="file" accept=".json,application/json,text/plain" class="vh"></div>
+<div class="row"><label class="qb ghost filebtn" for="vfile">${T('فتح ملف الدليل…', 'Open proof file…')}</label><input id="vfile" type="file" accept=".json,application/json,text/plain" class="vh"><span class="fname"><span class="ar">لم يتم اختيار ملف</span><span class="en">No file chosen</span></span></div>
 <label class="fl" for="vproof">${T('الدليل', 'Proof')}</label><textarea id="vproof" class="in" rows="8" dir="ltr" spellcheck="false"></textarea>
 <label class="fl" for="vroot">${T('الجذر المنشور (64 خانة سداسية عشرية)', 'Published root (64 hex characters)')}</label><input id="vroot" type="text" class="in" dir="ltr" spellcheck="false" autocomplete="off">
-<details class="gd"><summary>${T('اختياري: فحص التوقيع', 'Optional: check the signature')}</summary><div class="row"><label class="qb ghost filebtn" for="vdfile">${T('فتح الالتزام الموقّع…', 'Open signed commitment…')}</label><input id="vdfile" type="file" accept=".json,application/json,text/plain" class="vh"></div>
+<details class="gd"><summary>${T('اختياري: فحص التوقيع', 'Optional: check the signature')}</summary><div class="row"><label class="qb ghost filebtn" for="vdfile">${T('فتح الالتزام الموقّع…', 'Open signed commitment…')}</label><input id="vdfile" type="file" accept=".json,application/json,text/plain" class="vh"><span class="fname"><span class="ar">لم يتم اختيار ملف</span><span class="en">No file chosen</span></span></div>
 <label class="fl" for="vdoc">${T('الالتزام الموقّع', 'Signed commitment')}</label><textarea id="vdoc" class="in" rows="6" dir="ltr" spellcheck="false"></textarea>
 <label class="fl" for="vkid">${T('معرّف المفتاح المتوقع (من قناة موثوقة)', 'Expected key ID (from a trusted channel)')}</label><input id="vkid" type="text" class="in" dir="ltr" spellcheck="false" autocomplete="off"></details>
 <div class="row"><button class="qb" id="vgo" type="button">${T('تحقق', 'Check')}</button></div><div id="vmsg" class="msg" hidden></div><div id="vout" hidden></div>
@@ -114,3 +115,23 @@ ${limitsCard}</main></div>` + footer + tail(rd('disclosure-page.js'));
 fs.writeFileSync(path.join(__dirname, 'commitment.html'), addCsp(commitment));
 fs.writeFileSync(path.join(__dirname, 'disclosure.html'), addCsp(disclosure));
 console.log('built commitment.html disclosure.html');
+
+// The CSP has to be stamped after the design pass, not before: apply-design.js injects the shared nav,
+// which brings its own inline scripts, so a hash list stamped first blocks them and the menu never opens.
+// Running the design pass here and re-stamping makes `node commit-build.js` enough on its own.
+execFileSync(process.execPath, [path.join(__dirname, 'scripts/apply-design.js'), 'commitment.html', 'disclosure.html'], { cwd: __dirname, stdio: 'inherit' });
+const crypto = require('crypto');
+for (const f of ['commitment.html', 'disclosure.html']) {
+  const file = path.join(__dirname, f);
+  let html = fs.readFileSync(file, 'utf8');
+  const hashes = [];
+  html.replace(/<script(?![^>]*\ssrc=)(?:\s[^>]*)?>([\s\S]*?)<\/script>/g, (m, body) => {
+    const h = "'sha256-" + crypto.createHash('sha256').update(body, 'utf8').digest('base64') + "'";
+    if (hashes.indexOf(h) < 0) hashes.push(h);
+    return m;
+  });
+  if (!/script-src [^;"]*/.test(html)) throw new Error(f + ': no CSP script-src to re-stamp');
+  html = html.replace(/script-src [^;"]*/, () => "script-src 'self' " + hashes.join(' '));
+  fs.writeFileSync(file, html);
+  console.log('re-stamped the CSP in ' + f + ' (' + hashes.length + ' inline scripts)');
+}
