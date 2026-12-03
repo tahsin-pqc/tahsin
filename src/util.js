@@ -14,6 +14,18 @@
     return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
   };
   // CSV cell with spreadsheet formula-injection guard (cells starting with = + - @ are prefixed).
+  // Asset names come from uploaded files, so they can carry invisible characters that reorder the
+  // text on screen (bidi overrides, zero-width spaces) or raw control bytes. Strip those at ingest so
+  // a name cannot be displayed as something other than what the file says. ZWNJ/ZWJ stay: they are
+  // real letters in Arabic and Persian.
+  const BIDI = /[\u061C\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+  const CTRL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
+  // NFC first, so two spellings of the same Arabic or accented name compare equal.
+  const cleanName = s => String(s == null ? '' : s).normalize('NFC').replace(BIDI, '').replace(CTRL, '');
+  // Locations come from the same files: same cleaning, plus a length cap (a path or host name is short).
+  const cleanWhere = s => cleanName(s).slice(0, 200);
+  // Display length cap for a table cell; the full name stays in the CSV/JSON/CBOM exports.
+  const shortName = (s, n) => { s = String(s == null ? '' : s); n = n || 200; return s.length > n ? s.slice(0, n) + '…' : s; };
   const csvCell = v => { let s = String(v == null ? '' : v).replace(/\r?\n/g, ' '); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  M.util = { esc, num, csvCell };
+  M.util = { esc, num, csvCell, cleanName, cleanWhere, shortName };
 })(typeof window !== 'undefined' ? window : globalThis);
