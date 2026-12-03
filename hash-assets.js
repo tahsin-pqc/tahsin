@@ -28,6 +28,7 @@ const RUNTIME_LOADED = [
   ['tahsin-0.4.1.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
   ['tahsin-0.4.2.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
   ['tahsin-0.4.3.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
+  ['tahsin-0.4.4.mjs', 'version-pinned developer module: an import URL published in an earlier release and still served'],
   ['tahsin-' + version + '.mjs', 'version-pinned developer module: the URL developers.html tells people to import'],
   ['sql-worker.js', 'the SQL console starts it with new Worker(): it runs sql.js off the page thread and no tag names it'],
   ['i18n/languages.json', 'the language runtime fetches it at load: the list of languages the switch offers'],
