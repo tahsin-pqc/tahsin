@@ -1,6 +1,15 @@
 // The top menu and the footer sitemap, defined once. gen-pages.js, build.js and scripts/apply-design.js
 // all render them from here, so every page carries the same links in the same order.
 const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
+// The module hash note: the SHA-256 of the built tahsin.mjs, printed in the footer of the pages that
+// carry it (index.html, and verify.html where the reader is already checking hashes). It cannot go on
+// every page: the note changes the page, and the page's own hash is in the manifest.
+const moduleNote = () => {
+  let m = null;
+  try { m = require('./integrity').moduleInfo(); } catch (e) { m = null; }
+  if (!m) return '';
+  return '<div style="flex-basis:100%;margin-top:10px;font-size:.8rem;opacity:.8"><span class="ar">بصمة ملف <code dir="ltr">tahsin.mjs</code> (SHA-256، الإصدار ' + m.version + '): <code dir="ltr">' + m.sha256 + '</code> — قارنها <a href="trust.html">بصفحة الثقة</a> وبصفحة الإصدار.</span><span class="en">SHA-256 of <code dir="ltr">tahsin.mjs</code> (release ' + m.version + '): <code dir="ltr">' + m.sha256 + '</code> — compare it on the <a href="trust.html">trust page</a> and the release page.</span></div>';
+};
 const MARK = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg>';
 // Every page on the site, grouped so the menu panel and the footer sitemap read as sections.
 const GROUPS = [
@@ -33,6 +42,6 @@ function navHtml(file, langIds) {
 }
 function footerHtml(file, extra) {
   const groups = GROUPS.map(g => `<div class="fg"><b>${B(g[0], g[1])}</b>${g[2].map(n => `<a${n[0] === file ? ' class="on"' : ''} href="${n[0]}">${B(n[1], n[2])}</a>`).join('')}</div>`).join('');
-  return `<footer><div class="wrap"><div class="fgrid">${groups}</div>${extra || ''}<div class="fbot"><span>Tahsin · تحصين</span><span>${B('أداة مجانية للاستخدام. ملفاتك تُعالج في متصفحك.', 'Free to use. Your files are processed in your browser.')}</span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div>${file === 'quantum.html' ? '<div class="fnote">' + B('الأجهزة الكمّية الحقيقية في هذه الصفحة توفّرها منصة Quantum Inspire (QuTech / جامعة دلفت). لا تؤيّد Quantum Inspire مشروع تحصين ولا ترعاه ولا تتحمّل أي مسؤولية عنه أو عن أي نشاط لطرف ثالث.', 'The real quantum hardware shown on this page is provided by Quantum Inspire (QuTech / TU Delft). Quantum Inspire does not endorse or sponsor Tahsin and takes no responsibility for Tahsin or any third-party activity.') + '</div>' : ''}</div></footer>`;
+  return `<footer><div class="wrap"><div class="fgrid">${groups}</div>${extra || (file === 'verify.html' ? moduleNote() : '')}<div class="fbot"><span>Tahsin · تحصين</span><span>${B('أداة مجانية للاستخدام. ملفاتك تُعالج في متصفحك.', 'Free to use. Your files are processed in your browser.')}</span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div>${file === 'quantum.html' ? '<div class="fnote">' + B('الأجهزة الكمّية الحقيقية في هذه الصفحة توفّرها منصة Quantum Inspire (QuTech / جامعة دلفت). لا تؤيّد Quantum Inspire مشروع تحصين ولا ترعاه ولا تتحمّل أي مسؤولية عنه أو عن أي نشاط لطرف ثالث.', 'The real quantum hardware shown on this page is provided by Quantum Inspire (QuTech / TU Delft). Quantum Inspire does not endorse or sponsor Tahsin and takes no responsibility for Tahsin or any third-party activity.') + '</div>' : ''}</div></footer>`;
 }
 module.exports = { NAV, MORE, GROUPS, MARK, navHtml, footerHtml };

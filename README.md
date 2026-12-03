@@ -61,7 +61,42 @@ Files are processed in the browser and never uploaded; there is no server. Scan 
 ```
 npm run build
 npm test
+npm run verify
 ```
+
+### `npm run verify`: one command, offline, Node only
+
+`npm run verify` chains every check the repository can make about itself and stops at the first
+failure (`&&`, so the exit code is the first failing step's):
+
+1. `node build-esm.js` builds the ES module `tahsin.mjs` from `src/`.
+2. `node build.js` inlines `src/` into `index.html`.
+3. `node gen-pages.js` regenerates every page from its source in this repository.
+4. `node hash-assets.js --check` fails if `SHA256SUMS.txt` does not match the published files on disk.
+5. `node check-repro.js` rebuilds the pages from scratch and fails if any page differs byte for byte
+   from the committed one, if the fonts are not pinned, or if a published hash does not verify.
+6. `node scripts/make-examples.mjs` re-derives the worked examples on `/verify` and fails if any of
+   them no longer matches the openssl and sha256sum recipe printed beside it.
+7. `node scripts/proof.mjs verify` checks the release signature, the manifest root, the key id, the
+   log chain and the SHA-256 of every published file.
+8. `node --test tests/*.test.js` runs the test suite.
+
+It needs no network, no credentials, no browser and no dependency outside this repository: Node and
+the checked-out tree are enough. It is safe to run in CI or on a laptop with the network off.
+
+**A green run means** the committed tree is internally consistent: the generators reproduce the
+pages, the published hash list matches the files, the examples still match their recipes, and the
+proof files match the files on disk.
+
+**A green run does not mean** the site you are looking at is the tree you verified, that the analysis
+is correct, or that the release was signed by a person. It does not re-sign anything (that needs the
+release key), it does not run the pages in a browser, and it does not run the Python tests
+(`npm run test:py`). Before a release re-signs, step 7 fails by design when a published file has
+changed: that failure is the signal to re-sign, not a bug to patch around.
+
+**Node versions actually tested:** Node v22.23.5 on Linux, the version this was written and run on.
+`package.json` declares `>=18`, but steps 3 to 8 have not been run on Node 18 or 20, so treat those
+as untested until someone runs `npm run verify` on them.
 
 ## Real-file tests
 `node tests/realfiles.js DIR` runs the parsers over real files. Fixtures in tests/fixtures come from CycloneDX/specification and PQCA/cbomkit (both Apache-2.0), plus real openssl s_client and testssl.sh output; see tests/fixtures/SOURCES.md. sslscan and Open Quantum Safe samples are not covered.

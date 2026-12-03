@@ -17,5 +17,9 @@ const files = paths.map(p => {
   return { path: p, bytes: buf.length, sha256: crypto.createHash('sha256').update(buf).digest('hex'), b64: buf.toString('base64') };
 });
 const out = { schema: 'tahsin-bundle-1', note: 'Every published file. Each entry is checked against the signed manifest, not trusted from this file.', files };
-fs.writeFileSync(path.join(root, 'verify-bundle.json'), JSON.stringify(out) + '\n');
+const bundleText = JSON.stringify(out) + '\n';
+fs.writeFileSync(path.join(root, 'verify-bundle.json'), bundleText);
+// Its own hash is not published anywhere: a file that contains SHA256SUMS.txt cannot be covered by a
+// hash that is itself in that list. A reviewer checks a served file against the manifest entry for
+// that file, which the signature does cover, instead of trusting the bundle's own identity.
 console.log('bundle:', files.length, 'files,', (fs.statSync(path.join(root, 'verify-bundle.json')).size / 1024 / 1024).toFixed(2), 'MB');

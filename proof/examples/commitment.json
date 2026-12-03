@@ -1,0 +1,30 @@
+{
+  "format": "tahsin-commitment/1",
+  "hash": "SHA-256",
+  "leaf": "SHA256(0x00 || salt[16] || UTF-8(canonical JSON of record))",
+  "node": "SHA256(0x01 || left || right)",
+  "tree": "RFC 6962 Merkle tree hash over leaves sorted by leaf hash",
+  "root": "cb573468f97d7822a66af91226deaeabea0d96585f121b98432b2328b0b1cd28",
+  "count": 4,
+  "aggregate_fields": [
+    "alg",
+    "role",
+    "priority"
+  ],
+  "aggregates": {},
+  "label": "worked example, four records, key exchange and signature roles",
+  "created": "2026-12-03",
+  "signer_key_id": "65681948a6ef96a0fb2f0d5cc479400a49b6629d3ffd02055955ddf29340f865",
+  "signature": {
+    "alg": "ECDSA-P256-SHA256",
+    "encoding": "raw r||s, base64",
+    "sig": "N7/xlewUwZ7mYoho+UspPrs8TU4Y3B8OpGTg2jwcZu90SS8S5vk6/KDfMlN/5GdXR9Rs3ZcZow3D/JBgL6qaxA==",
+    "public_key": {
+      "crv": "P-256",
+      "kty": "EC",
+      "x": "1quKIgjkRffiOxA-OTPYO7Cxx0XK_jns6Ji9WxKQNFk",
+      "y": "AOEEJFA2besUQgrVYUZ4E1byv-9TGMbuVZ-mRiouPBs"
+    },
+    "key_id": "65681948a6ef96a0fb2f0d5cc479400a49b6629d3ffd02055955ddf29340f865"
+  }
+}

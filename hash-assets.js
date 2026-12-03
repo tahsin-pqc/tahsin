@@ -21,7 +21,13 @@ function publishedFiles() {
       if (/rel="stylesheet"/i.test(m[0])) refs.add(local(m[1]));
     }
   }
-  const fixed = ['tahsin.mjs', 'tahsin-' + version + '.mjs', 'sitemap.xml'];
+  const fixed = ['tahsin.mjs', 'tahsin-' + version + '.mjs', 'sitemap.xml',
+    // The files a reviewer needs to check the release with openssl instead of our code, and the
+    // worked examples /verify points at. They are published, so they are in the manifest too.
+    'proof/message.txt', 'proof/signature.b64', 'proof/public-key.pem',
+    'proof/examples/commitment.json', 'proof/examples/commitment-statement.json',
+    'proof/examples/commitment.sig.der', 'proof/examples/commitment-pub.pem',
+    'proof/examples/disclosure.json'];
   // verify.html prints the manifest, so it cannot be a file the manifest lists: its own bytes would
   // change the root it is showing. It is therefore the one page outside the signed set, and it says
   // so on the page. Its scripts and stylesheets are still collected above and stay in the set.

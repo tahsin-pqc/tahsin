@@ -16,6 +16,7 @@
 // excludes. The signature therefore proves "published by this repository's automation", not "signed
 // by a named person". trust.html states that plainly.
 import fs from 'node:fs';
+import { writeProofFiles } from './publish-proof-files.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -279,6 +280,9 @@ export function signTree(root = ROOT, { release, commit = '', at = new Date().to
   fs.writeFileSync(path.join(proofDir, 'manifest.json'), manifestText);
   fs.writeFileSync(pubPath, JSON.stringify(publicKey, null, 2) + '\n');
   fs.writeFileSync(path.join(proofDir, 'signature.json'), signatureText);
+  // The same signature in the three forms a reviewer with openssl needs, written here so they can
+  // never drift from signature.json: the exact bytes, the raw signature, the key as PEM.
+  writeProofFiles(root);
   fs.writeFileSync(logPath, log.map(e => JSON.stringify(e)).join('\n') + (log.length ? '\n' : '') + JSON.stringify(entry) + '\n');
   return { skipped: false, manifest, signature, entry, keyId: id };
 }

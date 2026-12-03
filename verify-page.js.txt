@@ -236,8 +236,8 @@
     if (!txt) { out('pasteOut', T('الصق محتوى ملف أولًا.', 'Paste a file\'s contents first.')); return; }
     sha256(enc(txt)).then(function (h) {
       var i = findHash(h);
-      if (i < 0) { out('pasteOut', T('لا يطابق أي ملف منشور في هذه النسخة.', 'It matches no published file in this release.')); return; }
-      close(i); out('pasteOut', T('مطابق: ', 'Matches: ') + M.files[i].path);
+      if (i < 0) { out('pasteOut', T('لا يطابق أي بصمة في قائمة هذه النسخة الموقّعة.', 'It matches no hash in this release\'s signed manifest.')); return; }
+      close(i); out('pasteOut', T('مطابق لقائمة هذه النسخة: ', 'Matches this release\'s manifest: ') + M.files[i].path);
     });
   });
   var hb = document.getElementById('hashGo');
@@ -245,8 +245,8 @@
     var h = (document.getElementById('hashIn').value || '').trim().toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(h)) { out('hashOut', T('البصمة 64 حرفًا سداسيًا.', 'A hash is 64 hex characters.')); return; }
     var i = findHash(h);
-    if (i < 0) { out('hashOut', T('ليست بصمة أي ملف منشور في هذه النسخة.', 'Not the hash of any file published in this release.')); return; }
-    close(i); out('hashOut', T('مطابق: ', 'Matches: ') + M.files[i].path);
+    if (i < 0) { out('hashOut', T('ليست بصمة أي ملف في قائمة هذه النسخة الموقّعة.', 'Not the hash of any file in this release\'s signed manifest.')); return; }
+    close(i); out('hashOut', T('مطابق لقائمة هذه النسخة: ', 'Matches this release\'s manifest: ') + M.files[i].path);
   });
   setCount();
 })();

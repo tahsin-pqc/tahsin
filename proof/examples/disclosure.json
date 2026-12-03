@@ -1,0 +1,80 @@
+{
+  "schema": "tahsin-disclosure-example/1",
+  "count": 4,
+  "root": "cb573468f97d7822a66af91226deaeabea0d96585f121b98432b2328b0b1cd28",
+  "treeRoot": "0bd9f2aa6be3ca31475ccf9f7cbec0f014e6a7e57267fa902979965f2ace16ec",
+  "leaf_rule": "SHA256(0x00 || salt[16] || UTF-8(canonical JSON of record))",
+  "node_rule": "SHA256(0x01 || left || right)",
+  "root_rule": "SHA256(0x02 || count as 8-byte big-endian || tree hash)",
+  "leaves": [
+    {
+      "index": 0,
+      "record": {
+        "alg": "SSH-RSA",
+        "asset": "core-ledger-ssh-01.bank.internal",
+        "priority": "P2",
+        "role": "authentication"
+      },
+      "salt_hex": "202122232425262728292a2b2c2d2e2f",
+      "preimage_hex": "00202122232425262728292a2b2c2d2e2f7b22616c67223a225353482d525341222c226173736574223a22636f72652d6c65646765722d7373682d30312e62616e6b2e696e7465726e616c222c227072696f72697479223a225032222c22726f6c65223a2261757468656e7469636174696f6e227d",
+      "leaf": "15950281d03ec2ae4577ebb68dd936c344b5743d74f0fe5e3c30e59185bd59ed"
+    },
+    {
+      "index": 1,
+      "record": {
+        "alg": "RSA-2048",
+        "asset": "swift-gw-01.bank.internal",
+        "priority": "P1",
+        "role": "key exchange"
+      },
+      "salt_hex": "000102030405060708090a0b0c0d0e0f",
+      "preimage_hex": "00000102030405060708090a0b0c0d0e0f7b22616c67223a225253412d32303438222c226173736574223a2273776966742d67772d30312e62616e6b2e696e7465726e616c222c227072696f72697479223a225031222c22726f6c65223a226b65792065786368616e6765227d",
+      "leaf": "282d424c23208e9a3fb2a0ac0ebf254a5ee5a4d0bf9a50f097a53411853d22f8"
+    },
+    {
+      "index": 2,
+      "record": {
+        "alg": "RSA-2048",
+        "asset": "iso20022-rtgs-edge.bank.internal",
+        "priority": "P1",
+        "role": "signature"
+      },
+      "salt_hex": "101112131415161718191a1b1c1d1e1f",
+      "preimage_hex": "00101112131415161718191a1b1c1d1e1f7b22616c67223a225253412d32303438222c226173736574223a2269736f32303032322d727467732d656467652e62616e6b2e696e7465726e616c222c227072696f72697479223a225031222c22726f6c65223a227369676e6174757265227d",
+      "leaf": "37f1fea5a701acffbcae002d5e50becd432e9fe12cb57f225260f4e0490d5bd6"
+    },
+    {
+      "index": 3,
+      "record": {
+        "alg": "ECDHE-P256",
+        "asset": "treasury-portal.bank.internal",
+        "priority": "P3",
+        "role": "key exchange"
+      },
+      "salt_hex": "303132333435363738393a3b3c3d3e3f",
+      "preimage_hex": "00303132333435363738393a3b3c3d3e3f7b22616c67223a2245434448452d50323536222c226173736574223a2274726561737572792d706f7274616c2e62616e6b2e696e7465726e616c222c227072696f72697479223a225033222c22726f6c65223a226b65792065786368616e6765227d",
+      "leaf": "69eebfe301a94d6611c0fc230f2f9768a952e3857da7b59df7f4ed2eb8636e97"
+    }
+  ],
+  "nodes": [
+    {
+      "name": "node(0,1)",
+      "preimage_hex": "0115950281d03ec2ae4577ebb68dd936c344b5743d74f0fe5e3c30e59185bd59ed282d424c23208e9a3fb2a0ac0ebf254a5ee5a4d0bf9a50f097a53411853d22f8",
+      "hash": "b5e8f1208cf8fdef0bf0988cdbd18ae39767b78a1095eb8864bd423ee489c97c"
+    },
+    {
+      "name": "node(2,3)",
+      "preimage_hex": "0137f1fea5a701acffbcae002d5e50becd432e9fe12cb57f225260f4e0490d5bd669eebfe301a94d6611c0fc230f2f9768a952e3857da7b59df7f4ed2eb8636e97",
+      "hash": "8aa2e8b98693a0cb594afecc9879a09fd94465778e4f3e2ffae93fb807783196"
+    }
+  ],
+  "root_preimage_hex": "0200000000000000040bd9f2aa6be3ca31475ccf9f7cbec0f014e6a7e57267fa902979965f2ace16ec",
+  "proof": {
+    "index": 1,
+    "path": [
+      "15950281d03ec2ae4577ebb68dd936c344b5743d74f0fe5e3c30e59185bd59ed",
+      "8aa2e8b98693a0cb594afecc9879a09fd94465778e4f3e2ffae93fb807783196"
+    ],
+    "root": "cb573468f97d7822a66af91226deaeabea0d96585f121b98432b2328b0b1cd28"
+  }
+}

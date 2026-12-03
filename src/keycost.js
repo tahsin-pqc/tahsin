@@ -307,7 +307,8 @@
     'gidney-ekera-2019': { cite: 'Gidney & Ekerå, Quantum 5, 433 (2021); arXiv:1905.09749 (2019)', url: 'https://arxiv.org/abs/1905.09749', year: 2019 },
     'gidney-2025': { cite: 'Gidney, arXiv:2505.15917 (2025)', url: 'https://arxiv.org/abs/2505.15917', year: 2025 }
   };
-  const RSA_SIZES = [1024, 2048, 3072], EC_SIZES = [256, 384, 521];
+  // every size the paper tabulates, so a size it does print is never labelled as derived
+  const RSA_SIZES = [512, 1024, 2048, 3072, 7680, 15360], EC_SIZES = [110, 160, 192, 224, 256, 384, 521];
   const rowFor = (kind, n) => (kind === 'rsa' ? 'RSA-' : 'P-') + n;
 
   // nearest tabulated size in log space, so 4096 anchors at 3072 and 255 at 256
@@ -369,13 +370,17 @@
     }
     const phys = (kind === 'rsa' && n === 2048) ? E.SHOR_PHYSICAL.map(p => Object.assign({}, p, PHYS_CITE[p.id] || {})) : [];
     const strengthAlg = kind === 'rsa' ? 'RSA' : (/^(Ed25519|Ed448)$/.test(key.alg) ? key.alg : 'ECC');
-    const classical = E.classicalStrength ? E.classicalStrength(strengthAlg, n) : 0;
+    // SP 800-57 Table 2 has no row for every size; the strength function says whether it read a row,
+    // interpolated between rows or extrapolated outside them, and the table says which
+    const detail = kind === 'rsa' && E.rsaStrength ? E.rsaStrength(n) : null;
+    const classical = detail ? detail.bits : (E.classicalStrength ? E.classicalStrength(strengthAlg, n) : 0);
+    const classicalBasis = detail ? detail.basis : 'standard';
     const quantum = E.quantumStrength ? E.quantumStrength(strengthAlg, n) : 0;
 
     const rows = [
       { id: 'qubits', label: { ar: 'كيوبتات منطقية', en: 'Logical qubits' }, value: qubits, display: fmtInt(qubits), unit: { ar: 'كيوبت', en: 'qubits' }, basis: qubitsBasis, source: 'roetteler-2017' },
       { id: 'toffoli', label: { ar: 'بوابات Toffoli', en: 'Toffoli gates' }, value: toffoli, display: fmtSci(toffoli) + ' (' + fmtInt(toffoli) + ')', unit: { ar: 'بوابة', en: 'gates' }, basis: toffoliBasis, source: 'roetteler-2017' },
-      { id: 'classical', label: { ar: 'القوة الكلاسيكية اليوم', en: 'Classical security today' }, value: classical, display: String(classical), unit: { ar: 'بت', en: 'bits' }, basis: 'standard', source: 'sp800-57' },
+      { id: 'classical', label: { ar: 'القوة الكلاسيكية اليوم', en: 'Classical security today' }, value: classical, display: String(classical), unit: { ar: 'بت', en: 'bits' }, basis: classicalBasis, source: classicalBasis === 'table' ? 'sp800-57' : 'nfs' },
       { id: 'quantum', label: { ar: 'القوة الفعلية كمّيًا', en: 'Quantum-effective strength' }, value: quantum, display: String(quantum), unit: { ar: 'بت', en: 'bits' }, basis: 'model', source: 'roetteler-2017' }
     ];
     phys.forEach((p, i) => {
@@ -390,6 +395,8 @@
       { ar: 'عدد البوابات ليس زمنًا. تحويله إلى ساعات يحتاج افتراضات عتاد (زمن دورة تصحيح الأخطاء، عدد مصانع الحالات السحرية) وهذه الصفحة لا تخترعها.', en: 'A gate count is not a runtime. Turning it into hours needs hardware assumptions (error-correction cycle time, number of magic-state factories) and this page does not invent them.' },
       { ar: 'النموذج المنشور يجدول أحجامًا محدودة فقط. لحجم غير مجدول تُحسب الكيوبتات من الصيغة المغلقة التي تعيد إنتاج كل صفوف الورقة، وتُقاس البوابات بتكعيب من أقرب صف مجدول؛ هذا الرقم مُعلَّم كـ«مُقاس» وليس رقم الورقة.', en: 'The published model tabulates only a few sizes. For a size it does not list, the qubit count comes from the closed form that reproduces every row of the paper, and the gate count is scaled cubically from the nearest tabulated row; that figure is marked "scaled" and is not the paper\'s number.' },
       { ar: 'التقديرات الفيزيائية (كيوبتات فيزيائية وزمن) منشورة لـ RSA-2048 فقط في هذا النموذج، ولكل منها افتراضات عتاد مذكورة. الصفحة لا تعمّمها على أحجام أخرى.', en: 'The physical estimates (physical qubits and time) are published for RSA-2048 only in this model, each with its own stated hardware assumptions. The page does not extrapolate them to other sizes.' },
+      { ar: 'تقدير 2025 الفيزيائي دارة مختلفة عن دارة 2017: يستخدم نحو 1,537 كيوبتًا منطقيًا لا 4,098، ويدفع مقابل ذلك بوابات أكثر بثلاث مرات تقريبًا. لا تقسم الكيوبتات الفيزيائية على الكيوبتات المنطقية في هذا الجدول: الرقمان من دارتين مختلفتين، والناتج لا معنى له.', en: 'The 2025 physical estimate is a different circuit from the 2017 one: it uses about 1,537 logical qubits, not 4,098, and pays for that with roughly three times the Toffolis. Do not divide the physical qubits by the logical qubits in this table: the two numbers come from different circuits and the quotient means nothing.' },
+      { ar: 'قوة RSA الكلاسيكية: SP 800-57 الجدول 2 يجدول 1024 و2048 و3072 و7680 و15360 بت فقط. الأرقام هنا من نموذج كلفة NFS كما تجدوله ECRYPT/Keylength، وهو يوافق الجدول حيث يوجد صف ويغطي 512 (57) و768 (70) و4096 (149) و8192 (201) و16384 (269)، والحجم بين رقمين مُستوفى لوغاريتميًا. عمود الأساس يقول أيها صف جدول وأيها من النموذج.', en: 'RSA classical strength: SP 800-57 Table 2 lists only 1024, 2048, 3072, 7680 and 15360 bits. The figures here come from the NFS cost model as tabulated by ECRYPT/Keylength, which agrees with the table where it has a row and covers 512 (57), 768 (70), 4096 (149), 8192 (201) and 16384 (269); a size between two of those is interpolated in log2. The basis column says which is a table row and which comes from the model.' },
       { ar: 'شور يكسر RSA وECDSA وEdDSA كليًا على حاسوب كهذا، فالقوة الفعلية كمّيًا صفر. لا يهاجم المفاتيح المتماثلة بالطريقة نفسها (جروفر ينصّفها) ولا يهاجم تشفير ما بعد الكمّي.', en: 'Shor breaks RSA, ECDSA and EdDSA completely on such a machine, so the quantum-effective strength is zero. It does not attack symmetric keys the same way (Grover halves them) and it does not attack post-quantum schemes.' },
       { ar: 'المفتاح يُقرأ داخل هذه الصفحة فقط: لا يُرفع ولا يُخزَّن ولا يُرسل. يُحفظ حجم المفتاح والخوارزمية وبصمة SHA-256 فقط للعرض.', en: 'The key is read inside this page only: not uploaded, stored or sent. Only the key size, the algorithm and a SHA-256 fingerprint are kept for display.' }
     ];
@@ -405,6 +412,7 @@
       { id: 'roetteler-2017', label: MODEL_INFO.cite, short: SHORT['roetteler-2017'], url: MODEL_INFO.url, year: MODEL_INFO.year },
       { id: 'sp800-57', label: 'NIST SP 800-57 Part 1 Rev. 5, Table 2', short: SHORT['sp800-57'], url: 'https://doi.org/10.6028/NIST.SP.800-57pt1r5', year: 2020 }
     ];
+    if (classicalBasis !== 'table') sources.push({ id: 'nfs', label: E.NFS_SRC || 'NFS cost model (ECRYPT / Keylength)', short: 'ECRYPT / Keylength, NFS model', url: 'https://www.keylength.com/', year: 2024 });
     phys.forEach(p => sources.push({ id: p.id, label: p.cite, short: SHORT[p.id] || p.cite, url: p.url, year: p.year }));
 
     return {
@@ -443,6 +451,22 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pick = (o, lang) => (o && typeof o === 'object' ? (lang === 'ar' ? o.ar : o.en) : o);
 
+  // the display strings stay as printed; these are the numbers a program can use
+  function numericBound(v) {
+    const s = String(v).replace(/,/g, '');
+    const m = /^<\s*(\d+)$/.exec(s.trim());
+    if (m) return { min: null, max: Number(m[1]), exclusiveMax: true };
+    const n = Number(s);
+    return isFinite(n) ? { min: n, max: n } : null;
+  }
+  function timeBound(v) {
+    const s = String(v).trim(), m = /^<\s*(\d+)\s*(hour|day|week|month|year)s?$/i.exec(s);
+    const unit = { hour: 3600, day: 86400, week: 604800, month: 2592000, year: 31536000 };
+    if (m) return { maxSeconds: Number(m[1]) * unit[m[2].toLowerCase()], exclusiveMax: true };
+    const h = /^(\d+)\s*hours?$/i.exec(s);
+    return h ? { seconds: Number(h[1]) * 3600 } : null;
+  }
+
   function toJSON(r) {
     return JSON.stringify({
       tool: r.tool, generated: new Date().toISOString(),
@@ -452,7 +476,7 @@
         toffoliGates: r.estimate.toffoli, toffoliBasis: r.estimate.toffoliBasis, scaledFrom: r.estimate.toffoliBasis === 'scaled' ? r.estimate.anchorLabel : null,
         ratioToRsa2048: Number(r.estimate.ratioToRsa2048.toPrecision(4)),
         classicalStrengthBits: r.estimate.classical, quantumEffectiveStrengthBits: r.estimate.quantum,
-        physical: r.estimate.physical, physicalNote: r.estimate.physicalNote,
+        physical: r.estimate.physical.map(p => Object.assign({}, p, { bounds: numericBound(p.qubits), timeBounds: timeBound(p.time) })), physicalNote: r.estimate.physicalNote,
         rows: r.estimate.rows.map(x => ({ id: x.id, label: x.label.en, value: x.value, display: x.display, displayAr: x.displayAr, unit: x.unit.en, basis: x.basis, source: x.source })),
         assumptions: r.estimate.assumptions, sources: r.estimate.sources
       },
@@ -469,6 +493,8 @@
     const srcLabel = id => (r.estimate.sources.find(s => s.id === id) || {}).label || id;
     const basisText = b => ({
       table: lang === 'ar' ? 'مجدول في الورقة' : 'tabulated in the paper',
+      interpolated: lang === 'ar' ? 'مستوفى بين الصفوف' : 'interpolated between the rows',
+      nfs: lang === 'ar' ? 'نموذج NFS (ECRYPT)' : 'NFS cost model (ECRYPT)',
       'closed-form': lang === 'ar' ? 'صيغة مغلقة تعيد إنتاج صفوف الورقة' : 'closed form that reproduces the paper rows',
       scaled: lang === 'ar' ? 'مُقاس بتكعيب من ' + r.estimate.anchorLabel : 'scaled cubically from ' + r.estimate.anchorLabel,
       published: lang === 'ar' ? 'تقدير منشور' : 'published estimate',
@@ -499,6 +525,8 @@
     const srcLabel = id => (r.estimate.sources.find(s => s.id === id) || {}).label || id;
     const basisText = b => ({
       table: t('مجدول في الورقة', 'tabulated in the paper'),
+      interpolated: t('مستوفى بين الصفوف', 'interpolated between the rows'),
+      nfs: t('نموذج NFS (ECRYPT)', 'NFS cost model (ECRYPT)'),
       'closed-form': t('صيغة مغلقة تعيد إنتاج صفوف الورقة', 'closed form that reproduces the paper rows'),
       scaled: t('مُقاس بتكعيب من ' + r.estimate.anchorLabel, 'scaled cubically from ' + r.estimate.anchorLabel),
       published: t('تقدير منشور', 'published estimate'),

@@ -26,9 +26,18 @@
     src: SHOR_SRC,
     note: ['تقديرات كيوبتات منطقية وبوابات Toffoli لخوارزمية شور؛ صفوف RSA في الورقة ناتجة عن استيفاء. هذه أرقام 2017 وتتغير مع تقدم البحث.', 'Logical-qubit and Toffoli-gate estimates for Shor\'s algorithm; the paper\'s RSA rows are interpolated. These are 2017 figures and move as research advances.'],
     rows: {
+      // every row the paper tabulates: RSA at 512, 1024, 2048, 3072, 7680 and 15360 bits (the paper's
+      // RSA column is its own interpolation), ECC at 110, 160, 192, 224, 256, 384 and 521 bits
+      'RSA-512': { qubits: 1026, toffoli: 6.41e10, interpolated: true },
       'RSA-1024': { qubits: 2050, toffoli: 5.81e11, interpolated: true },
       'RSA-2048': { qubits: 4098, toffoli: 5.20e12, interpolated: true },
       'RSA-3072': { qubits: 6146, toffoli: 1.86e13, interpolated: true },
+      'RSA-7680': { qubits: 15362, toffoli: 3.30e14, interpolated: true },
+      'RSA-15360': { qubits: 30722, toffoli: 2.87e15, interpolated: true },
+      'P-110': { qubits: 1014, toffoli: 9.44e9 },
+      'P-160': { qubits: 1466, toffoli: 2.97e10 },
+      'P-192': { qubits: 1754, toffoli: 5.30e10 },
+      'P-224': { qubits: 2042, toffoli: 8.43e10 },
       'P-256': { qubits: 2330, toffoli: 1.26e11 },
       'P-384': { qubits: 3484, toffoli: 4.52e11 },
       'P-521': { qubits: 4719, toffoli: 1.14e12 }
@@ -82,12 +91,12 @@
 
   // ---- FIPS 203/204/205 parameter sets and their claimed categories ----
   const FIPS_SETS = [
-    { set: 'ML-KEM-512', cat: 1, src: 'FIPS 203, sec. 6 ("ML-KEM-512 is claimed to be in security category 1")' },
-    { set: 'ML-KEM-768', cat: 3, src: 'FIPS 203, sec. 6; NIST recommends ML-KEM-768 as the default parameter set' },
-    { set: 'ML-KEM-1024', cat: 5, src: 'FIPS 203, sec. 6' },
-    { set: 'ML-DSA-44', cat: 2, src: 'FIPS 204, sec. 6 ("ML-DSA-44 is claimed to be in security strength category 2")' },
-    { set: 'ML-DSA-65', cat: 3, src: 'FIPS 204, sec. 6' },
-    { set: 'ML-DSA-87', cat: 5, src: 'FIPS 204, sec. 6' },
+    { set: 'ML-KEM-512', cat: 1, src: 'FIPS 203, sec. 8 ("ML-KEM-512 is claimed to be in security category 1")' },
+    { set: 'ML-KEM-768', cat: 3, src: 'FIPS 203, sec. 8; NIST recommends ML-KEM-768 as the default parameter set' },
+    { set: 'ML-KEM-1024', cat: 5, src: 'FIPS 203, sec. 8' },
+    { set: 'ML-DSA-44', cat: 2, src: 'FIPS 204, sec. 4 ("ML-DSA-44 is claimed to be in security strength category 2")' },
+    { set: 'ML-DSA-65', cat: 3, src: 'FIPS 204, sec. 4' },
+    { set: 'ML-DSA-87', cat: 5, src: 'FIPS 204, sec. 4' },
     { set: 'SLH-DSA-128s/128f', cat: 1, src: 'FIPS 205, sec. 11 (parameter sets with n=16 are claimed to be in category 1)' },
     { set: 'SLH-DSA-192s/192f', cat: 3, src: 'FIPS 205, sec. 11 (n=24, category 3)' },
     { set: 'SLH-DSA-256s/256f', cat: 5, src: 'FIPS 205, sec. 11 (n=32, category 5)' }
@@ -96,6 +105,32 @@
   // ---- Classical security strength (today, no quantum computer) ----
   // NIST SP 800-57 Part 1 Rev. 5, Table 2. Returns the strength in bits (80 for "<= 80").
   const SP80057_SRC = 'NIST SP 800-57 Part 1 Rev. 5, Table 2. https://doi.org/10.6028/NIST.SP.800-57pt1r5';
+  // SP 800-57 Part 1 Rev. 5, Table 2 tabulates RSA at 1024 (80), 2048 (112), 3072 (128), 7680 (192)
+  // and 15360 (256) bits and says nothing about the sizes between them. Rounding up to the next row
+  // overstated every one of those sizes (4096 got the strength of 7680), so a size between rows is
+  // interpolated linearly in log2(modulus) and says so; a size outside the table is extrapolated and
+  // says that too, rather than borrowing a row it does not have.
+  // SP 800-57 Part 1 Rev. 5, Table 2 lists RSA at 1024 (80), 2048 (112), 3072 (128), 7680 (192) and
+  // 15360 (256) and says nothing about the sizes between or around them. Rounding up to the next row
+  // overstated every one of those sizes, so the strengths here come from the NFS cost model as
+  // tabulated by ECRYPT/Keylength, which agrees with Table 2 wherever Table 2 has a row and covers the
+  // sizes it does not: 512 (57), 768 (70), 4096 (149), 8192 (201), 16384 (269). A size between two of
+  // these is interpolated linearly in log2(modulus); the basis says which it is.
+  const NFS_SRC = 'NFS cost model as tabulated by ECRYPT / Keylength (keylength.com), consistent with NIST SP 800-57 Part 1 Rev. 5, Table 2 where that table has a row';
+  const SP_ROWS = [[512, 57, 'nfs'], [768, 70, 'nfs'], [1024, 80, 'table'], [2048, 112, 'table'], [3072, 128, 'table'],
+    [4096, 149, 'nfs'], [7680, 192, 'table'], [8192, 201, 'nfs'], [15360, 256, 'table'], [16384, 269, 'nfs']];
+  function rsaStrength(bits) {
+    bits = +bits || 0;
+    for (const r of SP_ROWS) if (bits === r[0]) return { bits: r[1], basis: r[2] };
+    let a = SP_ROWS[0], b = SP_ROWS[1];
+    for (let i = 0; i < SP_ROWS.length - 1; i++) if (bits > SP_ROWS[i][0] && bits < SP_ROWS[i + 1][0]) { a = SP_ROWS[i]; b = SP_ROWS[i + 1]; break; }
+    if (bits < SP_ROWS[0][0]) { a = SP_ROWS[0]; b = SP_ROWS[1]; }
+    if (bits > SP_ROWS[SP_ROWS.length - 1][0]) { a = SP_ROWS[SP_ROWS.length - 2]; b = SP_ROWS[SP_ROWS.length - 1]; }
+    const t = (Math.log2(bits) - Math.log2(a[0])) / (Math.log2(b[0]) - Math.log2(a[0]));
+    const v = Math.max(0, Math.floor(a[1] + t * (b[1] - a[1])));
+    return { bits: v, basis: 'interpolated' };
+  }
+
   function classicalStrength(alg, bits) {
     alg = String(alg || '').toUpperCase(); bits = +bits || 0;
     if (/^(AES|2TDEA|3TDEA|TDEA)/.test(alg)) {
@@ -103,13 +138,7 @@
       if (/3TDEA|TDEA/.test(alg)) return 112;
       return bits; // AES-128/192/256 provide their key size
     }
-    if (/^(RSA|DH|DSA|FFC|IFC|ELGAMAL)/.test(alg)) { // IFC/FFC modulus size k
-      if (bits <= 1024) return 80;
-      if (bits <= 2048) return 112;
-      if (bits <= 3072) return 128;
-      if (bits <= 7680) return 192;
-      return 256; // 15360
-    }
+    if (/^(RSA|DH|DSA|FFC|IFC|ELGAMAL)/.test(alg)) return rsaStrength(bits).bits; // IFC/FFC modulus size k
     if (/^(ECC|ECDSA|ECDH|ECDSA|ED25519|ED448|P-256|P-384|P-521|SECP)/.test(alg) || /CURVE/.test(alg)) { // ECC: f = order size
       if (bits <= 223) return 80;
       if (bits <= 255) return 112;
@@ -187,5 +216,5 @@
     return out;
   }
 
-  M.equations = { mosca, MOSCA_SRC, SHOR_LOGICAL, SHOR_PHYSICAL, GROVER_AES, GROVER_SRC, NIST_CATEGORIES, CFP_SRC, FIPS_SETS, classicalStrength, quantumStrength, SP80057_SRC, explain };
+  M.equations = { mosca, MOSCA_SRC, SHOR_LOGICAL, SHOR_PHYSICAL, GROVER_AES, GROVER_SRC, NIST_CATEGORIES, CFP_SRC, FIPS_SETS, classicalStrength, rsaStrength, quantumStrength, NFS_SRC, SP80057_SRC, explain };
 })(typeof window !== 'undefined' ? window : globalThis);
