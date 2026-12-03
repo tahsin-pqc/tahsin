@@ -23,6 +23,7 @@ Usage: pqcheck <command> [options]
   verify REPORT      check a signed report offline (--inputs FILE... to check evidence hashes)
   export --to msf REPORT   write findings as a Metasploit resource script (--format rc|xml)
   scope add|show     manage the declaration of what you own (./pqcheck-scope.json)
+  selftest           check this install on this machine (loopback only, writes nothing); paste the output in a bug report
   look DOMAIN        PUBLIC VIEW of any one domain: DNS, TLS, home-page headers. 13 operations, 1 per second. Not an authorised assessment
   web DOMAIN         deep passive web checks (crawl, cookies, CSP, SRI, exposed files, DNS email auth; --check-ports for well-known ports) on a declared host
   repo PATH          count RSA/ECDSA/ECDH/DH in a source tree (code vs tests, docs, data), file:line for each
@@ -112,6 +113,7 @@ async function main() {
   }
   if (!cmd || cmd === 'help' || a.has('help') || a.has('h')) return console.log(HELP);
   if (cmd === 'version' || a.has('version')) return console.log('pqcheck ' + pkg.version + ' (engine ' + M.analyze.VERSION.engine + ', rules ' + M.analyze.VERSION.rules + ')');
+  if (cmd === 'selftest') { const rows = await require('./lib/selftest').run(); rows.forEach(r => console.log(r.status.padEnd(5) + ' ' + r.name + (r.detail ? '\n        ' + r.detail : ''))); const f = rows.filter(r => r.status === 'FAIL').length; console.log('\n' + (f ? f + ' check(s) FAILED. Paste this whole output when you report it.' : 'All checks passed (SKIP means this machine cannot do that part, INFO is context).') + ' Loopback only; nothing was written or sent.'); process.exitCode = f ? 1 : 0; return; }
   if (cmd === 'keygen') { const f = R.keyPath(a.one('key')); if (fs.existsSync(f)) die(f + ' exists; not overwriting'); const k = R.loadKey(a.one('key'), true); console.log('key written to ' + k.file + ' (mode 600)\nkey_id ' + await PQ.keyId(k.key.publicKey)); return; }
   if (cmd === 'scope') {
     const sub = a.pos.shift(), f = a.one('scope') || 'pqcheck-scope.json';

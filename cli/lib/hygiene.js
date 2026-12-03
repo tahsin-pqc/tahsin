@@ -150,4 +150,4 @@ function protocolChecks(supported, can) {
   if (!supported.includes('TLSv1.3')) out.push(R('tls13', 'finding', 'TLS 1.3 is not offered', 'a TLS 1.3 handshake did not complete'));
   return out;
 }
-module.exports = { clientCanSpeak, downgrade, certChecks, hsts, protocolChecks, hello12 };
+module.exports = { LOOP_CERT, LOOP_KEY, clientCanSpeak, downgrade, certChecks, hsts, protocolChecks, hello12 };

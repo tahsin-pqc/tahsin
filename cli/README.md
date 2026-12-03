@@ -31,6 +31,8 @@ pqcheck verify pqcheck-report-2026-12-03.json  # anyone can run this, offline
 
 ## Install
 
+Per-system steps, what has and has not been run on a real machine, and the `pqcheck selftest` command to paste output from: see `cli/INSTALL.md`.
+
 Kali / Debian (package built in CI in a Kali container):
 ```
 sudo apt install ./pqcheck_1.21.0_all.deb      # needs nodejs >= 18; recommends nmap tshark sslyze testssl.sh

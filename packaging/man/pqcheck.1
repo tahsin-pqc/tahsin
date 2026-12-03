@@ -29,6 +29,9 @@ Check the signature offline. \fB--inputs\fR FILE... also checks that evidence fi
 .B export --to msf \fIREPORT\fR
 Write a Metasploit resource script (\fB--format rc\fR) or XML (\fB--format xml\fR) with one note per finding. The report must verify first.
 .TP
+.B selftest
+Check this install on this machine: signing, classification, a throwaway loopback TLS server probed with the real code, the legacy-TLS control, public-view refusals and external tools. Loopback only, writes nothing, sends nothing. Paste the output in a bug report.
+.TP
 .B scope consent \fIENTRY\fR
 Record who agreed to deep checks on a declared entry: the consenting person's name and email (\fB--person\fR, \fB--email\fR, optional \fB--note\fR; prompts when run in a terminal). The date is automatic. \fBhost\fR, \fBscan\fR, \fBweb\fR and \fBosint --probe\fR refuse a target without a record. The record is printed in the signed report. It is the operator's statement and is not verified.
 .TP

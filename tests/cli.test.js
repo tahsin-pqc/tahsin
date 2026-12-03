@@ -214,3 +214,14 @@ test('consent: deep commands refuse a declared entry that has no recorded consen
   const show = run(['scope', 'show', '--scope', sf]); assert.match(show.stdout, /Jo Smith/);
   const imp = run(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--out', 'noc.json']); assert.equal(imp.status === 0 || imp.status === 1, true, 'import contacts nothing and needs no consent');
 });
+
+test('selftest: runs loopback only, passes here, writes no file, and exits 0', () => {
+  const before = fs.readdirSync(tmp).length, r = run(['selftest']); assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /PASS  signing key and report signature/); assert.match(r.stdout, /PASS  TLS probe of the loopback server/); assert.doesNotMatch(r.stdout, /^FAIL/m); assert.equal(fs.readdirSync(tmp).length, before, 'selftest wrote a file');
+});
+
+test('built single file contains every cli/lib module (a missing one broke look and web in the bundle once)', () => {
+  const d = path.join(__dirname, '..', 'dist', 'pqcheck.js'); if (!fs.existsSync(d)) return;
+  const src = fs.readFileSync(d, 'utf8');
+  for (const f of fs.readdirSync(path.join(__dirname, '..', 'cli', 'lib'))) assert.ok(src.includes("__defs[\"lib/" + f.slice(0, -3) + "\"]") || src.includes('"lib/' + f.slice(0, -3) + '"'), f + ' missing from dist');
+});
