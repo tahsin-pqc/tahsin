@@ -82,3 +82,36 @@ t('toCBOM: empty analysis yields empty components array', () => {
 });
 
 console.log('exec-export:', n, 'tests passed');
+
+// The CBOM must be readable by a real CycloneDX consumer, not just shaped like one: every value in
+// an enum field has to be one the 1.6 schema allows, and a cipher suite has to be a protocol
+// component with a cipherSuites list. The full schema check was run against the official
+// bom-1.6.schema.json with ajv when this export was written; this test keeps the shape from drifting.
+t('toCBOM: enum values and structure follow CycloneDX 1.6', () => {
+  const PRIM = ['drbg', 'mac', 'block-cipher', 'stream-cipher', 'signature', 'hash', 'pke', 'xof', 'kdf', 'key-agree', 'kem', 'ae', 'combiner', 'other', 'unknown'];
+  const PROTO = ['tls', 'ssh', 'ipsec', 'ike', 'sstp', 'wpa', 'other', 'unknown'];
+  const AT = ['algorithm', 'certificate', 'protocol', 'related-crypto-material'];
+  const a = M.analyze.analyze({ sources: [{ label: 's', text: ['ECDHE-RSA-AES128-GCM-SHA256', 'RSA-2048', 'ML-KEM-768', 'ML-DSA-65', 'AES-256-GCM', 'SHA-256', 'TLSv1.2', 'rsaEncryption 2048'].join('\n') }] });
+  const d = JSON.parse(M.exporter.toCBOM(a, '2026-12-01'));
+  d.components.forEach(c => {
+    const cp = c.cryptoProperties;
+    assert.ok(AT.includes(cp.assetType), 'assetType in enum: ' + cp.assetType);
+    if (cp.assetType === 'algorithm') {
+      assert.ok(PRIM.includes(cp.algorithmProperties.primitive), 'primitive in enum: ' + cp.algorithmProperties.primitive);
+    }
+    if (cp.assetType === 'protocol') {
+      assert.ok(PROTO.includes(cp.protocolProperties.type), 'protocol type in enum');
+    }
+    assert.ok(Array.isArray(c.properties) && c.properties.some(p => p.name === 'tahsin:priority'), 'priority carried as a namespaced property');
+    c.properties.forEach(p => assert.ok(/^tahsin:/.test(p.name) && typeof p.value === 'string', 'property names are namespaced strings'));
+  });
+  const suite = d.components.find(c => /ECDHE-RSA-AES128/.test(c.name));
+  assert.strictEqual(suite.cryptoProperties.assetType, 'protocol', 'a cipher suite is a protocol component');
+  assert.deepStrictEqual(suite.cryptoProperties.protocolProperties.cipherSuites, [{ name: 'ECDHE-RSA-AES128-GCM-SHA256' }]);
+  const rsa = d.components.find(c => /^RSA-2048$/i.test(c.name));
+  assert.strictEqual(rsa.cryptoProperties.algorithmProperties.parameterSetIdentifier, '2048', 'key size read from the name');
+  const kem = d.components.find(c => /ML-KEM-768/i.test(c.name));
+  assert.strictEqual(kem.cryptoProperties.algorithmProperties.primitive, 'kem');
+  const cert = d.components.find(c => /rsaEncryption/i.test(c.name));
+  assert.strictEqual(cert.cryptoProperties.certificateProperties.certificateFormat, 'X.509');
+});
