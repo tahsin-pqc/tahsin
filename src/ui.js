@@ -438,7 +438,10 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
       const editable = g.status === 'vulnerable' || g.status === 'weak';
       return `<tr><td data-l="${lbl(0)}" dir="ltr" class="mono">${esc(shortName(g.text))}${g.count > 1 ? ' ×' + g.count : ''}</td><td data-l="${lbl(1)}">${esc(g.type)}</td><td data-l="${lbl(2)}">${esc((R.CLS[g.cls] || [g.cls, g.cls])[I()])}</td><td data-l="${lbl(3)}">${esc(g.src)}</td><td data-l="${lbl(4)}">${pill(R.SRCT[g.status] || ['—', '—', '#666'])}</td><td data-l="${lbl(5)}">${esc(g.cl)} ${T('سنة', 'y')}</td><td data-l="${lbl(6)}">${pill(R.PRN[g.pr] || R.PRN.none)}</td><td data-l="${lbl(7)}">${esc(migStatus(g)[I()])}</td></tr>` + (() => {
         const w = M.algoinfo && M.algoinfo.why ? M.algoinfo.why(g.text, lang, g.role) : null;
-        const why = g.prWhy ? `<div>${esc(g.prWhy[I()])}</div>` : '';
+        // The deterministic explanation (src/explain.js): a sentence in the row, expandable, in both
+        // languages. It carries the engine's own priority sentence (prWhy), so that is not printed twice.
+        const ex = M.explain ? M.explain.asset(g, last.st) : null;
+        const why = ex ? `<details class="ex"><summary>${I() === 0 ? ex.shortHtmlAr : ex.shortHtmlEn}</summary><p>${I() === 0 ? ex.htmlAr : ex.htmlEn}</p><p dir="${I() === 0 ? 'ltr' : 'rtl'}" lang="${I() === 0 ? 'en' : 'ar'}">${I() === 0 ? ex.htmlEn : ex.htmlAr}</p></details>` : (g.prWhy ? `<div>${esc(g.prWhy[I()])}</div>` : '');
         const gain = g.gain ? `<div class="gain"><b>${T('إن سقط هذا الأصل:', 'If this asset falls:')}</b> ${esc((g.gain[I() === 0 ? 'ar' : 'en'] || []).join(' · '))}</div>` : '';
         const edit = editable ? ctxBox(g) : '';
         if (!w && !why && !gain && !edit) return '';

@@ -2,11 +2,14 @@
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   const { csvCell } = M.util;
-  const COLS = ['asset', 'type', 'class', 'family', 'status', 'usage_role', 'role_source', 'source', 'count', 'priority', 'data_lifetime_years', 'confidentiality_lifetime_years', 'trust_lifetime_years', 'change_effort', 'context_source', 'exposure_year', 'migration_deadline_year', 'sensitivity', 'effort_person_days', 'locations'];
+  const COLS = ['asset', 'type', 'class', 'family', 'status', 'usage_role', 'role_source', 'source', 'count', 'priority', 'data_lifetime_years', 'confidentiality_lifetime_years', 'trust_lifetime_years', 'change_effort', 'context_source', 'exposure_year', 'migration_deadline_year', 'sensitivity', 'effort_person_days', 'locations', 'priority_explanation_en', 'priority_explanation_ar'];
+  // The explanation is a pure function of the asset row and the run's settings, so it is computed here
+  // and nowhere else: the CSV cell is the same string the table and the report print.
+  const exOf = (g, st) => (M.explain ? M.explain.asset(g, st) : { en: '', ar: '' });
   function toCSV(a) {
     const rows = [COLS.join(',')];
     const ctx = g => (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default';
-    a.list.forEach(g => rows.push([g.text, g.type, g.cls, g.family, g.status, g.role, g.roleSrc, g.src, g.count, g.pr, g.life, g.cl, g.tl, g.ce || '', ctx(g), g.expYear || '', g.expDeadline || '', g.sens, g.days, g.wheres.join(' | ')].map(csvCell).join(',')));
+    a.list.forEach(g => rows.push([g.text, g.type, g.cls, g.family, g.status, g.role, g.roleSrc, g.src, g.count, g.pr, g.life, g.cl, g.tl, g.ce || '', ctx(g), g.expYear || '', g.expDeadline || '', g.sens, g.days, g.wheres.join(' | '), exOf(g, a.st).en, exOf(g, a.st).ar].map(csvCell).join(',')));
     return '\ufeff' + rows.join('\r\n');
   }
   function toJSON(a, date) {
@@ -16,7 +19,7 @@
       summary: a.counts, progress_percent: a.progress, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
       inputs: a.srcInfo.map(x => ({ label: x.label, format: x.mode, bytes: x.bytes || null, sha256: x.sha256 || null, assets: x.n })),
       conflicts: (a.conflicts || []).map(c => ({ asset: c.asset, field: c.field, sources: c.sources, merged: false, values: c.rows })), mosca: a.mosca.scenarios, timeline: a.timeline ? { as_of_year: a.timeline.now, Z: a.timeline.Z, Y: a.timeline.Y, readable_from_year: a.timeline.machineYear, migration_deadline_year: a.timeline.deadlineYear, exposed_assets: a.timeline.exposed, total_assets: a.timeline.total } : null, plan: a.plan, notices: a.issues,
-      assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, priority_reason: g.prWhy ? g.prWhy : null, data_lifetime_years: g.life, confidentiality_lifetime_years: g.cl, trust_lifetime_years: g.tl, change_effort: g.ce || null, context_source: (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default', exposure_year: g.expYear || null, migration_deadline_year: g.expDeadline || null, adversary_gain: g.gain ? g.gain.en : null, adversary_gain_ar: g.gain ? g.gain.ar : null, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres }))
+      assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, priority_reason: g.prWhy ? g.prWhy : null, data_lifetime_years: g.life, confidentiality_lifetime_years: g.cl, trust_lifetime_years: g.tl, change_effort: g.ce || null, context_source: (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce)) ? 'user' : 'default', exposure_year: g.expYear || null, migration_deadline_year: g.expDeadline || null, adversary_gain: g.gain ? g.gain.en : null, adversary_gain_ar: g.gain ? g.gain.ar : null, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres, priority_explanation: exOf(g, a.st) }))
     }, null, 2);
   }
   // CycloneDX 1.6 CBOM export (roadmap phase 4.3). Every finding becomes one cryptographic-asset
