@@ -24,6 +24,7 @@ Usage: pqcheck <command> [options]
   export --to msf REPORT   write findings as a Metasploit resource script (--format rc|xml)
   scope add|show     manage the declaration of what you own (./pqcheck-scope.json)
   repo PATH          count RSA/ECDSA/ECDH/DH in a source tree (code vs tests, docs, data), file:line for each
+  report REPORT      render a signed report as one self-contained HTML page
   chain REPORT...    check that signed reports link into one unedited line (supersedes fingerprints)
   diff OLD NEW       what was added, removed or changed between two signed reports
   keygen             create an ML-DSA-65 signing key
@@ -103,6 +104,15 @@ async function main() {
       add.forEach(e => { if (!cur.entries.some(x => x.type === e.type && x.value === e.value)) cur.entries.push(e); }); cur.declared_at = new Date().toISOString(); fs.writeFileSync(f, JSON.stringify(cur, null, 2) + '\n'); console.log(f + ': ' + cur.entries.map(e => e.value).join(', ')); return; }
     if (sub === 'show') { if (!fs.existsSync(f)) die('no ' + f); const d = JSON.parse(fs.readFileSync(f, 'utf8')); console.log(d.entries.map(e => e.type.padEnd(7) + e.value).join('\n') + '\n' + d.statement); return; }
     die('usage: pqcheck scope add|show');
+  }
+  if (cmd === 'report') {
+    if (a.pos.length !== 1) die('usage: pqcheck report SIGNED_REPORT [--out report.html]');
+    let d; try { d = JSON.parse(fs.readFileSync(a.pos[0], 'utf8')); } catch (e) { die(a.pos[0] + ': cannot read as JSON'); }
+    const v = await R.verify(d, {}); if (!d.report) die('not a pqcheck signed report');
+    const out = a.one('out') || a.pos[0].replace(/\.json$/, '') + '.html';
+    fs.writeFileSync(out, require('./lib/render').html(d, v, require('./lib/chain').fingerprint(d.report)));
+    console.log('wrote ' + out + '  (one self-contained file, no scripts, nothing loaded from the network)\nsignature at render time: ' + (v.ok ? 'ok' : 'FAILED, and the page says so'));
+    if (!v.ok) process.exitCode = 3; return;
   }
   if (cmd === 'chain' || cmd === 'diff') {
     const CH = require('./lib/chain'), rd = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { die(f + ': cannot read as JSON'); } };

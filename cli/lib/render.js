@@ -1,0 +1,33 @@
+'use strict';
+// Render a signed report as one self-contained HTML file (no scripts, no external assets, nothing fetched) or plain text.
+// The renderer only re-displays fields that are in the signed report; it adds no numbers of its own.
+const e = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const CSS = 'body{font:15px/1.5 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#111}h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:2rem;border-bottom:1px solid #ccc}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;padding:.25rem .5rem;border-bottom:1px solid #ddd;vertical-align:top}code{font:13px ui-monospace,monospace;word-break:break-all}.ok{color:#0a6b2d;font-weight:600}.bad{color:#b00020;font-weight:700}.note{background:#f5f5f0;padding:.6rem .8rem;border-left:3px solid #888}';
+function html(doc, ver, fp) {
+  const r = doc.report, s = doc.signature, o = [];
+  const row = c => '<tr>' + c.map(x => '<td>' + x + '</td>').join('') + '</tr>';
+  o.push('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>pqcheck report ' + e(r.generated_at.slice(0, 10)) + '</title><style>' + CSS + '</style></head><body>');
+  o.push('<h1>Post-quantum readiness report</h1><p>' + e(r.generated_at) + ' &middot; pqcheck ' + e(r.tool.version) + ' &middot; operator ' + e(r.operator || 'not stated') + '</p>');
+  o.push('<h2>Signature, checked when this page was made</h2><p class="' + (ver.ok ? 'ok' : 'bad') + '">' + (ver.ok ? 'ML-DSA-65 signature verifies' : 'SIGNATURE DID NOT VERIFY: do not rely on this report') + '</p>');
+  o.push('<p>key_id <code>' + e(s.key_id) + '</code><br>report fingerprint (SHA-256 of canonical body) <code>' + e(fp) + '</code><br>supersedes <code>' + e(r.supersedes || 'none: first report in its chain') + '</code></p>');
+  o.push('<p class="note">The key is self-issued. The signature shows this file is unedited and was made by the holder of that key. Compare key_id with one you got from the operator by another route. It does not show the findings are true or that the operator owns the scope.</p>');
+  o.push('<h2>Scope</h2><p>' + e(r.scope && r.scope.entries ? r.scope.entries.map(x => x.value).join(', ') : '') + '</p><p>' + e(r.scope && r.scope.statement || '') + '</p>');
+  const c = r.summary.counts || {};
+  o.push('<h2>Summary</h2><p>' + ['total', 'vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].filter(k => k in c).map(k => e(k) + ' ' + e(c[k])).join(' &middot; ') + '<br>readiness ' + e(r.summary.readiness_percent) + '% &middot; overall risk ' + e(r.summary.risk_level) + '</p>');
+  o.push('<h2>Post-quantum handshake test</h2>');
+  if (r.pq_handshake && r.pq_handshake.length) { o.push('<table><tr><th>host</th><th>result</th></tr>' + r.pq_handshake.map(p => row([e(p.host + ':' + p.port), e(p.verdict)])).join('') + '</table><p class="note">This shows what the server chooses when offered a group. It does not show a key exchange completing: the probe holds no private half.</p>'); }
+  else o.push('<p>NOT PERFORMED in this run. Imported files show what a server negotiated, not whether it accepts a post-quantum-only offer.</p>');
+  o.push('<h2>Findings</h2><table><tr><th>pri</th><th>status</th><th>asset</th><th>type</th><th>where</th></tr>' + r.findings.map(f => row([e(f.priority), e(f.status), e(f.asset), e(f.type), e((f.where || []).join(', '))])).join('') + '</table>');
+  o.push('<h2>Exposure window</h2><p>' + e(r.exposure.method) + '</p>');
+  (r.exposure.hosts || []).forEach(h => {
+    o.push('<h3>' + e(h.host) + '</h3><p>X = ' + e(h.X_years) + ' years (' + e(h.X_source) + ')<br>Y = ' + e(h.Y_years) + ' years (' + e(h.Y_source) + ')</p><table><tr><th>scenario</th><th>Z</th><th>arithmetic</th><th></th></tr>' + h.scenarios.map(x => row([e(x.id), e(x.Z), e(x.arithmetic), x.exposed ? '<b class="bad">EXPOSED</b>' : 'ok'])).join('') + '</table>');
+    if ((h.resource_estimates || []).length) o.push('<table><tr><th>algorithm</th><th>logical qubits</th><th>Toffoli gates</th><th>note</th></tr>' + h.resource_estimates.map(x => row([e(x.key), e(x.logical_qubits), e(Number(x.toffoli_gates).toExponential(2)), e(x.interpolated ? 'interpolated' : 'table row') + ' (Roetteler et al. 2017, Table 2)'])).join('') + '</table>');
+    (h.not_known || []).forEach(n => o.push('<p>Not known: ' + e(n) + '</p>'));
+  });
+  o.push('<p>Z is a labelled scenario, not a forecast. Sources: ' + e(r.exposure.mosca_source) + '</p>');
+  o.push('<h2>Evidence used</h2><table><tr><th>source</th><th>kind</th><th>assets</th><th>sha256</th></tr>' + r.evidence.map(x => row([e(x.label), e(x.kind), e(x.assets), '<code>' + e(x.sha256 || '') + '</code>'])).join('') + '</table>');
+  o.push('<h2>Evidence not collected</h2>' + (r.evidence_missing.length ? '<ul>' + r.evidence_missing.map(m => '<li>' + e(m) + '</li>').join('') + '</ul><p>A missing source means that part of the picture is absent, not that it is clean.</p>' : '<p>none</p>'));
+  o.push('<h2>Limits</h2><ul>' + r.limits.map(m => '<li>' + e(m) + '</li>').join('') + '</ul></body></html>');
+  return o.join('\n');
+}
+module.exports = { html };

@@ -106,3 +106,10 @@ test('chain: three linked reports verify, a tampered or missing middle report br
   const b2 = run(['chain', 'c1.json', 'c3.json']); assert.equal(b2.status, 3); assert.match(b2.stdout, /not among the files given/);
   assert.match(run(['diff', 'c1.json', 'c2.json']).stdout, /supersedes old: yes/);
 });
+test('report: renders a self-contained page; a tampered report renders with a failure notice and exit 3', () => {
+  run(['import', fx('sslyze.json'), '--own', '127.0.0.1', '--out', 'rr.json']);
+  const r = run(['report', 'rr.json', '--out', 'rr.html']); assert.equal(r.status, 0);
+  const h = fs.readFileSync(path.join(tmp, 'rr.html'), 'utf8'); assert.match(h, /signature verifies/); assert.ok(!/<script|src=|href=/.test(h));
+  const d = readJson('rr.json'); d.report.operator = 'someone else'; fs.writeFileSync(path.join(tmp, 'rrt.json'), JSON.stringify(d));
+  const t = run(['report', 'rrt.json', '--out', 'rrt.html']); assert.equal(t.status, 3); assert.match(fs.readFileSync(path.join(tmp, 'rrt.html'), 'utf8'), /DID NOT VERIFY/);
+});
