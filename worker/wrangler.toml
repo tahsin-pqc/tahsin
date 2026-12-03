@@ -1,0 +1,10 @@
+# Tahsin TLS handshake probe - Cloudflare Worker configuration.
+# Deploying from the dashboard does not need this file; it is here for anyone who uses wrangler,
+# and it records the two settings the code depends on.
+name = "tahsin-handshake"
+main = "handshake.js"
+compatibility_date = "2026-01-01"
+# node:tls is only available with the Node compatibility flag.
+compatibility_flags = ["nodejs_compat"]
+
+# The worker reads no bindings, no KV, no secrets. Nothing to configure.
