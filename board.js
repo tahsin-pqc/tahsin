@@ -98,7 +98,7 @@ function board(M, sample) {
       sha256: sha256(Buffer.from(s.text, 'utf8')), bytes: Buffer.byteLength(s.text, 'utf8'),
       assets: a.srcInfo[i] ? a.srcInfo[i].n : null, mode: a.srcInfo[i] ? a.srcInfo[i].mode : '',
     })),
-    settings: { Z: a.st.Z, Y: a.st.Y, Zopt: a.st.Zopt, Zcons: a.st.Zcons, team: a.st.team, rate: a.st.rate, juris: a.st.juris },
+    settings: { now: a.st.now, Z: a.st.Z, Y: a.st.Y, Zopt: a.st.Zopt, Zcons: a.st.Zcons, team: a.st.team, rate: a.st.rate, juris: a.st.juris },
     engine: a.version.engine, rules: a.version.rules,
     counts: { total: c.total, raw: c.raw, vulnerable: c.vulnerable, weak: c.weak, review: c.review, ok: c.ok,
       pqc: c.pqc, hybrid: c.hybrid, P0: c.P0, P1: c.P1, P2: c.P2, P3: c.P3, R: c.R,

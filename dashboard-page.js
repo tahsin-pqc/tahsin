@@ -51,7 +51,7 @@ function rowsTable(b) {
 <label>${B('الحالة', 'Status')}<select><option value="" data-ar="الكل" data-en="All">الكل</option>${Object.keys(STATUS).map(k => `<option value="${k}" data-ar="${STATUS[k][0]}" data-en="${STATUS[k][1]}">${STATUS[k][0]}</option>`).join('')}</select></label>
 </div>
 <p class="muted fcount"></p>
-<div class="tw ranks"><table class="rank rt"><thead><tr><th>${B('الأصل', 'Asset')}</th><th>${B('الأولوية', 'Priority')}</th><th>${B('الحالة', 'Status')}</th><th>${B('العائلة', 'Family')}</th><th>${B('المصدر', 'Source')}</th><th>${B('سنة التعرّض', 'Exposure year')}</th><th>${B('تكرار', 'Seen')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+<div class="tw ranks"><table class="rank rt"><thead><tr><th>${B('الأصل', 'Asset')}</th><th>${B('الأولوية', 'Priority')}</th><th>${B('الحالة', 'Status')}</th><th>${B('العائلة', 'Family')}</th><th>${B('المصدر', 'Source')}</th><th>${B('سنة التعرّض', 'Exposure year')}</th><th>${B('تكرار', 'Seen')}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="muted">${B('سنة التعرّض في العمود = سنة الأساس + Z = ' + bdi(b.settings.now) + ' + ' + bdi(b.settings.Z) + ' = ' + bdi(b.settings.now + b.settings.Z) + '، أي العام الذي يفترض فيه الحساب حاسوبًا كمّيًا يكسر ما هو معرّض اليوم.', 'The exposure year column = base year + Z = ' + bdi(b.settings.now) + ' + ' + bdi(b.settings.Z) + ' = ' + bdi(b.settings.now + b.settings.Z) + ', the year the arithmetic assumes a quantum computer that breaks what is exposed today.')}</p>`;
 }
 
 function provenance(b) {
