@@ -37,7 +37,8 @@ function moscaStrip(b) {
   const sc = m.scenarios.map(s => `<div><b dir="ltr">${s.exposed} / ${s.total}</b><span>${B('Z = ' + bdi(s.Z) + (s.flag ? ' · معرّض' : ' · غير معرّض'), 'Z = ' + bdi(s.Z) + (s.flag ? ' · exposed' : ' · not exposed'))}</span></div>`).join('');
   return `<div class="mosca">
 <div><b dir="ltr">X = ${m.X} · Y = ${m.Y} · Z = ${m.Z}</b><span>${B('موسكا: أطول عمر بيانات ' + bdi(m.X) + ' + زمن الانتقال ' + bdi(m.Y) + (m.exposed ? ' &gt; ' : ' ≤ ') + 'Z = ' + bdi(m.Z), 'Mosca: longest data lifetime ' + bdi(m.X) + ' + migration time ' + bdi(m.Y) + (m.exposed ? ' &gt; ' : ' ≤ ') + 'Z = ' + bdi(m.Z))}</span></div>
-${sc}</div>`;
+${sc}
+<p class="muted small moscanote">${B('رقم «معرّضة» في الأعلى هو الحالة المركزية وحدها: يعدّ أصول موسكا التي يتجاوز مجموعها Z = ' + bdi(m.Z) + '. كل صف هنا يعيد العدّ على Z آخر (' + m.scenarios.map(function (s) { return bdi(s.Z); }).join(' · ') + ') وعلى أصول موسكا فقط، ولذلك يختلف العدد من صف إلى صف.', 'The Exposed figure above is the central case alone: it counts the Mosca assets whose sum passes Z = ' + bdi(m.Z) + '. Each row here recounts at a different Z (' + m.scenarios.map(function (s) { return bdi(s.Z); }).join(' · ') + ') and over the Mosca assets only, which is why the count differs from row to row.')}</p></div>`;
 }
 
 function rowsTable(b) {
