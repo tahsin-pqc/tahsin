@@ -1,6 +1,6 @@
 // Adds a Content-Security-Policy meta tag (script hashes for every inline script) and a no-referrer policy.
 // GitHub Pages cannot send HTTP headers, so a meta CSP is the available mechanism (frame-ancestors is not supported in meta).
-const crypto = require('crypto');
+const crypto = require('crypto'), fs = require('fs');
 module.exports = function addCsp(html, opts) {
   opts = opts || {};
   const hashes = [];
@@ -11,7 +11,15 @@ module.exports = function addCsp(html, opts) {
     if (attrs && /\ssrc=/i.test(attrs)) { external = true; return m; }
     hashes.push("'sha256-" + crypto.createHash('sha256').update(body, 'utf8').digest('base64') + "'"); return m;
   });
-  const scriptSrc = [external ? "'self'" : null].concat(hashes).filter(Boolean).join(' ') || "'none'";
+  // An external script is pinned by its own bytes: sha384 over the file, on the tag and in script-src,
+  // so a swapped file on the same origin is refused. 'self' stays as the fallback the reviewer asked for.
+  const sri = [];
+  html = html.replace(/<script\s+src="([^"]+)"\s*><\/script>/g, (m, src) => {
+    const h = 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(src)).digest('base64');
+    sri.push("'" + h + "'");
+    return '<script src="' + src + '" integrity="' + h + '"></script>';
+  });
+  const scriptSrc = (external ? ["'self'"] : []).concat(sri, hashes).join(' ') || "'none'";
   const csp = ["default-src 'none'", 'script-src ' + scriptSrc, "style-src 'self' 'unsafe-inline'", "font-src 'self'",
     "img-src 'self' data:", "connect-src " + (opts.connect && opts.connect.length ? opts.connect.join(' ') : "'none'"), "form-action 'none'", "base-uri " + (opts.base ? "'self'" : "'none'"), "object-src 'none'"].join('; ');
   const tag = '<meta http-equiv="Content-Security-Policy" content="' + csp + '"><meta name="referrer" content="no-referrer">';

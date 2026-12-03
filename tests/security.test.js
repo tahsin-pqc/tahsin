@@ -85,3 +85,24 @@ test('every built page carries a CSP whose script hashes match its inline script
     for (const s of h.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)) assert.ok(m[1].includes("'sha256-" + crypto.createHash('sha256').update(s[1], 'utf8').digest('base64') + "'"), f + ' script hash missing');
   }
 });
+
+test('every external script is pinned by an integrity hash that the page admits', () => {
+  const crypto = require('node:crypto');
+  const pages = fs.readdirSync(root).filter(f => f.endsWith('.html'));
+  let seen = 0;
+  for (const f of pages) {
+    const html = fs.readFileSync(path.join(root, f), 'utf8');
+    const csp = (html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
+    const srcs = html.match(/<script\s+src="[^"]+"[^>]*>/g) || [];
+    for (const tag of srcs) {
+      seen++;
+      const src = /src="([^"]+)"/.exec(tag)[1];
+      const int = /integrity="(sha384-[^"]+)"/.exec(tag);
+      assert.ok(int, f + ': ' + src + ' has no integrity attribute');
+      const want = 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(path.join(root, src))).digest('base64');
+      assert.equal(int[1], want, f + ': ' + src + ' integrity does not match the file bytes');
+      assert.ok(csp.includes("'" + int[1] + "'"), f + ': ' + src + ' hash is not in script-src');
+    }
+  }
+  assert.ok(seen >= 5, 'expected the pages to load external scripts, found ' + seen);
+});

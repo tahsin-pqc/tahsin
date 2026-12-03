@@ -41,13 +41,24 @@ function check(file) {
     const list = (/script-src ([^;]*)/.exec(csp[1]) || [, ''])[1].trim().split(/\s+/).filter(Boolean);
     const want = new Set([...seen].map(sha));
     const bare = list.map(x => x.replace(/^'|'$/g, ''));
-    const has = new Set(bare.filter(x => x !== 'self' && x !== 'none'));
+    // sha384 entries are subresource-integrity pins for external scripts, not inline-script hashes
+    const sri = new Set(bare.filter(x => x.startsWith('sha384-')));
+    const has = new Set(bare.filter(x => x !== 'self' && x !== 'none' && !x.startsWith('sha384-')));
     const missing = [...want].filter(h => !has.has(h));
     const extra = [...has].filter(h => !want.has(h));
     if (missing.length) problems.push('the CSP is missing the hash of ' + missing.length + ' inline script(s), so the menu or the file labels never run');
     if (extra.length) problems.push('the CSP lists ' + extra.length + ' hash(es) no inline script on the page matches');
     const external = /<script[^>]*\ssrc=/.test(s);
     if (external && !bare.includes('self')) problems.push("the page loads src/ scripts but script-src has no 'self'");
+    // every external script is pinned by its own bytes, and the pin is admitted by the CSP
+    const crypto = require('crypto');
+    (s.match(/<script\s+src="[^"]+"[^>]*>/g) || []).forEach(tag => {
+      const src = /src="([^"]+)"/.exec(tag)[1], int = /integrity="(sha384-[^"]+)"/.exec(tag);
+      if (!int) return problems.push(src + ' is loaded without an integrity hash');
+      const want = 'sha384-' + crypto.createHash('sha384').update(require('fs').readFileSync(src)).digest('base64');
+      if (int[1] !== want) problems.push(src + ' has an integrity hash that does not match the file');
+      if (!sri.has(int[1].replace(/^sha384-/, 'sha384-'))) problems.push(src + ' integrity hash is not in script-src');
+    });
     if (!external && bare.includes('self')) problems.push("script-src allows 'self' but the page loads no external script");
   }
   return problems;
