@@ -625,7 +625,7 @@ console.log('generated', Object.keys(PAGES).join(', '));
 
 const MAP = ['index.html', 'dashboard.html', 'sql.html', 'tools.html', 'verify.html', 'quantum.html', 'domain.html', 'docs.html',
   'checklist.html', 'playbook.html', 'glossary.html', 'faq.html', 'i18n.html', 'trust.html', 'developers.html',
-  'api.html', 'privacy.html', 'terms.html', 'copyright.html', 'sitemap.html', 'services.html', 'island.html',
+  'api.html', 'privacy.html', 'terms.html', 'copyright.html', 'sitemap.html', 'services.html', 'island.html', 'faest/', 'attestation/', 'simulator/',
   'pqcheck.html', 'deep.html', 'commitment.html', 'disclosure.html', 'scan-diff.html', 'migration-plan.html', 'evidence-pack.html', 'readiness-badge.html'];
 fs.writeFileSync('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
