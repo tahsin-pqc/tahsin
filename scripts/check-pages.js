@@ -43,9 +43,11 @@ function check(file) {
   const s = fs.readFileSync(file, 'utf8');
   const base = path.basename(file);
   if (NAV_PAGES.includes(base)) {
-    const nav = /<nav>[\s\S]*?<\/nav>(?:<script>[\s\S]*?<\/script>)*/.exec(s);
+    // navHtml() emits the skip link in front of the nav, so the compared region starts there; a page
+    // that kept an older skip link (or none) shows up as a mismatch, which is what we want to catch.
+    const nav = /(?:<a class="skip" href="#main">[\s\S]*?<\/a>)*\s*<nav>[\s\S]*?<\/nav>(?:<script>[\s\S]*?<\/script>)*/.exec(s);
     if (!nav) problems.push('no <nav> block');
-    else if (nav[0] !== navHtml(base)) problems.push('the nav block is not what nav.js emits (stale or duplicated menu script)');
+    else if (nav[0].replace(/^\s+/, '') !== navHtml(base)) problems.push('the nav block is not what nav.js emits (stale or duplicated menu script)');
     const foot = /<footer>[\s\S]*?<\/footer>/.exec(s);
     if (!foot) problems.push('no <footer> block');
     else if (foot[0] !== footerHtml(base)) problems.push('the footer is not the shared sitemap footer from nav.js');

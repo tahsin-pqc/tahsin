@@ -42,7 +42,7 @@ ${navHtml("index.html", true)}
 <div class="trust"><span><span class="ar">مجاني بالكامل</span><span class="en">Completely free</span></span><span><span class="ar">بلا حساب ولا تسجيل</span><span class="en">No account, no signup</span></span><span><span class="ar">بياناتك لا تغادر المتصفح</span><span class="en">Your data stays in the browser</span></span><span><span class="ar">كل بند تنظيمي بحالة تحقق</span><span class="en">Every regulation item carries a verification status</span></span></div><div class="facts"><div><b>7</b><span class="ar">جهات تنظيمية متتبَّعة</span><span class="en">jurisdictions tracked</span></div><div><b>9</b><span class="ar">أنواع مدخلات</span><span class="en">input types</span></div><div><b>2</b><span class="ar">لغتان للتقرير</span><span class="en">report languages</span></div><div><b>0</b><span class="ar">تكلفة</span><span class="en">cost</span></div></div>
 </div></header>
 
-${TPL}
+<main id="main" class="home">${TPL}</main>
 ${footerHtml("index.html", HASH)}
 
 <script>window.SAMPLES=${JSON.stringify({cbom:s1,scan:s2}).replace(/</g,"\\u003c")};</script>

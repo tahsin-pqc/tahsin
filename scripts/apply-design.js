@@ -18,7 +18,9 @@ for (const f of process.argv.slice(2)) {
     for (const [a, b] of REPL) own = own.split(a).join(b);
     return designLink() + (own ? '<style>' + own + '</style>' : '');
   });
-  s = s.replace(/<nav>[\s\S]*?<\/nav>/, navHtml(f));
+  // Replace any skip links already in front of the nav together with the nav, so re-running this
+  // script cannot stack a second one (navHtml emits exactly one).
+  s = s.replace(/(?:<a class="skip" href="#main">[\s\S]*?<\/a>)*\s*<nav>[\s\S]*?<\/nav>/, navHtml(f));
   // The footer is the shared sitemap footer from nav.js, so a page that adds a link never keeps a stale copy.
   s = s.replace(/<footer>[\s\S]*?<\/footer>/, footerHtml(f));
   // navHtml() carries the menu and file-label scripts. A page that kept its own copy would run them

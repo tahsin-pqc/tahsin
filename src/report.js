@@ -6,9 +6,9 @@
   const needAr = n => n === 1 ? 'يحتاج' : 'تحتاج';
   const needEn = n => n === 1 ? 'needs' : 'need';
   const { esc, shortName } = M.util, { REG, NIST, CHECKED } = M.regs, P = M.core;
-  const ST = { verified: ['موثّق من النص الرسمي', 'Verified from official text', '#2e7d32'], partial: ['موثّق جزئيًا', 'Partly verified', '#a68a00'], unverified: ['غير موثّق', 'Unverified', '#b3261e'] };
-  const SRCT = { vulnerable: ['ضعيف أمام الكمّي', 'Quantum-vulnerable', '#c2570c'], weak: ['مكسور/متقادم اليوم', 'Broken/obsolete today', '#b3261e'], review: ['للمراجعة', 'Needs review', '#a68a00'], ok: ['سليم', 'OK', '#2e7d32'], pqc: ['مقاوم للكمّي', 'Post-quantum', '#1b6ec2'], hybrid: ['هجين', 'Hybrid', '#1b6ec2'] };
-  const PRN = { P0: ['P0 الآن', 'P0 Now', '#b3261e'], P1: ['P1 عاجل', 'P1 Urgent', '#c2570c'], P2: ['P2 مخطط', 'P2 Planned', '#a68a00'], P3: ['P3 لاحقًا', 'P3 Later', '#6b6b6b'], R: ['مراجعة', 'Review', '#a68a00'], M: ['مراجعة دورية', 'Periodic review', '#1b6ec2'], none: ['—', '—', '#7a7a7a'] };
+  const ST = { verified: ['موثّق من النص الرسمي', 'Verified from official text', '#2e7d32'], partial: ['موثّق جزئيًا', 'Partly verified', '#8a6f00'], unverified: ['غير موثّق', 'Unverified', '#b3261e'] };
+  const SRCT = { vulnerable: ['ضعيف أمام الكمّي', 'Quantum-vulnerable', '#c2570c'], weak: ['مكسور/متقادم اليوم', 'Broken/obsolete today', '#b3261e'], review: ['للمراجعة', 'Needs review', '#8a6f00'], ok: ['سليم', 'OK', '#2e7d32'], pqc: ['مقاوم للكمّي', 'Post-quantum', '#1b6ec2'], hybrid: ['هجين', 'Hybrid', '#1b6ec2'] };
+  const PRN = { P0: ['P0 الآن', 'P0 Now', '#b3261e'], P1: ['P1 عاجل', 'P1 Urgent', '#c2570c'], P2: ['P2 مخطط', 'P2 Planned', '#8a6f00'], P3: ['P3 لاحقًا', 'P3 Later', '#6b6b6b'], R: ['مراجعة', 'Review', '#8a6f00'], M: ['مراجعة دورية', 'Periodic review', '#1b6ec2'], none: ['—', '—', '#7a7a7a'] };
 
 const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-vulnerable'], broken: ['مكسور', 'broken'], deprecated: ['متقادم', 'deprecated'], classical: ['كلاسيكي (غير مقيَّم كمّيًا)', 'classical (not a PQC claim)'], pqc: ['مقاوم للكمّي', 'PQC'], hybrid: ['هجين', 'hybrid'], unknown: ['غير معروف', 'unknown'] };
   const ROLE = { sig: ['توقيع', 'signature'], conf: ['تبادل مفاتيح/تشفير', 'key exchange/encryption'], unknown: ['الدور غير معروف', 'role unknown'] };
@@ -98,7 +98,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
   }
   function report(a, lang, date) {
     const ar = lang === 'ar', T = (x, y) => ar ? x : y, I = k => ar ? 0 : 1; const st = a.st, c = a.counts, m = a.mosca;
-    const col = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' }[a.level];
+    const col = { critical: '#b3261e', high: '#c2570c', medium: '#8a6f00', low: '#2e7d32', none: '#666' }[a.level];
     const lv = { none: T('لا بيانات', 'No data'), low: T('منخفض', 'Low'), medium: T('متوسط', 'Medium'), high: T('مرتفع', 'High'), critical: T('حرج', 'Critical') }[a.level];
     const pill = (arr) => `<span class="pill" style="background:${arr[2]}">${arr[I()]}</span>`;
     let h = `<article class="rep" dir="${ar ? 'rtl' : 'ltr'}" lang="${lang}">`;
@@ -225,7 +225,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     const one = (lg) => {
       const ar = lg === 'ar', T = (x, y) => ar ? x : y, I = () => ar ? 0 : 1;
       const c = a.counts, m = a.mosca;
-      const col = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' }[a.level];
+      const col = { critical: '#b3261e', high: '#c2570c', medium: '#8a6f00', low: '#2e7d32', none: '#666' }[a.level];
       const lv = { none: T('لا بيانات', 'No data'), low: T('منخفض', 'Low'), medium: T('متوسط', 'Medium'), high: T('مرتفع', 'High'), critical: T('حرج', 'Critical') }[a.level];
       const kpi = (v, l, cls) => `<div class="k"><b${cls ? ` class="${cls}"` : ''}>${v}</b><span>${l}</span></div>`;
       const top = a.list.slice(0, 5).map(g => `<tr><td>${esc(g.pr)}</td><td dir="ltr">${esc(g.text)}</td><td>${esc(g.src)}</td><td>${esc((SRCT[g.status] || [])[I()] || g.status)}</td><td>${esc(g.rules && g.rules[0] ? g.rules[0].fix[ar ? 1 : 0] : '')}</td></tr>`).join('');

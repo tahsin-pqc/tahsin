@@ -5,7 +5,7 @@ img,svg{max-width:100%}
 .stepper{display:flex;gap:8px;align-items:center;margin:0 0 22px;flex-wrap:wrap}
 .stepper button{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px;font:inherit;cursor:pointer;color:var(--mut);min-height:44px;transition:all .2s}
 .stepper button b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--bg2);font-size:.85rem;color:var(--mut)}
-.stepper button.on{border-color:var(--acc);color:var(--ink);box-shadow:0 0 0 3px rgba(242,106,27,.12)}.stepper button.on b{background:var(--acc);color:#fff}
+.stepper button.on{border-color:var(--acc);color:var(--ink);box-shadow:0 0 0 3px rgba(242,106,27,.12)}.stepper button.on b{background:var(--acc);color:#0b1324}
 .stepper button.done b{background:var(--dark);color:#fff}
 .stepper .ln{flex:1;height:2px;background:var(--line);min-width:16px}
 .pgbar{height:5px;border-radius:9px;background:var(--line);overflow:hidden;margin:0 0 20px}.pgbar i{display:block;height:100%;width:33%;background:var(--acc);border-radius:9px;transition:width .35s}
@@ -17,7 +17,7 @@ img,svg{max-width:100%}
 .drop p{margin:6px 0;color:var(--mut)}.drop .btn{margin-top:6px}
 .nav2{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;justify-content:space-between}
 .tip{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);color:var(--mut);font-size:.72rem;font-weight:700;cursor:help;position:relative;margin-inline-start:6px;vertical-align:middle;padding:0;font-family:var(--fb)}
-.tip:hover,.tip:focus,.tip.open{background:var(--acc);color:#fff;border-color:var(--acc);outline:0}
+.tip:hover,.tip:focus,.tip.open{background:var(--acc);color:#0b1324;border-color:var(--acc);outline:0}
 .tipbox{position:fixed;z-index:60;max-width:min(320px,calc(100vw - 24px));background:var(--dark);color:#e8eef6;border-radius:12px;padding:12px 14px;font-size:.85rem;line-height:1.6;box-shadow:0 14px 34px -10px rgba(0,0,0,.5);display:none}
 .alert{border-radius:12px;padding:10px 14px;margin:10px 0;font-size:.9rem;border:1px solid}
 .alert.err{background:rgba(214,72,60,.14);border-color:rgba(214,72,60,.45);color:#ffb0a6}.alert.warn{background:rgba(226,168,46,.14);border-color:rgba(226,168,46,.42);color:#ffd79a}.alert.ok{background:rgba(72,168,112,.14);border-color:rgba(72,168,112,.42);color:#9fe0b8}

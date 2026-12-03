@@ -16,7 +16,7 @@ const GROUPS = [
   ['الأداة والعمل', 'Tool and work', [
     ['index.html', 'الأداة', 'Tool'], ['dashboard.html', 'اللوحة', 'Dashboard'], ['sql.html', 'وحدة SQL', 'SQL console'], ['tools.html', 'الأدوات', 'Tools'],
     ['services.html', 'الخدمات', 'Services'], ['verify.html', 'التحقق', 'Verify'], ['quantum.html', 'محاكي Shor', 'Shor demo']]],
-  ['الوحدات الستّ', 'The six modules', [
+  ['الوحدات', 'Modules', [
     ['commitment.html', 'الالتزام الموقّع', 'Signed commitment'], ['disclosure.html', 'الإفصاح الانتقائي', 'Selective disclosure'],
     ['scan-diff.html', 'مقارنة الفحص', 'Scan diff'], ['migration-plan.html', 'خطة الترحيل', 'Migration plan'],
     ['evidence-pack.html', 'حزمة الأدلة', 'Evidence pack'], ['readiness-badge.html', 'شارة الجاهزية', 'Readiness badge']]],
@@ -34,8 +34,8 @@ const FILE_JS = `<script>(function(){function name(el){var f=el.files,i,n=[];if(
 const MENU_JS = `<script>(function(){var b=document.getElementById('mbtn'),p=document.getElementById('mpanel');if(!b||!p)return;function set(o){p.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');}function close(){set(false);}b.addEventListener('click',function(e){e.stopPropagation();set(!p.classList.contains('open'));});document.addEventListener('click',function(e){if(p.classList.contains('open')&&!p.contains(e.target)&&e.target!==b&&!b.contains(e.target))close();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&p.classList.contains('open')){close();b.focus();}});p.querySelectorAll('a').forEach(function(a){a.addEventListener('click',close);});})()</script>`;
 function navHtml(file, langIds) {
   const id = (x) => langIds ? ` id="l${x}"` : '';
-  const groups = GROUPS.map(g => `<div class="mg"><b>${B(g[0], g[1])}</b>${g[2].map(n => `<a${n[0] === file ? ' class="on"' : ''} href="${n[0]}">${B(n[1], n[2])}</a>`).join('')}</div>`).join('');
-  return `<nav><div class="wrap"><a class="logo" href="index.html">${MARK}<span class="lgtxt"><span class="lgw">Tahsin · تحصين</span><span class="lgn ar">تحصين</span><span class="lgn en">Tahsin</span><small>${B('جاهزية التشفير الكمّي', 'Quantum readiness')}</small></span></a>` +
+  const groups = GROUPS.map(g => `<div class="mg"><b>${B(g[0], g[1])}</b>${g[2].map(n => `<a${n[0] === file ? ' class="on" aria-current="page"' : ''} href="${n[0]}">${B(n[1], n[2])}</a>`).join('')}</div>`).join('');
+  return `<a class="skip" href="#main">${B('تجاوز إلى المحتوى', 'Skip to content')}</a><nav><div class="wrap"><a class="logo" href="index.html">${MARK}<span class="lgtxt"><span class="lgw">Tahsin · تحصين</span><span class="lgn ar">تحصين</span><span class="lgn en">Tahsin</span><small>${B('جاهزية التشفير الكمّي', 'Quantum readiness')}</small></span></a>` +
     `<button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="mpanel" aria-label="القائمة Menu"><span class="mico"><span class="mbar"></span><span class="mbar"></span><span class="mbar"></span></span><span class="msr">${B('القائمة', 'Menu')}</span></button>` +
     `<span class="sp"></span><div class="lang"><button class="lba"${id('ar')} data-l="ar">عربي</button><button class="lbe"${id('en')} data-l="en">English</button></div>` +
     `<div class="mpanel" id="mpanel" role="dialog" aria-label="القائمة Menu"><div class="mpanel-in">${groups}</div></div></div></nav>${MENU_JS}${FILE_JS}`;

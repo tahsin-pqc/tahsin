@@ -1,5 +1,5 @@
 /* Component library for the generated pages (verify seal, Shor demo, dashboard, tool index). Tokens only; shared parts are in design.css. */
-.qctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 16px}.qctl label{font-weight:700}.qctl input{width:96px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;direction:ltr}.qb{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}.qb.ghost{background:rgba(255,255,255,.08);color:var(--ink);padding:9px 14px}.run{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.run h3{margin:0 0 6px;font-size:1rem}.res{font-size:1.2rem}.note{background:rgba(242,106,27,.10);border:1px solid rgba(242,106,27,.42);border-radius:10px;padding:10px 14px}.tw{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:start;vertical-align:top}th{background:rgba(255,255,255,.05);font-weight:600}
+.qctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 16px}.qctl label{font-weight:700}.qctl input{width:96px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;direction:ltr}.qb{background:var(--acc);color:#0b1324;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}.qb.ghost{background:rgba(255,255,255,.08);color:var(--ink);padding:9px 14px}.run{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.run h3{margin:0 0 6px;font-size:1rem}.res{font-size:1.2rem}.note{background:rgba(242,106,27,.10);border:1px solid rgba(242,106,27,.42);border-radius:10px;padding:10px 14px}.tw{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:start;vertical-align:top}th{background:rgba(255,255,255,.05);font-weight:600}
 .qihw{background:var(--surf2);border-radius:18px;padding:18px 20px;color:#fff;margin:14px 0;box-shadow:var(--sh)}.qihw h3{color:#fff;margin:18px 0 8px;font-size:1rem}.qihw p{color:var(--ink)}.qihw a{color:var(--acc2)}.qihw table{color:var(--ink)}.qihw table td:nth-child(-n+4){white-space:nowrap}.qihw th{background:rgba(255,255,255,.07);color:#fff;border-color:rgba(255,255,255,.12)}.qihw td{border-color:rgba(255,255,255,.1)}.qihw-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.qibadge{display:inline-flex;align-items:center;gap:8px;background:rgba(242,106,27,.16);border:1px solid rgba(242,106,27,.45);color:var(--acc2);font-size:.78rem;font-weight:600;padding:4px 12px;border-radius:999px}.qibadge:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}.qimeta{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:14px 0 12px;width:100%}.qimeta>div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px}.qimeta b{display:block;font-family:Inter,ui-monospace,monospace;font-size:1.02rem;color:#fff;line-height:1.3}.qimeta span{font-size:.72rem;color:var(--mut)}.qifig{margin:10px 0 4px}.qifig figcaption{color:var(--mut);font-size:.78rem;margin-top:8px}.qistats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 2px}.qistat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 14px;min-width:92px}.qistat b{display:block;font-size:1.15rem;color:#fff;line-height:1.3}.qistat span{font-size:.72rem;color:var(--mut)}.qistat.good b{color:#8ad9a4}.qistat.bad{border-color:rgba(242,106,27,.4)}.qistat.bad b{color:var(--acc2)}.qicredit{border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:14px;padding:16px 18px;background:rgba(255,255,255,.04);margin:16px 0 6px}.qicredit .qch{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);margin-bottom:8px}.qicredit .qch svg{width:22px;height:22px;flex:none;stroke:var(--acc);fill:none}.qicredit p{color:var(--ink);margin:0 0 8px;font-size:.95rem}.qichips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:10px 0 0}.qichips li{font-size:.76rem;background:rgba(255,255,255,.07);border-radius:999px;padding:3px 11px;color:var(--mut)}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:center;margin:8px 0 4px}
 @media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
@@ -45,7 +45,8 @@ svg.seal{width:min(72vw,380px);height:auto;overflow:visible}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:6px 0 18px}
 .kpi{background:var(--surf2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .kpi.hot{border-color:rgba(242,106,27,.55);box-shadow:inset 0 0 0 1px rgba(242,106,27,.12)}
-.kpi span.k{display:block;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.kpi span.k{display:block;font-size:.74rem;color:var(--mut)}
+body[data-lang=en] .kpi span.k{letter-spacing:.06em;text-transform:uppercase}
 .kpi b{display:block;font-size:2rem;line-height:1.15;margin:6px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .kpi span.u{display:block;font-size:.78rem;color:var(--mut)}
 .kpi.hot b{color:var(--acc2)}
@@ -70,7 +71,8 @@ svg.seal{width:min(72vw,380px);height:auto;overflow:visible}
 .filters select{width:100%;margin-top:4px;background:var(--surf2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:.86rem}
 table.rank{width:100%;min-width:520px;border-collapse:collapse;font-size:.86rem}
 .tw.ranks{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table.rank th{background:transparent;text-align:start;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--line)}
+table.rank th{background:transparent;text-align:start;font-size:.72rem;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--line)}
+body[data-lang=en] table.rank th{letter-spacing:.05em;text-transform:uppercase}
 table.rank td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums}
 table.rank tr:last-child td{border-bottom:0}
 .pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.72rem;border:1px solid}
@@ -91,14 +93,13 @@ table.rank tr:last-child td{border-bottom:0}
 .ring{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:2 5}
 .seg path{fill:rgba(242,106,27,.16);stroke:var(--acc);stroke-opacity:.55;stroke-width:1;transition:fill .18s ease,stroke-opacity .18s ease}
 .fp text{font:600 13px var(--fm);letter-spacing:.14em;fill:var(--ink);direction:ltr;unicode-bidi:isolate}
-.fp .lbl{font:400 10.5px system-ui,sans-serif;letter-spacing:.04em;fill:var(--mut);direction:rtl;unicode-bidi:isolate}
+.fp .lbl{font:400 10.5px system-ui,sans-serif;letter-spacing:normal;fill:var(--mut);direction:rtl;unicode-bidi:isolate}
 .drop{display:block;border:1px dashed var(--line);border-radius:12px;padding:16px;text-align:center;cursor:pointer;background:var(--surf2)}
 .drop.over{border-color:var(--acc2);background:var(--accbg)}
-.altbody button{justify-self:start;font:600 .82rem var(--fb);padding:8px 14px;border-radius:var(--r-sm);border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+.altbody button{justify-self:start;font:600 .82rem var(--fb);padding:8px 14px;border-radius:var(--r-sm);border:1px solid var(--acc);background:var(--acc);color:#0b1324;cursor:pointer}
 .altbody button:hover{background:var(--acc2);color:#1a1006}
 @media(prefers-reduced-motion:reduce){.seg path,.fp,.tear{transition:none}}
 
-/* native file inputs keep the browser's own button width; keep them inside their field on narrow screens */
 /* native file inputs keep the browser's own button width; keep them inside their field on narrow screens */
 input[type=file]{max-width:100%;min-width:0}
 
@@ -131,7 +132,14 @@ input[type=file]{max-width:100%;min-width:0}
 .sqlstat b{color:var(--ink);font-variant-numeric:tabular-nums}
 .sqlchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .sqlerr{margin:12px 0 0;border:1px solid #7a2f22;background:#2a1512;color:#ffd0c4;border-radius:12px;padding:10px 12px;font-size:.86rem;line-height:1.7}
-.btn.off,.btn[disabled]{opacity:.5;cursor:not-allowed}
+/* .btn.off and .btn[disabled] take the opaque treatment from design.css: at opacity .5 the label read
+   at 2.58:1 on the surface, so the disabled state is drawn instead of faded. */
+.btn.off,.btn[disabled]{cursor:not-allowed}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 #tables .rank td:first-child{white-space:nowrap}
 #tables .rank td:nth-child(2){overflow-wrap:anywhere}
+
+/* The rank table stacks like every other table on a phone instead of scrolling sideways. Scoped to a
+   table that actually stacks (.rt): without the :has() guard, an unstacked rank table would spill out
+   of the page instead of scrolling inside its box, and browsers without :has() keep the scroll. */
+@media(max-width:640px){.tw.ranks:has(> table.rank.rt){overflow:visible}table.rank.rt{min-width:0}}

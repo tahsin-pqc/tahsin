@@ -467,7 +467,7 @@ ${require("./integrity").cssLink()}${require("./integrity").designLink()}${p.sty
 </head><body data-lang="ar" data-t-ar="${p.t[0]} | تحصين" data-t-en="${p.t[1]} | Tahsin">
 ${navHtml(file)}
 <header class="hero"><div class="wrap"><div class="ic" aria-hidden="true">${p.icon}</div><h1>${B(p.t[0], p.t[1])}</h1><p>${B(p.lead[0], p.lead[1])}</p></div></header>
-<div class="wrap layout${file === '404.html' ? ' one' : ''}">${file === '404.html' ? '' : `<aside class="toc"><b>${B('في هذه الصفحة', 'On this page')}</b>${toc}</aside>`}<main>${secs.join('')}</main></div>
+<div class="wrap layout${file === '404.html' ? ' one' : ''}">${file === '404.html' ? '' : `<aside class="toc"><b>${B('في هذه الصفحة', 'On this page')}</b>${toc}</aside>`}<main id="main">${secs.join('')}</main></div>
 ${footerHtml(file)}
 <script>${JS}</script>${(p.scripts || []).map(src => '<script src="' + src + '"></script>').join('')}${(p.extraScripts || []).map(x => '<script>' + x + '</script>').join('')}${p.script ? '<script>' + p.script + '</script>' : ''}</body></html>`;
 }

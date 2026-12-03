@@ -20,7 +20,9 @@ function build() {
 
   // Shared menu: nav.js emits the nav plus its own inline scripts, so replacing the whole region
   // (nav and any copies of the menu script after it) leaves exactly one of each.
-  const navRe = /<nav>[\s\S]*?<\/nav>(?:\s*<script(?:\s[^>]*)?>[\s\S]*?<\/script>)*/;
+  // Any skip links already sitting in front of the nav are part of the region: navHtml emits one,
+  // and replacing only the <nav> would stack a new one on every run.
+  const navRe = /(?:<a class="skip" href="#main">[\s\S]*?<\/a>)*\s*<nav>[\s\S]*?<\/nav>(?:\s*<script(?:\s[^>]*)?>[\s\S]*?<\/script>)*/;
   if (!navRe.test(s)) throw new Error('migration-plan.html: no <nav> block found');
   s = s.replace(navRe, () => navHtml('migration-plan.html'));
 

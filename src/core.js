@@ -295,8 +295,8 @@
 
   function reportHTML(a, lang, date) {
     const t = T[lang], c = a.counts;
-    const col = { critical: '#b3261e', high: '#c2570c', medium: '#a68a00', low: '#2e7d32', none: '#666' }[a.level];
-    const stc = { vulnerable: '#c2570c', weak: '#b3261e', review: '#a68a00', ok: '#2e7d32', pqc: '#1b6ec2', hybrid: '#1b6ec2' };
+    const col = { critical: '#b3261e', high: '#c2570c', medium: '#8a6f00', low: '#2e7d32', none: '#666' }[a.level];
+    const stc = { vulnerable: '#c2570c', weak: '#b3261e', review: '#8a6f00', ok: '#2e7d32', pqc: '#1b6ec2', hybrid: '#1b6ec2' };
     let h = `<div class="rep" dir="${t.dir}" lang="${lang}"><h1>${t.title}</h1><p class="muted">${t.gen}: ${esc(date)}</p>`;
     h += `<div class="cards"><div class="card"><b style="color:${col}">${a.ready == null ? '—' : a.ready + '%'}</b><span>${t.score}</span></div><div class="card"><b>${c.total}</b><span>${t.assets}</span></div><div class="card"><b style="color:${col}">${t.levels[a.level]}</b><span>${t.level}</span></div></div>`;
     h += `<h2>${t.sum}</h2><ul>` + ['vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].map(s => `<li><span class="dot" style="background:${stc[s]}"></span>${t.st[s]}: <b>${c[s]}</b></li>`).join('') + '</ul>';
