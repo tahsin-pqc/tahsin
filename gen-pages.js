@@ -4,6 +4,8 @@ const cp = require('child_process');
 const REPO = 'https://github.com/tahsin-pqc/tahsin';
 const MARK = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg>';
 const { navHtml, footerHtml } = require('./nav.js');
+const DASH = require('./dashboard-page.js');
+const BOARDS = require('./board.js').boards();
 const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
 const code = s => `<pre dir="ltr"><code>${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>`;
 const c = s => `<code dir="ltr">${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
@@ -70,66 +72,31 @@ function social(file, title, desc) {
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(title)}"><meta name="twitter:description" content="${e(desc)}"><meta name="twitter:image" content="${img}">`;
 }
 const VERIFYPAGE = require('./verify-page.js');
+const SQLPAGE = require('./sql-page.js');
 const PAGES = {
   'dashboard.html': {
     t: ['لوحة الجاهزية', 'Readiness dashboard'],
-    lead: ['أرقام المؤسسة في شاشة واحدة: ما تملكه، وما هو معرّض، وما تبدأ به غدًا. الأرقام أدناه نموذجية ومعلَّمة بذلك.',
-      'The institution in one screen: what you hold, what is exposed, and what to start with tomorrow. The numbers below are a sample and are labelled as one.'],
+    lead: ['أرقام المؤسسة في شاشة واحدة: ما تملكه، وما هو معرّض، وما تبدأ به غدًا. كل رقم هنا خرجه محرّك الأداة نفسه على مجموعة بيانات نموذجية معلَّمة، لا رقم مكتوب بيد.',
+      "The institution in one screen: what you hold, what is exposed, and what to start with tomorrow. Every number is the tool engine's own output over a labelled sample dataset, not a typed figure."],
     icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
-    body: [
-      sec('board', 'اللوحة', 'The board', `
-<span class="sample">${B('أرقام نموذجية من مجموعة مرفقة للتجربة، وليست فحصًا حقيقيًا لشبكة أحد. حين تُحمّل ملفاتك في <a href="index.html">الأداة</a> ترى أرقامك أنت هناك.', "Sample numbers from a bundled demo set, not a real scan of anyone's network. Load your own files in <a href='index.html'>the tool</a> and you see your own numbers there.")}</span>
-<div class="kpis">
-<div class="kpi"><span class="k">${B('الأصول المقيَّمة', 'Assets assessed')}</span><b>420</b><span class="u">${B('نقاط TLS وSSH وX.509', 'TLS, SSH and X.509 endpoints')}</span></div>
-<div class="kpi hot"><span class="k">${B('المعرّضة', 'Exposed')}</span><b>67</b><span class="u">${B('P1 وP2 بلا إصلاح بعد', 'P1 and P2 still open')}</span></div>
-<div class="kpi"><span class="k">${B('جاهزية ML-KEM-768', 'ML-KEM-768 ready')}</span><b>84.0%</b><div class="bar"><i style="width:84%"></i></div><span class="u">${B('353 من 420 أصلًا', '353 of 420 assets')}</span></div>
-<div class="kpi"><span class="k">${B('آخر فحص', 'Last scan')}</span><b dir="ltr" style="font-size:1.35rem">2 Dec 2026</b><span class="u" dir="ltr">sha256:9f84c…12a</span></div>
-</div>
-<div class="donutwrap">
-<svg class="donut" viewBox="0 0 140 140" role="img" aria-label="توزيع الأولويات / priority distribution">
-<g transform="rotate(-90 70 70)">
-<circle class="d0" cx="70" cy="70" r="54"></circle>
-<circle class="d1" cx="70" cy="70" r="54" stroke-dasharray="9.84 329.45" stroke-dashoffset="0"></circle>
-<circle class="d2" cx="70" cy="70" r="54" stroke-dasharray="44.45 294.84" stroke-dashoffset="-9.84"></circle>
-<circle class="d3" cx="70" cy="70" r="54" stroke-dasharray="113 226.29" stroke-dashoffset="-54.29"></circle>
-<circle class="d4" cx="70" cy="70" r="54" stroke-dasharray="172 167.29" stroke-dashoffset="-167.29"></circle>
-</g>
-<text class="dn" x="70" y="66">420</text><text class="dl ar" x="70" y="84">أصلًا</text><text class="dl en" x="70" y="84">assets</text>
-</svg>
-<div class="legend">
-<div><span class="dot" style="background:#f26a1b"></span><span>P1 · ${B('حرج', 'Critical')}</span><b>12</b><span>2.9% · ${B('فورًا', 'immediate')}</span></div>
-<div><span class="dot" style="background:#e08a4a"></span><span>P2 · ${B('مرتفع', 'High')}</span><b>55</b><span>13.1% · 2026-2027</span></div>
-<div><span class="dot" style="background:#8fa8cf"></span><span>P3 · ${B('هجين', 'Hybrid')}</span><b>140</b><span>33.3% · ${B('انتقال', 'transition')}</span></div>
-<div><span class="dot" style="background:#3f5578"></span><span>P4 · ${B('جاهز', 'Ready')}</span><b>213</b><span>50.7% · ML-KEM-768</span></div>
-</div>
-</div>
-<div class="filters">
-<label>${B('الأولوية', 'Priority')}<select id="fp"><option value="">الكل / All</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select></label>
-<label>${B('الخوارزمية', 'Algorithm')}<select id="fa"><option value="">الكل / All</option><option>SHA1</option><option>RSA</option><option>ECDHE</option><option>SSH</option></select></label>
-<label>${B('سنة التعرّض', 'Exposure year')}<select id="fy"><option value="">الكل / All</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option></select></label>
-</div>
-<p class="muted" id="fcount">${B('يُعرض 8 من 8 صفوف نموذجية', 'Showing 8 of 8 sample rows')}</p>
-<div class="tw ranks"><table class="rank"><thead><tr><th>${B('الأصل', 'Asset')}</th><th>${B('الخوارزمية', 'Algorithm')}</th><th>${B('الأولوية', 'Priority')}</th><th>${B('سنة التعرّض', 'Exposure year')}</th><th>${B('الحالة', 'Status')}</th></tr></thead><tbody id="rows">
-<tr data-p="P1" data-a="SHA1" data-y="2026"><td dir="ltr">swift-gw-01.bank.internal</td><td dir="ltr">SHA1-RSA</td><td><span class="pill p1">P1</span></td><td dir="ltr">2026</td><td><span class="ar">معرّض</span><span class="en">Exposed</span></td></tr>
-<tr data-p="P1" data-a="RSA" data-y="2026"><td dir="ltr">iso20022-rtgs-edge.bank.internal</td><td dir="ltr">RSA-2048</td><td><span class="pill p1">P1</span></td><td dir="ltr">2026</td><td><span class="ar">معرّض</span><span class="en">Exposed</span></td></tr>
-<tr data-p="P1" data-a="RSA" data-y="2027"><td dir="ltr">card-auth-hsm-02.bank.internal</td><td dir="ltr">RSA-2048</td><td><span class="pill p1">P1</span></td><td dir="ltr">2027</td><td><span class="ar">قيد الهجرة</span><span class="en">Migrating</span></td></tr>
-<tr data-p="P2" data-a="ECDHE" data-y="2027"><td dir="ltr">fx-settlement-api.bank.internal</td><td dir="ltr">ECDHE-P256</td><td><span class="pill p2">P2</span></td><td dir="ltr">2027</td><td><span class="ar">معرّض</span><span class="en">Exposed</span></td></tr>
-<tr data-p="P2" data-a="SSH" data-y="2027"><td dir="ltr">core-ledger-ssh-01.bank.internal</td><td dir="ltr">SSH-RSA</td><td><span class="pill p2">P2</span></td><td dir="ltr">2027</td><td><span class="ar">قيد الهجرة</span><span class="en">Migrating</span></td></tr>
-<tr data-p="P2" data-a="ECDHE" data-y="2028"><td dir="ltr">openbanking-mtls-01.bank.internal</td><td dir="ltr">ECDHE-P256</td><td><span class="pill p2">P2</span></td><td dir="ltr">2028</td><td><span class="ar">مجدول</span><span class="en">Scheduled</span></td></tr>
-<tr data-p="P3" data-a="ECDHE" data-y="2028"><td dir="ltr">atm-switch-gw.bank.internal</td><td dir="ltr">ECDHE-P256</td><td><span class="pill p3">P3</span></td><td dir="ltr">2028</td><td><span class="ar">مجدول</span><span class="en">Scheduled</span></td></tr>
-<tr data-p="P4" data-a="RSA" data-y="2029"><td dir="ltr">treasury-portal.bank.internal</td><td dir="ltr">RSA-2048</td><td><span class="pill p4">P4</span></td><td dir="ltr">2029</td><td><span class="ar">مجدول</span><span class="en">Scheduled</span></td></tr>
-</tbody></table></div>
-<p class="muted">${B('الترتيب هنا لأغراض العرض. الترتيب الحقيقي يأتي من الأداة: الأولوية ثم أقرب سنة تعرّض، ومعه سطر السبب.', 'The order here is for display. The real ranking comes from the tool: priority, then the earliest exposure year, with the reason line beside it.')}</p>`),
-      sec('how', 'من أين تأتي هذه الأرقام', 'Where these numbers come from', UL([
-        ['<b>نموذج.</b> الصفوف والأعداد في هذه الصفحة مكتوبة في ملف الصفحة نفسه، لا تأتي من فحص. لا توجد هنا أي قراءة لشبكتك ولا أي طلب شبكة.', '<b>A sample.</b> The rows and counts on this page are written into the page file itself; they do not come from a scan. Nothing here reads your network or makes a network request.'],
-        ['<b>أرقامك.</b> افتح <a href="index.html">الأداة</a> وحمّل مخرجات ماسحاتك: تحصل على الأولويات نفسها محسوبة من أصولك، مع سطر سبب لكل أصل وتصدير قابل للطباعة.', '<b>Your numbers.</b> Open <a href="index.html">the tool</a> and load your scanner output: the same priorities, computed from your own assets, with a reason line for each and a printable export.'],
-        ['<b>ما لا تعرضه اللوحة.</b> لا تجمع هذه الصفحة بيانات ولا تحفظها ولا ترسلها؛ ولا تعرف من زارها. وهي لا تقول إن مؤسسة ما جاهزة، ولا تقارنك بغيرك.', '<b>What the board does not do.</b> This page collects nothing, stores nothing and sends nothing, and it does not know who visited. It does not say an institution is ready, and it does not compare you with anyone else.'],
-      ])),
-    ],
-    script: `(function(){var f=document.getElementById('fp'),a=document.getElementById('fa'),y=document.getElementById('fy'),rows=[].slice.call(document.querySelectorAll('#rows tr')),c=document.getElementById('fcount');
-function run(){var n=0;rows.forEach(function(r){var ok=(!f.value||r.dataset.p===f.value)&&(!a.value||r.dataset.a===a.value)&&(!y.value||r.dataset.y===y.value);r.style.display=ok?'':'none';if(ok)n++;});
-var ar=document.body.dataset.lang==='ar';c.textContent=ar?('يُعرض '+n+' من '+rows.length+' صفوف نموذجية'):('Showing '+n+' of '+rows.length+' sample rows');}
-[f,a,y].forEach(function(s){s.addEventListener('change',run)});run();})();`,
+    body: DASH.bodyHtml(BOARDS),
+    // ECharts is inlined rather than linked: csp.js refuses a <script src> outright and
+    // tests/security.test.js requires every built page to carry only inline scripts, so the
+    // library is pinned by the same script-src sha256 as every other inline block on the page.
+    extraScripts: [fs.readFileSync('vendor/echarts/echarts.min.js', 'utf8').replace(/<\/script/g, '<\\/script')],
+    script: DASH.pageScript(BOARDS),
+  },
+  'sql.html': {
+    t: ['وحدة استعلام SQL', 'SQL console'],
+    lead: ['اسأل بيانات التقييم بلغة SQL داخل متصفحك: الجداول ناتج المحرّك نفسه الذي ترسم منه اللوحة، والوحدة تقرأ فقط ولا تكتب.',
+      "Query the assessment data in SQL, in your browser: the tables are the same engine output the dashboard draws, and the console reads only, it cannot write."],
+    icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>',
+    body: SQLPAGE.bodyHtml(BOARDS),
+    script: SQLPAGE.pageScript(BOARDS),
+    // sql.js compiles WebAssembly (needs 'wasm-unsafe-eval') and runs in a worker (needs worker-src).
+    // Both are on this page only; every other page keeps hashes-only script-src.
+    cspScript: ["'wasm-unsafe-eval'"],
+    cspWorker: true,
   },
   'tools.html': {
     t: ['الأدوات', 'Tools'],
@@ -494,12 +461,12 @@ ${navHtml(file)}
 <header class="hero"><div class="wrap"><div class="ic" aria-hidden="true">${p.icon}</div><h1>${B(p.t[0], p.t[1])}</h1><p>${B(p.lead[0], p.lead[1])}</p></div></header>
 <div class="wrap layout${file === '404.html' ? ' one' : ''}">${file === '404.html' ? '' : `<aside class="toc"><b>${B('في هذه الصفحة', 'On this page')}</b>${toc}</aside>`}<main>${secs.join('')}</main></div>
 ${footerHtml(file)}
-<script>${JS}</script>${(p.scripts || []).map(src => '<script src="' + src + '"></script>').join('')}${p.script ? '<script>' + p.script + '</script>' : ''}</body></html>`;
+<script>${JS}</script>${(p.scripts || []).map(src => '<script src="' + src + '"></script>').join('')}${(p.extraScripts || []).map(x => '<script>' + x + '</script>').join('')}${p.script ? '<script>' + p.script + '</script>' : ''}</body></html>`;
 }
-for (const f of Object.keys(PAGES)) fs.writeFileSync(f, require('./csp.js')(page(f, PAGES[f]), { base: f === '404.html' }));
+for (const f of Object.keys(PAGES)) fs.writeFileSync(f, require('./csp.js')(page(f, PAGES[f]), { base: f === '404.html', scriptExtra: PAGES[f].cspScript, worker: PAGES[f].cspWorker }));
 console.log('generated', Object.keys(PAGES).join(', '));
 
-const MAP = ['index.html', 'dashboard.html', 'tools.html', 'verify.html', 'quantum.html', 'docs.html',
+const MAP = ['index.html', 'dashboard.html', 'sql.html', 'tools.html', 'verify.html', 'quantum.html', 'docs.html',
   'checklist.html', 'playbook.html', 'glossary.html', 'faq.html', 'trust.html', 'developers.html',
   'api.html', 'privacy.html', 'terms.html', 'copyright.html', 'sitemap.html', 'services.html',
   'commitment.html', 'disclosure.html', 'scan-diff.html', 'migration-plan.html', 'evidence-pack.html', 'readiness-badge.html'];

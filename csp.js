@@ -19,9 +19,13 @@ module.exports = function addCsp(html, opts) {
     sri.push("'" + h + "'");
     return '<script src="' + src + '" integrity="' + h + '"></script>';
   });
-  const scriptSrc = (external ? ["'self'"] : []).concat(sri, hashes).join(' ') || "'none'";
-  const csp = ["default-src 'none'", 'script-src ' + scriptSrc, "style-src 'self' 'unsafe-inline'", "font-src 'self'",
-    "img-src 'self' data:", "connect-src " + (opts.connect && opts.connect.length ? opts.connect.join(' ') : "'none'"), "form-action 'none'", "base-uri " + (opts.base ? "'self'" : "'none'"), "object-src 'none'"].join('; ');
+  // A page that compiles WebAssembly needs 'wasm-unsafe-eval' in script-src, and a page that starts a
+  // worker needs worker-src 'self' (worker-src falls back to script-src, which here holds only hashes).
+  // Both are opt-in per page, so the pages that need neither keep the tighter policy.
+  const extra = (opts.scriptExtra && opts.scriptExtra.length) ? opts.scriptExtra : [];
+  const scriptSrc = (external ? ["'self'"] : []).concat(sri, hashes, extra).join(' ') || "'none'";
+  const csp = ["default-src 'none'", 'script-src ' + scriptSrc, opts.worker ? "worker-src 'self'" : null, "style-src 'self' 'unsafe-inline'", "font-src 'self'",
+    "img-src 'self' data:", "connect-src " + (opts.connect && opts.connect.length ? opts.connect.join(' ') : "'none'"), "form-action 'none'", "base-uri " + (opts.base ? "'self'" : "'none'"), "object-src 'none'"].filter(Boolean).join('; ');
   const tag = '<meta http-equiv="Content-Security-Policy" content="' + csp + '"><meta name="referrer" content="no-referrer">';
   return html.replace(/<meta charset="utf-8">/, m => m + tag);
 };

@@ -3,7 +3,7 @@
 // after adding or editing a tool page:   node scripts/apply-design.js commitment.html scan-diff.html ...
 // What stays in the page's own <style> is only what is specific to that page, and it must use the tokens in design.css.
 const fs = require('fs');
-const { navHtml } = require('../nav.js');
+const { navHtml, footerHtml } = require('../nav.js');
 const { designLink } = require('../integrity.js');
 const OLD = new Set(fs.readFileSync(__dirname + '/old-shared.css', 'utf8').split('\n'));
 // page-level button/field rules that fought the shared ones (a second orange, different radii and heights)
@@ -19,6 +19,8 @@ for (const f of process.argv.slice(2)) {
     return designLink() + (own ? '<style>' + own + '</style>' : '');
   });
   s = s.replace(/<nav>[\s\S]*?<\/nav>/, navHtml(f));
+  // The footer is the shared sitemap footer from nav.js, so a page that adds a link never keeps a stale copy.
+  s = s.replace(/<footer>[\s\S]*?<\/footer>/, footerHtml(f));
   // navHtml() carries the menu and file-label scripts. A page that kept its own copy would run them
   // twice, and a click handler bound twice toggles the panel twice: it never opens. Drop repeats.
   const seen = new Set();

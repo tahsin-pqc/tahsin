@@ -41,11 +41,13 @@ function check(file) {
     const list = (/script-src ([^;]*)/.exec(csp[1]) || [, ''])[1].trim().split(/\s+/).filter(Boolean);
     const want = new Set([...seen].map(sha));
     const bare = list.map(x => x.replace(/^'|'$/g, ''));
-    // sha384 entries are subresource-integrity pins for external scripts, not inline-script hashes
+    // script-src may carry keywords that are not hashes ('wasm-unsafe-eval', 'unsafe-inline', a nonce
+    // source) and sha384 pins for external scripts. Only real hash tokens are compared with the page's
+    // inline scripts, and an sha384 pin is checked against the file it names, not against a script body.
     const sri = new Set(bare.filter(x => x.startsWith('sha384-')));
-    const has = new Set(bare.filter(x => x !== 'self' && x !== 'none' && !x.startsWith('sha384-')));
+    const has = new Set(bare.filter(x => /^sha(256|384|512)-/.test(x)));
     const missing = [...want].filter(h => !has.has(h));
-    const extra = [...has].filter(h => !want.has(h));
+    const extra = [...has].filter(h => !want.has(h) && !sri.has(h));
     if (missing.length) problems.push('the CSP is missing the hash of ' + missing.length + ' inline script(s), so the menu or the file labels never run');
     if (extra.length) problems.push('the CSP lists ' + extra.length + ' hash(es) no inline script on the page matches');
     const external = /<script[^>]*\ssrc=/.test(s);

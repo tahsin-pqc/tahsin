@@ -99,6 +99,39 @@ table.rank tr:last-child td{border-bottom:0}
 @media(prefers-reduced-motion:reduce){.seg path,.fp,.tear{transition:none}}
 
 /* native file inputs keep the browser's own button width; keep them inside their field on narrow screens */
-input[type=file]{max-width:100
 /* native file inputs keep the browser's own button width; keep them inside their field on narrow screens */
 input[type=file]{max-width:100%;min-width:0}
+
+/* Readiness dashboard: the board is drawn by ECharts from engine output (dashboard-page.js). */
+.chartsample{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chartsample .smp{background:var(--surf2);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-pill);padding:7px 14px;font:inherit;font-size:.84rem;cursor:pointer}
+.chartsample .smp.on{border-color:var(--accline);background:var(--accbg);color:var(--acc2)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin:10px 0 6px}
+.chart{background:var(--surf2);border:1px solid var(--line);border-radius:14px;padding:10px 12px 6px}
+.chart h3{font-size:.84rem;font-weight:600;color:var(--ink);margin:2px 0 4px}
+.chart .cv{height:230px;width:100%}
+.mosca{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 16px}
+.mosca>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surf2)}
+.mosca b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.mosca span{display:block;font-size:.74rem;color:var(--mut);margin-top:2px}
+.prov{font-size:.82rem;color:var(--mut);line-height:1.75}
+.prov code{font-family:var(--fm);font-size:.76rem;overflow-wrap:anywhere;color:var(--dim)}
+
+/* The asset table carries seven columns; on the dashboard the type is one step smaller so a laptop
+   shows the source column without a horizontal scroll. */
+#assets .rank th,#assets .rank td{padding:7px 8px;font-size:.79rem}
+#assets .rank td:first-child{white-space:normal;word-break:break-word;min-width:150px}
+
+/* SQL console: one textarea, a run button, the result table, and a refusal that says why. */
+.sqlbox{background:var(--surf2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.sqlbox textarea{width:100%;box-sizing:border-box;background:#0b1626;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:var(--fm);font-size:.84rem;line-height:1.6;resize:vertical;min-height:92px}
+.sqlbox textarea:focus{outline:2px solid var(--accline);outline-offset:1px}
+.sqlrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.sqlstat{font-size:.8rem;color:var(--mut)}
+.sqlstat b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sqlchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sqlerr{margin:12px 0 0;border:1px solid #7a2f22;background:#2a1512;color:#ffd0c4;border-radius:12px;padding:10px 12px;font-size:.86rem;line-height:1.7}
+.btn.off,.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+#tables .rank td:first-child{white-space:nowrap}
+#tables .rank td:nth-child(2){overflow-wrap:anywhere}

@@ -1,0 +1,67 @@
+// The dashboard must not be a second source of truth. Every number it shows comes from board.js,
+// which runs the same src/ modules the tool runs; this test re-runs that engine and fails when the
+// page and the engine drift, and fails when the page stops being a pure function of engine output.
+const test = require('node:test'), assert = require('node:assert');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync } = require('child_process');
+const root = path.join(__dirname, '..');
+const { boards } = require(path.join(root, 'board.js'));
+const DASH = require(path.join(root, 'dashboard-page.js'));
+const html = fs.readFileSync(path.join(root, 'dashboard.html'), 'utf8');
+
+test('the page body is exactly what the engine output renders to', () => {
+  assert.ok(html.includes(DASH.bodyHtml(boards())), 'dashboard.html body does not match bodyHtml(boards())');
+});
+
+test('the page script is exactly what the engine output renders to', () => {
+  assert.ok(html.includes(DASH.pageScript(boards())), 'dashboard.html script does not match pageScript(boards())');
+});
+
+test('both samples are present, the small one first and selected by default', () => {
+  const b = boards();
+  assert.strictEqual(b.length, 2);
+  assert.strictEqual(b[0].key, 'small');
+  assert.strictEqual(b[1].key, 'bank');
+  assert.ok(html.includes('class="smp on" data-key="small"'), 'the small sample is not the default');
+});
+
+test('the generated bank sample is byte-for-byte reproducible', () => {
+  const r = spawnSync(process.execPath, ['scripts/make-sample-bank.js', '--check'], { cwd: root, encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, 'scripts/make-sample-bank.js --check failed: ' + (r.stderr || r.stdout));
+});
+
+test('the bank sample still holds the few hundred assets it was built to hold', () => {
+  const bank = boards()[1];
+  assert.strictEqual(bank.counts.total, 312);
+  assert.ok(bank.families.length >= 8, 'the bank sample should exercise most algorithm families');
+});
+
+test('the asset table lists every engine row and nothing else', () => {
+  const b = boards();
+  const rows = (html.match(/<tr data-p=/g) || []).length;
+  assert.strictEqual(rows, b[0].rows.length + b[1].rows.length);
+  for (const board of b) {
+    for (const r of board.rows) assert.ok(html.includes('<td dir="ltr">' + r.t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</td>'), 'missing row ' + r.t);
+  }
+});
+
+test('changing the engine output changes the page: no figure is typed into the template', () => {
+  const b = boards();
+  const before = DASH.bodyHtml(b);
+  b[0].counts.P0 += 7; b[0].counts.total += 7; b[0].days += 1; b[0].progress = 41;
+  const after = DASH.bodyHtml(b);
+  assert.notStrictEqual(before, after, 'bodyHtml ignored a change in engine output');
+  assert.ok(after.includes('41%'), 'the readiness figure did not follow the engine');
+  assert.ok(!before.includes('41%'), 'the readiness figure was already in the page before the change');
+});
+
+test('the inlined ECharts file is the vendored one, and its hash is in script-src', () => {
+  const lib = fs.readFileSync(path.join(root, 'vendor/echarts/echarts.min.js'));
+  const sha = crypto.createHash('sha256').update(lib).digest('base64');
+  assert.ok(html.includes('sha256-' + sha), 'the vendored ECharts hash is not pinned in script-src');
+  assert.ok(html.includes(lib.toString('utf8').slice(0, 400)), 'the vendored ECharts file is not the one inlined');
+});
+
+test('the page never fetches: no chart, table or sample loads data at runtime', () => {
+  assert.ok(/connect-src 'none'/.test(html), 'the dashboard CSP must keep connect-src none');
+  assert.ok(!/fetch\(|XMLHttpRequest|import\(/.test(DASH.pageScript(boards())), 'the dashboard script must not load anything');
+});
