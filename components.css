@@ -71,6 +71,9 @@ body[data-lang=en] .kpi span.k{letter-spacing:.06em;text-transform:uppercase}
 .filters select{width:100%;margin-top:4px;background:var(--surf2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:.86rem}
 table.rank{width:100%;min-width:520px;border-collapse:collapse;font-size:.86rem}
 .tw.ranks{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* Path-step tables (4 short columns) were 350px wide inside a 313px box at 360: the mono hash
+   cells could not shrink. Let their content break so the table fits the box instead of scrolling. */
+.tw.ranks table.rank td.mono{overflow-wrap:anywhere}
 table.rank th{background:transparent;text-align:start;font-size:.72rem;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--line)}
 body[data-lang=en] table.rank th{letter-spacing:.05em;text-transform:uppercase}
 table.rank td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums}
