@@ -19,7 +19,14 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const problems = [];
 
-const pages = fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && f !== 'tpl-main.html').sort();
+const pages = fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && f !== 'tpl-main.html').sort()
+  // A hand-written page in its own directory that opts into the layer is checked like any other page.
+  // A tool page that carries no runtime of its own is not: it names no key, and the layer never
+  // claims it.
+  .concat(fs.readdirSync(ROOT, { withFileTypes: true })
+    .filter(d => d.isDirectory() && !d.name.startsWith('.') && d.name !== 'node_modules')
+    .map(d => d.name + '/index.html')
+    .filter(f => fs.existsSync(path.join(ROOT, f)) && fs.readFileSync(path.join(ROOT, f), 'utf8').includes('window.TahsinI18n')));
 const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/en.json'), 'utf8')).strings;
 const ar = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/ar.json'), 'utf8')).strings;
 
@@ -46,6 +53,13 @@ for (const f of pages) {
     used.add(m[1]);
     if (en[m[1]] == null) problems.push(f + ': key ' + m[1] + ' is missing from i18n/en.json');
     if (ar[m[1]] == null) problems.push(f + ': key ' + m[1] + ' is missing from i18n/ar.json');
+  }
+  // A page that renders its own blocks names its keys in the #kmap block it reads at runtime.
+  const kmap = /<script type="application\/json" id="kmap">([\s\S]*?)<\/script>/.exec(html);
+  if (kmap) for (const m of kmap[1].matchAll(/:"(k[A-Za-z0-9_-]{12,})"/g)) {
+    used.add(m[1]);
+    if (en[m[1]] == null) problems.push(f + ': key ' + m[1] + ' (from #kmap) is missing from i18n/en.json');
+    if (ar[m[1]] == null) problems.push(f + ': key ' + m[1] + ' (from #kmap) is missing from i18n/ar.json');
   }
 }
 

@@ -219,12 +219,34 @@ function i18nify(html, opts) {
   return stampCsp(html);
 }
 
+// Every page the layer keys: the generated and hand-written pages at the root, plus a hand-written
+// page that lives in its own directory (island/index.html) and carries the runtime. A tool page with
+// no runtime of its own is not in this list: it never named a key.
+function pagesWithKeys() {
+  const out = fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && f !== 'tpl-main.html');
+  for (const d of fs.readdirSync(ROOT, { withFileTypes: true })) {
+    if (!d.isDirectory() || d.name.startsWith('.') || d.name === 'node_modules') continue;
+    const f = path.join(d.name, 'index.html');
+    if (fs.existsSync(path.join(ROOT, f)) && fs.readFileSync(path.join(ROOT, f), 'utf8').includes('window.TahsinI18n')) out.push(f);
+  }
+  return out;
+}
+// A page that renders its own blocks names its keys in the #kmap JSON block it reads at runtime, so
+// the strings are in use even though no element carries data-i18n for them.
+function keysInPage(html) {
+  const keys = new Set();
+  for (const m of html.matchAll(/data-i18n(?:-ph|-tip|-title)?="(k[A-Za-z0-9_-]+)"/g)) keys.add(m[1]);
+  const km = /<script type="application\/json" id="kmap">([\s\S]*?)<\/script>/.exec(html);
+  if (km) for (const m of km[1].matchAll(/:"(k[A-Za-z0-9_-]{12,})"/g)) keys.add(m[1]);
+  return keys;
+}
+
 function prune() {
   const { en, ar } = store();
   const used = new Set();
-  for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && f !== 'tpl-main.html')) {
+  for (const f of pagesWithKeys()) {
     const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
-    for (const m of html.matchAll(/data-i18n(?:-ph|-tip|-title)?="(k[A-Za-z0-9_-]+)"/g)) used.add(m[1]);
+    for (const k of keysInPage(html)) used.add(k);
   }
   let dropped = 0;
   for (const k of Object.keys(en.strings)) if (!used.has(k)) { delete en.strings[k]; delete ar.strings[k]; dropped++; }
@@ -245,4 +267,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { i18nify, i18nFragment, stampCsp, prune, writeManifest, addPair, store, flush };
+module.exports = { i18nify, i18nFragment, stampCsp, prune, writeManifest, addPair, store, flush, pagesWithKeys, keysInPage };
