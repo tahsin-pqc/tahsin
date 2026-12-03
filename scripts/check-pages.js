@@ -33,8 +33,15 @@ const sha = b => 'sha256-' + crypto.createHash('sha256').update(b, 'utf8').diges
 const sri = f => 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(f)).digest('base64');
 
 function inlineScripts(html) {
+  // Executable inline scripts only. A <script type="application/json"> block is data the page reads
+  // (the language layer keeps a page's keys in one), never executed, so it needs no CSP hash: the
+  // browser does not apply script-src to it, and requiring one here reported a page as stale when its
+  // only "missing" script was that block.
   const out = [];
-  html.replace(/<script(?![^>]*\ssrc=)(?:\s[^>]*)?>([\s\S]*?)<\/script>/g, (m, body) => { out.push(body); return m; });
+  html.replace(/<script(?![^>]*\ssrc=)(\s[^>]*)?>([\s\S]*?)<\/script>/g, (m, attrs, body) => {
+    if (attrs && /\btype\s*=\s*["'](?!text\/javascript|module|application\/javascript)/i.test(attrs)) return m;
+    out.push(body); return m;
+  });
   return out;
 }
 

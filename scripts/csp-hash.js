@@ -4,7 +4,12 @@ const fs = require('fs'), crypto = require('crypto');
 for (const f of process.argv.slice(2)) {
   let s = fs.readFileSync(f, 'utf8');
   const hashes = [];
-  s.replace(/<script>([\s\S]*?)<\/script>/g, (m, body) => { hashes.push("'sha256-" + crypto.createHash('sha256').update(body, 'utf8').digest('base64') + "'"); return m; });
+  // Executable inline scripts only: a <script type="application/json"> data block is never run, so it
+  // gets no hash (and the browser never checks one). Matches what check-pages.js counts.
+  s.replace(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g, (m, attrs, body) => {
+    if (attrs && /\btype\s*=\s*["'](?!text\/javascript|module|application\/javascript)/i.test(attrs)) return m;
+    hashes.push("'sha256-" + crypto.createHash('sha256').update(body, 'utf8').digest('base64') + "'"); return m;
+  });
   // A page that loads scripts as files pins each file by its own bytes: the sha384 goes on the tag and in
   // script-src. This script recomputes both, because a pin that drifted breaks check-pages and a CSP that
   // drops it refuses the script at runtime.
