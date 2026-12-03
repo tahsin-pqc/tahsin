@@ -194,3 +194,8 @@ nav .wrap{position:relative}
 .fg a:hover,.fg a.on{color:#fff}
 .fbot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-top:1px solid rgba(255,255,255,.1);padding-top:14px;font-size:.85rem}
 .fnote{font-size:.8rem;color:#8fa0bb;margin-top:10px}
+
+/* the browser's own "Choose File" button, styled to the page instead of the grey default.
+   Narrow on purpose: only the button pseudo-element, nothing that clips or hides the field. */
+input[type=file]::file-selector-button{font:inherit;font-size:.85rem;font-weight:600;padding:7px 14px;margin-inline-end:10px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:inherit;cursor:pointer}
+input[type=file]::file-selector-button:hover{background:var(--hover);border-color:var(--acc)}
