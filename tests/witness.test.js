@@ -59,3 +59,13 @@ test('record: the reference verifiers accept the downloaded file unchanged', asy
   assert.throws(() => execFileSync(process.execPath, [path.join(root, 'shahed/verify.mjs'), f], { stdio: 'pipe' }));
   fs.unlinkSync(f);
 });
+
+test('record: when Cert Spotter fails and crt.sh answers, the document carries the fallback and says there is no key type', async () => {
+  const fb = Object.assign({}, res, { failed: ['ct'], certs: { read: true, ok: false, from: 'crt.sh', fallback: { ok: true, entries: 12, issuers: ['CN=Test CA'], earliest: Date.UTC(2026, 0, 1), latest: Date.UTC(2026, 11, 29), noKeyType: true } } });
+  const r = await W.seal(W.recordFromCheck(fb, Date.UTC(2026, 11, 4, 10, 0, 0), 't'));
+  assert.strictEqual(r.measured.certificates_in_ct, null);
+  assert.strictEqual(r.measured.ct_fallback.entries, 12);
+  assert.strictEqual(r.measured.ct_fallback.key_type, 'not_available');
+  assert.strictEqual(r.measured.ct_fallback.latest_not_after, '2026-12-29T00:00:00Z');
+  const v = await W.verifyLines([W.toLine(r)]); assert.ok(v[0], v[1]);
+});

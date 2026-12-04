@@ -74,6 +74,7 @@
     const measured = {
       certificates_in_ct: certs,
       ct_source: c.from ? String(c.from) : null,
+      ct_fallback: c.fallback && c.fallback.ok ? { source: 'crt.sh', entries: Number.isInteger(c.fallback.entries) ? c.fallback.entries : null, issuers: strs(c.fallback.issuers), earliest_not_before: c.fallback.earliest != null ? stamp(c.fallback.earliest) : null, latest_not_after: c.fallback.latest != null ? stamp(c.fallback.latest) : null, key_type: 'not_available' } : null,
       caa: dnsRead('caa') ? strs(d.caa) : null,
       mx: dnsRead('mx') ? strs(d.mx) : null,
       spf: dnsRead('spf') && d.spf ? { state: String(d.spf.state || ''), all: String(d.spf.all || '') } : null,

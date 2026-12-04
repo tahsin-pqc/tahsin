@@ -26,6 +26,12 @@ function docHtml(r) {
     '<div class="w-scope">' + B('سجلات عامة فقط، بلا مصافحة TLS وبلا اتصال بالنطاق.', 'Public records only. No TLS handshake and no contact with the domain.') + '</div></div>';
   h += '<h3>' + B('ما قالته السجلات', 'What the records said') + '</h3><table class="d-tab w-tab"><tbody>';
   h += row('الشهادات في سجلات الشفافية', 'Certificates in the transparency logs', c ? esc(c.total) + (c.total === 0 ? ' (' + B('الرد فارغ، وهذا لا يعني نطاقًا سليمًا', 'the answer was empty, which does not mean a clean domain') + ')' : '') + (c.truncated ? ' (' + B('أول دفعة فقط', 'first batch only') + ')' : '') : none(), c ? (c.total ? 'ok' : 'warn') : 'na');
+  if (!c && m.ct_fallback) {
+    var fb = m.ct_fallback;
+    h += row('سجل crt.sh (بديل)', 'crt.sh fallback', esc(fb.entries) + ' ' + ' (' + B('أسماء وجهات إصدار وتواريخ فقط، بلا نوع المفتاح', 'names, issuers and dates only, no key type') + ')', 'warn');
+    h += row('جهات الإصدار', 'Issuers', list(fb.issuers));
+    h += row('أبكر بدء / أحدث انتهاء', 'Earliest start / latest end', esc((fb.earliest_not_before || '-').slice(0, 10) + ' / ' + (fb.latest_not_after || '-').slice(0, 10)));
+  }
   if (c && c.total) {
     h += row('خوارزميات المفتاح', 'Key algorithms', list(c.key_algorithms));
     h += row('خوارزميات التوقيع', 'Signature algorithms', list(c.signature_algorithms));

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZnUPR1Rly0IOikR6b8YFGCUs0XQS3JXnBqqJXW03JnM=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-lf5WyX4zJFIvzisVlWJjWbpRwurjMVMLiAIxlqE1+Zs=' 'sha256-gvOBFnKQ+i98vv4JtgSG409GjzxEW3EIok4N6fT2cw8=' 'sha256-zBMp/RogljV55g3SyWv0yIZ+n5vOsPih1dwgMMYCYxo=' 'sha256-R63nOZ3+G1M4bzUYsleRomBOUqkS+cslCTl6q+4cFT4=' 'sha256-YVS2rQvsvGq/oUg6p9lg2MZvYT9CKCFwFCtxFVS7kz8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.certspotter.com https://crt.sh https://cloudflare-dns.com https://dns.google; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="author" content="Osama Mohamed">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZnUPR1Rly0IOikR6b8YFGCUs0XQS3JXnBqqJXW03JnM=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-lf5WyX4zJFIvzisVlWJjWbpRwurjMVMLiAIxlqE1+Zs=' 'sha256-gvOBFnKQ+i98vv4JtgSG409GjzxEW3EIok4N6fT2cw8=' 'sha256-zBMp/RogljV55g3SyWv0yIZ+n5vOsPih1dwgMMYCYxo=' 'sha256-EfeoHwUa6qHFXmgk2rQltGulWLrA3/o8bjSv0uiowXw=' 'sha256-QVMMmnTIq9OtIiLlscc4qbdqkGpUEwGNZSQiACiTbQo='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.certspotter.com https://crt.sh https://cloudflare-dns.com https://dns.google; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="author" content="Osama Mohamed">
 <meta name="author" content="Osama Mohamed">
 <title>وثيقة شاهد · Witness document | تحصين Tahsin</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 /* tahsin-i18n-runtime */
@@ -197,7 +197,7 @@
 <meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
-<link rel="stylesheet" href="design.css?v=f739631270"><link rel="stylesheet" href="components.css?v=d4edf97cf3"><style>/* Domain check: components on top of the shared design. Uses the tokens in design.css only. */
+<link rel="stylesheet" href="design.css?v=0a03272686"><link rel="stylesheet" href="components.css?v=d4edf97cf3"><style>/* Domain check: components on top of the shared design. Uses the tokens in design.css only. */
 .fl{display:block;font-weight:600;font-size:.9rem;margin:14px 0 6px}
 .in{display:block;width:100%;background:var(--surf2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:.86rem/1.6 inherit;min-height:44px}
 .in:focus{outline:2px solid var(--acc);outline-offset:2px}
@@ -1158,6 +1158,7 @@ body *{color:#111!important;text-shadow:none!important;box-shadow:none!important
     const measured = {
       certificates_in_ct: certs,
       ct_source: c.from ? String(c.from) : null,
+      ct_fallback: c.fallback && c.fallback.ok ? { source: 'crt.sh', entries: Number.isInteger(c.fallback.entries) ? c.fallback.entries : null, issuers: strs(c.fallback.issuers), earliest_not_before: c.fallback.earliest != null ? stamp(c.fallback.earliest) : null, latest_not_after: c.fallback.latest != null ? stamp(c.fallback.latest) : null, key_type: 'not_available' } : null,
       caa: dnsRead('caa') ? strs(d.caa) : null,
       mx: dnsRead('mx') ? strs(d.mx) : null,
       spf: dnsRead('spf') && d.spf ? { state: String(d.spf.state || ''), all: String(d.spf.all || '') } : null,
@@ -1216,6 +1217,12 @@ function docHtml(r) {
     '<div class="w-scope">' + B('سجلات عامة فقط، بلا مصافحة TLS وبلا اتصال بالنطاق.', 'Public records only. No TLS handshake and no contact with the domain.') + '</div></div>';
   h += '<h3>' + B('ما قالته السجلات', 'What the records said') + '</h3><table class="d-tab w-tab"><tbody>';
   h += row('الشهادات في سجلات الشفافية', 'Certificates in the transparency logs', c ? esc(c.total) + (c.total === 0 ? ' (' + B('الرد فارغ، وهذا لا يعني نطاقًا سليمًا', 'the answer was empty, which does not mean a clean domain') + ')' : '') + (c.truncated ? ' (' + B('أول دفعة فقط', 'first batch only') + ')' : '') : none(), c ? (c.total ? 'ok' : 'warn') : 'na');
+  if (!c && m.ct_fallback) {
+    var fb = m.ct_fallback;
+    h += row('سجل crt.sh (بديل)', 'crt.sh fallback', esc(fb.entries) + ' ' + ' (' + B('أسماء وجهات إصدار وتواريخ فقط، بلا نوع المفتاح', 'names, issuers and dates only, no key type') + ')', 'warn');
+    h += row('جهات الإصدار', 'Issuers', list(fb.issuers));
+    h += row('أبكر بدء / أحدث انتهاء', 'Earliest start / latest end', esc((fb.earliest_not_before || '-').slice(0, 10) + ' / ' + (fb.latest_not_after || '-').slice(0, 10)));
+  }
   if (c && c.total) {
     h += row('خوارزميات المفتاح', 'Key algorithms', list(c.key_algorithms));
     h += row('خوارزميات التوقيع', 'Signature algorithms', list(c.signature_algorithms));
