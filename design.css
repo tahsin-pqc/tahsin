@@ -177,6 +177,10 @@ footer .sp{flex:1}
   html,body{background:#fff;color:#000}
   header.hero{background:none;color:#000;padding:10px 0}header.hero:after{display:none}
   .hero h1,.hero p{color:#000}.layout{margin:0;display:block}.card{box-shadow:none;break-inside:avoid;background:#fff;color:#000}
+  .skip,.mbtn,.mpanel,.lang,.qb,.btn{display:none!important}
+  body *{color:#111!important;text-shadow:none!important;box-shadow:none!important}
+  .card,.p-note,.msg,.p-badge,pre,code{background:#fff!important}
+  a{text-decoration:underline}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 

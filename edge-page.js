@@ -51,7 +51,7 @@ function section(sec, P) {
     P('<b>حدود أخرى بصراحة:</b> الأسماء المجرّدة التي ترفض SNI مثل <span dir="ltr">cibeg.com</span> قد تفشل بينما <span dir="ltr">www.cibeg.com</span> يعمل. الدالتان تقبلان طلبات هذا الموقع فقط عبر CORS، وهي قاعدة متصفح لا تفويض. حدّ المعدّل خمسة طلبات في الدقيقة لكل عنوان، <b>لكل نسخة تشغيل</b> لا للنشر كله. وخطة Vercel Hobby مجانية للاستعمال الشخصي غير التجاري وقد تتغير. وإصدارا TLS 1.1 و1.0 يظهران «غير قابلين للاختبار هنا» لأن Node هناك لا يعرضهما، وليس رفضًا من الخادم.',
       '<b>Other limits, plainly:</b> bare names that reject SNI, such as <span dir="ltr">cibeg.com</span>, may fail while <span dir="ltr">www.cibeg.com</span> works. Both functions answer this site only, through CORS, which is a browser rule and not authorization. The rate limit is five requests a minute per address, <b>per running instance</b> and not for the whole deployment. Vercel Hobby is free for personal, non-commercial use and can change. And TLS 1.1 and 1.0 show as "not testable here" because that Node does not offer them; that is not a refusal by the server.') +
     css +
-    '<div class="edgedash"><form class="edgeform" id="edgeform" onsubmit="return false">' +
+    '<div class="edgedash"><form class="edgeform" id="edgeform">' +
       '<label for="edgehost" style="display:block;margin-bottom:6px"><span class="ar">اسم النطاق (مثال: www.example.com، بلا http ولا منفذ)</span><span class="en">Domain name (for example www.example.com, no http, no port)</span></label>' +
       '<input id="edgehost" type="text" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="253" placeholder="www.example.com" style="display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:12px;font:inherit;color:inherit;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.25);border-radius:10px">' +
       '<button type="button" id="edgego" class="btn"><span class="ar">افحص من حافة Vercel</span><span class="en">Scan from the Vercel edge</span></button></form>' +
@@ -217,6 +217,7 @@ function run(){
 }
 go.addEventListener('click',run);
 host.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();run();}});
+document.getElementById('edgeform').addEventListener('submit',function(e){e.preventDefault();});
 })()`;
 
 module.exports = { ORIGIN, ENDPOINT, HEADERS_ENDPOINT, HEADER_ROWS, section, script };
