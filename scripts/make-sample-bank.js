@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Generates data/sample-bank-cbom.json: a deterministic, synthetic CBOM for a mid-size bank.
 //
 // Why a generator and not a hand-written file: the dashboard needs a dataset big enough to be

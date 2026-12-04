@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Render a signed report as one self-contained HTML file (no scripts, no external assets, nothing fetched) or plain text.
 // The renderer only re-displays fields that are in the signed report; it adds no numbers of its own.
@@ -7,7 +8,7 @@ function html(doc, ver, fp) {
   const r = doc.report, s = doc.signature, o = [];
   const row = c => '<tr>' + c.map(x => '<td>' + x + '</td>').join('') + '</tr>';
   o.push('<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>pqcheck report ' + e(r.generated_at.slice(0, 10)) + '</title><style>' + CSS + '</style></head><body>');
-  o.push('<h1>Post-quantum readiness report</h1><p>' + e(r.generated_at) + ' &middot; pqcheck ' + e(r.tool.version) + ' &middot; operator ' + e(r.operator || 'not stated') + '</p>');
+  o.push('<h1>Post-quantum readiness report</h1><p>' + e(r.generated_at) + ' &middot; pqcheck ' + e(r.tool.version) + ' &middot; operator ' + e(r.operator || 'not stated') + ' &middot; prepared by ' + e(r.prepared_by || 'Osama Mohamed (Tahsin)') + '</p>');
   if (r.assessment === 'public-view') o.push('<p class="note"><b>' + e(r.scope && r.scope.statement) + '</b></p>');
   o.push('<h2>Signature, checked when this page was made</h2><p class="' + (ver.ok ? 'ok' : 'bad') + '">' + (ver.ok ? 'ML-DSA-65 signature verifies' : 'SIGNATURE DID NOT VERIFY: do not rely on this report') + '</p>');
   o.push('<p>key_id <code>' + e(s.key_id) + '</code><br>report fingerprint (SHA-256 of canonical body) <code>' + e(fp) + '</code><br>supersedes <code>' + e(r.supersedes || 'none: first report in its chain') + '</code></p>');
@@ -45,7 +46,7 @@ function html(doc, ver, fp) {
 }
 function md(doc, ver, fp) {
   const r = doc.report, s = doc.signature, o = [], t = x => String(x == null ? '' : x).replace(/\|/g, '\\|').replace(/\n/g, ' ');
-  o.push('# Post-quantum and web security report', '', r.generated_at + ' | pqcheck ' + r.tool.version + ' | operator ' + (r.operator || 'not stated'), '', ...(r.assessment === 'public-view' ? ['> **' + (r.scope && r.scope.statement) + '**', ''] : []), '## Signature', '', (ver.ok ? 'ML-DSA-65 signature verifies.' : '**SIGNATURE DID NOT VERIFY. Do not rely on this report.**') + ' key_id `' + s.key_id + '`, fingerprint `' + fp + '`, supersedes `' + (r.supersedes || 'none') + '`. The key is self-issued: compare key_id by another route.', '');
+  o.push('# Post-quantum and web security report', '', r.generated_at + ' | pqcheck ' + r.tool.version + ' | operator ' + (r.operator || 'not stated') + ' | prepared by ' + (r.prepared_by || 'Osama Mohamed (Tahsin)'), '', ...(r.assessment === 'public-view' ? ['> **' + (r.scope && r.scope.statement) + '**', ''] : []), '## Signature', '', (ver.ok ? 'ML-DSA-65 signature verifies.' : '**SIGNATURE DID NOT VERIFY. Do not rely on this report.**') + ' key_id `' + s.key_id + '`, fingerprint `' + fp + '`, supersedes `' + (r.supersedes || 'none') + '`. The key is self-issued: compare key_id by another route.', '');
   if (r.web) { const w = r.web; o.push('## Web checks on ' + w.origin, '', w.pages_fetched + ' pages, ' + w.requests + ' GET requests, robots.txt ' + (w.options.robots_obeyed === null ? 'not fetched (public view)' : w.options.robots_obeyed ? 'obeyed' : '**NOT obeyed (operator override)**') + '. Severity is pqcheck\'s own rating, not CVSS.', '');
     if (w.findings.length) { o.push('| severity | finding | count | evidence | reference |', '|---|---|---|---|---|'); w.findings.forEach(f => o.push('| ' + [f.severity, f.title + ' (`' + f.id + '`)', f.count, f.instances.map(i => i.url + ': ' + i.evidence).join(' ; '), f.reference].map(t).join(' | ') + ' |')); } else o.push('These checks found nothing. That does not show the site is secure.');
     o.push('', '### Not covered', '', ...(w.not_covered || []).map(m => '- ' + m), ''); }

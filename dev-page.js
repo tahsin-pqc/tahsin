@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The developers page (developers.html): kept in its own module because it is long
 // and mostly prose. gen-pages.js passes its helpers in and inserts the result into PAGES.
 module.exports = function ({ sec, P, UL, code, B, REPO, fs, cp }) {

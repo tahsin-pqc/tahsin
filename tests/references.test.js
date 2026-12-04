@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Every standards reference the site carries has to be current, and has to say so when it is not.
 //
 // NIST SP 800-107 Rev.1 was the citation for HMAC-SHA1 in this repository. NIST decided to withdraw

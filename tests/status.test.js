@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The per-algorithm panel must state the status the engine actually computed, and only the status the
 // cited text supports. These are the regression tests for the defects a specialist review found.
 const { M } = require('./helpers');

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // PQC Readiness core: classify cryptographic assets, score, build bilingual report.
 (function (root) {
   const SEV = { 0: 'ok', 1: 'info', 2: 'medium', 3: 'high', 4: 'critical' };

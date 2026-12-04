@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Browser UI: stepper, files, tabs, dashboard, assets, solutions, history, regulation board, i18n.
 (function () {
   const M = window.PQCM, $ = id => document.getElementById(id), esc = M.util.esc, shortName = M.util.shortName;

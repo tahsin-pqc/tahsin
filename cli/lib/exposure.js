@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Exposure per host. Arithmetic only, from the engine's own Mosca inequality (X + Y > Z) and its cited resource estimates.
 // It never says when a quantum computer will exist: nobody knows, so Z is shown as three labelled scenarios.

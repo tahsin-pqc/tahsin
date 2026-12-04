@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The worked examples /verify points at, kept honest by a program instead of by memory.
 //
 // proof/examples/ holds one signed commitment, its canonical signed bytes, its signature as DER, its

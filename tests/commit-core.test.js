@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Signed commitment and Selective disclosure: shared tree, proof and signature code.
 const assert = require('assert');
 const C = require('../commit-core.js');

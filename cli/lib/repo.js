@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // pqcheck repo: count where a source tree uses quantum-vulnerable public-key crypto. Pure text matching; nothing is executed or sent anywhere.
 const fs = require('fs'), path = require('path'), { sha256 } = require('./util');

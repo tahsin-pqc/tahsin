@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Parity: the C++/WASM classifier must give the same status as the JS classifier.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), core = require(path.join(root, 'src/core.js'));

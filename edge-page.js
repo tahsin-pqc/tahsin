@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // The optional "scan from Vercel's edge" dashboard on deep.html. One place for the endpoints, so the page text,
 // the CSP and the tests cannot name different hosts. Nothing runs until the visitor presses the button, and the

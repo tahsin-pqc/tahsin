@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Does this endpoint accept a post-quantum / hybrid key exchange? Asked with real ClientHello messages, not read from a config.
 // We send a TLS 1.3 ClientHello and read what the server answers: ServerHello (which group it chose), HelloRetryRequest, or an alert.

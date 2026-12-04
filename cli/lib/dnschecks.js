@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // DNS email-authentication and CAA checks for a declared host (deep mode). Records are read once each from the
 // resolver in use; no DNSSEC validation. DKIM is tried at a short list of common selectors: that can show

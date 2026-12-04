@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Keystore parsing in the browser: JKS (Sun proprietary) and PKCS#12 (PFX). The tool reads certificates out of a
 // keystore so they can be classified like any other asset. Private keys are reported by presence only: they are
 // never decrypted, never displayed and never kept. A keystore this parser cannot open is reported as a refusal with

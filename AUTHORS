@@ -1,0 +1,10 @@
+Tahsin is created and owned by Osama Mohamed.
+
+The code is open source under the MIT licence and is written with AI-assisted
+tools working under his direction and review. The project does not claim that
+every line was typed by hand, nor that AI was not used. What ships is what the
+author reviewed and signed.
+
+vendor/ carries third-party code under its own licences; each vendor package is
+listed with its licence on the site's copyright page and in its own directory.
+Sample files in tests/fixtures keep their owners' terms (see SOURCES.md there).

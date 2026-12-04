@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 export default [
   {
     files: ["src/**/*.js", "build.js", "build-esm.js", "cli.js", "gen-pages.js", "dev-page.js", "csp.js", "check-repro.js", "tests/**/*.js"],

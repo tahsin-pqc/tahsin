@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 """Algorithm classification. Rules are ordered: first match wins."""
 from __future__ import annotations
 import re

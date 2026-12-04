@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 """Tahsin scanner: walks a folder or file and writes the plain-text asset list Tahsin reads.
 
 Output is one asset per line: "name, location". Paste or drop the result into the Tahsin tool.

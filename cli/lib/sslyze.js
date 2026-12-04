@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // sslyze --json_out: reads the result file. sslyze itself is never loaded or linked, only its output is read.
 const arr = x => Array.isArray(x) ? x : [];

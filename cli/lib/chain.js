@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Attestation chain: same scheme as the evidence pack on the site. A report's fingerprint is SHA-256 (lowercase hex) over the canonical
 // bytes of its report body, and a newer report names the one it replaces in "supersedes". Diff is added / removed / changed per asset.

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Defaults for flags. Lookup: --config FILE, then ./pqcheck.config.json, then ~/.config/pqcheck/config.json. A flag on the command line always wins.
 // Scope is not a setting: "own" is refused here so a config file can never widen what Tahsin is allowed to touch.

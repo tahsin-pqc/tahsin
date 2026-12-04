@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Static hints for crypto API calls in JavaScript and TypeScript, in the browser, with no parser and no data flow.
 // This is a text scan: it finds API names and algorithm literals on a line and reports the line number. It does not
 // follow variables, imports, types or minified aliases, so a finding is a hint to check by hand, never proof, and a

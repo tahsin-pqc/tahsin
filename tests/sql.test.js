@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The SQL console is a page a stranger will paste a hostile query into. These tests hold the three
 // promises it makes: the tables are engine output, the refusal is real and explains itself in both
 // languages, and the page cannot write.

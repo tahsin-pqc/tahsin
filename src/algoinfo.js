@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Per-algorithm analysis shown next to every asset: the primitive and its size, how a quantum computer threatens it,
 // the NIST status with the citation and the date it stops being allowed, and the concrete replacement.
 // Every status, citation and date here is the one already recorded in src/core.js (META), reviewed 2026-11-30 against

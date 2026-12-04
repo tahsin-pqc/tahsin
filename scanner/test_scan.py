@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 import os, subprocess, tempfile, unittest, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import tahsin_scan as S

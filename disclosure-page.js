@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Selective disclosure page logic. Runs only in the browser; no network, no storage.
 (function () {
   var C = TahsinCommit, st = { tree: null, proof: null, bundleRoot: null };

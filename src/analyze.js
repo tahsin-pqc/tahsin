@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Risk engine: roles, priority, Mosca scenarios, readiness, effort, migration plan.
 (function (root) {
   const M = root.PQCM = root.PQCM || {};

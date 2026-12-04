@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Vendors the @noble/post-quantum ML-DSA implementation into vendor/noble/.
 //
 // Why vendor: the site makes zero network requests at runtime, so a verifier cannot load a module

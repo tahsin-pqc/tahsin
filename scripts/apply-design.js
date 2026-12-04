@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Puts a hand-written page onto the shared design: links design.css and components.css, drops the page's private copy
 // of the old shared stylesheet, and renders the one top menu from nav.js. Safe to re-run; run it from the repo root
 // after adding or editing a tool page:   node scripts/apply-design.js commitment.html scan-diff.html ...

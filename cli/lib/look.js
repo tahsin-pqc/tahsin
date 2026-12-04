@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Tier 1, "public view": what a visitor's browser or an SSL checker would see of ONE name, with a fixed small number of requests.
 // Not an authorised assessment. The operator of the name has not declared it. Nothing here is a scan:

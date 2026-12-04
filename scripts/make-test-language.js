@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Generates i18n/de.json, the test language that proves the layer end to end: a language that is not
 // Arabic and not English, added as a file and nothing else. It is a test, not shipped translation:
 // meta.test keeps it out of the language menu unless a page is opened with ?testlang=1.

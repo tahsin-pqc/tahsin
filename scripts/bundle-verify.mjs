@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Builds one self-contained script from the vendored ML-DSA tree, for the /verify page.
 //
 // The pages make no network requests and the CSP pins every inline script by hash, so the verifier

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Build check for the language layer. Fails the build instead of shipping a page that quietly lost
 // its translations. Run after the generators: node scripts/check-i18n.js
 //

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Generates the static info pages: docs, api, privacy, terms, copyright. Run: node gen-pages.js
 const fs = require('fs');
 const cp = require('child_process');
@@ -453,6 +454,15 @@ const PAGES = {
       sec('report', 'الإبلاغ عن مشكلة', 'Reporting a problem', P('إن رأيت مادة تعتقد أنها تنتهك حقوقك، افتح بلاغًا على <a href="' + REPO + '/issues">GitHub Issues</a> مع التفاصيل وسنراجعها.', 'If you believe material infringes your rights, open an issue on <a href="' + REPO + '/issues">GitHub Issues</a> with details and we will review it.'))
     ]
   },
+  'about.html': {
+    t: ['عن تحصين', 'About Tahsin'], lead: ['من يقف خلف المشروع، وكيف يُبنى، ولماذا هو مجاني.', 'Who is behind the project, how it is built, and why it is free.'],
+    icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/></svg>',
+    body: [
+      sec('author', 'المؤلف والمالك', 'The author and owner', P('تحصين من إنشاء <b>أسامة محمد</b> (Osama Mohamed) وهو مالكه. هو من يقرر ما يُنشر، وكل إصدار موقَّع ومدوَّن في <a href="' + REPO + '/releases">صفحة الإصدارات</a>.', 'Tahsin is created and owned by <b>Osama Mohamed</b>. He decides what ships, and every release is signed and recorded on the <a href="' + REPO + '/releases">releases page</a>.')),
+      sec('how', 'كيف تُكتب الشيفرة', 'How the code is written', P('الشيفرة مفتوحة المصدر بترخيص MIT وتُكتب بمساعدة أدوات ذكاء اصطناعي تعمل بتوجيهه وتحت مراجعته، وهذا مُعلن لا يُخفى. لا يدّعي المشروع أن كل سطر كُتب يدويًا، ولا أن الذكاء الاصطناعي لم يُستخدم. ما يُنشر هو ما راجعه المؤلف ووقّعه.', 'The code is open source under the MIT licence and is written with AI-assisted tools working under his direction and review, and this is stated, not hidden. The project does not claim that every line was typed by hand, nor that AI was not used. What ships is what the author reviewed and signed.')),
+      sec('free', 'مجاني ويبقى مجانيًا', 'Free, and it stays free', P('لا حسابات ولا اشتراكات ولا إعلانات ولا تتبّع. الصفحات ثابتة وتعمل في متصفحك، والأدوات الاختيارية المجانية (فحص الحافة) تعمل ضمن حدود الاستضافة المجانية المعلنة في صفحتها. الترخيص وملفات الطرف الثالث في صفحة <a href="copyright.html">حقوق النشر</a>.', 'No accounts, no subscriptions, no ads, no tracking. The pages are static and run in your browser, and the optional free tools (the edge scan) stay within the free-host limits stated on their page. The licence and third-party files are on the <a href="copyright.html">copyright page</a>.'))
+    ]
+  },
   'checklist.html': {
     t: ['قائمة "ماذا أصلح أولًا"', 'What to fix first checklist'], lead: ['ترتيب عملي للإصلاح: ما يُصلح اليوم بلا انتظار، ثم ما يحمي البيانات طويلة العمر، ثم التوقيعات. مع طريقة التحقق من كل خطوة.', 'A practical repair order: what to fix today, then what protects long-lived data, then signatures. With a way to check each step.'],
     icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1.5 1.5L8 4M4 12l1.5 1.5L8 11M4 19l1.5 1.5L8 18"/></svg>',
@@ -596,7 +606,7 @@ const plain = x => x.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;');
 function page(file, p) {
   const secs = Array.isArray(p.body) ? p.body : p.body.split(/(?=<section)/).filter(x => x.trim());
   const toc = secs.map(s => { const id = /<section[^>]*id="([^"]+)"/.exec(s) || /id="([^"]+)"/.exec(s), h = /<h2>(.*?)<\/h2>/.exec(s); return id && h ? `<a href="#${id[1]}">${h[1]}</a>` : ''; }).filter(Boolean).join('');
-  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${file === '404.html' ? '<base href="/tahsin/"><meta name="robots" content="noindex">' : ''}<title>${p.t[0]} | تحصين</title>
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed">${file === '404.html' ? '<base href="/tahsin/"><meta name="robots" content="noindex">' : ''}<title>${p.t[0]} | تحصين</title>
 <meta name="description" content="${plain(p.desc || p.lead[1])}">${social(file, p.t[1] + ' | Tahsin · ' + p.t[0] + ' | تحصين', plain((p.desc || p.lead[1]) + ' ' + p.lead[0]))}
 ${require("./integrity").cssLink()}${require("./integrity").designLink()}${p.style ? '<style>\n' + p.style + '</style>' : ''}
 </head><body data-lang="ar" data-t-ar="${p.t[0]} | تحصين" data-t-en="${p.t[1]} | Tahsin">

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // TLS and SSH configuration analyzers (roadmap phase 1.1 and 1.3).
 // Input: pasted or uploaded config text (nginx, Apache, OpenSSL cnf, sshd_config, authorized_keys).
 // Output: parser-style item lists. Public keys are read for type and bit length only; private

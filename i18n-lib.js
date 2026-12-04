@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 /* Tahsin language layer, build half. Runs at page-generation time (no server, no service):
    every page this site publishes passes through i18nify(), which
      1. finds the hand-written bilingual patterns the pages used to carry

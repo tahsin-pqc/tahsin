@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Tahsin TLS handshake probe - a Node function for Vercel (Hobby plan). MIT licence, Copyright (c) 2026 Osama Mohamed.
 // Part of Tahsin. Deployed by the operator under their own account; this repository never deploys it.
 //

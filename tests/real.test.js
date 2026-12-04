@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 const test = require('node:test'), assert = require('node:assert');
 const { M, fs, path } = require('./helpers');
 const fx = f => fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8');

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 /* tahsin-i18n-runtime */
 /* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
    every page at build time, so the CSP script hash covers it like every other inline block.

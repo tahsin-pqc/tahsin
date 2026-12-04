@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Builds /verify: the page that checks this site's own signature in the browser.
 // Kept out of gen-pages.js because it carries the seal, the file checks and the verifier bundle.
 const fs = require('fs');

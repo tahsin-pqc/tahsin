@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // The worker is an ES module for Cloudflare, so it cannot be imported here; the host check is
 // read out of it and exercised directly. It is the one part of the worker that decides what the

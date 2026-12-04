@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // UNUSED / LEGACY: not loaded by build.js, index.js or the tests. Kept only for history; the site uses src/core.js + src/report.js. Do not rely on this file.
 // Multi-source analysis, priority, effort, regulatory mapping, bilingual report. Depends on core.js (PQC).
 (function (root) {

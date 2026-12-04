@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Build check for the hand-written pages: the shared menu and footer, the CSP, and the pins.
 //
 // Why each rule exists:
@@ -23,7 +24,7 @@
 const fs = require('fs'), crypto = require('crypto'), path = require('path');
 const { navHtml, footerHtml } = require(path.join(__dirname, '..', 'nav.js'));
 
-const NAV_PAGES = ['404.html', 'api.html', 'checklist.html', 'copyright.html', 'dashboard.html', 'developers.html',
+const NAV_PAGES = ['404.html', 'about.html', 'api.html', 'checklist.html', 'copyright.html', 'dashboard.html', 'developers.html',
   'docs.html', 'evidence-pack.html', 'faq.html', 'glossary.html', 'migration-plan.html', 'playbook.html',
   'domain.html', 'deep.html', 'pqcheck.html', 'presenter.html', 'privacy.html', 'quantum.html', 'readiness-badge.html', 'scan-diff.html', 'services.html', 'sitemap.html', 'sql.html',
   'terms.html', 'tools.html', 'trust.html', 'verify.html'];

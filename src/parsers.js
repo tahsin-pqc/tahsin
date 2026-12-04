@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Input parsers: CycloneDX CBOM, testssl JSON, openssl / testssl / sslscan text, plain list.
 // Every parser returns { mode, items:[{text,type,where,roleHint?}], warnings:[code], errors:[code] }. Codes are translated by the UI.
 (function (root) {

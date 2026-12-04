@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Tahsin Proof: the manifest, the signature and the log have to fail loudly when anything they
 // cover changes, so these tests break each part on purpose and check that verification notices.
 const test = require('node:test');

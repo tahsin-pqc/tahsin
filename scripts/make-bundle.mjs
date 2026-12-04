@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // One container holding every published file's bytes, so a reader on a phone can hand the page one
 // file instead of seventeen. It is not listed in SHA256SUMS.txt, because it carries that file: a file
 // that contains the sums cannot also be listed in them. Its integrity does not depend on being listed:

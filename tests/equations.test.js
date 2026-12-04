@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Equations module tests. Every expected value below was hand-checked against the cited source
 // (see RELEASE_READINESS.md): Roetteler et al. 2017 Table 2, Grassl et al. 2016 Table 5,
 // NIST CFP 4.A.5, FIPS 203/204/205 sec. 6/11, SP 800-57 Pt1 r5 Table 2, Mosca ePrint 2015/1075 sec. 1.

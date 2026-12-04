@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Executive one-pager (report.exec) and CycloneDX CBOM export tests (roadmap phases 4.1, 4.3).
 const { M } = require('./helpers');
 const assert = require('assert');

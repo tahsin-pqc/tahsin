@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 const test = require('node:test'), assert = require('node:assert');
 const { M } = require('./helpers');
 const D = M.discovery;

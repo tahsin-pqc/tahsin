@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // SARIF export: the shape GitHub code scanning and other SARIF readers expect, and the honesty
 // rule that a priority is labelled as this tool's assessment rather than a compliance finding.
 const { M } = require('./helpers');

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // One release number, in one place that matters: cli/VERSION.
 // The CLI prints it, the .deb is named from it, and gen-pages.js reads it for

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Tests for `pqcheck serve`: the loopback page that drives the deep web scan.
 // No outside network: the target is a local HTTPS server started here.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), https = require('https');

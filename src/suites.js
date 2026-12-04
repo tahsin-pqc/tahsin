@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Cipher-suite / signature-algorithm decomposition (ported from tahsin-pro algorithms.py expand(),
 // reviewed and tested there). Splits composite names into [(component, role)]:
 //   ECDHE-RSA-AES256-GCM-SHA384  -> ECDHE(kex), RSA(signature), AES-256(encryption), SHA-384(hash)

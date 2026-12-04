@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The one page that explains the language layer: what a translator supplies, how to add a language in
 // three steps, how to add a page in three steps, and what the layer does not cover. Written in the
 // site's usual bilingual pairs, so the page about translation is itself translated by the layer.

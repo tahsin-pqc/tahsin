@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Every inline script on every built page must parse. A single missing brace in a generator's
 // template string produces a page that looks fine and does nothing: the browser drops the whole
 // block at parse time, so the menu, the charts or the tool silently never start. This test catches

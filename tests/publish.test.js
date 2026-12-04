@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Published pages: the promises the site makes about itself, checked on the built files.
 // These are the page-level versions of the rules the tool ships under: every page is a complete
 // standalone document, nothing on a page reaches out to another host, and no page claims the tool

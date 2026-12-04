@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // CSV / JSON export of an analysis. CSV cells are guarded against spreadsheet formula injection.
 (function (root) {
   const M = root.PQCM = root.PQCM || {};

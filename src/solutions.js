@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Remediation guides: steps, config examples and sources. Only guides relevant to the findings are shown.
 (function (root) {
   const M = root.PQCM = root.PQCM || {};

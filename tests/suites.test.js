@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Cipher-suite / signature-algorithm decomposition. Ported from tahsin-pro algorithms.py expand();
 // expectations below were cross-checked against the Python original name by name.
 const { M } = require('./helpers');

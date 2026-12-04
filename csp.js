@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Adds a Content-Security-Policy meta tag (script hashes for every inline script) and a no-referrer policy.
 // GitHub Pages cannot send HTTP headers, so a meta CSP is the available mechanism (frame-ancestors is not supported in meta).
 const crypto = require('crypto'), fs = require('fs');

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Reads the output files of tools the operator already ran. Each reader returns { kind, items, notes }.
 // Items are the findings model the website uses: { text, type, where }. Nothing here runs a program or opens a socket.

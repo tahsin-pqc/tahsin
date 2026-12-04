@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Shared helpers: escaping, number clamping, CSV cells. No DOM access.
 (function (root) {
   const M = root.PQCM = root.PQCM || {};

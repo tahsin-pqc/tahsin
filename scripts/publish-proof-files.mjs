@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Publishes the three files a reviewer needs to check the release signature with a standard tool
 // instead of this site's code: the exact bytes that were signed, the signature as raw base64, and the
 // public key as a PEM SubjectPublicKeyInfo.

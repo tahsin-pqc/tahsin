@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The SQL console's engine. sql.js runs here, in a worker, and not on the page, for one reason:
 // a query that never returns must be interruptible. A timeout on the main thread around a blocking
 // call cannot interrupt anything, it can only notice afterwards. Here the page can call terminate()

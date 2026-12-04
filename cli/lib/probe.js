@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Active TLS probe of hosts the operator declared. Plain TLS handshakes, nothing else: no payloads, no exploit checks.
 const net = require('net'), tls = require('tls');

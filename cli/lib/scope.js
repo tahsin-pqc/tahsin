@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // The declaration of what the operator owns. Nothing is scanned, probed or reported on outside it.
 const net = require('net');

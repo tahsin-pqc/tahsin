@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The deterministic explainer (src/explain.js). These are the four assertions the feature is worth
 // having for: it names exactly the rules that fired and no others, every number in the sentence is a
 // field the engine produced, the two languages carry the same facts, and an asset with no rules gets a

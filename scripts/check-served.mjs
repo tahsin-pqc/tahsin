@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The reader's check, run by the workflow after every deploy and by hand when a release is cut.
 //
 // It asks the served site, not the repository, three questions:

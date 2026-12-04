@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The dashboard's numbers, computed by the real engine at build time.
 //
 // Why here and not in the page: the page must never do arithmetic on findings, or the dashboard

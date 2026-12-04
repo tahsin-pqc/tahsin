@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // verify-bundle.json is the one file the verify page tells a reader to download, and the page calls it
 // complete only when it holds every published file at its path with the published hash. Nothing else
 // keeps it fresh: scripts/make-bundle.mjs is a release step (npm run bundle), and the bundle cannot be

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // A generator that appends instead of replacing, or that silently skips a source change, is a defect
 // this repository has already shipped twice: stacked skip links on four pages, and a commit whose
 // message claimed five classification fixes while its content was three generated files. Neither was

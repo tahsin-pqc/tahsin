@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Tahsin Proof: signs every published page with ML-DSA-65 and chains the manifest into an
 // append-only log.
 //

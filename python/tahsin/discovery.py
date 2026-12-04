@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 """Discovery agent. Runs ON THE CUSTOMER SIDE and emits a CBOM; it is deliberately NOT exposed by the API (SSRF risk).
 Only scan systems you own or are authorised to test."""
 from __future__ import annotations

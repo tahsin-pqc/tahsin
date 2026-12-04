@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Tahsin toy Shor simulator. Educational only: a classical state-vector simulation of Shor's algorithm
 // for tiny numbers (N <= 91). It is NOT quantum hardware and cannot break real keys.
 // The modular exponentiation is applied as one permutation of basis states (an oracle), not built from gates.

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Tests for the command-line tool (cli/). No network; the TLS target is a local server started by the test.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), tls = require('tls'), { execFileSync, spawnSync } = require('child_process');
 const root = path.join(__dirname, '..'), fx = f => path.join(root, 'cli/test/fixtures', f), main = path.join(root, 'cli/main.js');

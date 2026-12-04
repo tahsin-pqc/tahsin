@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Usage: node cli.js [--lang ar|en|both] [--format md|html] input.(json|txt) > report
 const fs = require('fs'), P = require('./src/core.js');
 const a = process.argv.slice(2), VAL = ['--lang', '--format'];

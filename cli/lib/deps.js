@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // External programs Tahsin can read from or call. None is bundled, linked or copied. A missing one is reported, never fatal.
 const { execFile } = require('child_process'), fs = require('fs'), path = require('path');

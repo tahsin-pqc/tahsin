@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // X.509 analyzer tests (roadmap phase 1.2). Fixtures are REAL certificates generated with
 // OpenSSL 3.0.2 in tests/fixtures/certs (test keys discarded; only public certs kept).
 const { M, read } = require('./helpers');

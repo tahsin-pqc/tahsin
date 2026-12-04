@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Defensive OSINT on a domain the operator declared: Certificate Transparency names for that domain, nothing else.
 // The only third party contacted is the public CT log search (crt.sh), and only with the operator's own domain as the query.

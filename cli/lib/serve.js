@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // serve.js - a loopback page for the deep web scan, for people who would rather not type a long command.
 //
 // One command starts an HTTP server bound to 127.0.0.1 only, prints the URL, and the visitor opens it in

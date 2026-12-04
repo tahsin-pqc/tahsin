@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 const { i18nFragment } = require('./i18n-lib.js');
 // The top menu and the footer sitemap, defined once. gen-pages.js, build.js and scripts/apply-design.js
 // all render them from here, so every page carries the same links in the same order. The bilingual
@@ -29,7 +30,7 @@ const GROUPS = [
   ['الثقة والحقوق', 'Trust and legal', [
     ['trust.html', 'الثقة', 'Trust'], ['developers.html', 'للمطوّرين', 'Developers'], ['api.html', 'واجهة البرمجة', 'API'],
     ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright'],
-    ['sitemap.html', 'خريطة الموقع', 'Sitemap']]],
+    ['about.html', 'عن المشروع', 'About'], ['sitemap.html', 'خريطة الموقع', 'Sitemap']]],
 ];
 const NAV = GROUPS.flatMap(g => g[2]).filter(x => x[0] !== 'services.html');
 const MORE = GROUPS[1][2].concat(GROUPS[3][2].filter(x => x[0] !== 'sitemap.html'));
@@ -44,6 +45,6 @@ function navHtml(file, langIds) {
 }
 function footerHtml(file, extra) {
   const groups = GROUPS.map(g => `<div class="fg"><b>${B(g[0], g[1])}</b>${g[2].map(n => `<a${n[0] === file ? ' class="on"' : ''} href="${n[0]}">${B(n[1], n[2])}</a>`).join('')}</div>`).join('');
-  return i18nFragment(`<footer><div class="wrap"><div class="fgrid">${groups}</div>${extra || (file === 'verify.html' ? moduleNote() : '')}<div class="fbot"><span>Tahsin · تحصين</span><span>${B('أداة مجانية للاستخدام. ملفاتك تُعالج في متصفحك.', 'Free to use. Your files are processed in your browser.')}</span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div>${file === 'quantum.html' ? '<div class="fnote">' + B('الأجهزة الكمّية الحقيقية في هذه الصفحة توفّرها منصة Quantum Inspire (QuTech / جامعة دلفت). لا تؤيّد Quantum Inspire مشروع تحصين ولا ترعاه ولا تتحمّل أي مسؤولية عنه أو عن أي نشاط لطرف ثالث.', 'The real quantum hardware shown on this page is provided by Quantum Inspire (QuTech / TU Delft). Quantum Inspire does not endorse or sponsor Tahsin and takes no responsibility for Tahsin or any third-party activity.') + '</div>' : ''}</div></footer>`);
+  return i18nFragment(`<footer><div class="wrap"><div class="fgrid">${groups}</div>${extra || (file === 'verify.html' ? moduleNote() : '')}<div class="fbot"><span>Tahsin · تحصين</span><span>${B('أنشأه أسامة محمد ويملكه — <a href="about.html">عن المشروع</a>', 'Created and owned by Osama Mohamed — <a href="about.html">About</a>')}</span><span>${B('أداة مجانية للاستخدام. ملفاتك تُعالج في متصفحك.', 'Free to use. Your files are processed in your browser.')}</span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div>${file === 'quantum.html' ? '<div class="fnote">' + B('الأجهزة الكمّية الحقيقية في هذه الصفحة توفّرها منصة Quantum Inspire (QuTech / جامعة دلفت). لا تؤيّد Quantum Inspire مشروع تحصين ولا ترعاه ولا تتحمّل أي مسؤولية عنه أو عن أي نشاط لطرف ثالث.', 'The real quantum hardware shown on this page is provided by Quantum Inspire (QuTech / TU Delft). Quantum Inspire does not endorse or sponsor Tahsin and takes no responsibility for Tahsin or any third-party activity.') + '</div>' : ''}</div></footer>`);
 }
 module.exports = { NAV, MORE, GROUPS, MARK, navHtml, footerHtml };

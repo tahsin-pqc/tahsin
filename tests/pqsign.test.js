@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The ML-DSA-65 path: the vendored bundle, the encoding a verifier outside the browser needs, the dual
 // signature on a commitment, and the CSP hashes of the pages that carry it.
 const test = require('node:test');

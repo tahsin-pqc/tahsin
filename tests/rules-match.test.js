@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // A rule that matches a short token must not match it inside a longer name. "3DES" contains "DES"
 // and "HMAC-MD5" contains "MD5", so the broken-ciphers rule fired on every 3DES suite and the MD5
 // rule fired on HMAC-MD5: a reader was told a 3DES suite is broken, in a sentence naming the rule,

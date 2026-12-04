@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 (function () {
   var S = window.TahsinShor, $ = function (i) { return document.getElementById(i); };
   function B(ar, en) { return '<span class="ar">' + ar + '</span><span class="en">' + en + '</span>'; }

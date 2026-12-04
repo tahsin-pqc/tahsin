@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Streaming reader tests: windowing, line splitting across boundaries, cancel, secret scan
 // across a window boundary, and parity with the whole-text scanner.
 const { M } = require('./helpers');

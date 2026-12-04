@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 const test = require('node:test'), assert = require('node:assert');
 const { check, PAGES } = require('../scripts/check-pages.js');
 // The top menu and the footer are rendered from nav.js. A page that also keeps its own copy of the

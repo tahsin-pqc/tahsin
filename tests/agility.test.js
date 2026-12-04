@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Crypto-agility self-assessment tests (roadmap phase 2.6).
 const { M } = require('./helpers');
 const assert = require('assert');

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Shared tree and signing code for the Signed commitment and Selective disclosure pages.
 // Browser: exposes window.TahsinCommit. Node: module.exports (used by tests/commit-core.test.js).
 // No network, no storage. SHA-256 and ECDSA come from the platform WebCrypto implementation.

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   const CHECKED = '2026-11-30';

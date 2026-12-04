@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The published hash manifest: SHA-256 of every file a release ships, in sha256sum format.
 // The list is collected, not written by hand: every page at the repository root (except the page
 // template), every script and stylesheet those pages load, the fonts and images those stylesheets

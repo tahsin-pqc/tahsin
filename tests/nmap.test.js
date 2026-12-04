@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 const test = require('node:test'), assert = require('node:assert');
 const { M, read, run, fs, path } = require('./helpers');

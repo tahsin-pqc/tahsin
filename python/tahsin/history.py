@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 """SQLite storage: API keys (hashed), runs, diffs. NOTE: runs store asset names/locations server-side: treat as sensitive."""
 from __future__ import annotations
 import hashlib

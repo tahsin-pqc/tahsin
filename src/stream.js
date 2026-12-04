@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Tahsin streaming reader: bounded-memory processing of File/Blob inputs.
 // - Reads the file in fixed-size windows (Blob.slice); at most one window is in memory.
 // - Progress and cancellation are supported; nothing is written to localStorage or any server.

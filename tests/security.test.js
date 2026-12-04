@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 const test = require('node:test'), assert = require('node:assert');
 const { M, read, root, fs, path, vm } = require('./helpers');
 const evil = '<script>alert(1)</script><img src=x onerror=alert(2)>"\'`';

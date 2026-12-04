@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 """CSV / JSON / bilingual printable HTML renderers."""
 from __future__ import annotations
 import csv

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Tests for the real-key Shor cost estimate (src/keycost.js).
 // The key fixtures under tests/fixtures/pubkeys/ are public keys and certificates only; the matching
 // private keys were generated in a temporary directory and deleted, and are not in this repository.

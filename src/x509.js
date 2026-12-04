@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // X.509 certificate analyzer (roadmap phase 1.2). Parses PEM certificates client-side with a
 // bounded, dependency-free DER walker: signature algorithm, public key algorithm + size/curve,
 // validity dates, CN, SAN hostnames, CA flag. Private keys are refused upstream (parsers.SECRET);

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Builds commitment.html and disclosure.html. Usage: node commit-build.js
 // The style block is copied from dashboard.html so both pages match it. The menu and the footer come
 // from nav.js, the same source every other page renders them from, so the language layer keys them
@@ -28,7 +29,7 @@ const limitsCard = `<section class="card" id="limits"><h2>${T('الافتراض�
 <li>${T('<b>لا شيء يُحفظ.</b> السجلات والمفاتيح تبقى في ذاكرة هذه الصفحة فقط وتختفي بإغلاقها. يتذكر المتصفح اختيار اللغة فقط. لا طلبات شبكة، ولا رفع، ولا حساب.', '<b>Nothing is stored.</b> Records and keys stay in this page\'s memory and are gone when you close it. The browser remembers the language choice only. No network requests, no upload, no account.')}</li>
 </ul></section>`;
 
-const head = (file, ar, en, desc, ddesc) => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${ar} | تحصين</title>
+const head = (file, ar, en, desc, ddesc) => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>${ar} | تحصين</title>
 <meta name="description" content="${desc}"><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/${file}"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="${en} | Tahsin · ${ar} | تحصين"><meta property="og:description" content="${desc} ${ddesc}"><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/${file}"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${en} | Tahsin · ${ar} | تحصين"><meta name="twitter:description" content="${desc} ${ddesc}"><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">

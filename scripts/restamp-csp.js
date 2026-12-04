@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Re-stamps the script-src of the CSP in a hand-written page from the inline scripts it actually contains.
 // The generated pages get this from csp.js at build time; the hand-written ones (evidence-pack.html,
 // readiness-badge.html) carry their own meta tag, and a hash list that is one script out of date blocks the

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Notify-only. Runs only when the operator types "pqcheck update-check". One HTTPS GET to the public GitHub releases API; sends nothing about the machine.
 // It never downloads, installs or replaces anything.

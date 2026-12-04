@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // ML-DSA-65 signatures for Tahsin's own artefacts (signed commitments, evidence packs).
 // Browser: exposes window.TahsinPQ. Node: module.exports (used by tests/pqsign.test.js).
 //

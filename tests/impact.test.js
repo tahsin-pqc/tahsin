@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 const test = require('node:test'), assert = require('node:assert');
 const { M } = require('./helpers');
 const one = (text, extra) => M.analyze.analyze(Object.assign({ Y: 5, Z: 15, sources: [Object.assign({ label: 't', text }, extra || {})] }, {})).list[0];

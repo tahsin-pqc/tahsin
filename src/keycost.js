@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Real-key Shor cost estimate: read a public key or certificate the user supplies, and price it with
 // the published cost model the site already carries (src/equations.js).
 //

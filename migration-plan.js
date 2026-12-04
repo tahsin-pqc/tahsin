@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 /* Tahsin migration plan: orders per-asset assessment results into a dependency-respecting sequence.
    Pure engine (no DOM, no network) + a small UI. Everything runs in the browser. */
 (function (root) {

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Example 2: analyze a scanner output and export machine-readable JSON
 // for your own dashboard or CI job.
 // Run it: node examples/dev/json.mjs

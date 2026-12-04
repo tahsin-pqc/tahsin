@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 const fs = require('fs');
 const s1 = fs.readFileSync('sample-cbom.json', 'utf8'), s2 = fs.readFileSync('sample-scan.txt', 'utf8');
 const css = fs.readFileSync('style.css','utf8') + fs.readFileSync('ui.css','utf8');
@@ -22,7 +23,7 @@ function social(file, title, desc) {
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(title)}"><meta name="twitter:description" content="${e(desc)}"><meta name="twitter:image" content="${img}">`;
 }
-const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed">
 <title>تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي للخليج ومصر</title>${social("index.html", "تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي", "أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded.")}
 <meta name="description" content="أداة مجانية تحلل مخرجات ماسحات التشفير وتصدر تقرير جاهزية PQC بالعربية والإنجليزية، مع ربط باللوائح الخليجية والمصرية وحالة التحقق من كل بند.">
 ${require("./integrity").cssLink()}${require("./integrity").designLink({ components: false })}<style>${css}</style></head><body data-lang="ar">

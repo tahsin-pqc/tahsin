@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Scan comparison tests (ported from tahsin-pro history.py diff_runs idea).
 // Expected values hand-checked against the two scan texts below.
 const { M } = require('./helpers');

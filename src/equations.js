@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Tahsin equations module: sourced quantum-threat math used by the analysis.
 // Every number here was copied from the cited paper/standard during development (see tests and RELEASE_READINESS.md).
 // These are published estimates under each paper's stated assumptions, shown as internal planning indicators.

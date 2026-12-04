@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Public-source discovery: what public records say about a domain. This is not a scan.
 // Nothing is probed, connected to or measured: the domain name is sent to public APIs that already hold
 // the data, and their answer is read. Certificate Transparency (crt.sh, Cert Spotter) and DNS-over-HTTPS

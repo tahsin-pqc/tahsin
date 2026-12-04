@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // The trust page tells a reader how to check the release: the home page and the verify page print
 // the version and the SHA-256 of the module they download, and that number is the tag on GitHub.

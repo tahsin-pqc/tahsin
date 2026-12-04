@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Builds dist/pqcheck.js: one self-contained file (engine + ML-DSA + CLI). Run: node cli/build.js
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');

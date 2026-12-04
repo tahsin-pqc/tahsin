@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // The report table is a table of Latin identifiers: algorithm names, cipher suites, host:port.
 // Inside an RTL page those runs used to be pushed off the left edge, so an Arabic reader saw the

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 const test = require('node:test'), assert = require('node:assert');
 const { M, run, read } = require('./helpers');
 const pr = t => Object.fromEntries(run(t).list.map(g => [g.text, g.pr]));

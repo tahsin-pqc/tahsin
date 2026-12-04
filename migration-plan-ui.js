@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 /* Tahsin migration plan page: wiring only. All processing is local; the page makes no network requests. */
 (function () {
   'use strict';

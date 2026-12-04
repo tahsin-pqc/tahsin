@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // The handshake worker is deployed by whoever reads the site, so its contract has to hold in the file
 // alone: the port is not a parameter, the answer is labelled an external observation, it bounds its own

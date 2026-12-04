@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // pqcheck selftest: checks that this install works on THIS machine. Loopback only: it starts a throwaway TLS server on 127.0.0.1,
 // uses a throwaway signing key in memory, writes no file, and contacts nothing else. Output is meant to be pasted into a bug report.

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Misconfiguration checks for a host the operator declared. Each result cites the evidence that proves it: a handshake or a plain HTTPS response.
 // Nothing here is a guess. When a check cannot be made, it says "not assessed" and why. No exploit code, no payloads, nothing beyond a handshake and one GET /.

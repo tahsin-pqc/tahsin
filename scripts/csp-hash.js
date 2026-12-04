@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Recomputes the script-src hashes of a page's inline scripts and writes them into its CSP meta tag.
 // Usage: node scripts/csp-hash.js page.html [...]
 const fs = require('fs'), crypto = require('crypto');

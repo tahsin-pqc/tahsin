@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The "check it without this page" section of /verify: the exact bytes, the commands, and a worked
 // example per artefact that a reviewer can reproduce with openssl and coreutils only.
 // Every value printed here is read from the published files at build time, so nothing goes stale

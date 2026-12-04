@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The SQL console page: its body and its script. The tables it queries are built from board.js
 // output, which is the same engine report the dashboard draws, so a query here and a number on the
 // dashboard read the same data and cannot disagree. Nothing on this page counts anything itself.

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The dashboard must not be a second source of truth. Every number it shows comes from board.js,
 // which runs the same src/ modules the tool runs; this test re-runs that engine and fails when the
 // page and the engine drift, and fails when the page stops being a pure function of engine output.

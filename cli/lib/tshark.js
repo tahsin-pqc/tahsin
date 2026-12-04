@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // tshark -T json -Y tls.handshake ... ; reads the fields tshark itself decoded.
 const T = require('./tlsnames'), { certItems } = require('./asn1');

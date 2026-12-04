@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 """Parity check: the C++ core and the Python parser must read the same CBOM the same way.
 
 Run after building the core:

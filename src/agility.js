@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Crypto-agility self-assessment (roadmap phase 2.6). Questions + score + recommendations.
 // Honest label: a self-assessment checklist, not an audit and not a certification.
 (function (root) {

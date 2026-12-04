@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // JWT / JWK audit tests. Rule: read the header alg, discard the token, never store any token material.
 const { M } = require('./helpers');
 const assert = require('assert');

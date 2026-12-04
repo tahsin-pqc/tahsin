@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 """Mosca inequality, prioritisation, effort estimate, report assembly."""
 from __future__ import annotations
 import copy

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // The dashboard on deep.html sends the name a visitor types to two outside functions, so the page, the CSP and
 // the script must all name that same host, nothing may run before the button is pressed, the parts that are

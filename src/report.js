@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   // Plural helpers: '1 months' / '1 need' were wrong in both languages.

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // CI check: after running build-esm.js, build.js and gen-pages.js, every generated page must equal
 // the committed one (ignoring a trailing newline, which the GitHub web editor adds), and the published
 // hashes must match the files that actually ship. A hash that does not match is worse than none.

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Passive, read-only web checks for ONE declared origin. GET only. Never POSTs, never submits a form, never runs page JavaScript, sends no payloads.
 // Every finding carries the URL and the evidence that proves it (a response header, a Set-Cookie line, or text found in the HTML).

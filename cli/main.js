@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 const fs = require('fs'), path = require('path');
 const { M, PQ, pkg } = require('./lib/engine');
@@ -46,6 +47,8 @@ Common: --out FILE  --key FILE  --by NAME  --org NAME  --previous REPORT  --host
         exposure: --secrecy-years N (how long your data must stay secret)  --migration-years N (how long you need to migrate)
         scan: --ports 443,8443 (default 443)  --max-hosts N (default 256)  --timeout MS
 Exit codes: 0 ok, 1 findings need action at P0, 2 usage or scope error, 3 verification failed.
+
+pqcheck is part of Tahsin, created and owned by Osama Mohamed, free under the MIT licence.
 `;
 function loadScope(a, needed) {
   const f = a.one('scope') || 'pqcheck-scope.json'; let entries = [], inline = false, decl = null;
@@ -118,7 +121,7 @@ async function main() {
     console.log('\nA command-line flag always overrides the file. Scope is never set here: use "pqcheck scope add".'); return;
   }
   if (!cmd || cmd === 'help' || a.has('help') || a.has('h')) return console.log(HELP);
-  if (cmd === 'version' || a.has('version')) return console.log('pqcheck ' + pkg.version + ' (engine ' + M.analyze.VERSION.engine + ', rules ' + M.analyze.VERSION.rules + ')');
+  if (cmd === 'version' || a.has('version')) return console.log('pqcheck ' + pkg.version + ' (engine ' + M.analyze.VERSION.engine + ', rules ' + M.analyze.VERSION.rules + ') - by Osama Mohamed');
   if (cmd === 'selftest') { const rows = await require('./lib/selftest').run(); rows.forEach(r => console.log(r.status.padEnd(5) + ' ' + r.name + (r.detail ? '\n        ' + r.detail : ''))); const f = rows.filter(r => r.status === 'FAIL').length; console.log('\n' + (f ? f + ' check(s) FAILED. Paste this whole output when you report it.' : 'All checks passed (SKIP means this machine cannot do that part, INFO is context).') + ' Loopback only; nothing was written or sent.'); process.exitCode = f ? 1 : 0; return; }
   if (cmd === 'keygen') { const f = R.keyPath(a.one('key')); if (fs.existsSync(f)) die(f + ' exists; not overwriting'); const k = R.loadKey(a.one('key'), true); console.log('key written to ' + k.file + ' (mode 600)\nkey_id ' + await PQ.keyId(k.key.publicKey)); return; }
   if (cmd === 'scope') {

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Integrity helpers shared by the generators.
 // The pages are single HTML files with their code inline, so the only local file they load is
 // fonts/fonts.css; it is pinned with a subresource integrity hash computed here at build time,

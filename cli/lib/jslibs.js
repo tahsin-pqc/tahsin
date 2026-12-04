@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // JavaScript libraries seen in script URLs, matched against a short own table of known-vulnerable versions.
 // Every advisory in the table was verified on 2026-12-03 by fetching the advisory page (GitHub) and the

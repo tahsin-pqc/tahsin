@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Scan diff: compares two scans in the browser. It reuses the assessment tool's parsers and priority
 // engine (src/*.js, PQCM.analyze.analyze) and adds only the comparison. No network, no storage.
 (function () {

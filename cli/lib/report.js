@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');
 const { M, PQ, pkg } = require('./engine');
@@ -28,7 +29,7 @@ function buildReport(ev, o) {
   const findings = a.list.map(g => ({ asset: g.text, type: g.type, status: g.status, class: g.cls, family: g.family, priority: g.pr, count: g.count,
     where: [...(where.get(g.text.toLowerCase() + '|' + g.type) || [])].filter(Boolean).sort() }));
   return {
-    format: FORMAT, tool: { name: 'pqcheck', version: pkg.version, engine: a.version.engine, rules_date: a.version.rules },
+    format: FORMAT, tool: { name: 'pqcheck', version: pkg.version, engine: a.version.engine, rules_date: a.version.rules }, prepared_by: 'Osama Mohamed (Tahsin)',
     ...(o.assessment ? { assessment: o.assessment, authorised: false } : {}),
     generated_at: date, operator: clean(o.by || ''), scope: o.scope, command: clean(o.command || ''),
     evidence: ev.map(e => ({ label: clean(e.label), kind: e.kind, sha256: e.sha256 || null, bytes: e.bytes || null, assets: e.items.length, excluded_out_of_scope: e.excluded || 0, unattributed: e.unattributed || 0, notes: (e.notes || []).map(clean) })),

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Learning pages: migration playbook, glossary and FAQ. Same helpers as dev-page.js.
 // Every external claim below links to the source it was checked against (read in Dec 2026).
 module.exports = function ({ sec, P, UL, B, REPO }) {

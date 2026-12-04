@@ -22,7 +22,7 @@ const CONNECT = ['https://api.certspotter.com', 'https://crt.sh', 'https://cloud
 
 const ico = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/></svg>';
 
-const head = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+const head = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="author" content="Osama Mohamed">
 <meta name="author" content="Osama Mohamed">
 <title>فحص النطاق من سجلات عامة · Domain check | تحصين Tahsin</title>
 <meta name="description" content="Enter a domain and read what public records say: Certificate Transparency issuances with the algorithm and key inside each certificate, CAA, MX, SPF, DMARC and DNSSEC over DNS-over-HTTPS. Public data only, no contact with the domain, no scan.">

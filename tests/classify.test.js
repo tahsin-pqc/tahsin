@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 const test = require('node:test'), assert = require('node:assert');
 const { M, cls } = require('./helpers');
 test('RSA sizes: under 2048 is weak, 2048+ is quantum-vulnerable', () => {

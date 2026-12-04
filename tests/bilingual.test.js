@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // One language per output: no Arabic in an English report, no English sentence in an Arabic one.
 // The tool has two array conventions - labels are [ar, en], rule text is [en, ar] - so every
 // consumer must index the right one. These tests pin the convention down for each kind of field.

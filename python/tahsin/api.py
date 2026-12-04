@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 """FastAPI service. Run: uvicorn tahsin.api:app. Auth: X-API-Key header (create with `python -m tahsin keys create`)."""
 from __future__ import annotations
 import os

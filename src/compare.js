@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Scan comparison: diff two exported JSON reports (the "Export JSON" shape) entirely client-side.
 // Ported from the reviewed tahsin-pro history.py diff_runs idea. Both reports stay in the browser.
 (function (root) {

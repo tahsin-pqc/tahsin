@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Terminal dashboard. frame(model, cols) is a pure function from collected data to text, so what is drawn can be checked without a terminal.
 // Rule: a panel shows a number only if it came from that tool's own output in the report being shown. Otherwise it says there is nothing, and why.

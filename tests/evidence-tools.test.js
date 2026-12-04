@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Tests for the pure logic shipped inside evidence-pack.html and readiness-badge.html.
 // The pages keep their logic inline (single-file, no external scripts), so these tests
 // extract the code between the /*PURE-BEGIN*/ and /*PURE-END*/ markers from the exact

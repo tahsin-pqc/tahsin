@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The ES module a developer imports (tahsin.mjs), and the examples shown on developers.html.
 // The examples are real files in examples/dev/ and are executed here, so the page cannot
 // drift into decorative snippets that do not run.

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // "If this falls": what an adversary actually gains from one asset, in plain words.
 // Derived only from the primitive, its usage role and its status. Nothing is invented:
 // every line states a mechanism that follows from what the asset is, and the module says

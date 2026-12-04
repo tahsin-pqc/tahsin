@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The dashboard page body and its script. Every number comes from board.js, which runs the real
 // engine at build time; nothing on this page counts, sums or classifies anything itself.
 const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;

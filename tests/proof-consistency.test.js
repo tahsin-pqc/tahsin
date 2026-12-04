@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // The proof files have to agree with each other, not just each verify against itself.
 //
 // Why this test exists: on the tree that shipped v1.20.20, proof/message.txt still named v1.20.18

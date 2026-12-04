@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Claims on the pages that carry the site's argument, held to the files they describe.
 // Each test names the sentence it guards, so a failure says which claim went stale.
 const test = require('node:test'), assert = require('node:assert');

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 """Input parsers: CycloneDX CBOM (JSON), openssl/testssl text, nmap XML, plain lists."""
 from __future__ import annotations
 import json

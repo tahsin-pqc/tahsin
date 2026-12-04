@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Reads a capture file (pcap or pcapng) and reports what each server actually negotiated in the TLS handshake.
 // Only server-side handshake messages are findings: ServerHello (version, suite, key-exchange group) and Certificate (TLS 1.2 and older, in the clear).

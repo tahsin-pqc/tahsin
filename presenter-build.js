@@ -24,7 +24,7 @@ const demoInline = JSON.stringify(JSON.parse(demo)).replace(/</g, '\\u003c').rep
 const css = rd('present-page.css');
 const ico = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 12l2.5-2.5L12 12l2-3 3 3"/></svg>';
 
-const head = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+const head = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="author" content="Osama Mohamed">
 <meta name="robots" content="noindex,nofollow"><meta name="author" content="Osama Mohamed">
 <title>لوحة العرض · Presenter dashboard | تحصين Tahsin</title>
 <meta name="description" content="A presenter dashboard for signed pqcheck reports: exposure window, findings by severity, the chain over time, a before/after diff and a printable report. Unlisted. Demo data is synthetic.">

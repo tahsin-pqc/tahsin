@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // UI for the real-key Shor estimate on quantum.html. Reads a public key or certificate the user
 // brings, shows the estimate from the published model, and lets the result leave the page as CSV,
 // JSON or a standalone HTML page. Every number shown carries its basis and its source; the demo

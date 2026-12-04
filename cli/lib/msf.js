@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 // Metasploit as a data path only. Import reads a "db_export -f xml" file. Export writes a resource script or XML.
 // Tahsin never starts a scan from Metasploit and Metasploit never chooses a Tahsin target.

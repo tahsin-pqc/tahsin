@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Regenerates the chrome of migration-plan.html: the shared menu (with its scripts) and the shared
 // footer sitemap come from nav.js, and the CSP script-src is re-stamped with the hash of every inline
 // script while keeping 'self' for the page's own two script files.

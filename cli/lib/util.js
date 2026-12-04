@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 const crypto = require('crypto');
 const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');

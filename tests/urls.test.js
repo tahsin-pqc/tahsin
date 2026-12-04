@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Every URL the site has published keeps working. The restructure in v1.16.0 moves pages under
 // /tools/ and /docs/, and this test is the guard against silently breaking a link somebody already
 // has: the inventory below is the promise, and every internal href on every page must resolve to a

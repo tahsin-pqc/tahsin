@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 const test = require('node:test'), assert = require('node:assert');
 const { M, read } = require('./helpers');
 const a = M.analyze.analyze({ sources: [{ label: 'a', text: read('sample-cbom.json') }, { label: 'b', text: read('sample-scan.txt') }] });

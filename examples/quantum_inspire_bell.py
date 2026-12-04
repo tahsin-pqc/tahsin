@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 """Run a 2-qubit Bell-state circuit on Quantum Inspire (QuTech / TU Delft), free account.
 
 This is a separate example. The Tahsin web page does NOT connect to any quantum service.

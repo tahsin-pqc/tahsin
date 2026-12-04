@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Example 1: analyze a CycloneDX CBOM string and read the result.
 // Run it: node examples/dev/analyze.mjs
 import { analyze } from '../../tahsin.mjs';

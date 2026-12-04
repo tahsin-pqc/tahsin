@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // TLS config + SSH audit tests (roadmap phase 1.1 / 1.3). Expected values hand-checked.
 const { M } = require('./helpers');
 const assert = require('assert');

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Runs Tahsin parsers over real public files in a directory. Usage: node tests/realfiles.js DIR
 const fs = require('fs'), path = require('path'); require('../src/index.js'); const M = globalThis.PQCM;
 const dir = process.argv[2] || '/downloads/real';

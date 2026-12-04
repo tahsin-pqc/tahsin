@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Why an asset has the priority it has, in English and Arabic, from engine fields and nothing else.
 //
 // The rule this module obeys: if a fact is not in the analysis output, there is no sentence for it.

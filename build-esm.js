@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Builds tahsin.mjs: the analysis core as a single ES module a developer can import.
 // The src modules are plain scripts that attach themselves to globalThis.PQCM; this
 // concatenates them in dependency order (same order as src/index.js) and adds exports.
