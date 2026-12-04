@@ -29,7 +29,9 @@ const bot = measured.filter(r => /^bot challenge:/.test(r.http_note || ''));
 const pqc = measured.filter(r => r.pqc_ready === 'yes');
 const legacy = measured.filter(r => /1\.0/.test(r.tls_versions_accepted) || /1\.1/.test(r.tls_versions_accepted));
 const hstsAbsent = measured.filter(r => r.hsts === 'absent');
-const hstsReadable = measured.filter(r => r.hsts && r.hsts !== 'unknown (no readable HTTP response)');
+// readable means the site answered with a real page: a bot-protection challenge means the HTTP facts,
+// including HSTS, were not scored, so those rows are not in this denominator.
+const hstsReadable = measured.filter(r => r.http_note === '');
 const exp90 = measured.filter(r => r.days_to_expiry !== '' && Number(r.days_to_expiry) <= 90 && Number(r.days_to_expiry) >= 0);
 const rsa2048 = measured.filter(r => /rsaEncryption \(2048/.test(r.cert_public_key));
 const pqSig = measured.filter(r => /ML-DSA|SLH-DSA|dilithium|falcon/i.test(r.cert_signature_algorithm));
