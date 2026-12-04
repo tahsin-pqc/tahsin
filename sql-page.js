@@ -141,7 +141,7 @@ function errText(raw){
 function failEngine(raw){
  lastErr=String(raw||'');
  var e=$('err'),t=errText(lastErr);e.hidden=false;
- e.innerHTML='<b>'+esc(say(t[0],t[1]))+'</b><details><summary>'+esc(say('نص المحرك كما وصل','The engine message as received'))+'</summary><code dir="ltr" style="white-space:pre-wrap;word-break:break-word">'+esc(lastErr)+'</code></details>';
+ e.innerHTML='<b>'+say(t[0],t[1])+'</b><details><summary>'+say('نص المحرك كما وصل','The engine message as received')+'</summary><code dir="ltr" style="white-space:pre-wrap;word-break:break-word">'+esc(lastErr)+'</code></details>';
  status('');enable(true);
 }
 function clearErr(){$('err').hidden=true;$('err').innerHTML='';lastErr=null}

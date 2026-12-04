@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pHiTm8E+niObTEnS8215hUwH0KB26n15Xr2vQJt0yhE=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-C/iTDP8PtRVvcw7Dt5iFqLBvsmTAT/yMOUYoVTJcPLo=' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>وحدة استعلام SQL | تحصين</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pHiTm8E+niObTEnS8215hUwH0KB26n15Xr2vQJt0yhE=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-OFZzFZhK48kDiYgHl/8D7gKUneFKDirUkfbuP3aVoTU=' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>وحدة استعلام SQL | تحصين</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 /* tahsin-i18n-runtime */
 /* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
    every page at build time, so the CSP script hash covers it like every other inline block.
@@ -271,7 +271,7 @@ function errText(raw){
 function failEngine(raw){
  lastErr=String(raw||'');
  var e=$('err'),t=errText(lastErr);e.hidden=false;
- e.innerHTML='<b>'+esc(say(t[0],t[1]))+'</b><details><summary>'+esc(say('نص المحرك كما وصل','The engine message as received'))+'</summary><code dir="ltr" style="white-space:pre-wrap;word-break:break-word">'+esc(lastErr)+'</code></details>';
+ e.innerHTML='<b>'+say(t[0],t[1])+'</b><details><summary>'+say('نص المحرك كما وصل','The engine message as received')+'</summary><code dir="ltr" style="white-space:pre-wrap;word-break:break-word">'+esc(lastErr)+'</code></details>';
  status('');enable(true);
 }
 function clearErr(){$('err').hidden=true;$('err').innerHTML='';lastErr=null}
