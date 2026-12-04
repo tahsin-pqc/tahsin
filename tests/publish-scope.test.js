@@ -52,3 +52,21 @@ test('the exclude list still publishes the runtime directories the pages need', 
     assert.ok(!excluded.includes(dir), dir + '/ is loaded or fetched at runtime and must stay published');
   }
 });
+
+// The directories were excluded and the files beside the pages were not: a live scan found build.js,
+// gen-pages.js and friends downloadable from the site. A root script that requires a Node builtin cannot run
+// in a browser, so it is build tooling and has no business being served. This holds the rule for every file
+// that exists now and for the next one someone adds.
+test('every root script that needs Node is excluded from the published copy', () => {
+  const fs = require('fs');
+  const nodeOnly = /require\(['"](fs|path|child_process|os|crypto|vm|url)['"]\)|from ['"]node:/;
+  const leaks = [];
+  for (const f of fs.readdirSync(ROOT)) {
+    if (!/\.(js|mjs)$/.test(f)) continue;
+    const p = path.join(ROOT, f);
+    if (!fs.statSync(p).isFile()) continue;
+    const src = fs.readFileSync(p, 'utf8');
+    if (nodeOnly.test(src) && !excluded.includes(f)) leaks.push(f);
+  }
+  assert.deepStrictEqual(leaks, [], 'these root scripts need Node and are still served: ' + leaks.join(', '));
+});

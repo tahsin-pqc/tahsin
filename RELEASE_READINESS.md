@@ -93,3 +93,22 @@ Two audit findings (9 and 10) were about claims rather than behaviour. The claim
 - What it is not: JSON-schema validation. No copy of the official CycloneDX schema is bundled and no validator runs, so a document can be well-formed for us and still fail an external schema check. The site said otherwise until v1.24.38; that sentence is removed.
 - Fixtures: 10 real CBOM files (7 from the CycloneDX specification repository, versions 1.6 and 1.7, and 3 CBOMkit examples) plus hostile and malformed inputs. Passing fixtures is not schema validation.
 - If you need schema validation: run it in the tool that consumes the file. Not built here, and not claimed.
+
+## Response headers on GitHub Pages (live scan, 2026-12-04)
+
+A second live scan reported that five response headers are missing from every page: Content-Security-Policy,
+X-Frame-Options, X-Content-Type-Options, Referrer-Policy and Permissions-Policy. Verified here against the live
+site: the only security header on the response is `strict-transport-security: max-age=31556952`, which the host
+sets. The pages do ship a CSP meta tag with hash-pinned inline scripts and a referrer meta tag, and that is not
+the same thing: a meta CSP cannot set `frame-ancestors`, and it does not cover responses that are not HTML.
+
+This cannot be fixed from inside the repository while the site is hosted on GitHub Pages: Pages does not let a
+repository set response headers. The honest state is therefore:
+
+- **In place**: HSTS (host), CSP meta tag with hash-pinned scripts on every page, referrer meta tag.
+- **Missing, and not fixable here**: CSP as a response header, X-Frame-Options / frame-ancestors,
+  X-Content-Type-Options, Referrer-Policy, Permissions-Policy.
+- **What would close it**: hosting the same static files on a host that sets response headers (Cloudflare Pages,
+  Netlify, a proxy in front). Not done, and not claimed. The Cloudflare worker in this repository is not deployed.
+
+Anything on the site that says "security headers" refers to the meta tags above, not to response headers.

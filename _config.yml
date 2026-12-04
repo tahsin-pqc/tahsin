@@ -43,5 +43,32 @@ exclude:
   - scripts
   - worker
   - lab
+  # Root-level build tooling. A second live scan (HIRZ, 2026-12-04) found build.js, gen-pages.js and other
+  # root scripts downloadable: excluding the directories missed the files that sit beside the pages. The rule
+  # now is mechanical and tested (tests/publish-scope.test.js): a root script that requires a Node builtin
+  # cannot run in a browser, so it is build tooling and is excluded. Browser modules that a page may load at
+  # runtime (nav.js, sql-worker.js, the *-ui.js and *-page.js fragments) stay published.
+  - build.js
+  - build-esm.js
+  - gen-pages.js
+  - i18n-lib.js
+  - hash-assets.js
+  - check-repro.js
+  - verify-offline.js
+  - verify-page.js
+  - integrity.js
+  - gulf-page.js
+  - dev-page.js
+  - csp.js
+  - board.js
+  - presenter-build.js
+  - domain-build.js
+  - commit-build.js
+  - cli.js
+  - commit-core.js
+  - pqsign.js
+  - eslint.config.mjs
+  - tpl-main.html
+  - verify-on-host.sh
   - cpp
   - packaging
