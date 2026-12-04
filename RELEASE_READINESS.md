@@ -1,4 +1,6 @@
-# Tahsin v1.0 release readiness
+# Tahsin release readiness
+
+Version: the one in package.json (cli/VERSION carries the same string). This document is dated, and the headings below that say v1.0.x are historical change notes from the first release series, kept because they record what changed and when; they are not the current version.
 
 Date: 2026-12-01. Every number below comes from a run on this repository, not from an estimate.
 

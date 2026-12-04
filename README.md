@@ -12,7 +12,7 @@ Live: https://tahsin-pqc.github.io/tahsin/
 
 تحصين: أداة مجانية تعمل بالكامل داخل المتصفح. تقرأ مخرجات ماسحات التشفير وتقدّر مدى التقدم نحو التشفير المقاوم للكمّي وتصدر تقريرًا بالعربية والإنجليزية. لا يُرفع أي ملف، وهي أداة تخطيط وليست تدقيقًا أو استشارة امتثال.
 
-Version 1.0. See "Known limits" below before relying on any output.
+Version: the one in package.json, and cli/VERSION carries the same string; the site footer prints it, so a reader can always tell which build they are looking at. See "Known limits" below before relying on any output.
 
 ## What it is not
 - Not a platform, an audit, or compliance advice. It does not discover assets itself; it reads the output of scanners you already run.
