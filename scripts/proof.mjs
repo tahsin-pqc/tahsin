@@ -71,12 +71,28 @@ export function rootOf(files) {
   return sha256hex(canonical(rows));
 }
 
+// One release name. The workflow takes the version as an input, and a hand-typed input is how the
+// recorded release and the tag name drift apart (v1.24.35 was signed as "1.24.35" while its tag said
+// v1.24.35). So: accept either spelling, insist it is the version in package.json, and always record the
+// v-prefixed form that every earlier release used.
+export function releaseName(input, pkgVersion) {
+  const wanted = String(pkgVersion || '').trim();
+  if (!wanted) throw new Error('package.json has no version');
+  const given = String(input || '').trim().replace(/^v/i, '');
+  if (!given) return 'v' + wanted;
+  if (given !== wanted) {
+    throw new Error(`the proof run asked for release ${JSON.stringify(String(input).trim())} but package.json says ${wanted}; `
+      + 'bump the version first, or run the proof for the version that is actually in the tree');
+  }
+  return 'v' + wanted;
+}
+
 export function buildManifest(root, { release, commit = '', at = new Date().toISOString() } = {}) {
   const files = readPublished(root);
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   return {
     schema: SCHEMA,
-    release: release || 'v' + pkg.version,
+    release: releaseName(release, pkg.version),
     commit,
     built_at: at,
     algorithm: ALGORITHM,
