@@ -61,7 +61,7 @@
       source: cleanName(o.source),
       locations: cleanName(Array.isArray(o.locations) ? o.locations.join(' | ') : o.locations),
       priority: pr,
-      days: num(o.effort_person_days),
+      days: (function (d) { return d != null && d < 0 ? null : d; })(num(o.effort_person_days)), // a negative effort is not an effort: unknown, not subtracted
       year: num(o.exposure_year),
       why: why ? cleanName(why) : ''
     };

@@ -8,9 +8,12 @@
   // The language layer owns the switch, the stored choice, <html lang/dir> and the title. This page
   // only follows it: L is the active code, and a change re-renders what this page draws itself.
   var L = (window.TahsinI18n && TahsinI18n.lang()) || 'ar';
+  // The option labels live here, not in attributes: the language layer rewrote the old data-ar/data-en pair
+  // into tooltip keys, which left every option empty.
+  var VF = { changed: ['كل ما تغيّر', 'Everything that changed'], '': ['الكل', 'All'], improved: ['تحسّن', 'Improved'], regressed: ['تراجع', 'Regressed'], new: ['جديد', 'New'], gone: ['اختفى', 'Gone'], unchanged: ['بلا تغيير', 'Unchanged'] };
   function setLang(x) {
     L = x;
-    Array.prototype.forEach.call(document.querySelectorAll('#vf option'), function (o) { o.textContent = o.getAttribute('data-' + x) || o.getAttribute('data-en'); });
+    Array.prototype.forEach.call(document.querySelectorAll('#vf option'), function (o) { var t = VF[o.value]; o.textContent = t ? t[x === 'ar' ? 0 : 1] : o.textContent; });
   }
   setLang(L);
   window.addEventListener('tahsin:lang', function (e) { setLang(e.detail.lang); if (D) render(); });

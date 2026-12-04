@@ -120,10 +120,10 @@ function set(id,opt){var el=document.getElementById(id);if(!el||!window.echarts)
 function draw(){
  var b=B[cur], c=b.counts;
  set('c1',Object.assign(base(),{tooltip:Object.assign({trigger:'item'},tip()),
-  legend:{bottom:0,icon:'circle',itemWidth:8,itemHeight:8,textStyle:{color:MU,fontSize:11}},
+  legend:{bottom:0,left:'center',type:'scroll',icon:'circle',itemWidth:8,itemHeight:8,itemGap:10,padding:[0,16,0,16],textStyle:{color:MU,fontSize:11}},
   title:{text:String(c.total),subtext:L2('أصلًا','assets'),left:'center',top:'37%',textStyle:{color:TX,fontSize:24,fontWeight:700},subtextStyle:{color:MU,fontSize:11}},
   series:[{type:'pie',radius:['52%','76%'],center:['50%','45%'],itemStyle:{borderColor:'#0e1728',borderWidth:2},label:{show:false},labelLine:{show:false},
-   data:[['P0',c.P0],['P1',c.P1],['P2',c.P2],['P3',c.P3],['R',c.R]].filter(function(d){return d[1]>0}).map(function(d){return {name:d[0],value:d[1],itemStyle:{color:C[d[0]]}}})}]}));
+   data:[['P0',c.P0],['P1',c.P1],['P2',c.P2],['P3',c.P3],['R',c.R]].filter(function(d){return d[1]>0}).map(function(d){return {name:d[0]==='R'?L2('مراجعة','Review'):d[0],value:d[1],itemStyle:{color:C[d[0]]}}})}]}));
  var st=['vulnerable','weak','review','ok','pqc','hybrid'].map(function(k){return {k:k,v:c[k]}}).filter(function(x){return x.v>0});
  var SS={vulnerable:['ضعيف كمّيًا','Vulnerable'],weak:['مكسور اليوم','Broken today'],review:['مراجعة','Review'],ok:['سليم','OK'],pqc:['مقاوم','PQC'],hybrid:['هجين','Hybrid']};
  set('c2',Object.assign(base(),{grid:{left:8,right:46,top:8,bottom:6,containLabel:true},

@@ -102,6 +102,9 @@
     el('log').className = logState.ok ? 'ok' : 'bad';
     if (!logState.ok && logState.why) el('log').title = logState.why;
   }
+  // The seal centre has an Arabic line and an English line in the markup; show only the one for the active language.
+  function paintCentre() { var a = el('fpar'), e = el('fpsub'); if (a) a.style.display = lang() ? '' : 'none'; if (e) e.style.display = lang() ? 'none' : ''; }
+  paints.push(paintCentre); paintCentre();
   paints.push(paintLog);
   function logResult(ok, why) { logState = { ok: ok, n: LOG.length, why: why }; paintLog(); }
   (function walkLog() {

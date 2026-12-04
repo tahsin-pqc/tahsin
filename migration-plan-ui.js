@@ -122,7 +122,7 @@
     var steps = res.steps, nFix = steps.filter(function (s) { return s.kind === 'fix'; }).length;
     var bad = res.violations.length, eff = res.effort, cp = res.criticalPath, nd = res.done.length;
     $('kpis').innerHTML =
-      '<div class="kpi hot"><span class="k">' + S('الخطوات الباقية', 'Steps left') + '</span><b>' + steps.length + '</b><span class="u">' + S('من ' + nIn + ' أصلًا في المدخلات' + (nd ? ' · ' + nd + ' منجزة' : ''), 'from ' + nIn + ' assets in the input' + (nd ? ' · ' + nd + ' done' : '')) + '</span></div>' +
+      '<div class="kpi hot"><span class="k">' + S('الخطوات الباقية', 'Steps left') + '</span><b>' + steps.length + '</b><span class="u">' + S('من ' + (nIn === 1 ? 'أصل واحد' : nIn === 2 ? 'أصلين' : nIn <= 10 ? nIn + ' أصول' : nIn + ' أصلًا') + ' في المدخلات' + (nd ? ' · ' + nd + ' منجزة' : ''), 'from ' + nIn + (nIn === 1 ? ' asset' : ' assets') + ' in the input' + (nd ? ' · ' + nd + ' done' : '')) + '</span></div>' +
       '<div class="kpi"><span class="k">' + S('المراحل', 'Waves') + '</span><b>' + res.waves + '</b><span class="u">' + S('خطوات المرحلة الواحدة لا تعتمد على بعضها', 'steps in one wave do not depend on each other') + '</span></div>' +
       '<div class="kpi"><span class="k">' + S('استبدال الآن', 'Replace now') + '</span><b>' + nFix + '</b><span class="u">' + S('ضعيفة اليوم، بلا متطلبات', 'weak today, no prerequisites') + '</span></div>' +
       '<div class="kpi"><span class="k">' + S('الجهد الباقي', 'Effort left') + '</span><b>' + num(eff.total) + '</b><span class="u">' + S('يوم عمل للفرد' + (eff.unknown ? ' · ' + eff.unknown + ' خطوة بلا تقدير' : ''), 'person-days' + (eff.unknown ? ' · ' + eff.unknown + (eff.unknown === 1 ? ' step without an estimate' : ' steps without an estimate') : '')) + '</span></div>' +
@@ -253,7 +253,7 @@
     $('cmpst').innerHTML = ''; $('copyst').innerHTML = ''; $('copypan').hidden = true;
     showOut(false); showErr();
   };
-  $('src').addEventListener('input', function () { isSample = false; });
+  $('src').addEventListener('input', function () { isSample = false; if (inputName === 'sample') inputName = ''; });
   $('file').addEventListener('change', function () {
     var f = this.files && this.files[0]; if (!f) return;
     if (f.size > 5 * 1024 * 1024) { showErr('الملف أكبر من 5 ميغابايت.', 'The file is larger than 5 MB.'); return; }

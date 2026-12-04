@@ -165,3 +165,9 @@ test('the page exposes the progress, ownership and compare controls in both lang
     assert(both.includes(pair[0]) && both.includes(pair[1]), 'not bilingual: ' + pair.join(' / '));
   assert(ui.includes("'Critical path'") && ui.includes("'Effort left'"));
 });
+
+test('a negative effort is unknown, never subtracted from the total', () => {
+  const pl = plan([mk('A', { effort_person_days: -3 }), mk('B', { effort_person_days: 4 })]);
+  assert.ok(pl.effort.total >= 0, 'effort left is never negative');
+  assert.strictEqual(pl.effort.total, 4);
+});

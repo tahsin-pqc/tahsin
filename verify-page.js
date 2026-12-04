@@ -32,7 +32,7 @@ function seal(count) {
 <circle class="ring" cx="210" cy="210" r="196"/>
 <g id="segs">${segs.join('')}</g>
 <g class="tear" id="tear" transform="rotate(0 210 210)"><polygon class="cut" points="${poly}"/><path class="lip" d="${lipA}"/><path class="lip" d="${lipB}"/></g>
-<g class="fp" id="fp"><text x="210" y="198" text-anchor="middle" id="fpline">${'—'}</text><text class="lbl" x="210" y="220" text-anchor="middle">${'موقّع آليًا من المستودع'}</text><text class="lbl" x="210" y="236" text-anchor="middle" id="fpsub">${'signed automatically by the repository'}</text></g>
+<g class="fp" id="fp"><text x="210" y="198" text-anchor="middle" id="fpline">${'—'}</text><text class="lbl" x="210" y="220" text-anchor="middle" id="fpar">${'موقّع آليًا من المستودع'}</text><text class="lbl" x="210" y="236" text-anchor="middle" id="fpsub">${'signed automatically by the repository'}</text></g>
 </svg>`;
 }
 
