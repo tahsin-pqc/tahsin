@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ft6M7Lm/QE/tHAP36xT8vCSMfF/UY7R3olxkatrGRsM=' 'sha256-9Mc1jwjlBbqlU7brHizcV5mq3R+JLxj4P/Fp832fIaw=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-EKaGuyo2MhuXwMmYoGUI1tb2PhqdciCa7Xsd2dwNHZI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>شارة الجاهزية | تحصين</title><script>/* tahsin-i18n-runtime */
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ft6M7Lm/QE/tHAP36xT8vCSMfF/UY7R3olxkatrGRsM=' 'sha256-9Mc1jwjlBbqlU7brHizcV5mq3R+JLxj4P/Fp832fIaw=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-gSS/Ngo2ZbNxd/u0LSaJ7tn4AR1PRiJzJfHqvSjeN/Y='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>شارة الجاهزية | تحصين</title><script>/* tahsin-i18n-runtime */
 /* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
    every page at build time, so the CSP script hash covers it like every other inline block.
    No library, no build step in the browser, no network beyond this site's own i18n/*.json files,
@@ -436,15 +436,29 @@ function verifyPackObject(p,subtle){
   }).catch(function(){base.ok=false;base.reason='seal-data';return base});
  });
 }
-function packBadgeValues(p){return{date:String((p.pack&&p.pack.created)||'').slice(0,10),count:((p.pack&&p.pack.assets)||[]).length,hash:String((p.seal&&p.seal.fingerprint)||''),mode:'pack'}}
+// A pack built from the sample set is sealed exactly like a real one, so its seal verifies. What it is not
+// is evidence about a real network. The badge has to say that itself: a screenshot of it travels further
+// than this page does.
+function packIsSample(p){
+ var assets=(p&&p.pack&&Array.isArray(p.pack.assets))?p.pack.assets:[];
+ if(p&&p.sample_notice)return true;
+ if(p&&p.pack&&p.pack.sample===true)return true;
+ return assets.length>0&&assets.every(function(a){return a&&a.sample===true});
+}
+function packBadgeValues(p){return{date:String((p.pack&&p.pack.created)||'').slice(0,10),count:((p.pack&&p.pack.assets)||[]).length,hash:String((p.seal&&p.seal.fingerprint)||''),mode:packIsSample(p)?'sample-pack':'pack'}}
 function badgeSvg(o){
  var d=o.date||'0000-00-00',n=o.count||0,h=o.hash10||'??????????',full=o.fullHash||null,mode=o.mode||'manual';
- var modeWord=mode==='pack'?'SELF-SEALED':(mode==='sample'?'SAMPLE':'SELF-REPORTED');
- var line1='PQC READINESS ASSESSMENT \u00B7 '+(mode==='pack'?'SEALED EVIDENCE PACK \u00B7 SELF-SEALED':modeWord);
+ var modeWord=mode==='pack'?'SELF-SEALED':(mode==='sample-pack'?'SAMPLE':(mode==='sample'?'SAMPLE':'SELF-REPORTED'));
+ // The headline names what the badge is, not what the tool would like it to be: a sample pack and a
+ // self-reported number are not an assessment of anything, and the words say so on the image itself.
+ var line1=(mode==='sample-pack')?'PQC READINESS \u00B7 SAMPLE PACK \u00B7 NOT AN ASSESSMENT'
+  :(mode==='sample')?'SAMPLE BADGE \u00B7 NOT AN ASSESSMENT'
+  :(mode==='pack')?'PQC READINESS \u00B7 SEALED EVIDENCE PACK \u00B7 SELF-SEALED'
+  :'PQC READINESS \u00B7 SELF-REPORTED';
  var line2=n+' assets \u00B7 '+d+' \u00B7 '+h;
  var w=Math.max(300,96+Math.round(line2.length*7.7),84+Math.round(line1.length*7.4));
- var meta=JSON.stringify({tool:'tahsin-readiness-badge',version:2,date:d,assets:n,sha256:full,mode:mode});
- var aria='PQC readiness badge: '+n+' assets, assessed '+d+', report hash '+h+', '+(mode==='pack'?'sealed evidence pack, self-sealed':(mode==='sample'?'sample':'self-reported'));
+ var meta=JSON.stringify({tool:'tahsin-readiness-badge',version:2,date:d,assets:n,sha256:full,mode:mode,sample:(mode==='sample-pack'||mode==='sample')});
+ var aria='PQC readiness badge: '+n+' assets, assessed '+d+', report hash '+h+', '+(mode==='pack'?'sealed evidence pack, self-sealed':(mode==='sample-pack'?'sample pack, not an assessment':(mode==='sample'?'sample':'self-reported')));
  return '<svg xmlns="http://www.w3.org/2000/svg" style="direction:ltr;text-align:start" width="'+w+'" height="64" viewBox="0 0 '+w+' 64" role="img" data-sha256="'+esc(full||'')+'" data-mode="'+esc(mode)+'" aria-label="'+esc(aria)+'">'
  +'<metadata>'+esc(meta)+'</metadata>'
  +'<rect x="0.5" y="0.5" width="'+(w-1)+'" height="63" rx="14" fill="#0e1728" stroke="#22304a"/>'
@@ -468,7 +482,7 @@ function wholeNum(v){var n=Number(v);return Number.isInteger(n)&&n>0?n:null}
 function build(){
  var L=lang()==='ar'?0:1,today=new Date().toISOString().slice(0,10);
  var dv=(vd.value||'').trim(),cv=(vc.value||'').trim(),hv=vh.value.trim().toLowerCase();
- var pack=pmode==='pack',sample=!pack&&!hv,probs=[],n=null,h=null;
+ var pack=pmode==='pack'||pmode==='sample-pack',sample=!pack&&!hv,probs=[],n=null,h=null;
  if(!pack){
   if(!dv){if(!sample)probs.push(VMSG.date)}else if(dv>today)probs.push(VMSG.future);
   n=wholeNum(cv);if(cv&&!n)probs.push(VMSG.count);else if(!cv&&!sample)probs.push(VMSG.count);
@@ -478,7 +492,7 @@ function build(){
  vc.classList.toggle('bad',!pack&&!!cv&&!wholeNum(cv));
  vh.classList.toggle('bad',!pack&&!!hv&&!/^[0-9a-f]{64}$/.test(hv));
  var valid=pack||(!sample&&probs.length===0);
- var mode=pack?'pack':(sample?'sample':'manual');
+ var mode=pmode==='sample-pack'?'sample-pack':(pack?'pack':(sample?'sample':'manual'));
  if(pack){n=wholeNum(cv)||((vc.value&&Number(vc.value))||0);h=hv?hv.slice(0,10):'??????????'}
  var shownDate=(dv&&dv<=today)?dv:today, shownCount=n==null?(sample?38:0):n;
  if(valid||sample){
@@ -493,7 +507,7 @@ function build(){
  ['dl','csvg','cmd'].forEach(function(id){document.getElementById(id).disabled=!valid});
  var alt=lang()==='ar'?('شارة جاهزية PQC: '+shownCount+' أصول، تقييم '+shownDate+'، بصمة '+(h||'??????????')+'، '+(mode==='pack'?'حزمة مختومة ذاتية الختم':(mode==='sample'?'نموذج':'ذاتية الإبلاغ'))):('PQC readiness badge: '+shownCount+' assets, assessed '+shownDate+', hash '+(h||'??????????')+', '+(mode==='pack'?'sealed pack, self-sealed':(mode==='sample'?'sample':'self-reported')));
  document.getElementById('mdline').value=valid?'!['+alt+'](tahsin-readiness-badge.svg)':'';
- var pn=document.getElementById('packnote');pn.hidden=mode!=='pack';document.getElementById('manualnote').hidden=mode==='pack';document.getElementById('hashhint').hidden=mode==='pack';document.getElementById('selfnote').hidden=mode==='pack';
+ var pn=document.getElementById('packnote');pn.hidden=(mode!=='pack'&&mode!=='sample-pack');document.getElementById('manualnote').hidden=mode==='pack';document.getElementById('hashhint').hidden=mode==='pack';document.getElementById('selfnote').hidden=mode==='pack';
 }
 [vd,vc,vh].forEach(function(i){i.addEventListener('input',build);i.addEventListener('change',build)});
 build();
@@ -532,7 +546,7 @@ document.getElementById('pfile').onchange=function(e){
    if(!r.ok){var m=PMSG[r.reason]||PMSG['seal-data'];fail(m[0],m[1]);return}
    var vals=packBadgeValues(p);
    vd.value=vals.date;vc.value=String(vals.count);vh.value=vals.hash;vh.classList.remove('bad');
-   pmode='pack';lock(true);
+   pmode=vals.mode;lock(true);
    pmsg(true,['القيم من الحزمة المختومة','Values from the sealed pack'],['الختم تحقق: البصمة والتوقيع متطابقان. الأرقام والبصمة الكاملة مقروءة من الملف نفسه، والشارة تحمل البصمة كاملة داخل بيانات SVG. الختم ذاتي: يثبت أن الملف لم يتغيّر منذ ختمه، لا هوية من ختمه.','The seal verified: fingerprint and signature match. The numbers and the full fingerprint come from the file itself, and the badge carries the full fingerprint inside its SVG data. The seal is self-signed: it proves the file is unchanged since sealing, not who sealed it.']);
    build();
   });

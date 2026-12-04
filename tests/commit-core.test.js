@@ -194,3 +194,49 @@ test('openssl checks the signature from the bytes, the DER signature and the PEM
   fs.writeFileSync(path.join(dir, 'bytes.txt'), C.signedBytes(doc).replace('"count":', '"count": '));
   assert.throws(() => execFileSync('openssl', ['dgst', '-sha256', '-verify', path.join(dir, 'pub.pem'), '-signature', path.join(dir, 'sig.der'), path.join(dir, 'bytes.txt')], { stdio: ['ignore', 'pipe', 'pipe'] }));
 });
+
+// ---- a post-quantum signature removed after signing ----
+// The signed body keeps pq_signer_key_id while signature_pq is gone. The ECDSA signature still
+// verifies (it never covered the missing signature), so without an explicit check the page said
+// "Valid" and only the absence of a row hinted at it. That is the failure this tool exists to catch.
+async function pqDeclaredDoc(records) {
+  const t = await C.build(records);
+  const k = await C.generateKey();
+  const st = C.statement({ root: t.root, count: t.count, label: 'Review 2026', created: '2026-12-01T00:00:00.000Z' });
+  st.pq_signer_key_id = 'cd'.repeat(32);
+  return C.sign(st, k);
+}
+
+test('a commitment that names a PQ signer but carries no PQ signature fails, and says why', async () => {
+  const doc = await pqDeclaredDoc(rec(4));
+  assert.strictEqual(doc.signature_pq, undefined);
+  const v = await C.verifySigned(doc);
+  assert.strictEqual(v.ok, false);
+  assert.strictEqual(v.reason, 'pq-stripped');
+  const r = await C.verifyCommitment(doc);
+  assert.strictEqual(r.ok, false);
+  assert.deepStrictEqual(r.checks.filter(c => !c.ok).map(c => c.id), ['pq-present']);
+  const row = r.checks.filter(c => c.id === 'pq-present')[0];
+  assert.ok(row.detail.indexOf('cdcdcdcd') === 0, 'the row names the key ID the file declares');
+});
+
+test('the PQ-presence check does not fire on an ordinary ECDSA-only commitment', async () => {
+  const doc = await signedDoc(rec(3));
+  const r = await C.verifyCommitment(doc);
+  assert.ok(r.ok);
+  assert.ok(r.checks.every(c => c.id !== 'pq-present' || c.ok));
+});
+
+test('the expected key ID may be either the ECDSA key ID or the PQ signer key ID', async () => {
+  const doc = await pqDeclaredDoc(rec(3));
+  const r = await C.verifyCommitment(doc, { expectedKeyId: doc.signature.key_id });
+  const row = r.checks.filter(c => c.id === 'expected-key-id')[0];
+  assert.ok(row.ok, 'the ECDSA key ID still matches');
+  // a recipient given the file's own pq_signer_key_id must not see a failed check
+  const r2 = await C.verifyCommitment(doc, { expectedKeyId: 'CD'.repeat(32) });
+  const row2 = r2.checks.filter(c => c.id === 'expected-key-id')[0];
+  assert.ok(row2.ok, 'the PQ signer key ID matches, case-insensitively');
+  assert.ok(/^PQ /.test(row2.detail), 'the row says which ID matched');
+  const r3 = await C.verifyCommitment(doc, { expectedKeyId: 'ab'.repeat(32) });
+  assert.strictEqual(r3.checks.filter(c => c.id === 'expected-key-id')[0].ok, false);
+});

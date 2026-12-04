@@ -114,7 +114,8 @@
     signature: ['التوقيع صحيح على هذه البايتات', 'Signature is valid over these bytes'],
     'signature-pq': ['توقيع ML-DSA-65 صحيح على البايتات نفسها', 'The ML-DSA-65 signature is valid over the same bytes'],
     'signer-key-id': ['المعرّف الموقّع يطابق المفتاح', 'The signed key ID matches the key'],
-    'expected-key-id': ['يطابق المعرّف الذي أدخلته', 'Matches the key ID you entered']
+    'expected-key-id': ['يطابق المعرّف الذي أدخلته', 'Matches the key ID you entered'],
+    'pq-present': ['التوقيع ما بعد الكمي المذكور في الالتزام موجود', 'The post-quantum signature the commitment names is present']
   };
   function dlBin(name, u8, mime) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u8], { type: mime || 'application/octet-stream' }));
@@ -142,9 +143,15 @@
     var fmt = r.checks.filter(function (c) { return c.id === 'format'; })[0];
     if (fmt && !fmt.ok) { msg(m, 'err', 'هذا ليس التزامًا موقّعًا بالنوع tahsin-commitment/1. إن كان دليلًا، فافحصه في <a href="disclosure.html">الإفصاح الانتقائي</a>.', 'This is not a signed commitment of type tahsin-commitment/1. If it is a proof, check it in <a href="disclosure.html">Selective disclosure</a>.'); out.hidden = true; return; }
     var ok = r.ok, fails = r.checks.filter(function (c) { return !c.ok; });
+    // A stripped post-quantum signature gets its own verdict sentence. The generic "N checks failed" line is
+    // what let this case read as a minor mismatch: the interesting fact is that the file says it was signed
+    // post-quantum and no such signature is there.
+    var stripped = fails.some(function (c) { return c.id === 'pq-present'; });
     var h = '<div class="verdict ' + (ok ? 'ok' : 'bad') + '">' + (ok
       ? B('صالح: التوقيع يطابق هذه البايتات وهذا المفتاح، والأعداد متسقة مع العدد الكلي.', 'Valid: the signature matches these bytes and this key, and the counts are consistent with the total.')
-      : B('غير صالح: ' + fails.length + ' فحصًا لم ينجح. لا تعتمد هذا الملف.', 'Not valid: ' + fails.length + ' check(s) failed. Do not rely on this file.')) + '</div>';
+      : (stripped
+        ? B('غير صالح: الالتزام يذكر معرّف موقّع ما بعد كمي، لكن الملف لا يحمل توقيع ML-DSA-65. التوقيع ما بعد الكمي أُزيل بعد التوقيع. لا تعتمد هذا الملف.', 'Not valid: the commitment names a post-quantum signer key, but the file carries no ML-DSA-65 signature. The post-quantum signature was removed after signing. Do not rely on this file.')
+        : B('غير صالح: ' + fails.length + ' فحصًا لم ينجح. لا تعتمد هذا الملف.', 'Not valid: ' + fails.length + ' check(s) failed. Do not rely on this file.'))) + '</div>';
     h += '<ul class="checks">' + r.checks.map(krow).join('') + '</ul>';
     if (r.smallGroups.length) h += '<div class="msg warn">' + B(r.smallGroups.length + ' مجموعة أقل من 3 سجلات في الأعداد المنشورة (' + esc(r.smallGroups.slice(0, 4).join(', ')) + (r.smallGroups.length > 4 ? '…' : '') + ')، وقد تدل على أصل بعينه.', r.smallGroups.length + ' group(s) under 3 records in the published counts (' + esc(r.smallGroups.slice(0, 4).join(', ')) + (r.smallGroups.length > 4 ? '...' : '') + '), which can point at one asset.') + '</div>';
     var s = doc.signature || {};

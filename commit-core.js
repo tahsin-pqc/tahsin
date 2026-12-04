@@ -243,7 +243,13 @@
           } catch (e2) { pq = { ok: false, reason: 'signature' }; }
         }
       }
-      return { ok: ok && (!pq || pq.ok), reason: ok && (!pq || pq.ok) ? null : (ok ? 'pq' : 'signature'),
+      // A document whose signed body names a post-quantum signer key but which carries no signature_pq has
+      // had that signature removed after signing. The ECDSA signature still verifies, because it never covered
+      // the missing signature. That is the failure this tool exists to catch, so it fails here, not silently.
+      var stripped = !doc.signature_pq && !!(stmt && stmt.pq_signer_key_id);
+      if (stripped) return { ok: false, reason: 'pq-stripped', pqStripped: true, pq: null, ecdsaOk: ok,
+        keyId: kid, keyIdMatches: kid === doc.signature.key_id, signerKeyId: stmt.signer_key_id || null, statement: stmt };
+      return { ok: ok && (!pq || pq.ok), reason: ok && (!pq || pq.ok) ? null : (ok ? 'pq' : 'signature'), ecdsaOk: ok,
         keyId: kid, keyIdMatches: kid === doc.signature.key_id, signerKeyId: stmt.signer_key_id || null, pq: pq, statement: stmt };
     } catch (e) { return { ok: false, reason: 'key' }; }
   }
@@ -319,11 +325,23 @@
     if (sg.public_key) { try { kid = await keyId(sg.public_key); } catch (e) { kid = null; } }
     add('key-id', !!kid && kid === sg.key_id, kid ? kid.slice(0, 16) + '...' : 'no key');
     var v = await verifySigned(doc);
-    add('signature', v.ok, v.ok ? 'valid' : (v.reason || 'invalid'));
+    // The signature row is about the ECDSA signature; a missing PQ signature gets its own row below, so the
+    // list points at the actual defect instead of two red rows for one problem.
+    add('signature', v.ecdsaOk === undefined ? v.ok : v.ecdsaOk, (v.ecdsaOk === undefined ? v.ok : v.ecdsaOk) ? 'valid' : (v.reason === 'pq-stripped' ? 'invalid' : (v.reason || 'invalid')));
     if (doc.signature_pq) add('signature-pq', !!(v.pq && v.pq.ok), v.pq && v.pq.ok ? 'valid' : ((v.pq && v.pq.reason) || 'invalid'));
     statement = v.statement || null;
     if (statement && statement.signer_key_id) add('signer-key-id', statement.signer_key_id === sg.key_id, String(statement.signer_key_id).slice(0, 16) + '...');
-    if (opts.expectedKeyId) add('expected-key-id', String(opts.expectedKeyId).toLowerCase() === String(sg.key_id || '').toLowerCase(), String(opts.expectedKeyId).slice(0, 16) + '...');
+    var pqDeclared = statement && statement.pq_signer_key_id ? String(statement.pq_signer_key_id) : '';
+    add('pq-present', !pqDeclared || !!doc.signature_pq, pqDeclared && !doc.signature_pq ? pqDeclared.slice(0, 16) + '...' : '');
+    if (opts.expectedKeyId) {
+      // The file carries two key IDs and a recipient may hold either one. Matching the ECDSA ID only made a
+      // correct expectation read as a failed check, which teaches people to ignore the check.
+      var want = String(opts.expectedKeyId).toLowerCase();
+      var ecdsaId = String(sg.key_id || '').toLowerCase();
+      var pqId = pqDeclared ? pqDeclared.toLowerCase() : '';
+      var which = want && want === ecdsaId ? 'ecdsa' : (want && pqId && want === pqId ? 'pq' : '');
+      add('expected-key-id', !!which, which ? which.toUpperCase() + ' ' + String(opts.expectedKeyId).slice(0, 16) + '...' : String(opts.expectedKeyId).slice(0, 16) + '...');
+    }
     var ok = checks.every(function (c) { return c.ok; });
     var bytes = null; try { bytes = signedBytes(doc); } catch (e) { bytes = null; }
     return { ok: ok, checks: checks, keyId: kid, statement: statement, bytes: bytes, smallGroups: smallGroups };

@@ -257,3 +257,40 @@ test('both pages keep a CSP whose script hashes match their inline scripts', () 
     }
   }
 });
+
+// ---- a badge must never describe a sample pack as a real assessment ----
+// A sample pack seals exactly like a real one, so its seal verifies and the badge used to say
+// "SEALED EVIDENCE PACK · SELF-SEALED" with nothing marking it as a sample. The badge image is
+// what gets screenshotted and pasted into a slide, so the word has to be on the image.
+test('a badge built from a sample pack is stamped SAMPLE in the SVG and its metadata', () => {
+  const samplePack = {
+    pack: { created: '2026-12-01', assets: [{ sample: true }, { sample: true }, { sample: true }] },
+    seal: { fingerprint: 'a'.repeat(64) }, sample_notice: 'this pack was built from the sample set'
+  };
+  const v = BD.packBadgeValues(samplePack);
+  assert.strictEqual(v.mode, 'sample-pack');
+  const svg = BD.badgeSvg({ date: v.date, count: v.count, hash10: v.hash.slice(0, 10), fullHash: v.hash, mode: v.mode });
+  assert.ok(/SAMPLE/.test(svg), 'the badge text names the sample');
+  assert.ok(/NOT AN ASSESSMENT/.test(svg), 'the badge text does not call a sample an assessment');
+  assert.ok(!/SELF-SEALED/.test(svg), 'a sample pack is not described as a self-sealed evidence pack');
+  const raw = /<metadata>([\s\S]*?)<\/metadata>/.exec(svg)[1];
+  const meta = JSON.parse(raw.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+  assert.strictEqual(meta.sample, true);
+  assert.strictEqual(meta.mode, 'sample-pack');
+  assert.ok(/sample pack, not an assessment/.test(/aria-label="([^"]*)"/.exec(svg)[1]), 'the accessible name says sample too');
+});
+
+test('a real pack still reads as a sealed evidence pack, and a per-asset sample flag alone is enough', () => {
+  const real = { pack: { created: '2026-12-01', assets: [{ sample: false }] }, seal: { fingerprint: 'b'.repeat(64) } };
+  assert.strictEqual(BD.packBadgeValues(real).mode, 'pack');
+  assert.ok(/SEALED EVIDENCE PACK/.test(BD.badgeSvg({ date: '2026-12-01', count: 1, hash10: 'b'.repeat(10), fullHash: 'b'.repeat(64), mode: 'pack' })));
+  // no sample_notice, but every asset is a sample row: still a sample pack
+  const implied = { pack: { created: '2026-12-01', assets: [{ sample: true }, { sample: true }] }, seal: { fingerprint: 'c'.repeat(64) } };
+  assert.strictEqual(BD.packBadgeValues(implied).mode, 'sample-pack');
+});
+
+test('the badge headline does not call a self-reported number an assessment', () => {
+  const svg = BD.badgeSvg({ date: '2026-12-01', count: 38, hash10: 'd'.repeat(10), fullHash: null, mode: 'manual' });
+  assert.ok(/SELF-REPORTED/.test(svg));
+  assert.ok(!/ASSESSMENT/.test(svg), 'a hand-typed count is not an assessment');
+});
