@@ -24,3 +24,9 @@ test('delete and clear work; bad stored data is tolerated', () => {
   M.history.save(a, 'a', s); M.history.save(a, 'b', s); M.history.remove(0, s); assert.equal(M.history.load(s).length, 1);
   M.history.clear(s); assert.equal(M.history.load(s).length, 0); s.setItem(M.history.KEY, '{bad'); assert.deepEqual(M.history.load(s), []);
 });
+
+test('history loads newest day first whatever order it was stored in', () => {
+  const s = mem();
+  s.setItem(M.history.KEY, JSON.stringify([{ t: '2026-12-01', total: 1 }, { t: '2026-12-04', total: 1 }, { t: '2026-12-02', total: 1 }]));
+  assert.deepStrictEqual(M.history.load(s).map(r => r.t), ['2026-12-04', '2026-12-02', '2026-12-01']);
+});

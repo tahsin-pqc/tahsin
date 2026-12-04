@@ -33,10 +33,10 @@ function tables(boards) {
       rows: b.mosca.scenarios.map(s => [s.id, s.Z, s.exposed, s.total, s.flag ? 1 : 0]) };
     const summary = { name: 'summary', columns: [
       { name: 'sample', type: 'TEXT' }, { name: 'assets', type: 'INTEGER' }, { name: 'raw_records', type: 'INTEGER' },
-      { name: 'exposed', type: 'INTEGER' }, { name: 'at_risk', type: 'INTEGER' }, { name: 'progress', type: 'INTEGER' },
+      { name: 'exposed', type: 'INTEGER' }, { name: 'mosca_flag', type: 'INTEGER' }, { name: 'progress', type: 'INTEGER' },
       { name: 'migrated', type: 'INTEGER' }, { name: 'need', type: 'INTEGER' }, { name: 'effort_days', type: 'INTEGER' },
       { name: 'months', type: 'INTEGER' }, { name: 'level', type: 'TEXT' }],
-      rows: [[b.key, b.counts.total, b.counts.raw, b.mosca.exposed, b.counts.atRisk, b.progress == null ? null : b.progress,
+      rows: [[b.key, b.counts.total, b.counts.raw, b.counts.atRisk, b.mosca.exposed ? 1 : 0, b.progress == null ? null : b.progress,
         b.migrated, b.need, b.days, b.months, b.level]] };
     return { key: b.key, label: b.label, tables: [assets, plan, mosca, summary] };
   });

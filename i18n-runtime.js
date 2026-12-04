@@ -93,6 +93,7 @@
       if (v == null) return;
       v = v.replace(/<[^>]+>/g, '');
       if (pseudo) v = pseudoText(v);
+      if (el.tagName === 'OPTION') { el.textContent = v; return; }
       el.setAttribute('aria-label', v); el.setAttribute('data-tip', v);
     });
     if (el.hasAttribute('data-num')) el.textContent = fmtNum(parseFloat(el.getAttribute('data-num')));

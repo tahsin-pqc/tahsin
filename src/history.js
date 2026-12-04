@@ -23,7 +23,7 @@
       if (!Array.isArray(v)) return [];
       const seen = new Set();
       // rows written before the one-per-day rule can still hold duplicates: keep the newest of each day
-      return v.slice(0, MAX).map(r => { try { return clean(r); } catch (e) { return null; } }).filter(Boolean).filter(r => (seen.has(r.t) ? false : (seen.add(r.t), true)));
+      return v.slice(0, MAX).map(r => { try { return clean(r); } catch (e) { return null; } }).filter(Boolean).filter(r => (seen.has(r.t) ? false : (seen.add(r.t), true))).sort((x, y) => (x.t < y.t ? 1 : x.t > y.t ? -1 : 0));
     } catch (e) { return []; }
   }
   function entry(a, date) { const c = a.counts; return { t: date, org: String(a.st.org || '').slice(0, 60), total: c.total, atRisk: c.atRisk, vulnerable: c.vulnerable, weak: c.weak, review: c.review, pqc: c.pqc + c.hybrid, P0: c.P0, P1: c.P1, progress: a.progress, migrated: a.migrated == null ? null : a.migrated, need: a.need == null ? null : a.need, level: a.level, days: a.days, Z: a.st.Z, Y: a.st.Y }; }

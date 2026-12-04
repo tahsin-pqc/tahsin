@@ -42,8 +42,11 @@ test('the tables are the engine report, not a second copy of the numbers', () =>
     assert.strictEqual(byName.mosca.rows.length, b[i].mosca.scenarios.length);
     const s = byName.summary.rows[0];
     assert.strictEqual(s[1], b[i].counts.total);
-    assert.strictEqual(s[3], b[i].mosca.exposed);
-    assert.strictEqual(s[4], b[i].counts.atRisk);
+    // the column named exposed is the number the Exposed card prints; the central-case flag has its own column
+    assert.strictEqual(byName.summary.columns[3].name, 'exposed');
+    assert.strictEqual(s[3], b[i].counts.atRisk);
+    assert.strictEqual(byName.summary.columns[4].name, 'mosca_flag');
+    assert.strictEqual(s[4], b[i].mosca.exposed ? 1 : 0);
     assert.strictEqual(s[8], b[i].days);
     assert.strictEqual(s[10], b[i].level);
   }

@@ -48,7 +48,7 @@ function rowsTable(b) {
   const rows = b.rows.map(r => `<tr data-p="${esc(r.pr)}" data-f="${esc(r.fam)}" data-s="${esc(r.st)}"><td data-l="${L[0]}" dir="ltr">${esc(r.t)}</td><td data-l="${L[1]}"><span class="pill ${PILL[r.pr] || 'p4'}">${prLabel(r.pr)}</span></td><td data-l="${L[2]}">${B(STATUS[r.st] ? STATUS[r.st][0] : r.st, STATUS[r.st] ? STATUS[r.st][1] : r.st)}</td><td data-l="${L[3]}" dir="ltr">${r.famName ? esc(r.famName) : (r.fam === 'other' ? B('لا قاعدة انطبقت', 'No rule matched') : esc(r.fam))}</td><td data-l="${L[4]}" dir="ltr">${esc(r.src)}</td><td data-l="${L[5]}" dir="ltr">${r.yr == null ? '—' : r.yr}</td><td data-l="${L[6]}" dir="ltr">${r.n}</td></tr>`).join('');
   // Family names are rule names and read the same in both languages; the one that is a sentence
   // ("No rule matched") carries an Arabic label so the filter is not English-only in Arabic mode.
-  const famAr = { other: 'لا قاعدة انطبقت' };
+  const famAr = { other: 'لا قاعدة انطبقت', aes: 'متماثل/تجزئة', pqc: 'مقاوم للكمّي' };
   const fams = b.families.map(f => `<option value="${esc(f.id)}" data-ar="${esc((famAr[f.id] || f.name) + ' (' + f.n + ')')}" data-en="${esc(f.name + ' (' + f.n + ')')}">${esc(f.name)} (${f.n})</option>`).join('');
   return `<div class="filters">
 <label>${B('الأولوية', 'Priority')}<select><option value="" data-ar="الكل" data-en="All">الكل</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option><option value="R" data-ar="للمراجعة" data-en="Review">للمراجعة</option><option value="M" data-ar="هجين أو مقاوم" data-en="PQC or hybrid">هجين أو مقاوم</option><option value="none" data-ar="سليم" data-en="OK">سليم</option></select></label>
