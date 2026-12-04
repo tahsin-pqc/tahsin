@@ -173,7 +173,7 @@ async function main() {
     // scanned until the declaration and the consent are in the form, which is the same gate the CLI applies.
     const SV = require('./lib/serve');
     const rawPort = a.one('port');
-    if (rawPort != null && !/^[0-9]{1,5}$/.test(String(rawPort))) die('usage: pqcheck serve [--port N] [--open]   (N is 0-65535; 0 picks a free port)');
+    if (rawPort != null && (!/^[0-9]{1,5}$/.test(String(rawPort)) || +rawPort > 65535)) die('usage: pqcheck serve [--port N] [--open]   (N is 0-65535; 0 picks a free port)');
     const s = await SV.start({ port: rawPort == null ? 0 : +rawPort });
     console.log('deep scan page: ' + s.url);
     console.log('bound to 127.0.0.1 only. Open it in a browser on this machine; Ctrl+C stops it.');

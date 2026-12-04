@@ -285,3 +285,7 @@ test('consent kinds: owner and external observer are recorded, printed, and an o
   const dd = JSON.parse(fs.readFileSync(path.join(tmp, sf), 'utf8')), rows = S2.scopeRows(dd);
   assert.deepEqual(rows.map(r => r.entry + ':' + r.consent).sort(), ['example.org:observer', 'other.org:none']);
 });
+test('serve refuses a port above 65535 with the usage line, not a Node error', () => {
+  const r = run(['serve', '--port', '99999']);
+  assert.equal(r.status, 2); assert.match(r.stderr, /N is 0-65535/); assert.doesNotMatch(r.stderr, /options\.port/);
+});
