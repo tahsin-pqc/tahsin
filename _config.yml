@@ -32,3 +32,16 @@ exclude:
   - vendor/cache/
   - vendor/gems/
   - vendor/ruby/
+  # Source, tests, fixtures and tooling are not the site. GitHub Pages serves this branch as it is,
+  # so every path not listed here is downloadable: a stranger could fetch the test suite, the CLI, the
+  # C++ core, the Python service and the fixture keys. None of them is loaded by a page (the references
+  # in presenter.html and present-core.js are comments), so they are excluded from the published copy.
+  - tests
+  - cli
+  - core
+  - python
+  - scripts
+  - worker
+  - lab
+  - cpp
+  - packaging
