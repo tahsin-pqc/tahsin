@@ -1,22 +1,24 @@
 // Tahsin TLS handshake probe - a Cloudflare Worker. MIT licence, Copyright (c) 2026 Osama Mohamed.
 // Part of Tahsin. Deployed by the operator under their own Cloudflare account; this repository never deploys it.
 //
-// What it does: one GET with ?host=<dns name> opens a real TLS connection to that host on port 443,
-// once per protocol version the runtime can offer (1.3, 1.2, 1.1, 1.0, in that order), and returns
-// what the handshake showed: the peer certificate chain, the negotiated protocol and cipher, ALPN,
-// whether the certificate chain validated, the ephemeral key parameters when the runtime exposes them,
-// and - separately - which versions the runtime could actually test here and which it could not.
+// READ THIS BEFORE TRUSTING THE ANSWER. Cloudflare's node:tls is not Node's node:tls:
+//   - it throws ERR_OPTION_NOT_IMPLEMENTED on ALPNProtocols, and silently drops minVersion, maxVersion,
+//     ciphers, ecdhCurve and sigalgs (cloudflare/workerd#8605), so a Worker cannot pin a TLS version or
+//     ask a host which versions it accepts. This file therefore does not try, and does not report
+//     versions as tested or refused - it reports what one handshake at the runtime's own settings gave.
+//   - it may not return the peer certificate at all. When it does not, this file says so in
+//     certificate_chain_unavailable instead of returning an empty array that reads like "no chain".
+// If you need per-version answers and a real certificate chain, the Worker is the wrong runtime:
+// worker/README.md points at a Node function (Vercel Hobby, free) that can do both.
 //
-// What it does not claim: that all four versions were tested. A runtime that cannot offer TLS 1.0 or
-// 1.1 (OpenSSL 3 dropped them, and a Worker's runtime is not this repository's to choose) returns
-// tested: false for that version with a note. "Not tested here" is never reported as "refused", and
-// the answer names those versions in versions_not_testable_here so a reader can see the difference.
+// What it does: one GET with ?host=<dns name> opens a real TLS connection to that host on port 443 and
+// returns what the runtime exposes about it: the negotiated protocol, the cipher, the peer certificate
+// when the runtime gives one, and an explicit note when it does not.
 //
 // What it is not: a scanner. Port 443 is a constant in this file and there is no port parameter; it
 // opens no other port, reads no HTTP response, follows no link, and stores nothing beyond Cloudflare's
 // own edge cache entry for an hour. The connection is made from Cloudflare's edge, not from the
-// visitor's machine, and every answer is labelled an external observation: what an outside party sees,
-// not what the host's owner declares.
+// visitor's machine, and every answer is labelled an external observation.
 //
 // What bounds it: a per-IP rate limit and a cap on probes in flight in this isolate, both below. They
 // are best-effort - a Worker isolate is short-lived and there can be many of them - so they bound one
@@ -35,13 +37,6 @@ const RATE_LIMIT = 5; // requests per IP per window
 const RATE_WINDOW_MS = 60000;
 const MAX_IN_FLIGHT = 2; // probes running at once in this isolate
 const MAX_TRACKED_IPS = 5000; // keeps the in-memory limiter from growing without bound
-
-const VERSIONS = [
-  { name: 'TLS 1.3', min: 'TLSv1.3', max: 'TLSv1.3' },
-  { name: 'TLS 1.2', min: 'TLSv1.2', max: 'TLSv1.2' },
-  { name: 'TLS 1.1', min: 'TLSv1.1', max: 'TLSv1.1' },
-  { name: 'TLS 1.0', min: 'TLSv1', max: 'TLSv1' },
-];
 
 // Best-effort per-IP limiter. A fixed window per IP, in this isolate's memory. It is a real bound on
 // what one isolate will do for one caller, and it is not a global quota: see the header.
@@ -99,7 +94,9 @@ function isDnsName(value) {
 
 function chainOf(socket) {
   const out = [];
-  let cert = socket.getPeerCertificate(true);
+  let cert;
+  try { cert = socket.getPeerCertificate(true); } catch { return { chain: null, reason: 'this runtime threw when asked for the peer certificate' }; }
+  if (!cert || !cert.subject) return { chain: null, reason: 'this runtime returned no peer certificate' };
   const seen = new Set();
   while (cert && cert.subject && !seen.has(cert.fingerprint256)) {
     seen.add(cert.fingerprint256);
@@ -114,10 +111,30 @@ function chainOf(socket) {
     });
     cert = cert.issuerCertificate && cert.issuerCertificate !== cert ? cert.issuerCertificate : null;
   }
-  return out;
+  return { chain: out.length ? out : null, reason: out.length ? null : 'this runtime returned a certificate with no subject' };
 }
 
-function probe(host, version) {
+function meta(socket) {
+  const get = (fn, fallback) => { try { return typeof socket[fn] === 'function' ? socket[fn]() : fallback; } catch { return fallback; } };
+  return {
+    protocol: get('getProtocol', null),
+    cipher: get('getCipher', null),
+    alpn: get('alpnProtocol', null) || null,
+    authorized: typeof socket.authorized === 'boolean' ? socket.authorized : null,
+    authorization_error: socket.authorizationError ? String(socket.authorizationError) : null,
+    ephemeral_key: get('getEphemeralKeyInfo', null),
+  };
+}
+
+// The runtime rejects some option names outright (ALPNProtocols throws) and ignores others. The first
+// attempt asks for a non-verifying handshake so an untrusted chain is reported rather than refused; if
+// the runtime rejects the options object, the second attempt sends the minimum Node accepts.
+const OPTION_SETS = [
+  { label: 'full', options: { servername: null, rejectUnauthorized: false, timeout: TIMEOUT_MS } },
+  { label: 'minimal', options: { servername: null, timeout: TIMEOUT_MS } },
+];
+
+function attempt(host, set) {
   return new Promise((resolve) => {
     let settled = false;
     let socket;
@@ -127,94 +144,67 @@ function probe(host, version) {
       try { if (socket) socket.destroy(); } catch { /* already gone */ }
       resolve(result);
     };
-
-    const options = {
-      host,
-      port: PORT, // fixed: this is the port a browser would use, not a chosen one
-      servername: host,
-      minVersion: version.min,
-      maxVersion: version.max,
-      // The chain is reported, not enforced: a page that refused to show an untrusted chain would
-      // hide the finding the visitor came for. authorized says whether it would have validated.
-      rejectUnauthorized: false,
-      ALPNProtocols: ['h2', 'http/1.1'],
-      timeout: TIMEOUT_MS,
-    };
+    const options = { host, port: PORT, ...set.options, servername: host };
 
     try {
       socket = tls.connect(options);
     } catch (e) {
-      // A runtime that cannot even offer the version (OpenSSL 3 drops TLS 1.0 and 1.1) throws here.
-      // That is "could not test here", not "refused", and the answer says so in three places.
-      resolve({ version: version.name, tested: false, accepted: null, note: String(e && e.code || e && e.message || e) });
+      // An option this runtime refuses, or a socket it will not open. Both are "could not connect
+      // here", and the caller reports them as that, never as "the host refused".
+      resolve({ ok: false, stage: 'connect', optionSet: set.label, error: String((e && (e.code || e.message)) || e) });
       return;
     }
 
     socket.once('secureConnect', () => {
-      let ephemeral = null;
-      try { ephemeral = typeof socket.getEphemeralKeyInfo === 'function' ? socket.getEphemeralKeyInfo() : null; } catch { ephemeral = null; }
-      done({
-        version: version.name,
-        tested: true,
-        accepted: true,
-        protocol: socket.getProtocol(),
-        cipher: socket.getCipher(),
-        alpn: socket.alpnProtocol || null,
-        authorized: socket.authorized === true,
-        authorizationError: socket.authorizationError ? String(socket.authorizationError) : null,
-        ephemeral_key: ephemeral,
-        peer: socket.getPeerCertificate(false) ? { subject: socket.getPeerCertificate(false).subject, issuer: socket.getPeerCertificate(false).issuer } : null,
-        chain: chainOf(socket),
-      });
+      const cert = chainOf(socket);
+      done({ ok: true, optionSet: set.label, ...meta(socket), certificate_chain: cert.chain, certificate_chain_unavailable: cert.reason });
     });
-
-    socket.once('timeout', () => done({ version: version.name, tested: true, accepted: false, error: 'timeout after ' + TIMEOUT_MS + ' ms' }));
-    socket.once('error', (e) => done({ version: version.name, tested: true, accepted: false, error: String(e && e.code || '') + (e && e.message ? ': ' + e.message : '') }));
+    socket.once('timeout', () => done({ ok: false, stage: 'timeout', optionSet: set.label, error: 'timeout after ' + TIMEOUT_MS + ' ms' }));
+    socket.once('error', (e) => done({ ok: false, stage: 'handshake', optionSet: set.label, error: String((e && (e.code || '')) + (e && e.message ? ': ' + e.message : '')) }));
   });
 }
 
 async function probeHost(host) {
   const started = Date.now();
-  const results = [];
-  for (const v of VERSIONS) results.push(await probe(host, v));
-
-  const tested = results.filter((r) => r.tested !== false).map((r) => r.version);
-  const accepted = results.filter((r) => r.accepted).map((r) => r.version);
-  const untested = results.filter((r) => r.tested === false).map((r) => r.version);
-  const best = results.find((r) => r.accepted) || null;
+  let result = await attempt(host, OPTION_SETS[0]);
+  // Only an option refusal is worth a second try with fewer options: a handshake that failed or timed
+  // out would fail the same way again and would double the cost of every lookup.
+  if (!result.ok && result.stage === 'connect' && /NOT_IMPLEMENTED|ERR_INVALID_ARG|TypeError/i.test(String(result.error))) {
+    result = await attempt(host, OPTION_SETS[1]);
+  }
+  const reached = result.ok === true;
 
   return {
     // Every answer carries what it is: an observation by an outside party, not a declaration by the
     // host's owner, and not a scan of anything but port 443.
     observation: 'external',
     declared_by_owner: false,
-    method: 'TLS handshake to port ' + PORT + ' only, one connection per protocol version. Not a port scan.',
+    runtime: 'cloudflare-workers',
+    method: 'One TLS handshake to port ' + PORT + ' at the runtime\'s own TLS settings. Not a port scan, and not a test of which TLS versions the host accepts.',
     host,
     port: PORT,
     probed_at: new Date().toISOString(),
     elapsed_ms: Date.now() - started,
-    versions_tested: tested,
-    versions_accepted: accepted,
-    versions_not_testable_here: untested,
-    best: best ? { version: best.version, protocol: best.protocol, cipher: best.cipher, alpn: best.alpn } : null,
-    certificate_chain: best ? best.chain : [],
-    authorized: best ? best.authorized : null,
-    authorization_error: best ? best.authorizationError : null,
-    ephemeral_key: best ? best.ephemeral_key : null,
-    per_version: results.map((r) => ({
-      version: r.version,
-      tested: r.tested !== false,
-      accepted: r.accepted,
-      protocol: r.protocol || null,
-      cipher: r.cipher || null,
-      alpn: r.alpn || null,
-      error: r.error || null,
-      note: r.note || null,
-    })),
+    handshake: reached ? 'completed' : 'did not complete here',
+    options_used: result.optionSet,
+    protocol: reached ? result.protocol : null,
+    cipher: reached ? result.cipher : null,
+    alpn: reached ? result.alpn : null,
+    authorized: reached ? result.authorized : null,
+    authorization_error: reached ? result.authorization_error : null,
+    ephemeral_key: reached ? result.ephemeral_key : null,
+    certificate_chain: reached ? result.certificate_chain : null,
+    certificate_chain_unavailable: reached ? result.certificate_chain_unavailable : null,
+    error: reached ? null : result.error,
+    versions: {
+      tested: [],
+      accepted: null,
+      note: 'This runtime does not expose minVersion/maxVersion, so it cannot pin a version or tell you which ones the host accepts. That is not "none accepted": it is not asked.',
+    },
     note:
       'Recorded by this Worker from Cloudflare\'s edge: an external observation, not a statement by the host\'s owner. ' +
       'It is one handshake to port ' + PORT + ', the port a browser uses, and says nothing about any other port or about the rest of the host. ' +
-      (untested.length ? 'The runtime could not offer ' + untested.join(', ') + ' here, so those are not tested, not refused. ' : '') +
+      (reached ? '' : 'The handshake did not complete from this runtime; that is what this runtime did, not a verdict on the host. ') +
       'Tahsin does not verify the answer.',
   };
 }
@@ -274,10 +264,14 @@ export default {
       inFlight -= 1;
     }
 
-    const stored = new Response(JSON.stringify(body), {
-      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'max-age=' + CACHE_SECONDS },
-    });
-    await cache.put(key, stored);
+    // A result the runtime could not produce is not cached: caching "did not complete here" for an hour
+    // would turn one bad minute on the edge into an hour of wrong answers.
+    if (body.handshake === 'completed') {
+      const stored = new Response(JSON.stringify(body), {
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'max-age=' + CACHE_SECONDS },
+      });
+      await cache.put(key, stored);
+    }
     return json({ ...body, cached: false, rate_limit_remaining: limit.remaining });
   },
 };

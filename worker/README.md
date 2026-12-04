@@ -69,21 +69,29 @@ covers what the rule does not, and neither is a substitute for the other.
 
 ## What the answer says, and what it does not
 
-The JSON carries the peer certificate chain, the negotiated protocol and cipher, ALPN, whether the
-chain would have validated (`authorized` and `authorization_error`), and the ephemeral key
-parameters when the runtime exposes them.
+The JSON carries the negotiated protocol and cipher, whether the chain would have validated
+(`authorized` and `authorization_error`), the ephemeral key parameters when the runtime exposes them,
+and the peer certificate chain when the runtime returns one.
 
-On TLS versions it reports three separate lists and does not merge them:
-`versions_tested` (the versions the runtime could offer here), `versions_accepted` (the ones the
-host accepted) and `versions_not_testable_here` (the ones this runtime could not offer at all).
-TLS 1.0 and 1.1 are often in the third list, because OpenSSL 3 no longer offers them and a Worker
-runs on whatever its runtime provides, not on what this repository chooses. Those entries come back
-with `tested: false` and a note, never as "refused", and the top-level `note` names them. So the
-answer never says four versions were tested when two of them were not tested at all.
+Two things this runtime cannot do, and the answer says so instead of guessing:
 
-It reads no HTTP response, follows no links, scans no other port, and keeps no store of hosts
-beyond that one hour of edge cache. It records what one handshake showed. Tahsin does not verify
-the answer, and the certificate chain is reported, not judged.
+- **It cannot pin a TLS version or tell you which versions the host accepts.** Cloudflare's `node:tls`
+  throws `ERR_OPTION_NOT_IMPLEMENTED` on `ALPNProtocols` and silently drops `minVersion` and
+  `maxVersion` ([cloudflare/workerd#8605](https://github.com/cloudflare/workerd/issues/8605)). The file
+  therefore passes neither, and `versions.tested` is an empty list with a note that says the question
+  was not asked - not that the answer was no.
+- **It may not return the peer certificate.** When it does not, `certificate_chain` is `null` and
+  `certificate_chain_unavailable` says why. It is never an empty array, which would read like "this
+  host presented no certificate".
+
+If you need the chain and per-version answers, use the Node function in [`vercel/`](vercel/README.md)
+instead: a full Node runtime pins the version, offers ALPN and returns the chain. The two are
+complementary, and neither claims what the other does.
+
+It reads no HTTP response, follows no links, scans no other port, and keeps no store of hosts beyond
+that one hour of edge cache - and a handshake that did not complete is not cached at all, so one bad
+minute on the edge does not become an hour of wrong answers. It records what one handshake showed.
+Tahsin does not verify the answer, and the certificate chain is reported, not judged.
 
 ## Using wrangler instead
 
