@@ -1,0 +1,567 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tahsin:lab-run:1",
+  "title": "Tahsin Migration Lab result",
+  "type": "object",
+  "description": "One run of one named operation in the Migration Lab: the pinned build, the environment, the exact command, every raw observation, the timing distribution, what was not tested, and a content hash over all of it. Verify with lab/verify.js.",
+  "properties": {
+    "format": {
+      "type": "string",
+      "description": "format identifier; a change of meaning bumps this",
+      "enum": [
+        "tahsin-lab-run/1"
+      ]
+    },
+    "run_id": {
+      "type": "string",
+      "description": "derived from the rest of the file: lab- and the first 12 hex of the hash of everything except hash and run_id",
+      "pattern": "^lab-[0-9a-f]{12}$"
+    },
+    "generated_at": {
+      "type": "string",
+      "description": "when the result was written, ISO 8601 UTC",
+      "format": "date-time"
+    },
+    "tool": {
+      "type": "object",
+      "description": "the tool that ran the measurement",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "the program that wrote the result",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "description": "its version",
+          "minLength": 1
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "the git commit the run used, or null outside a checkout"
+        },
+        "dirty": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "the checkout had uncommitted changes when the run started, or null when it could not be read"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "commit",
+        "dirty"
+      ],
+      "additionalProperties": false
+    },
+    "operation": {
+      "type": "object",
+      "description": "what was tested",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "the named operation, as the runner knows it",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "description": "benchmark: the same operation N times with timing. compatibility: N attempts each with an expected and an observed outcome",
+          "enum": [
+            "benchmark",
+            "compatibility"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "description": "what the operation does, in one sentence a reader can check",
+          "minLength": 1
+        },
+        "subject": {
+          "type": "object",
+          "description": "what was tested: algorithm, sizes, standards, inputs",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "description",
+        "subject"
+      ],
+      "additionalProperties": false
+    },
+    "config": {
+      "type": "object",
+      "description": "the source and target configuration this run compares",
+      "properties": {
+        "source": {
+          "type": "object",
+          "description": "where the migration starts",
+          "properties": {
+            "label": {
+              "type": "string",
+              "description": "text",
+              "minLength": 1
+            },
+            "details": {
+              "type": "object",
+              "description": "the source configuration in full",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "label",
+            "details"
+          ],
+          "additionalProperties": false
+        },
+        "target": {
+          "type": "object",
+          "description": "where the migration goes",
+          "properties": {
+            "label": {
+              "type": "string",
+              "description": "text",
+              "minLength": 1
+            },
+            "details": {
+              "type": "object",
+              "description": "the target configuration in full",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "label",
+            "details"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "build": {
+      "type": "object",
+      "description": "the pinned build the operation ran against",
+      "properties": {
+        "files": {
+          "type": "array",
+          "description": "every file whose bytes were pinned for this run",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "description": "one pinned file",
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "repository-relative path, or \"node\" for the interpreter that ran",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "description": "lowercase hex SHA-256",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "bytes": {
+                "type": "integer",
+                "description": "size of the file in bytes",
+                "minimum": 1
+              },
+              "note": {
+                "type": "string",
+                "description": "why this file is the build",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "path",
+              "sha256",
+              "bytes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "versions": {
+          "type": "array",
+          "description": "library and tool versions the run depended on",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "description": "one library or tool",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "text",
+                "minLength": 1
+              },
+              "version": {
+                "type": "string",
+                "description": "text",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "files",
+        "versions"
+      ],
+      "additionalProperties": false
+    },
+    "environment": {
+      "type": "object",
+      "description": "the hardware and software it ran on",
+      "properties": {
+        "os": {
+          "type": "object",
+          "description": "the operating system",
+          "properties": {
+            "platform": {
+              "type": "string",
+              "description": "node os.platform()",
+              "minLength": 1
+            },
+            "release": {
+              "type": "string",
+              "description": "node os.release()",
+              "minLength": 1
+            },
+            "arch": {
+              "type": "string",
+              "description": "node os.arch()",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "platform",
+            "release",
+            "arch"
+          ],
+          "additionalProperties": false
+        },
+        "cpu": {
+          "type": "object",
+          "description": "the processor",
+          "properties": {
+            "model": {
+              "type": "string",
+              "description": "the CPU model the OS reports",
+              "minLength": 1
+            },
+            "logical_cores": {
+              "type": "integer",
+              "description": "cores visible to the process",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "model",
+            "logical_cores"
+          ],
+          "additionalProperties": false
+        },
+        "memory_bytes": {
+          "type": "integer",
+          "description": "total memory visible to the process",
+          "minimum": 1
+        },
+        "runtime": {
+          "type": "object",
+          "description": "the runtime",
+          "properties": {
+            "node": {
+              "type": "string",
+              "description": "node version",
+              "minLength": 1
+            },
+            "openssl": {
+              "type": "string",
+              "description": "the OpenSSL version node linked",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "node",
+            "openssl"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "os",
+        "cpu",
+        "memory_bytes",
+        "runtime"
+      ],
+      "additionalProperties": false
+    },
+    "commands": {
+      "type": "array",
+      "description": "the exact commands that produced this result",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "description": "one command",
+        "properties": {
+          "argv": {
+            "type": "array",
+            "description": "the command, one argument per element",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "description": "one argument",
+              "minLength": 1
+            }
+          },
+          "exit_code": {
+            "type": "integer",
+            "description": "the exit status it reported",
+            "minimum": 0
+          },
+          "cwd": {
+            "type": "string",
+            "description": "working directory, repository-relative where possible",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "argv",
+          "exit_code"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "repeat": {
+      "type": "object",
+      "description": "how many times the operation ran",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "description": "how many measured iterations the result holds",
+          "minimum": 1
+        },
+        "warmup": {
+          "type": "integer",
+          "description": "iterations run before measuring and not recorded",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "count",
+        "warmup"
+      ],
+      "additionalProperties": false
+    },
+    "started_at": {
+      "type": "string",
+      "description": "when the first measured iteration started, ISO 8601 UTC",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": "string",
+      "description": "when the last one finished, ISO 8601 UTC",
+      "format": "date-time"
+    },
+    "observations": {
+      "type": "array",
+      "description": "every iteration, raw",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "description": "one raw attempt",
+        "properties": {
+          "iteration": {
+            "type": "integer",
+            "description": "0-based, one per iteration, in order",
+            "minimum": 0
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "the iteration completed; for a compatibility attempt, expected === observed"
+          },
+          "duration_us": {
+            "type": "integer",
+            "description": "wall-clock microseconds for this iteration (benchmarks)",
+            "minimum": 0
+          },
+          "expected": {
+            "type": "string",
+            "description": "the outcome the check expected (compatibility)",
+            "minLength": 1
+          },
+          "observed": {
+            "type": "string",
+            "description": "the outcome it got (compatibility)",
+            "minLength": 1
+          },
+          "detail": {
+            "type": "string",
+            "description": "anything a reader needs to judge this attempt",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "iteration",
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "timing": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "the distribution, not just a mean: nearest-rank percentiles over the samples",
+      "properties": {
+        "unit": {
+          "type": "string",
+          "description": "the unit of every number here",
+          "enum": [
+            "us"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "description": "how many samples",
+          "minimum": 1
+        },
+        "samples": {
+          "type": "array",
+          "description": "every sample in the order it was measured: the same numbers as observations[].duration_us",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "description": "one sample"
+          }
+        },
+        "min": {
+          "type": "number",
+          "description": "smallest sample"
+        },
+        "max": {
+          "type": "number",
+          "description": "largest sample"
+        },
+        "mean": {
+          "type": "number",
+          "description": "arithmetic mean"
+        },
+        "stdev": {
+          "type": "number",
+          "description": "sample standard deviation, n-1"
+        },
+        "p50": {
+          "type": "number",
+          "description": "nearest-rank 50th percentile"
+        },
+        "p90": {
+          "type": "number",
+          "description": "nearest-rank 90th percentile"
+        },
+        "p95": {
+          "type": "number",
+          "description": "nearest-rank 95th percentile"
+        },
+        "p99": {
+          "type": "number",
+          "description": "nearest-rank 99th percentile"
+        }
+      },
+      "required": [
+        "unit",
+        "count",
+        "samples",
+        "min",
+        "max",
+        "mean",
+        "stdev",
+        "p50",
+        "p90",
+        "p95",
+        "p99"
+      ],
+      "additionalProperties": false
+    },
+    "not_tested": {
+      "type": "array",
+      "description": "what this run did not cover; a result with nothing here is refused",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "description": "text",
+        "minLength": 1
+      }
+    },
+    "notes": {
+      "type": "array",
+      "description": "anything else a reader should know",
+      "items": {
+        "type": "string",
+        "description": "one note",
+        "minLength": 1
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "adopter-specific data; hashed with the rest of the file",
+      "additionalProperties": true
+    },
+    "hash": {
+      "type": "object",
+      "description": "SHA-256 over the format line and the canonical JSON of everything except this object",
+      "properties": {
+        "alg": {
+          "type": "string",
+          "description": "the hash",
+          "enum": [
+            "sha256"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "description": "lowercase hex SHA-256",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "alg",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "format",
+    "run_id",
+    "generated_at",
+    "tool",
+    "operation",
+    "config",
+    "build",
+    "environment",
+    "commands",
+    "repeat",
+    "started_at",
+    "finished_at",
+    "observations",
+    "timing",
+    "not_tested",
+    "hash"
+  ],
+  "additionalProperties": false
+}

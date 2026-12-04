@@ -1,0 +1,151 @@
+{
+  "format": "tahsin-lab-run/1",
+  "generated_at": "2026-12-04T02:02:38.716Z",
+  "tool": {
+    "name": "tahsin-lab",
+    "version": "1.24.28",
+    "commit": "e496015",
+    "dirty": true
+  },
+  "operation": {
+    "name": "ml-dsa-65.accept-reject",
+    "kind": "compatibility",
+    "description": "The same ML-DSA-65 build must accept a valid signature and reject one whose message was altered. Two attempts, one expected accept, one expected reject.",
+    "subject": {
+      "algorithm": "ML-DSA-65",
+      "standard": "FIPS 204",
+      "message_bytes": 32,
+      "signature_bytes": 3309
+    }
+  },
+  "config": {
+    "source": {
+      "label": "classical baseline: RSA-2048 (PKCS#1 v1.5) and ECDSA P-256, as deployed today",
+      "details": {
+        "rsa": "RSA-2048, PKCS#1 v1.5, SHA-256",
+        "ecdsa": "P-256, SHA-256",
+        "key_exchange": "X25519"
+      }
+    },
+    "target": {
+      "label": "ML-DSA-65 (FIPS 204), pure JavaScript from the vendored @noble/post-quantum build",
+      "details": {
+        "algorithm": "ML-DSA-65",
+        "standard": "FIPS 204",
+        "implementation": "@noble/post-quantum 0.7.1",
+        "public_key_bytes": 1952,
+        "signature_bytes": 3309
+      }
+    }
+  },
+  "build": {
+    "files": [
+      {
+        "path": "vendor/noble/tahsin-dsa.bundle.js",
+        "sha256": "be6a73f61b5ea362313ade68c24c877bbdf85e7d9265376b4bb2831d4297f1ab",
+        "bytes": 206451,
+        "note": "declared by the operation as the build it ran against"
+      },
+      {
+        "path": "vendor/noble/post-quantum/ml-dsa.js",
+        "sha256": "7c8d7268b9fa4cdce27631080e73bd7872a8aecc74f28c0c7ae5ffcebb19f584",
+        "bytes": 33735,
+        "note": "declared by the operation as the build it ran against"
+      }
+    ],
+    "versions": [
+      {
+        "name": "node",
+        "version": "v22.23.5"
+      },
+      {
+        "name": "openssl",
+        "version": "3.5.9"
+      },
+      {
+        "name": "@noble/post-quantum",
+        "version": "0.7.1"
+      },
+      {
+        "name": "@noble/hashes",
+        "version": "2.4.0"
+      },
+      {
+        "name": "@noble/curves",
+        "version": "2.4.0"
+      }
+    ]
+  },
+  "environment": {
+    "os": {
+      "platform": "linux",
+      "release": "7.3.4",
+      "arch": "x64"
+    },
+    "cpu": {
+      "model": "AMD EPYC 9655 96-Core Processor",
+      "logical_cores": 1
+    },
+    "memory_bytes": 2090283008,
+    "runtime": {
+      "node": "v22.23.5",
+      "openssl": "3.5.9"
+    }
+  },
+  "commands": [
+    {
+      "argv": [
+        "node",
+        "lab/run.js",
+        "--op",
+        "ml-dsa-65.accept-reject",
+        "--repeat",
+        "2",
+        "--note",
+        "one library against itself: this shows the build behaves, not that it interoperates with another implementation",
+        "--out",
+        "lab/examples/ml-dsa-65-accept-reject.json"
+      ],
+      "exit_code": 0,
+      "cwd": "."
+    }
+  ],
+  "repeat": {
+    "count": 2,
+    "warmup": 0
+  },
+  "started_at": "2026-12-04T02:02:38.704Z",
+  "finished_at": "2026-12-04T02:02:38.710Z",
+  "observations": [
+    {
+      "iteration": 0,
+      "ok": true,
+      "expected": "accept",
+      "observed": "accept",
+      "detail": "unmodified message, signature made in setup"
+    },
+    {
+      "iteration": 1,
+      "ok": true,
+      "expected": "reject",
+      "observed": "reject",
+      "detail": "message byte 0 flipped, signature untouched"
+    }
+  ],
+  "timing": null,
+  "not_tested": [
+    "interoperability with a second implementation was not tested: this is one library against itself",
+    "no certificate, no protocol, no key storage",
+    "one host, one run: these numbers describe this machine at this moment, not a fleet, a peak or a worst case",
+    "wall-clock time only: no CPU-time, memory, energy or power accounting",
+    "no contention: one process, with no other load generated or measured alongside it"
+  ],
+  "notes": [
+    "one library against itself: this shows the build behaves, not that it interoperates with another implementation"
+  ],
+  "run_id": "lab-c991af5ad56c",
+  "hash": {
+    "alg": "sha256",
+    "value": "aaae5a63514c6f740272ac4af75c9f1c85e518ed98c30557505437edbebb2d26"
+  }
+}

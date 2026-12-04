@@ -26,7 +26,6 @@ const excluded = (() => {
 
 test('every source, test and tooling directory is excluded from the published copy', () => {
   for (const dir of ['tests', 'cli', 'core', 'python', 'scripts', 'worker', 'lab', 'cpp', 'packaging']) {
-    if (dir === 'lab') continue;
     assert.ok(fs.existsSync(path.join(ROOT, dir)), dir + ' should exist in the repository');
     assert.ok(excluded.includes(dir), dir + '/ is served to strangers unless it is in _config.yml exclude');
   }

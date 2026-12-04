@@ -1,0 +1,2064 @@
+{
+  "schema": "tahsin.compatibility.result/v1",
+  "generated_at": "2026-12-04T02:04:35.987Z",
+  "evidence_kind": "executed",
+  "scenario_set": "tls13-key-exchange-and-certificate-chain",
+  "note": "Every status below comes from a real s_server/s_client pair started by this harness. No outcome is modelled.",
+  "limitations": [
+    "Both endpoints run on one host over loopback; no network path, middlebox, proxy or load balancer is in the path.",
+    "TLS 1.3 only. TLS 1.2 and below are not exercised.",
+    "Certificates are RSA-2048/SHA-256 in the classical scenarios and ML-DSA-65 in the post-quantum one. Other post-quantum signature algorithms, composite certificates and public trust stores are not tested.",
+    "The peers are OpenSSL s_server and s_client from the same build. Browsers, Java, Go, Node and appliance stacks are not tested here.",
+    "Within a row only the named variable changes: the group list, or the chain profile. Cipher suites, session resumption, 0-RTT and client authentication are not exercised.",
+    "No performance, CPU-cost or latency claim is made; nothing here is a benchmark."
+  ],
+  "repeat": 3,
+  "environment": {
+    "os": "Ubuntu 22.04.5 LTS",
+    "kernel": "7.3.4",
+    "arch": "x64",
+    "node": "v22.23.5",
+    "openssl": {
+      "path": "/tmp/pqc/bin/openssl",
+      "version": "OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)",
+      "version_number": "3.5.9",
+      "built_on": "Sun Oct  4 07:16:19 2026 UTC",
+      "openssldir": "/tmp/pqc/ssl",
+      "groups": [
+        "secp256r1",
+        "secp384r1",
+        "secp521r1",
+        "x25519",
+        "x448",
+        "brainpoolP256r1tls13",
+        "brainpoolP384r1tls13",
+        "brainpoolP512r1tls13",
+        "ffdhe2048",
+        "ffdhe3072",
+        "ffdhe4096",
+        "ffdhe6144",
+        "ffdhe8192",
+        "MLKEM512",
+        "MLKEM768",
+        "MLKEM1024",
+        "SecP256r1MLKEM768",
+        "X25519MLKEM768",
+        "SecP384r1MLKEM1024"
+      ],
+      "signature_algorithms": [
+        "1.2.840.113549.1.1.1",
+        "2.5.8.1.1",
+        "RSA",
+        "rsaEncryption",
+        "1.2.840.10040.4.1",
+        "1.3.14.3.2.12",
+        "DSA",
+        "DSA-old",
+        "dsaEncryption",
+        "dsaEncryption-old",
+        "1.2.840.10040.4.3",
+        "1.3.14.3.2.27",
+        "DSA-SHA",
+        "DSA-SHA-1",
+        "DSA-SHA1",
+        "DSA-SHA1-old",
+        "dsaWithSHA",
+        "dsaWithSHA1",
+        "dsaWithSHA1-old",
+        "1.3.101.112",
+        "ED25519",
+        "1.3.101.113",
+        "ED448",
+        "1.2.156.10197.1.301",
+        "SM2",
+        "2.16.840.1.101.3.4.3.1",
+        "DSA-SHA2-224",
+        "DSA-SHA224",
+        "dsa_with_SHA224",
+        "2.16.840.1.101.3.4.3.2",
+        "DSA-SHA2-256",
+        "DSA-SHA256",
+        "dsa_with_SHA256",
+        "1.2.840.1.101.3.4.3.3",
+        "DSA-SHA2-384",
+        "DSA-SHA384",
+        "dsa_with_SHA384",
+        "id-dsa-with-sha384",
+        "1.2.840.1.101.3.4.3.4",
+        "DSA-SHA2-512",
+        "DSA-SHA512",
+        "dsa_with_SHA512",
+        "id-dsa-with-sha512",
+        "2.16.840.1.101.3.4.3.5",
+        "DSA-SHA3-224",
+        "dsa_with_SHA3-224",
+        "id-dsa-with-sha3-224",
+        "2.16.840.1.101.3.4.3.6",
+        "DSA-SHA3-256",
+        "dsa_with_SHA3-256",
+        "id-dsa-with-sha3-256",
+        "2.16.840.1.101.3.4.3.7",
+        "DSA-SHA3-384",
+        "dsa_with_SHA3-384",
+        "id-dsa-with-sha3-384",
+        "2.16.840.1.101.3.4.3.8",
+        "DSA-SHA3-512",
+        "dsa_with_SHA3-512",
+        "id-dsa-with-sha3-512",
+        "1.3.36.3.3.1.2",
+        "ripemd160WithRSA",
+        "RSA-RIPEMD160",
+        "1.2.840.113549.1.1.5",
+        "RSA-SHA-1",
+        "RSA-SHA1",
+        "sha1WithRSAEncryption",
+        "1.2.840.113549.1.1.14",
+        "RSA-SHA2-224",
+        "RSA-SHA224",
+        "sha224WithRSAEncryption",
+        "1.2.840.113549.1.1.11",
+        "RSA-SHA2-256",
+        "RSA-SHA256",
+        "sha256WithRSAEncryption",
+        "1.2.840.113549.1.1.12",
+        "RSA-SHA2-384",
+        "RSA-SHA384",
+        "sha384WithRSAEncryption",
+        "1.2.840.113549.1.1.13",
+        "RSA-SHA2-512",
+        "RSA-SHA512",
+        "sha512WithRSAEncryption",
+        "1.2.840.113549.1.1.15",
+        "RSA-SHA2-512/224",
+        "RSA-SHA512-224",
+        "sha512-224WithRSAEncryption",
+        "1.2.840.113549.1.1.16",
+        "RSA-SHA2-512/256",
+        "RSA-SHA512-256",
+        "sha512-256WithRSAEncryption",
+        "2.16.840.1.101.3.4.3.13",
+        "id-rsassa-pkcs1-v1_5-with-sha3-224",
+        "RSA-SHA3-224",
+        "2.16.840.1.101.3.4.3.14",
+        "id-rsassa-pkcs1-v1_5-with-sha3-256",
+        "RSA-SHA3-256",
+        "2.16.840.1.101.3.4.3.15",
+        "id-rsassa-pkcs1-v1_5-with-sha3-384",
+        "RSA-SHA3-384",
+        "2.16.840.1.101.3.4.3.16",
+        "id-rsassa-pkcs1-v1_5-with-sha3-512",
+        "RSA-SHA3-512",
+        "1.2.156.10197.1.504",
+        "RSA-SM3",
+        "sm3WithRSAEncryption",
+        "ED25519ph",
+        "ED25519ctx",
+        "ED448ph",
+        "ECDSA",
+        "1.2.840.10045.4.1",
+        "ECDSA-SHA-1",
+        "ECDSA-SHA1",
+        "ecdsa-with-SHA1",
+        "1.2.840.10045.4.3.1",
+        "ECDSA-SHA2-224",
+        "ECDSA-SHA224",
+        "ecdsa-with-SHA224",
+        "1.2.840.10045.4.3.2",
+        "ECDSA-SHA2-256",
+        "ECDSA-SHA256",
+        "ecdsa-with-SHA256",
+        "1.2.840.10045.4.3.3",
+        "ECDSA-SHA2-384",
+        "ECDSA-SHA384",
+        "ecdsa-with-SHA384",
+        "1.2.840.10045.4.3.4",
+        "ECDSA-SHA2-512",
+        "ECDSA-SHA512",
+        "ecdsa-with-SHA512",
+        "2.16.840.1.101.3.4.3.9",
+        "ECDSA-SHA3-224",
+        "ecdsa_with_SHA3-224",
+        "id-ecdsa-with-sha3-224",
+        "2.16.840.1.101.3.4.3.10",
+        "ECDSA-SHA3-256",
+        "ecdsa_with_SHA3-256",
+        "id-ecdsa-with-sha3-256",
+        "2.16.840.1.101.3.4.3.11",
+        "ECDSA-SHA3-384",
+        "ecdsa_with_SHA3-384",
+        "id-ecdsa-with-sha3-384",
+        "2.16.840.1.101.3.4.3.12",
+        "ECDSA-SHA3-512",
+        "ecdsa_with_SHA3-512",
+        "id-ecdsa-with-sha3-512",
+        "2.16.840.1.101.3.4.3.17",
+        "id-ml-dsa-44",
+        "ML-DSA-44",
+        "MLDSA44",
+        "2.16.840.1.101.3.4.3.18",
+        "id-ml-dsa-65",
+        "ML-DSA-65",
+        "MLDSA65",
+        "2.16.840.1.101.3.4.3.19",
+        "id-ml-dsa-87",
+        "ML-DSA-87",
+        "MLDSA87",
+        "HMAC",
+        "SIPHASH",
+        "POLY1305",
+        "CMAC",
+        "2.16.840.1.101.3.4.3.20",
+        "id-slh-dsa-sha2-128s",
+        "SLH-DSA-SHA2-128s",
+        "2.16.840.1.101.3.4.3.21",
+        "id-slh-dsa-sha2-128f",
+        "SLH-DSA-SHA2-128f",
+        "2.16.840.1.101.3.4.3.22",
+        "id-slh-dsa-sha2-192s",
+        "SLH-DSA-SHA2-192s",
+        "2.16.840.1.101.3.4.3.23",
+        "id-slh-dsa-sha2-192f",
+        "SLH-DSA-SHA2-192f",
+        "2.16.840.1.101.3.4.3.24",
+        "id-slh-dsa-sha2-256s",
+        "SLH-DSA-SHA2-256s",
+        "2.16.840.1.101.3.4.3.25",
+        "id-slh-dsa-sha2-256f",
+        "SLH-DSA-SHA2-256f",
+        "2.16.840.1.101.3.4.3.26",
+        "id-slh-dsa-shake-128s",
+        "SLH-DSA-SHAKE-128s",
+        "2.16.840.1.101.3.4.3.27",
+        "id-slh-dsa-shake-128f",
+        "SLH-DSA-SHAKE-128f",
+        "2.16.840.1.101.3.4.3.28",
+        "id-slh-dsa-shake-192s",
+        "SLH-DSA-SHAKE-192s",
+        "2.16.840.1.101.3.4.3.29",
+        "id-slh-dsa-shake-192f",
+        "SLH-DSA-SHAKE-192f",
+        "2.16.840.1.101.3.4.3.30",
+        "id-slh-dsa-shake-256s",
+        "SLH-DSA-SHAKE-256s",
+        "2.16.840.1.101.3.4.3.31",
+        "id-slh-dsa-shake-256f",
+        "SLH-DSA-SHAKE-256f"
+      ],
+      "supports_x25519mlkem768": true,
+      "supports_mlkem768": true,
+      "supports_mldsa65": true
+    }
+  },
+  "pki": {
+    "profiles": [
+      {
+        "id": "rsa2048",
+        "profile": "RSA-2048 / SHA-256, self-signed test CA and leaf for CN=localhost",
+        "dir": "pki-rsa",
+        "commands": [
+          [
+            "/tmp/pqc/bin/openssl",
+            "req",
+            "-x509",
+            "-newkey",
+            "rsa:2048",
+            "-nodes",
+            "-keyout",
+            "ca.key",
+            "-out",
+            "ca.crt",
+            "-days",
+            "2",
+            "-sha256",
+            "-subj",
+            "/CN=Tahsin Compatibility Lab Test CA"
+          ],
+          [
+            "/tmp/pqc/bin/openssl",
+            "req",
+            "-newkey",
+            "rsa:2048",
+            "-nodes",
+            "-keyout",
+            "leaf.key",
+            "-out",
+            "leaf.csr",
+            "-subj",
+            "/CN=localhost"
+          ],
+          [
+            "/tmp/pqc/bin/openssl",
+            "x509",
+            "-req",
+            "-in",
+            "leaf.csr",
+            "-CA",
+            "ca.crt",
+            "-CAkey",
+            "ca.key",
+            "-CAcreateserial",
+            "-out",
+            "leaf.crt",
+            "-days",
+            "2",
+            "-sha256"
+          ]
+        ],
+        "ca_sha256": "e5703b9f9e5e2456c08ae97759ec6dfea5c9a6fc458e89b2af2ede4068edc70d",
+        "leaf_sha256": "7be237e419151a2b17b805add73f8bd746141d85437f32cca255801b7eddbc8a",
+        "leaf_signature_algorithm": "sha256WithRSAEncryption",
+        "leaf_public_key_algorithm": "rsaEncryption"
+      },
+      {
+        "id": "mldsa65",
+        "profile": "ML-DSA-65, self-signed test CA and leaf for CN=localhost",
+        "dir": "pki-mldsa",
+        "commands": [
+          [
+            "/tmp/pqc/bin/openssl",
+            "req",
+            "-x509",
+            "-newkey",
+            "mldsa65",
+            "-nodes",
+            "-keyout",
+            "ca.key",
+            "-out",
+            "ca.crt",
+            "-days",
+            "2",
+            "-subj",
+            "/CN=Tahsin Compatibility Lab Test CA"
+          ],
+          [
+            "/tmp/pqc/bin/openssl",
+            "req",
+            "-newkey",
+            "mldsa65",
+            "-nodes",
+            "-keyout",
+            "leaf.key",
+            "-out",
+            "leaf.csr",
+            "-subj",
+            "/CN=localhost"
+          ],
+          [
+            "/tmp/pqc/bin/openssl",
+            "x509",
+            "-req",
+            "-in",
+            "leaf.csr",
+            "-CA",
+            "ca.crt",
+            "-CAkey",
+            "ca.key",
+            "-CAcreateserial",
+            "-out",
+            "leaf.crt",
+            "-days",
+            "2"
+          ]
+        ],
+        "ca_sha256": "78def91f72a79b74599a79491e29ae0e748f3c47234171d88445d8ac2267d001",
+        "leaf_sha256": "09fabce94d6aca2a9137d40ba1a1debe8159dbedf19d849347bcfd9d6df83c6f",
+        "leaf_signature_algorithm": "ML-DSA-65",
+        "leaf_public_key_algorithm": "ML-DSA-65"
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "baseline-classical",
+      "title": "Source configuration: X25519 key exchange on both ends",
+      "rationale": "Establishes that the classical configuration works in this environment before anything is migrated.",
+      "configuration": {
+        "client": {
+          "groups": "X25519"
+        },
+        "server": {
+          "groups": "X25519"
+        },
+        "pki": "rsa"
+      },
+      "expectation": {
+        "outcome": "success",
+        "group": "X25519"
+      },
+      "requires": [],
+      "status": "pass",
+      "reason": "all 3 attempts completed and negotiated X25519",
+      "attempts": [
+        {
+          "attempt": 1,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-quiet"
+          ],
+          "port": 42761,
+          "duration_ms": 8,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519",
+            "group_id": "0x001d",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Peer Temp Key: X25519, 253 bits",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Peer Temp Key: X25519, 253 bits",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3"
+          ],
+          "output_sha256": "8df581d329a21a48a8b72675e9e44aa3f9da493fdd3bd52748cc02eb62612167",
+          "output_bytes": 11349,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "61d3684423aa2114ecb7531985eee53db824d38e04ca4d19545b8437e6489317",
+            "output_bytes": 106
+          }
+        },
+        {
+          "attempt": 2,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-quiet"
+          ],
+          "port": 36615,
+          "duration_ms": 6,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519",
+            "group_id": "0x001d",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Peer Temp Key: X25519, 253 bits",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Peer Temp Key: X25519, 253 bits",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3"
+          ],
+          "output_sha256": "5a828bd7506aa018874f7a0eac1d9f0a1ee16221e03aea62e836f9c3a1a04bf3",
+          "output_bytes": 11349,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "dc8fd006e5a6812ec0fa556dbc851dfe6d9ca7c4fd7227f61abb4adc5b0f7a70",
+            "output_bytes": 106
+          }
+        },
+        {
+          "attempt": 3,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-quiet"
+          ],
+          "port": 37051,
+          "duration_ms": 6,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519",
+            "group_id": "0x001d",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Peer Temp Key: X25519, 253 bits",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Peer Temp Key: X25519, 253 bits",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3"
+          ],
+          "output_sha256": "4d638ec225f5ff976e09aa30cd4933dd3c17e5b0a25fa8a824729b9f9fed140f",
+          "output_bytes": 11349,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "bf928f16153495a1956f44ae5c8227b8fa7feaa337e01fac46a442308c0e46c5",
+            "output_bytes": 106
+          }
+        }
+      ],
+      "summary": {
+        "attempts": 3,
+        "succeeded": 3,
+        "failed": 0,
+        "groups": [
+          "X25519"
+        ],
+        "alerts": []
+      }
+    },
+    {
+      "id": "target-hybrid",
+      "title": "Target configuration: X25519MLKEM768 preferred, X25519 kept as fallback",
+      "rationale": "This is the configuration a migrated endpoint should ship: hybrid preferred, classical group still offered so older peers can connect.",
+      "configuration": {
+        "client": {
+          "groups": "X25519MLKEM768:X25519"
+        },
+        "server": {
+          "groups": "X25519MLKEM768:X25519"
+        },
+        "pki": "rsa"
+      },
+      "expectation": {
+        "outcome": "success",
+        "group": "X25519MLKEM768"
+      },
+      "requires": [
+        "X25519MLKEM768"
+      ],
+      "status": "pass",
+      "reason": "all 3 attempts completed and negotiated X25519MLKEM768",
+      "attempts": [
+        {
+          "attempt": 1,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-quiet"
+          ],
+          "port": 38229,
+          "duration_ms": 7,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519MLKEM768",
+            "group_id": "0x11ec",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Negotiated TLS1.3 group: X25519MLKEM768",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3",
+              "Protocol  : TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Negotiated TLS1.3 group: X25519MLKEM768",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3",
+            "Protocol  : TLSv1.3"
+          ],
+          "output_sha256": "3d900bae94f6ca89c8f82a12fa2e72899f96e6cc5601873dd7fe5695124a5dab",
+          "output_bytes": 24087,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "32ff13d236f5e401b0229b4e5c37bbb766b038b5cc4648e99698e766a8b03e80",
+            "output_bytes": 106
+          }
+        },
+        {
+          "attempt": 2,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-quiet"
+          ],
+          "port": 35567,
+          "duration_ms": 7,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519MLKEM768",
+            "group_id": "0x11ec",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Negotiated TLS1.3 group: X25519MLKEM768",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Negotiated TLS1.3 group: X25519MLKEM768",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3"
+          ],
+          "output_sha256": "c2e29e8debc373977d0714ddd93b3e7c5e07d8877efe4ec3ae6fadd6aeac60a4",
+          "output_bytes": 18748,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "15258d3f6bc99d8e414b5d9650691c6b5e863c6dc8c3523250b66dc1d844ff5b",
+            "output_bytes": 106
+          }
+        },
+        {
+          "attempt": 3,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-quiet"
+          ],
+          "port": 35765,
+          "duration_ms": 6,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519MLKEM768",
+            "group_id": "0x11ec",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Negotiated TLS1.3 group: X25519MLKEM768",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3",
+              "Protocol  : TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Negotiated TLS1.3 group: X25519MLKEM768",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3",
+            "Protocol  : TLSv1.3"
+          ],
+          "output_sha256": "4bff44b6f8025bc60b1977d697da6851dc5d6e1bb86434d5350836153ef40c1b",
+          "output_bytes": 24087,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "f7080f4289aee889fd741b3fda1bff35a7e3a7431ea3f4efcfbc550e2f94d545",
+            "output_bytes": 106
+          }
+        }
+      ],
+      "summary": {
+        "attempts": 3,
+        "succeeded": 3,
+        "failed": 0,
+        "groups": [
+          "X25519MLKEM768"
+        ],
+        "alerts": []
+      }
+    },
+    {
+      "id": "target-hybrid-mldsa-chain",
+      "title": "Target with a post-quantum certificate chain: X25519MLKEM768 plus ML-DSA-65",
+      "rationale": "Key exchange and certificates migrate separately; this runs both halves at once, so the result shows a post-quantum TLS 1.3 handshake rather than a hybrid guess.",
+      "configuration": {
+        "client": {
+          "groups": "X25519MLKEM768:X25519"
+        },
+        "server": {
+          "groups": "X25519MLKEM768:X25519"
+        },
+        "pki": "mldsa"
+      },
+      "expectation": {
+        "outcome": "success",
+        "group": "X25519MLKEM768",
+        "peer_signature_type": "mldsa65"
+      },
+      "requires": [
+        "X25519MLKEM768",
+        "ML-DSA-65"
+      ],
+      "status": "pass",
+      "reason": "all 3 attempts completed and negotiated X25519MLKEM768, authenticated with mldsa65",
+      "attempts": [
+        {
+          "attempt": 1,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-CAfile",
+            "pki-mldsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-mldsa/leaf.crt",
+            "-key",
+            "pki-mldsa/leaf.key",
+            "-cert_chain",
+            "pki-mldsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-quiet"
+          ],
+          "port": 41863,
+          "duration_ms": 8,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519MLKEM768",
+            "group_id": "0x11ec",
+            "alert": null,
+            "peer_signature_type": "mldsa65",
+            "observed_lines": [
+              "Negotiated TLS1.3 group: X25519MLKEM768",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3",
+              "Protocol  : TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Negotiated TLS1.3 group: X25519MLKEM768",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3",
+            "Protocol  : TLSv1.3"
+          ],
+          "output_sha256": "7dd5d402a1a4c483258979ba90bc8a7dc6d59b9bc6e51c47dc697cca24ee5450",
+          "output_bytes": 71102,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "aaabbe71573e60bf0b597989bb3615841a06def00a7bb450dae2fa576f2c2708",
+            "output_bytes": 106
+          }
+        },
+        {
+          "attempt": 2,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-CAfile",
+            "pki-mldsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-mldsa/leaf.crt",
+            "-key",
+            "pki-mldsa/leaf.key",
+            "-cert_chain",
+            "pki-mldsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-quiet"
+          ],
+          "port": 37299,
+          "duration_ms": 8,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519MLKEM768",
+            "group_id": "0x11ec",
+            "alert": null,
+            "peer_signature_type": "mldsa65",
+            "observed_lines": [
+              "Negotiated TLS1.3 group: X25519MLKEM768",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3",
+              "Protocol  : TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Negotiated TLS1.3 group: X25519MLKEM768",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3",
+            "Protocol  : TLSv1.3"
+          ],
+          "output_sha256": "328b59bdd3132137b850d00c37ce3439909768583cb0dd54460d76305fc6db13",
+          "output_bytes": 71102,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "30d7133a64132eaabedfa19fc19647484f4a2e53399b99e0e886c70b916958e4",
+            "output_bytes": 106
+          }
+        },
+        {
+          "attempt": 3,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-CAfile",
+            "pki-mldsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-mldsa/leaf.crt",
+            "-key",
+            "pki-mldsa/leaf.key",
+            "-cert_chain",
+            "pki-mldsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-quiet"
+          ],
+          "port": 44917,
+          "duration_ms": 10,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519MLKEM768",
+            "group_id": "0x11ec",
+            "alert": null,
+            "peer_signature_type": "mldsa65",
+            "observed_lines": [
+              "Negotiated TLS1.3 group: X25519MLKEM768",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3",
+              "Protocol  : TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Negotiated TLS1.3 group: X25519MLKEM768",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3",
+            "Protocol  : TLSv1.3"
+          ],
+          "output_sha256": "2d5371855ae63a8778b0defaee73727a6ea25d0cb4fb986fc48f10f072df5a50",
+          "output_bytes": 71102,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "93eb4c79d480c91cf5c6c5eebae95bfeb0df9d12732277f2b824c3461663623c",
+            "output_bytes": 106
+          }
+        }
+      ],
+      "summary": {
+        "attempts": 3,
+        "succeeded": 3,
+        "failed": 0,
+        "groups": [
+          "X25519MLKEM768"
+        ],
+        "alerts": []
+      }
+    },
+    {
+      "id": "rollout-hybrid-client-legacy-server",
+      "title": "Mixed rollout, step 1: hybrid client against a classical-only server",
+      "rationale": "Clients can be upgraded first only if the hybrid client still reaches servers that know nothing about ML-KEM.",
+      "configuration": {
+        "client": {
+          "groups": "X25519MLKEM768:X25519"
+        },
+        "server": {
+          "groups": "X25519"
+        },
+        "pki": "rsa"
+      },
+      "expectation": {
+        "outcome": "success",
+        "group": "X25519"
+      },
+      "requires": [
+        "X25519MLKEM768"
+      ],
+      "status": "pass",
+      "reason": "all 3 attempts completed and negotiated X25519",
+      "attempts": [
+        {
+          "attempt": 1,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-quiet"
+          ],
+          "port": 39401,
+          "duration_ms": 7,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519",
+            "group_id": "0x001d",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Peer Temp Key: X25519, 253 bits",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Peer Temp Key: X25519, 253 bits",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3"
+          ],
+          "output_sha256": "10cc6b24e9a1fb3c158579ac56b4e7d2726dd91d21f5f3f652ce343b14cff98d",
+          "output_bytes": 16466,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "159418e64c43e45f4f6799d05e15ac29e62df2c5fe8c3664c46ec6b1433bc854",
+            "output_bytes": 106
+          }
+        },
+        {
+          "attempt": 2,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-quiet"
+          ],
+          "port": 45647,
+          "duration_ms": 7,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519",
+            "group_id": "0x001d",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Peer Temp Key: X25519, 253 bits",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3",
+              "Protocol  : TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Peer Temp Key: X25519, 253 bits",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3",
+            "Protocol  : TLSv1.3"
+          ],
+          "output_sha256": "0a05523236c12119064a5456fa7963b5a8b6f924342131f1b7b66a0e7cc48514",
+          "output_bytes": 21805,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "f8a107172e1a056edc9c27b3d254c65fc23febc2fc84e8bfa3bbef69da82b525",
+            "output_bytes": 106
+          }
+        },
+        {
+          "attempt": 3,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-quiet"
+          ],
+          "port": 38879,
+          "duration_ms": 7,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519",
+            "group_id": "0x001d",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Peer Temp Key: X25519, 253 bits",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Peer Temp Key: X25519, 253 bits",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3"
+          ],
+          "output_sha256": "772b75b678786edfdeca8d20e75c875cab5fcb3b34a7e43387b1326a1a1e6fee",
+          "output_bytes": 16466,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "e05c923ab8f91a2427392ecbdb6f37e383d69d17f97406d6c147ff68efd00ee3",
+            "output_bytes": 106
+          }
+        }
+      ],
+      "summary": {
+        "attempts": 3,
+        "succeeded": 3,
+        "failed": 0,
+        "groups": [
+          "X25519"
+        ],
+        "alerts": []
+      }
+    },
+    {
+      "id": "rollout-legacy-client-hybrid-server",
+      "title": "Mixed rollout, step 2: classical-only client against a hybrid server",
+      "rationale": "Servers can be upgraded first only if the hybrid server keeps a classical group for clients that have not moved yet.",
+      "configuration": {
+        "client": {
+          "groups": "X25519"
+        },
+        "server": {
+          "groups": "X25519MLKEM768:X25519"
+        },
+        "pki": "rsa"
+      },
+      "expectation": {
+        "outcome": "success",
+        "group": "X25519"
+      },
+      "requires": [
+        "X25519MLKEM768"
+      ],
+      "status": "pass",
+      "reason": "all 3 attempts completed and negotiated X25519",
+      "attempts": [
+        {
+          "attempt": 1,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-quiet"
+          ],
+          "port": 43281,
+          "duration_ms": 7,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519",
+            "group_id": "0x001d",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Peer Temp Key: X25519, 253 bits",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3",
+              "Protocol  : TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Peer Temp Key: X25519, 253 bits",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3",
+            "Protocol  : TLSv1.3"
+          ],
+          "output_sha256": "518fe745b57818a69a64f097643827c5385039fb6d263dea209e1881dddbb888",
+          "output_bytes": 16718,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "577301984215df09b5ad61c38c87bbbc356fb30249390a0782200f6d1ffaad0f",
+            "output_bytes": 106
+          }
+        },
+        {
+          "attempt": 2,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-quiet"
+          ],
+          "port": 37827,
+          "duration_ms": 6,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519",
+            "group_id": "0x001d",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Peer Temp Key: X25519, 253 bits",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Peer Temp Key: X25519, 253 bits",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3"
+          ],
+          "output_sha256": "72a732d7bce0ce96461d69a886a2e0a86dfd3f3284e72dfacc0e47a179b8f0f0",
+          "output_bytes": 11379,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "bbf43f638ca49acc6a554301145427cff5e4765294939c1f19470facc99c9545",
+            "output_bytes": 106
+          }
+        },
+        {
+          "attempt": 3,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768:X25519",
+            "-quiet"
+          ],
+          "port": 33861,
+          "duration_ms": 6,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519",
+            "group_id": "0x001d",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Peer Temp Key: X25519, 253 bits",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Peer Temp Key: X25519, 253 bits",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3"
+          ],
+          "output_sha256": "51a18270faf20335240be289629645367c66fca1e93f176459e86f381f4f7c61",
+          "output_bytes": 11379,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "1dd00ce5c39bc5842ce24df5836588bcb17bfb2fd1758e3451baf9e03ab09dbb",
+            "output_bytes": 106
+          }
+        }
+      ],
+      "summary": {
+        "attempts": 3,
+        "succeeded": 3,
+        "failed": 0,
+        "groups": [
+          "X25519"
+        ],
+        "alerts": []
+      }
+    },
+    {
+      "id": "strict-hybrid-server-legacy-client",
+      "title": "Break case: hybrid-only server against a classical-only client",
+      "rationale": "Shows what is actually lost when a server drops the classical group: this is the failure a migration plan has to schedule, not assume away.",
+      "configuration": {
+        "client": {
+          "groups": "X25519"
+        },
+        "server": {
+          "groups": "X25519MLKEM768"
+        },
+        "pki": "rsa"
+      },
+      "expectation": {
+        "outcome": "failure",
+        "alert": 40
+      },
+      "requires": [
+        "X25519MLKEM768"
+      ],
+      "status": "pass",
+      "reason": "all 3 attempts failed as expected (alert 40)",
+      "attempts": [
+        {
+          "attempt": 1,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768",
+            "-quiet"
+          ],
+          "port": 35809,
+          "duration_ms": 5,
+          "exit_code": 1,
+          "timed_out": false,
+          "succeeded": false,
+          "observed": {
+            "established": false,
+            "protocol": null,
+            "cipher": null,
+            "verification": null,
+            "group": null,
+            "group_id": null,
+            "alert": 40,
+            "peer_signature_type": null,
+            "observed_lines": [
+              "Negotiated TLS1.3 group: <NULL>",
+              "Verification: OK",
+              "Protocol: TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Negotiated TLS1.3 group: <NULL>",
+            "Verification: OK",
+            "Protocol: TLSv1.3"
+          ],
+          "output_sha256": "65a7f77190824fa03ea41e02be102f80e287c2928b553a92ba5865bb9c9992b4",
+          "output_bytes": 1569,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "18c4cfd9418eca794dd775dfd79ac93280164f7a49bd85a40409b8580b135044",
+            "output_bytes": 219
+          }
+        },
+        {
+          "attempt": 2,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768",
+            "-quiet"
+          ],
+          "port": 39435,
+          "duration_ms": 5,
+          "exit_code": 1,
+          "timed_out": false,
+          "succeeded": false,
+          "observed": {
+            "established": false,
+            "protocol": null,
+            "cipher": null,
+            "verification": null,
+            "group": null,
+            "group_id": null,
+            "alert": 40,
+            "peer_signature_type": null,
+            "observed_lines": [
+              "Negotiated TLS1.3 group: <NULL>",
+              "Verification: OK",
+              "Protocol: TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Negotiated TLS1.3 group: <NULL>",
+            "Verification: OK",
+            "Protocol: TLSv1.3"
+          ],
+          "output_sha256": "8d2235866aaba10d7dfac0a286bd0f9c482dd3086ce0cd2a377b8c25a8834ed1",
+          "output_bytes": 1569,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "a6ca6d0f9e21bc2a34252d98b1ce8e7f01ce1f14d4c454cc10f239e486502990",
+            "output_bytes": 219
+          }
+        },
+        {
+          "attempt": 3,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768",
+            "-quiet"
+          ],
+          "port": 42197,
+          "duration_ms": 4,
+          "exit_code": 1,
+          "timed_out": false,
+          "succeeded": false,
+          "observed": {
+            "established": false,
+            "protocol": null,
+            "cipher": null,
+            "verification": null,
+            "group": null,
+            "group_id": null,
+            "alert": 40,
+            "peer_signature_type": null,
+            "observed_lines": [
+              "Negotiated TLS1.3 group: <NULL>",
+              "Verification: OK",
+              "Protocol: TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Negotiated TLS1.3 group: <NULL>",
+            "Verification: OK",
+            "Protocol: TLSv1.3"
+          ],
+          "output_sha256": "2298774ff8bccb10109c3777d1910b6ef8f013f57d1ddfe4fb3ffc1aa399cde3",
+          "output_bytes": 1569,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "244e1f0ff9fe9d56146b4a3f0012a798e1487ace71cae345fd47d1fc611b704a",
+            "output_bytes": 219
+          }
+        }
+      ],
+      "summary": {
+        "attempts": 3,
+        "succeeded": 0,
+        "failed": 3,
+        "groups": [],
+        "alerts": [
+          40
+        ]
+      }
+    },
+    {
+      "id": "strict-hybrid-both",
+      "title": "Target with the classical fallback removed on both ends",
+      "rationale": "Confirms the hybrid group is negotiated when neither end offers a classical-only option.",
+      "configuration": {
+        "client": {
+          "groups": "X25519MLKEM768"
+        },
+        "server": {
+          "groups": "X25519MLKEM768"
+        },
+        "pki": "rsa"
+      },
+      "expectation": {
+        "outcome": "success",
+        "group": "X25519MLKEM768"
+      },
+      "requires": [
+        "X25519MLKEM768"
+      ],
+      "status": "pass",
+      "reason": "all 3 attempts completed and negotiated X25519MLKEM768",
+      "attempts": [
+        {
+          "attempt": 1,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768",
+            "-quiet"
+          ],
+          "port": 36567,
+          "duration_ms": 7,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519MLKEM768",
+            "group_id": "0x11ec",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Negotiated TLS1.3 group: X25519MLKEM768",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3",
+              "Protocol  : TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Negotiated TLS1.3 group: X25519MLKEM768",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3",
+            "Protocol  : TLSv1.3"
+          ],
+          "output_sha256": "8e8c966c522fbfdbd048a855d159b4faa6e87cbda22902e9b208ee22ec929870",
+          "output_bytes": 24053,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "c2541afcf3ff670eb11f13caaf96f3020f13e3e00c4f10269656be4847d6a9a7",
+            "output_bytes": 106
+          }
+        },
+        {
+          "attempt": 2,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768",
+            "-quiet"
+          ],
+          "port": 35223,
+          "duration_ms": 7,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519MLKEM768",
+            "group_id": "0x11ec",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Negotiated TLS1.3 group: X25519MLKEM768",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Negotiated TLS1.3 group: X25519MLKEM768",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3"
+          ],
+          "output_sha256": "3a4df164b0a50440dabdc99cad2068087aeab7c5e083836fd1809734666c52b0",
+          "output_bytes": 18714,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "031a93d1a1f829f4173319b5e81f92f2c6a2381439ee211fb6340ef35b8e8a3a",
+            "output_bytes": 106
+          }
+        },
+        {
+          "attempt": 3,
+          "command": [
+            "/tmp/pqc/bin/openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:<port>",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768",
+            "-CAfile",
+            "pki-rsa/ca.crt",
+            "-servername",
+            "localhost",
+            "-msg",
+            "-no_ign_eof"
+          ],
+          "server_command": [
+            "/tmp/pqc/bin/openssl",
+            "s_server",
+            "-accept",
+            "127.0.0.1:<port>",
+            "-cert",
+            "pki-rsa/leaf.crt",
+            "-key",
+            "pki-rsa/leaf.key",
+            "-cert_chain",
+            "pki-rsa/ca.crt",
+            "-tls1_3",
+            "-groups",
+            "X25519MLKEM768",
+            "-quiet"
+          ],
+          "port": 39867,
+          "duration_ms": 8,
+          "exit_code": 0,
+          "timed_out": false,
+          "succeeded": true,
+          "observed": {
+            "established": true,
+            "protocol": "TLSv1.3",
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "verification": "OK",
+            "group": "X25519MLKEM768",
+            "group_id": "0x11ec",
+            "alert": null,
+            "peer_signature_type": "rsa_pss_rsae_sha256",
+            "observed_lines": [
+              "Negotiated TLS1.3 group: X25519MLKEM768",
+              "Verification: OK",
+              "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+              "Protocol: TLSv1.3",
+              "Protocol  : TLSv1.3"
+            ]
+          },
+          "observed_lines": [
+            "Negotiated TLS1.3 group: X25519MLKEM768",
+            "Verification: OK",
+            "New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Protocol: TLSv1.3",
+            "Protocol  : TLSv1.3"
+          ],
+          "output_sha256": "c3228e8900d5e25761ee385fb7780919053b5cae5614ae04c802b8db4ad1251a",
+          "output_bytes": 24053,
+          "server": {
+            "exit_code": null,
+            "output_sha256": "06d9e2c7a2e9ba79b3b6f42deba3de6460a0f4b272b03e7eee0dc0f7c49df192",
+            "output_bytes": 106
+          }
+        }
+      ],
+      "summary": {
+        "attempts": 3,
+        "succeeded": 3,
+        "failed": 0,
+        "groups": [
+          "X25519MLKEM768"
+        ],
+        "alerts": []
+      }
+    }
+  ],
+  "coverage": {
+    "tested": [
+      "baseline-classical",
+      "target-hybrid",
+      "target-hybrid-mldsa-chain",
+      "rollout-hybrid-client-legacy-server",
+      "rollout-legacy-client-hybrid-server",
+      "strict-hybrid-server-legacy-client",
+      "strict-hybrid-both"
+    ],
+    "not_tested": []
+  },
+  "verdict": "pass",
+  "result_sha256": "17bea0e196c6a3c2751fd2ffe538e7e2f8d268f1b8241ad161352a799105f5db"
+}

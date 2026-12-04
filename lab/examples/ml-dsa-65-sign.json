@@ -1,0 +1,3155 @@
+{
+  "format": "tahsin-lab-run/1",
+  "generated_at": "2026-12-04T02:02:38.607Z",
+  "tool": {
+    "name": "tahsin-lab",
+    "version": "1.24.28",
+    "commit": "e496015",
+    "dirty": true
+  },
+  "operation": {
+    "name": "ml-dsa-65.sign",
+    "kind": "benchmark",
+    "description": "ML-DSA-65 signing of a fixed 32-byte message with a key generated once before the measurement.",
+    "subject": {
+      "algorithm": "ML-DSA-65",
+      "standard": "FIPS 204",
+      "message_bytes": 32,
+      "signature_bytes": 3309
+    }
+  },
+  "config": {
+    "source": {
+      "label": "classical baseline: RSA-2048 (PKCS#1 v1.5) and ECDSA P-256, as deployed today",
+      "details": {
+        "rsa": "RSA-2048, PKCS#1 v1.5, SHA-256",
+        "ecdsa": "P-256, SHA-256",
+        "key_exchange": "X25519"
+      }
+    },
+    "target": {
+      "label": "ML-DSA-65 (FIPS 204), pure JavaScript from the vendored @noble/post-quantum build",
+      "details": {
+        "algorithm": "ML-DSA-65",
+        "standard": "FIPS 204",
+        "implementation": "@noble/post-quantum 0.7.1",
+        "public_key_bytes": 1952,
+        "signature_bytes": 3309
+      }
+    }
+  },
+  "build": {
+    "files": [
+      {
+        "path": "vendor/noble/tahsin-dsa.bundle.js",
+        "sha256": "be6a73f61b5ea362313ade68c24c877bbdf85e7d9265376b4bb2831d4297f1ab",
+        "bytes": 206451,
+        "note": "declared by the operation as the build it ran against"
+      },
+      {
+        "path": "vendor/noble/post-quantum/ml-dsa.js",
+        "sha256": "7c8d7268b9fa4cdce27631080e73bd7872a8aecc74f28c0c7ae5ffcebb19f584",
+        "bytes": 33735,
+        "note": "declared by the operation as the build it ran against"
+      }
+    ],
+    "versions": [
+      {
+        "name": "node",
+        "version": "v22.23.5"
+      },
+      {
+        "name": "openssl",
+        "version": "3.5.9"
+      },
+      {
+        "name": "@noble/post-quantum",
+        "version": "0.7.1"
+      },
+      {
+        "name": "@noble/hashes",
+        "version": "2.4.0"
+      },
+      {
+        "name": "@noble/curves",
+        "version": "2.4.0"
+      }
+    ]
+  },
+  "environment": {
+    "os": {
+      "platform": "linux",
+      "release": "7.3.4",
+      "arch": "x64"
+    },
+    "cpu": {
+      "model": "AMD EPYC 9655 96-Core Processor",
+      "logical_cores": 1
+    },
+    "memory_bytes": 2090283008,
+    "runtime": {
+      "node": "v22.23.5",
+      "openssl": "3.5.9"
+    }
+  },
+  "commands": [
+    {
+      "argv": [
+        "node",
+        "lab/run.js",
+        "--op",
+        "ml-dsa-65.sign",
+        "--repeat",
+        "500",
+        "--warmup",
+        "50",
+        "--note",
+        "measured in a shared container with one visible CPU core: the tail of the distribution is the container scheduler, not the algorithm",
+        "--out",
+        "lab/examples/ml-dsa-65-sign.json",
+        "--render",
+        "lab/examples/ml-dsa-65-sign.html"
+      ],
+      "exit_code": 0,
+      "cwd": "."
+    }
+  ],
+  "repeat": {
+    "count": 500,
+    "warmup": 50
+  },
+  "started_at": "2026-12-04T02:02:36.522Z",
+  "finished_at": "2026-12-04T02:02:38.602Z",
+  "observations": [
+    {
+      "iteration": 0,
+      "ok": true,
+      "duration_us": 3029
+    },
+    {
+      "iteration": 1,
+      "ok": true,
+      "duration_us": 1654
+    },
+    {
+      "iteration": 2,
+      "ok": true,
+      "duration_us": 2856
+    },
+    {
+      "iteration": 3,
+      "ok": true,
+      "duration_us": 1598
+    },
+    {
+      "iteration": 4,
+      "ok": true,
+      "duration_us": 1586
+    },
+    {
+      "iteration": 5,
+      "ok": true,
+      "duration_us": 1602
+    },
+    {
+      "iteration": 6,
+      "ok": true,
+      "duration_us": 1585
+    },
+    {
+      "iteration": 7,
+      "ok": true,
+      "duration_us": 6752
+    },
+    {
+      "iteration": 8,
+      "ok": true,
+      "duration_us": 10094
+    },
+    {
+      "iteration": 9,
+      "ok": true,
+      "duration_us": 1634
+    },
+    {
+      "iteration": 10,
+      "ok": true,
+      "duration_us": 2843
+    },
+    {
+      "iteration": 11,
+      "ok": true,
+      "duration_us": 2889
+    },
+    {
+      "iteration": 12,
+      "ok": true,
+      "duration_us": 3331
+    },
+    {
+      "iteration": 13,
+      "ok": true,
+      "duration_us": 3102
+    },
+    {
+      "iteration": 14,
+      "ok": true,
+      "duration_us": 2940
+    },
+    {
+      "iteration": 15,
+      "ok": true,
+      "duration_us": 3262
+    },
+    {
+      "iteration": 16,
+      "ok": true,
+      "duration_us": 2235
+    },
+    {
+      "iteration": 17,
+      "ok": true,
+      "duration_us": 2195
+    },
+    {
+      "iteration": 18,
+      "ok": true,
+      "duration_us": 4013
+    },
+    {
+      "iteration": 19,
+      "ok": true,
+      "duration_us": 10799
+    },
+    {
+      "iteration": 20,
+      "ok": true,
+      "duration_us": 6493
+    },
+    {
+      "iteration": 21,
+      "ok": true,
+      "duration_us": 1628
+    },
+    {
+      "iteration": 22,
+      "ok": true,
+      "duration_us": 2798
+    },
+    {
+      "iteration": 23,
+      "ok": true,
+      "duration_us": 13345
+    },
+    {
+      "iteration": 24,
+      "ok": true,
+      "duration_us": 5141
+    },
+    {
+      "iteration": 25,
+      "ok": true,
+      "duration_us": 5217
+    },
+    {
+      "iteration": 26,
+      "ok": true,
+      "duration_us": 3184
+    },
+    {
+      "iteration": 27,
+      "ok": true,
+      "duration_us": 5129
+    },
+    {
+      "iteration": 28,
+      "ok": true,
+      "duration_us": 5520
+    },
+    {
+      "iteration": 29,
+      "ok": true,
+      "duration_us": 3441
+    },
+    {
+      "iteration": 30,
+      "ok": true,
+      "duration_us": 18689
+    },
+    {
+      "iteration": 31,
+      "ok": true,
+      "duration_us": 4598
+    },
+    {
+      "iteration": 32,
+      "ok": true,
+      "duration_us": 2120
+    },
+    {
+      "iteration": 33,
+      "ok": true,
+      "duration_us": 2076
+    },
+    {
+      "iteration": 34,
+      "ok": true,
+      "duration_us": 4521
+    },
+    {
+      "iteration": 35,
+      "ok": true,
+      "duration_us": 11126
+    },
+    {
+      "iteration": 36,
+      "ok": true,
+      "duration_us": 8852
+    },
+    {
+      "iteration": 37,
+      "ok": true,
+      "duration_us": 1631
+    },
+    {
+      "iteration": 38,
+      "ok": true,
+      "duration_us": 6562
+    },
+    {
+      "iteration": 39,
+      "ok": true,
+      "duration_us": 4267
+    },
+    {
+      "iteration": 40,
+      "ok": true,
+      "duration_us": 10480
+    },
+    {
+      "iteration": 41,
+      "ok": true,
+      "duration_us": 1652
+    },
+    {
+      "iteration": 42,
+      "ok": true,
+      "duration_us": 1662
+    },
+    {
+      "iteration": 43,
+      "ok": true,
+      "duration_us": 3516
+    },
+    {
+      "iteration": 44,
+      "ok": true,
+      "duration_us": 3176
+    },
+    {
+      "iteration": 45,
+      "ok": true,
+      "duration_us": 1641
+    },
+    {
+      "iteration": 46,
+      "ok": true,
+      "duration_us": 2771
+    },
+    {
+      "iteration": 47,
+      "ok": true,
+      "duration_us": 1634
+    },
+    {
+      "iteration": 48,
+      "ok": true,
+      "duration_us": 1610
+    },
+    {
+      "iteration": 49,
+      "ok": true,
+      "duration_us": 2308
+    },
+    {
+      "iteration": 50,
+      "ok": true,
+      "duration_us": 4096
+    },
+    {
+      "iteration": 51,
+      "ok": true,
+      "duration_us": 13154
+    },
+    {
+      "iteration": 52,
+      "ok": true,
+      "duration_us": 6750
+    },
+    {
+      "iteration": 53,
+      "ok": true,
+      "duration_us": 2363
+    },
+    {
+      "iteration": 54,
+      "ok": true,
+      "duration_us": 1593
+    },
+    {
+      "iteration": 55,
+      "ok": true,
+      "duration_us": 6474
+    },
+    {
+      "iteration": 56,
+      "ok": true,
+      "duration_us": 1672
+    },
+    {
+      "iteration": 57,
+      "ok": true,
+      "duration_us": 1588
+    },
+    {
+      "iteration": 58,
+      "ok": true,
+      "duration_us": 4883
+    },
+    {
+      "iteration": 59,
+      "ok": true,
+      "duration_us": 6262
+    },
+    {
+      "iteration": 60,
+      "ok": true,
+      "duration_us": 5185
+    },
+    {
+      "iteration": 61,
+      "ok": true,
+      "duration_us": 1596
+    },
+    {
+      "iteration": 62,
+      "ok": true,
+      "duration_us": 1613
+    },
+    {
+      "iteration": 63,
+      "ok": true,
+      "duration_us": 2994
+    },
+    {
+      "iteration": 64,
+      "ok": true,
+      "duration_us": 5799
+    },
+    {
+      "iteration": 65,
+      "ok": true,
+      "duration_us": 3727
+    },
+    {
+      "iteration": 66,
+      "ok": true,
+      "duration_us": 5380
+    },
+    {
+      "iteration": 67,
+      "ok": true,
+      "duration_us": 2683
+    },
+    {
+      "iteration": 68,
+      "ok": true,
+      "duration_us": 2814
+    },
+    {
+      "iteration": 69,
+      "ok": true,
+      "duration_us": 3896
+    },
+    {
+      "iteration": 70,
+      "ok": true,
+      "duration_us": 2966
+    },
+    {
+      "iteration": 71,
+      "ok": true,
+      "duration_us": 2350
+    },
+    {
+      "iteration": 72,
+      "ok": true,
+      "duration_us": 2972
+    },
+    {
+      "iteration": 73,
+      "ok": true,
+      "duration_us": 5466
+    },
+    {
+      "iteration": 74,
+      "ok": true,
+      "duration_us": 9639
+    },
+    {
+      "iteration": 75,
+      "ok": true,
+      "duration_us": 3817
+    },
+    {
+      "iteration": 76,
+      "ok": true,
+      "duration_us": 4548
+    },
+    {
+      "iteration": 77,
+      "ok": true,
+      "duration_us": 3092
+    },
+    {
+      "iteration": 78,
+      "ok": true,
+      "duration_us": 10566
+    },
+    {
+      "iteration": 79,
+      "ok": true,
+      "duration_us": 3080
+    },
+    {
+      "iteration": 80,
+      "ok": true,
+      "duration_us": 3843
+    },
+    {
+      "iteration": 81,
+      "ok": true,
+      "duration_us": 10725
+    },
+    {
+      "iteration": 82,
+      "ok": true,
+      "duration_us": 4813
+    },
+    {
+      "iteration": 83,
+      "ok": true,
+      "duration_us": 2159
+    },
+    {
+      "iteration": 84,
+      "ok": true,
+      "duration_us": 2300
+    },
+    {
+      "iteration": 85,
+      "ok": true,
+      "duration_us": 3167
+    },
+    {
+      "iteration": 86,
+      "ok": true,
+      "duration_us": 3718
+    },
+    {
+      "iteration": 87,
+      "ok": true,
+      "duration_us": 6285
+    },
+    {
+      "iteration": 88,
+      "ok": true,
+      "duration_us": 10936
+    },
+    {
+      "iteration": 89,
+      "ok": true,
+      "duration_us": 1699
+    },
+    {
+      "iteration": 90,
+      "ok": true,
+      "duration_us": 3118
+    },
+    {
+      "iteration": 91,
+      "ok": true,
+      "duration_us": 2140
+    },
+    {
+      "iteration": 92,
+      "ok": true,
+      "duration_us": 11177
+    },
+    {
+      "iteration": 93,
+      "ok": true,
+      "duration_us": 6016
+    },
+    {
+      "iteration": 94,
+      "ok": true,
+      "duration_us": 6499
+    },
+    {
+      "iteration": 95,
+      "ok": true,
+      "duration_us": 6238
+    },
+    {
+      "iteration": 96,
+      "ok": true,
+      "duration_us": 4414
+    },
+    {
+      "iteration": 97,
+      "ok": true,
+      "duration_us": 4383
+    },
+    {
+      "iteration": 98,
+      "ok": true,
+      "duration_us": 2130
+    },
+    {
+      "iteration": 99,
+      "ok": true,
+      "duration_us": 2130
+    },
+    {
+      "iteration": 100,
+      "ok": true,
+      "duration_us": 7801
+    },
+    {
+      "iteration": 101,
+      "ok": true,
+      "duration_us": 10374
+    },
+    {
+      "iteration": 102,
+      "ok": true,
+      "duration_us": 9363
+    },
+    {
+      "iteration": 103,
+      "ok": true,
+      "duration_us": 7420
+    },
+    {
+      "iteration": 104,
+      "ok": true,
+      "duration_us": 6173
+    },
+    {
+      "iteration": 105,
+      "ok": true,
+      "duration_us": 7331
+    },
+    {
+      "iteration": 106,
+      "ok": true,
+      "duration_us": 4734
+    },
+    {
+      "iteration": 107,
+      "ok": true,
+      "duration_us": 7134
+    },
+    {
+      "iteration": 108,
+      "ok": true,
+      "duration_us": 2211
+    },
+    {
+      "iteration": 109,
+      "ok": true,
+      "duration_us": 2221
+    },
+    {
+      "iteration": 110,
+      "ok": true,
+      "duration_us": 9424
+    },
+    {
+      "iteration": 111,
+      "ok": true,
+      "duration_us": 2156
+    },
+    {
+      "iteration": 112,
+      "ok": true,
+      "duration_us": 1598
+    },
+    {
+      "iteration": 113,
+      "ok": true,
+      "duration_us": 5066
+    },
+    {
+      "iteration": 114,
+      "ok": true,
+      "duration_us": 1602
+    },
+    {
+      "iteration": 115,
+      "ok": true,
+      "duration_us": 2945
+    },
+    {
+      "iteration": 116,
+      "ok": true,
+      "duration_us": 2159
+    },
+    {
+      "iteration": 117,
+      "ok": true,
+      "duration_us": 3078
+    },
+    {
+      "iteration": 118,
+      "ok": true,
+      "duration_us": 3462
+    },
+    {
+      "iteration": 119,
+      "ok": true,
+      "duration_us": 7983
+    },
+    {
+      "iteration": 120,
+      "ok": true,
+      "duration_us": 5855
+    },
+    {
+      "iteration": 121,
+      "ok": true,
+      "duration_us": 2578
+    },
+    {
+      "iteration": 122,
+      "ok": true,
+      "duration_us": 8689
+    },
+    {
+      "iteration": 123,
+      "ok": true,
+      "duration_us": 14550
+    },
+    {
+      "iteration": 124,
+      "ok": true,
+      "duration_us": 12182
+    },
+    {
+      "iteration": 125,
+      "ok": true,
+      "duration_us": 2860
+    },
+    {
+      "iteration": 126,
+      "ok": true,
+      "duration_us": 3451
+    },
+    {
+      "iteration": 127,
+      "ok": true,
+      "duration_us": 2165
+    },
+    {
+      "iteration": 128,
+      "ok": true,
+      "duration_us": 3463
+    },
+    {
+      "iteration": 129,
+      "ok": true,
+      "duration_us": 1996
+    },
+    {
+      "iteration": 130,
+      "ok": true,
+      "duration_us": 3853
+    },
+    {
+      "iteration": 131,
+      "ok": true,
+      "duration_us": 1702
+    },
+    {
+      "iteration": 132,
+      "ok": true,
+      "duration_us": 2129
+    },
+    {
+      "iteration": 133,
+      "ok": true,
+      "duration_us": 3886
+    },
+    {
+      "iteration": 134,
+      "ok": true,
+      "duration_us": 6635
+    },
+    {
+      "iteration": 135,
+      "ok": true,
+      "duration_us": 3690
+    },
+    {
+      "iteration": 136,
+      "ok": true,
+      "duration_us": 4048
+    },
+    {
+      "iteration": 137,
+      "ok": true,
+      "duration_us": 2624
+    },
+    {
+      "iteration": 138,
+      "ok": true,
+      "duration_us": 3551
+    },
+    {
+      "iteration": 139,
+      "ok": true,
+      "duration_us": 1609
+    },
+    {
+      "iteration": 140,
+      "ok": true,
+      "duration_us": 11475
+    },
+    {
+      "iteration": 141,
+      "ok": true,
+      "duration_us": 3612
+    },
+    {
+      "iteration": 142,
+      "ok": true,
+      "duration_us": 1649
+    },
+    {
+      "iteration": 143,
+      "ok": true,
+      "duration_us": 3325
+    },
+    {
+      "iteration": 144,
+      "ok": true,
+      "duration_us": 2563
+    },
+    {
+      "iteration": 145,
+      "ok": true,
+      "duration_us": 2623
+    },
+    {
+      "iteration": 146,
+      "ok": true,
+      "duration_us": 1606
+    },
+    {
+      "iteration": 147,
+      "ok": true,
+      "duration_us": 5156
+    },
+    {
+      "iteration": 148,
+      "ok": true,
+      "duration_us": 2321
+    },
+    {
+      "iteration": 149,
+      "ok": true,
+      "duration_us": 4284
+    },
+    {
+      "iteration": 150,
+      "ok": true,
+      "duration_us": 2820
+    },
+    {
+      "iteration": 151,
+      "ok": true,
+      "duration_us": 5309
+    },
+    {
+      "iteration": 152,
+      "ok": true,
+      "duration_us": 1827
+    },
+    {
+      "iteration": 153,
+      "ok": true,
+      "duration_us": 2120
+    },
+    {
+      "iteration": 154,
+      "ok": true,
+      "duration_us": 1590
+    },
+    {
+      "iteration": 155,
+      "ok": true,
+      "duration_us": 3961
+    },
+    {
+      "iteration": 156,
+      "ok": true,
+      "duration_us": 1641
+    },
+    {
+      "iteration": 157,
+      "ok": true,
+      "duration_us": 2113
+    },
+    {
+      "iteration": 158,
+      "ok": true,
+      "duration_us": 7153
+    },
+    {
+      "iteration": 159,
+      "ok": true,
+      "duration_us": 1629
+    },
+    {
+      "iteration": 160,
+      "ok": true,
+      "duration_us": 2664
+    },
+    {
+      "iteration": 161,
+      "ok": true,
+      "duration_us": 5378
+    },
+    {
+      "iteration": 162,
+      "ok": true,
+      "duration_us": 2279
+    },
+    {
+      "iteration": 163,
+      "ok": true,
+      "duration_us": 3814
+    },
+    {
+      "iteration": 164,
+      "ok": true,
+      "duration_us": 9180
+    },
+    {
+      "iteration": 165,
+      "ok": true,
+      "duration_us": 4356
+    },
+    {
+      "iteration": 166,
+      "ok": true,
+      "duration_us": 4919
+    },
+    {
+      "iteration": 167,
+      "ok": true,
+      "duration_us": 3066
+    },
+    {
+      "iteration": 168,
+      "ok": true,
+      "duration_us": 1624
+    },
+    {
+      "iteration": 169,
+      "ok": true,
+      "duration_us": 2180
+    },
+    {
+      "iteration": 170,
+      "ok": true,
+      "duration_us": 4467
+    },
+    {
+      "iteration": 171,
+      "ok": true,
+      "duration_us": 1607
+    },
+    {
+      "iteration": 172,
+      "ok": true,
+      "duration_us": 3581
+    },
+    {
+      "iteration": 173,
+      "ok": true,
+      "duration_us": 8575
+    },
+    {
+      "iteration": 174,
+      "ok": true,
+      "duration_us": 2233
+    },
+    {
+      "iteration": 175,
+      "ok": true,
+      "duration_us": 4572
+    },
+    {
+      "iteration": 176,
+      "ok": true,
+      "duration_us": 6647
+    },
+    {
+      "iteration": 177,
+      "ok": true,
+      "duration_us": 3126
+    },
+    {
+      "iteration": 178,
+      "ok": true,
+      "duration_us": 1624
+    },
+    {
+      "iteration": 179,
+      "ok": true,
+      "duration_us": 6128
+    },
+    {
+      "iteration": 180,
+      "ok": true,
+      "duration_us": 2726
+    },
+    {
+      "iteration": 181,
+      "ok": true,
+      "duration_us": 5563
+    },
+    {
+      "iteration": 182,
+      "ok": true,
+      "duration_us": 2693
+    },
+    {
+      "iteration": 183,
+      "ok": true,
+      "duration_us": 8470
+    },
+    {
+      "iteration": 184,
+      "ok": true,
+      "duration_us": 8575
+    },
+    {
+      "iteration": 185,
+      "ok": true,
+      "duration_us": 2881
+    },
+    {
+      "iteration": 186,
+      "ok": true,
+      "duration_us": 3562
+    },
+    {
+      "iteration": 187,
+      "ok": true,
+      "duration_us": 6506
+    },
+    {
+      "iteration": 188,
+      "ok": true,
+      "duration_us": 5833
+    },
+    {
+      "iteration": 189,
+      "ok": true,
+      "duration_us": 4540
+    },
+    {
+      "iteration": 190,
+      "ok": true,
+      "duration_us": 3683
+    },
+    {
+      "iteration": 191,
+      "ok": true,
+      "duration_us": 1855
+    },
+    {
+      "iteration": 192,
+      "ok": true,
+      "duration_us": 2113
+    },
+    {
+      "iteration": 193,
+      "ok": true,
+      "duration_us": 6894
+    },
+    {
+      "iteration": 194,
+      "ok": true,
+      "duration_us": 5345
+    },
+    {
+      "iteration": 195,
+      "ok": true,
+      "duration_us": 1610
+    },
+    {
+      "iteration": 196,
+      "ok": true,
+      "duration_us": 7049
+    },
+    {
+      "iteration": 197,
+      "ok": true,
+      "duration_us": 2600
+    },
+    {
+      "iteration": 198,
+      "ok": true,
+      "duration_us": 1867
+    },
+    {
+      "iteration": 199,
+      "ok": true,
+      "duration_us": 8990
+    },
+    {
+      "iteration": 200,
+      "ok": true,
+      "duration_us": 5914
+    },
+    {
+      "iteration": 201,
+      "ok": true,
+      "duration_us": 1636
+    },
+    {
+      "iteration": 202,
+      "ok": true,
+      "duration_us": 8308
+    },
+    {
+      "iteration": 203,
+      "ok": true,
+      "duration_us": 2919
+    },
+    {
+      "iteration": 204,
+      "ok": true,
+      "duration_us": 1604
+    },
+    {
+      "iteration": 205,
+      "ok": true,
+      "duration_us": 4462
+    },
+    {
+      "iteration": 206,
+      "ok": true,
+      "duration_us": 12584
+    },
+    {
+      "iteration": 207,
+      "ok": true,
+      "duration_us": 1606
+    },
+    {
+      "iteration": 208,
+      "ok": true,
+      "duration_us": 6303
+    },
+    {
+      "iteration": 209,
+      "ok": true,
+      "duration_us": 6718
+    },
+    {
+      "iteration": 210,
+      "ok": true,
+      "duration_us": 1633
+    },
+    {
+      "iteration": 211,
+      "ok": true,
+      "duration_us": 8143
+    },
+    {
+      "iteration": 212,
+      "ok": true,
+      "duration_us": 2091
+    },
+    {
+      "iteration": 213,
+      "ok": true,
+      "duration_us": 2651
+    },
+    {
+      "iteration": 214,
+      "ok": true,
+      "duration_us": 4101
+    },
+    {
+      "iteration": 215,
+      "ok": true,
+      "duration_us": 8109
+    },
+    {
+      "iteration": 216,
+      "ok": true,
+      "duration_us": 2872
+    },
+    {
+      "iteration": 217,
+      "ok": true,
+      "duration_us": 2754
+    },
+    {
+      "iteration": 218,
+      "ok": true,
+      "duration_us": 2734
+    },
+    {
+      "iteration": 219,
+      "ok": true,
+      "duration_us": 8503
+    },
+    {
+      "iteration": 220,
+      "ok": true,
+      "duration_us": 2301
+    },
+    {
+      "iteration": 221,
+      "ok": true,
+      "duration_us": 1609
+    },
+    {
+      "iteration": 222,
+      "ok": true,
+      "duration_us": 2853
+    },
+    {
+      "iteration": 223,
+      "ok": true,
+      "duration_us": 1581
+    },
+    {
+      "iteration": 224,
+      "ok": true,
+      "duration_us": 1588
+    },
+    {
+      "iteration": 225,
+      "ok": true,
+      "duration_us": 4345
+    },
+    {
+      "iteration": 226,
+      "ok": true,
+      "duration_us": 1607
+    },
+    {
+      "iteration": 227,
+      "ok": true,
+      "duration_us": 1606
+    },
+    {
+      "iteration": 228,
+      "ok": true,
+      "duration_us": 1584
+    },
+    {
+      "iteration": 229,
+      "ok": true,
+      "duration_us": 6266
+    },
+    {
+      "iteration": 230,
+      "ok": true,
+      "duration_us": 3454
+    },
+    {
+      "iteration": 231,
+      "ok": true,
+      "duration_us": 2629
+    },
+    {
+      "iteration": 232,
+      "ok": true,
+      "duration_us": 2147
+    },
+    {
+      "iteration": 233,
+      "ok": true,
+      "duration_us": 8274
+    },
+    {
+      "iteration": 234,
+      "ok": true,
+      "duration_us": 1635
+    },
+    {
+      "iteration": 235,
+      "ok": true,
+      "duration_us": 4086
+    },
+    {
+      "iteration": 236,
+      "ok": true,
+      "duration_us": 3452
+    },
+    {
+      "iteration": 237,
+      "ok": true,
+      "duration_us": 1810
+    },
+    {
+      "iteration": 238,
+      "ok": true,
+      "duration_us": 1602
+    },
+    {
+      "iteration": 239,
+      "ok": true,
+      "duration_us": 2097
+    },
+    {
+      "iteration": 240,
+      "ok": true,
+      "duration_us": 4940
+    },
+    {
+      "iteration": 241,
+      "ok": true,
+      "duration_us": 1632
+    },
+    {
+      "iteration": 242,
+      "ok": true,
+      "duration_us": 5155
+    },
+    {
+      "iteration": 243,
+      "ok": true,
+      "duration_us": 4551
+    },
+    {
+      "iteration": 244,
+      "ok": true,
+      "duration_us": 2519
+    },
+    {
+      "iteration": 245,
+      "ok": true,
+      "duration_us": 5441
+    },
+    {
+      "iteration": 246,
+      "ok": true,
+      "duration_us": 1616
+    },
+    {
+      "iteration": 247,
+      "ok": true,
+      "duration_us": 2687
+    },
+    {
+      "iteration": 248,
+      "ok": true,
+      "duration_us": 1599
+    },
+    {
+      "iteration": 249,
+      "ok": true,
+      "duration_us": 8006
+    },
+    {
+      "iteration": 250,
+      "ok": true,
+      "duration_us": 1608
+    },
+    {
+      "iteration": 251,
+      "ok": true,
+      "duration_us": 1610
+    },
+    {
+      "iteration": 252,
+      "ok": true,
+      "duration_us": 3790
+    },
+    {
+      "iteration": 253,
+      "ok": true,
+      "duration_us": 6091
+    },
+    {
+      "iteration": 254,
+      "ok": true,
+      "duration_us": 3517
+    },
+    {
+      "iteration": 255,
+      "ok": true,
+      "duration_us": 10947
+    },
+    {
+      "iteration": 256,
+      "ok": true,
+      "duration_us": 1683
+    },
+    {
+      "iteration": 257,
+      "ok": true,
+      "duration_us": 9218
+    },
+    {
+      "iteration": 258,
+      "ok": true,
+      "duration_us": 2213
+    },
+    {
+      "iteration": 259,
+      "ok": true,
+      "duration_us": 2348
+    },
+    {
+      "iteration": 260,
+      "ok": true,
+      "duration_us": 1660
+    },
+    {
+      "iteration": 261,
+      "ok": true,
+      "duration_us": 5195
+    },
+    {
+      "iteration": 262,
+      "ok": true,
+      "duration_us": 6197
+    },
+    {
+      "iteration": 263,
+      "ok": true,
+      "duration_us": 1629
+    },
+    {
+      "iteration": 264,
+      "ok": true,
+      "duration_us": 1608
+    },
+    {
+      "iteration": 265,
+      "ok": true,
+      "duration_us": 1604
+    },
+    {
+      "iteration": 266,
+      "ok": true,
+      "duration_us": 4254
+    },
+    {
+      "iteration": 267,
+      "ok": true,
+      "duration_us": 7183
+    },
+    {
+      "iteration": 268,
+      "ok": true,
+      "duration_us": 1633
+    },
+    {
+      "iteration": 269,
+      "ok": true,
+      "duration_us": 2145
+    },
+    {
+      "iteration": 270,
+      "ok": true,
+      "duration_us": 9500
+    },
+    {
+      "iteration": 271,
+      "ok": true,
+      "duration_us": 3416
+    },
+    {
+      "iteration": 272,
+      "ok": true,
+      "duration_us": 3292
+    },
+    {
+      "iteration": 273,
+      "ok": true,
+      "duration_us": 3306
+    },
+    {
+      "iteration": 274,
+      "ok": true,
+      "duration_us": 3720
+    },
+    {
+      "iteration": 275,
+      "ok": true,
+      "duration_us": 4340
+    },
+    {
+      "iteration": 276,
+      "ok": true,
+      "duration_us": 9605
+    },
+    {
+      "iteration": 277,
+      "ok": true,
+      "duration_us": 3843
+    },
+    {
+      "iteration": 278,
+      "ok": true,
+      "duration_us": 2901
+    },
+    {
+      "iteration": 279,
+      "ok": true,
+      "duration_us": 2083
+    },
+    {
+      "iteration": 280,
+      "ok": true,
+      "duration_us": 2069
+    },
+    {
+      "iteration": 281,
+      "ok": true,
+      "duration_us": 2578
+    },
+    {
+      "iteration": 282,
+      "ok": true,
+      "duration_us": 4015
+    },
+    {
+      "iteration": 283,
+      "ok": true,
+      "duration_us": 1611
+    },
+    {
+      "iteration": 284,
+      "ok": true,
+      "duration_us": 5639
+    },
+    {
+      "iteration": 285,
+      "ok": true,
+      "duration_us": 2176
+    },
+    {
+      "iteration": 286,
+      "ok": true,
+      "duration_us": 6227
+    },
+    {
+      "iteration": 287,
+      "ok": true,
+      "duration_us": 3231
+    },
+    {
+      "iteration": 288,
+      "ok": true,
+      "duration_us": 4897
+    },
+    {
+      "iteration": 289,
+      "ok": true,
+      "duration_us": 2889
+    },
+    {
+      "iteration": 290,
+      "ok": true,
+      "duration_us": 1652
+    },
+    {
+      "iteration": 291,
+      "ok": true,
+      "duration_us": 4437
+    },
+    {
+      "iteration": 292,
+      "ok": true,
+      "duration_us": 4815
+    },
+    {
+      "iteration": 293,
+      "ok": true,
+      "duration_us": 1624
+    },
+    {
+      "iteration": 294,
+      "ok": true,
+      "duration_us": 3915
+    },
+    {
+      "iteration": 295,
+      "ok": true,
+      "duration_us": 1608
+    },
+    {
+      "iteration": 296,
+      "ok": true,
+      "duration_us": 1663
+    },
+    {
+      "iteration": 297,
+      "ok": true,
+      "duration_us": 3433
+    },
+    {
+      "iteration": 298,
+      "ok": true,
+      "duration_us": 3333
+    },
+    {
+      "iteration": 299,
+      "ok": true,
+      "duration_us": 1631
+    },
+    {
+      "iteration": 300,
+      "ok": true,
+      "duration_us": 4006
+    },
+    {
+      "iteration": 301,
+      "ok": true,
+      "duration_us": 1630
+    },
+    {
+      "iteration": 302,
+      "ok": true,
+      "duration_us": 2213
+    },
+    {
+      "iteration": 303,
+      "ok": true,
+      "duration_us": 3113
+    },
+    {
+      "iteration": 304,
+      "ok": true,
+      "duration_us": 3194
+    },
+    {
+      "iteration": 305,
+      "ok": true,
+      "duration_us": 8288
+    },
+    {
+      "iteration": 306,
+      "ok": true,
+      "duration_us": 4243
+    },
+    {
+      "iteration": 307,
+      "ok": true,
+      "duration_us": 3664
+    },
+    {
+      "iteration": 308,
+      "ok": true,
+      "duration_us": 2954
+    },
+    {
+      "iteration": 309,
+      "ok": true,
+      "duration_us": 2967
+    },
+    {
+      "iteration": 310,
+      "ok": true,
+      "duration_us": 6994
+    },
+    {
+      "iteration": 311,
+      "ok": true,
+      "duration_us": 2257
+    },
+    {
+      "iteration": 312,
+      "ok": true,
+      "duration_us": 7072
+    },
+    {
+      "iteration": 313,
+      "ok": true,
+      "duration_us": 10556
+    },
+    {
+      "iteration": 314,
+      "ok": true,
+      "duration_us": 2520
+    },
+    {
+      "iteration": 315,
+      "ok": true,
+      "duration_us": 1691
+    },
+    {
+      "iteration": 316,
+      "ok": true,
+      "duration_us": 2298
+    },
+    {
+      "iteration": 317,
+      "ok": true,
+      "duration_us": 4389
+    },
+    {
+      "iteration": 318,
+      "ok": true,
+      "duration_us": 7649
+    },
+    {
+      "iteration": 319,
+      "ok": true,
+      "duration_us": 8958
+    },
+    {
+      "iteration": 320,
+      "ok": true,
+      "duration_us": 10908
+    },
+    {
+      "iteration": 321,
+      "ok": true,
+      "duration_us": 9851
+    },
+    {
+      "iteration": 322,
+      "ok": true,
+      "duration_us": 4065
+    },
+    {
+      "iteration": 323,
+      "ok": true,
+      "duration_us": 3775
+    },
+    {
+      "iteration": 324,
+      "ok": true,
+      "duration_us": 10071
+    },
+    {
+      "iteration": 325,
+      "ok": true,
+      "duration_us": 3566
+    },
+    {
+      "iteration": 326,
+      "ok": true,
+      "duration_us": 3791
+    },
+    {
+      "iteration": 327,
+      "ok": true,
+      "duration_us": 2687
+    },
+    {
+      "iteration": 328,
+      "ok": true,
+      "duration_us": 6235
+    },
+    {
+      "iteration": 329,
+      "ok": true,
+      "duration_us": 1637
+    },
+    {
+      "iteration": 330,
+      "ok": true,
+      "duration_us": 6757
+    },
+    {
+      "iteration": 331,
+      "ok": true,
+      "duration_us": 1607
+    },
+    {
+      "iteration": 332,
+      "ok": true,
+      "duration_us": 2653
+    },
+    {
+      "iteration": 333,
+      "ok": true,
+      "duration_us": 1619
+    },
+    {
+      "iteration": 334,
+      "ok": true,
+      "duration_us": 2092
+    },
+    {
+      "iteration": 335,
+      "ok": true,
+      "duration_us": 3882
+    },
+    {
+      "iteration": 336,
+      "ok": true,
+      "duration_us": 6223
+    },
+    {
+      "iteration": 337,
+      "ok": true,
+      "duration_us": 2972
+    },
+    {
+      "iteration": 338,
+      "ok": true,
+      "duration_us": 3839
+    },
+    {
+      "iteration": 339,
+      "ok": true,
+      "duration_us": 3580
+    },
+    {
+      "iteration": 340,
+      "ok": true,
+      "duration_us": 3219
+    },
+    {
+      "iteration": 341,
+      "ok": true,
+      "duration_us": 2988
+    },
+    {
+      "iteration": 342,
+      "ok": true,
+      "duration_us": 1626
+    },
+    {
+      "iteration": 343,
+      "ok": true,
+      "duration_us": 2539
+    },
+    {
+      "iteration": 344,
+      "ok": true,
+      "duration_us": 9066
+    },
+    {
+      "iteration": 345,
+      "ok": true,
+      "duration_us": 5395
+    },
+    {
+      "iteration": 346,
+      "ok": true,
+      "duration_us": 6771
+    },
+    {
+      "iteration": 347,
+      "ok": true,
+      "duration_us": 3491
+    },
+    {
+      "iteration": 348,
+      "ok": true,
+      "duration_us": 7453
+    },
+    {
+      "iteration": 349,
+      "ok": true,
+      "duration_us": 2103
+    },
+    {
+      "iteration": 350,
+      "ok": true,
+      "duration_us": 7771
+    },
+    {
+      "iteration": 351,
+      "ok": true,
+      "duration_us": 2679
+    },
+    {
+      "iteration": 352,
+      "ok": true,
+      "duration_us": 2303
+    },
+    {
+      "iteration": 353,
+      "ok": true,
+      "duration_us": 4501
+    },
+    {
+      "iteration": 354,
+      "ok": true,
+      "duration_us": 1753
+    },
+    {
+      "iteration": 355,
+      "ok": true,
+      "duration_us": 5534
+    },
+    {
+      "iteration": 356,
+      "ok": true,
+      "duration_us": 1621
+    },
+    {
+      "iteration": 357,
+      "ok": true,
+      "duration_us": 2696
+    },
+    {
+      "iteration": 358,
+      "ok": true,
+      "duration_us": 1638
+    },
+    {
+      "iteration": 359,
+      "ok": true,
+      "duration_us": 2595
+    },
+    {
+      "iteration": 360,
+      "ok": true,
+      "duration_us": 11482
+    },
+    {
+      "iteration": 361,
+      "ok": true,
+      "duration_us": 2138
+    },
+    {
+      "iteration": 362,
+      "ok": true,
+      "duration_us": 1607
+    },
+    {
+      "iteration": 363,
+      "ok": true,
+      "duration_us": 1585
+    },
+    {
+      "iteration": 364,
+      "ok": true,
+      "duration_us": 1594
+    },
+    {
+      "iteration": 365,
+      "ok": true,
+      "duration_us": 3125
+    },
+    {
+      "iteration": 366,
+      "ok": true,
+      "duration_us": 1596
+    },
+    {
+      "iteration": 367,
+      "ok": true,
+      "duration_us": 3868
+    },
+    {
+      "iteration": 368,
+      "ok": true,
+      "duration_us": 1615
+    },
+    {
+      "iteration": 369,
+      "ok": true,
+      "duration_us": 5732
+    },
+    {
+      "iteration": 370,
+      "ok": true,
+      "duration_us": 2949
+    },
+    {
+      "iteration": 371,
+      "ok": true,
+      "duration_us": 4628
+    },
+    {
+      "iteration": 372,
+      "ok": true,
+      "duration_us": 7487
+    },
+    {
+      "iteration": 373,
+      "ok": true,
+      "duration_us": 4476
+    },
+    {
+      "iteration": 374,
+      "ok": true,
+      "duration_us": 16482
+    },
+    {
+      "iteration": 375,
+      "ok": true,
+      "duration_us": 2674
+    },
+    {
+      "iteration": 376,
+      "ok": true,
+      "duration_us": 5995
+    },
+    {
+      "iteration": 377,
+      "ok": true,
+      "duration_us": 8402
+    },
+    {
+      "iteration": 378,
+      "ok": true,
+      "duration_us": 2141
+    },
+    {
+      "iteration": 379,
+      "ok": true,
+      "duration_us": 2104
+    },
+    {
+      "iteration": 380,
+      "ok": true,
+      "duration_us": 2117
+    },
+    {
+      "iteration": 381,
+      "ok": true,
+      "duration_us": 1599
+    },
+    {
+      "iteration": 382,
+      "ok": true,
+      "duration_us": 5781
+    },
+    {
+      "iteration": 383,
+      "ok": true,
+      "duration_us": 4093
+    },
+    {
+      "iteration": 384,
+      "ok": true,
+      "duration_us": 2689
+    },
+    {
+      "iteration": 385,
+      "ok": true,
+      "duration_us": 3920
+    },
+    {
+      "iteration": 386,
+      "ok": true,
+      "duration_us": 2141
+    },
+    {
+      "iteration": 387,
+      "ok": true,
+      "duration_us": 1741
+    },
+    {
+      "iteration": 388,
+      "ok": true,
+      "duration_us": 2975
+    },
+    {
+      "iteration": 389,
+      "ok": true,
+      "duration_us": 2597
+    },
+    {
+      "iteration": 390,
+      "ok": true,
+      "duration_us": 1664
+    },
+    {
+      "iteration": 391,
+      "ok": true,
+      "duration_us": 3148
+    },
+    {
+      "iteration": 392,
+      "ok": true,
+      "duration_us": 4525
+    },
+    {
+      "iteration": 393,
+      "ok": true,
+      "duration_us": 4637
+    },
+    {
+      "iteration": 394,
+      "ok": true,
+      "duration_us": 1750
+    },
+    {
+      "iteration": 395,
+      "ok": true,
+      "duration_us": 2683
+    },
+    {
+      "iteration": 396,
+      "ok": true,
+      "duration_us": 5106
+    },
+    {
+      "iteration": 397,
+      "ok": true,
+      "duration_us": 4392
+    },
+    {
+      "iteration": 398,
+      "ok": true,
+      "duration_us": 3875
+    },
+    {
+      "iteration": 399,
+      "ok": true,
+      "duration_us": 6879
+    },
+    {
+      "iteration": 400,
+      "ok": true,
+      "duration_us": 4013
+    },
+    {
+      "iteration": 401,
+      "ok": true,
+      "duration_us": 2068
+    },
+    {
+      "iteration": 402,
+      "ok": true,
+      "duration_us": 1589
+    },
+    {
+      "iteration": 403,
+      "ok": true,
+      "duration_us": 3163
+    },
+    {
+      "iteration": 404,
+      "ok": true,
+      "duration_us": 2675
+    },
+    {
+      "iteration": 405,
+      "ok": true,
+      "duration_us": 3916
+    },
+    {
+      "iteration": 406,
+      "ok": true,
+      "duration_us": 3593
+    },
+    {
+      "iteration": 407,
+      "ok": true,
+      "duration_us": 1625
+    },
+    {
+      "iteration": 408,
+      "ok": true,
+      "duration_us": 7861
+    },
+    {
+      "iteration": 409,
+      "ok": true,
+      "duration_us": 5695
+    },
+    {
+      "iteration": 410,
+      "ok": true,
+      "duration_us": 2107
+    },
+    {
+      "iteration": 411,
+      "ok": true,
+      "duration_us": 1639
+    },
+    {
+      "iteration": 412,
+      "ok": true,
+      "duration_us": 1609
+    },
+    {
+      "iteration": 413,
+      "ok": true,
+      "duration_us": 8298
+    },
+    {
+      "iteration": 414,
+      "ok": true,
+      "duration_us": 2157
+    },
+    {
+      "iteration": 415,
+      "ok": true,
+      "duration_us": 7176
+    },
+    {
+      "iteration": 416,
+      "ok": true,
+      "duration_us": 2090
+    },
+    {
+      "iteration": 417,
+      "ok": true,
+      "duration_us": 1590
+    },
+    {
+      "iteration": 418,
+      "ok": true,
+      "duration_us": 3862
+    },
+    {
+      "iteration": 419,
+      "ok": true,
+      "duration_us": 4283
+    },
+    {
+      "iteration": 420,
+      "ok": true,
+      "duration_us": 2138
+    },
+    {
+      "iteration": 421,
+      "ok": true,
+      "duration_us": 2175
+    },
+    {
+      "iteration": 422,
+      "ok": true,
+      "duration_us": 4310
+    },
+    {
+      "iteration": 423,
+      "ok": true,
+      "duration_us": 4635
+    },
+    {
+      "iteration": 424,
+      "ok": true,
+      "duration_us": 10344
+    },
+    {
+      "iteration": 425,
+      "ok": true,
+      "duration_us": 2097
+    },
+    {
+      "iteration": 426,
+      "ok": true,
+      "duration_us": 1617
+    },
+    {
+      "iteration": 427,
+      "ok": true,
+      "duration_us": 3098
+    },
+    {
+      "iteration": 428,
+      "ok": true,
+      "duration_us": 6146
+    },
+    {
+      "iteration": 429,
+      "ok": true,
+      "duration_us": 2124
+    },
+    {
+      "iteration": 430,
+      "ok": true,
+      "duration_us": 2560
+    },
+    {
+      "iteration": 431,
+      "ok": true,
+      "duration_us": 2441
+    },
+    {
+      "iteration": 432,
+      "ok": true,
+      "duration_us": 1616
+    },
+    {
+      "iteration": 433,
+      "ok": true,
+      "duration_us": 3355
+    },
+    {
+      "iteration": 434,
+      "ok": true,
+      "duration_us": 3606
+    },
+    {
+      "iteration": 435,
+      "ok": true,
+      "duration_us": 4851
+    },
+    {
+      "iteration": 436,
+      "ok": true,
+      "duration_us": 5426
+    },
+    {
+      "iteration": 437,
+      "ok": true,
+      "duration_us": 3303
+    },
+    {
+      "iteration": 438,
+      "ok": true,
+      "duration_us": 2163
+    },
+    {
+      "iteration": 439,
+      "ok": true,
+      "duration_us": 4993
+    },
+    {
+      "iteration": 440,
+      "ok": true,
+      "duration_us": 2283
+    },
+    {
+      "iteration": 441,
+      "ok": true,
+      "duration_us": 3249
+    },
+    {
+      "iteration": 442,
+      "ok": true,
+      "duration_us": 3210
+    },
+    {
+      "iteration": 443,
+      "ok": true,
+      "duration_us": 1614
+    },
+    {
+      "iteration": 444,
+      "ok": true,
+      "duration_us": 1584
+    },
+    {
+      "iteration": 445,
+      "ok": true,
+      "duration_us": 6640
+    },
+    {
+      "iteration": 446,
+      "ok": true,
+      "duration_us": 2142
+    },
+    {
+      "iteration": 447,
+      "ok": true,
+      "duration_us": 2163
+    },
+    {
+      "iteration": 448,
+      "ok": true,
+      "duration_us": 8628
+    },
+    {
+      "iteration": 449,
+      "ok": true,
+      "duration_us": 7546
+    },
+    {
+      "iteration": 450,
+      "ok": true,
+      "duration_us": 5779
+    },
+    {
+      "iteration": 451,
+      "ok": true,
+      "duration_us": 1655
+    },
+    {
+      "iteration": 452,
+      "ok": true,
+      "duration_us": 2636
+    },
+    {
+      "iteration": 453,
+      "ok": true,
+      "duration_us": 10424
+    },
+    {
+      "iteration": 454,
+      "ok": true,
+      "duration_us": 2109
+    },
+    {
+      "iteration": 455,
+      "ok": true,
+      "duration_us": 2099
+    },
+    {
+      "iteration": 456,
+      "ok": true,
+      "duration_us": 1619
+    },
+    {
+      "iteration": 457,
+      "ok": true,
+      "duration_us": 6401
+    },
+    {
+      "iteration": 458,
+      "ok": true,
+      "duration_us": 3335
+    },
+    {
+      "iteration": 459,
+      "ok": true,
+      "duration_us": 2747
+    },
+    {
+      "iteration": 460,
+      "ok": true,
+      "duration_us": 3240
+    },
+    {
+      "iteration": 461,
+      "ok": true,
+      "duration_us": 5238
+    },
+    {
+      "iteration": 462,
+      "ok": true,
+      "duration_us": 4445
+    },
+    {
+      "iteration": 463,
+      "ok": true,
+      "duration_us": 2728
+    },
+    {
+      "iteration": 464,
+      "ok": true,
+      "duration_us": 1623
+    },
+    {
+      "iteration": 465,
+      "ok": true,
+      "duration_us": 2365
+    },
+    {
+      "iteration": 466,
+      "ok": true,
+      "duration_us": 4716
+    },
+    {
+      "iteration": 467,
+      "ok": true,
+      "duration_us": 1628
+    },
+    {
+      "iteration": 468,
+      "ok": true,
+      "duration_us": 10945
+    },
+    {
+      "iteration": 469,
+      "ok": true,
+      "duration_us": 1648
+    },
+    {
+      "iteration": 470,
+      "ok": true,
+      "duration_us": 2723
+    },
+    {
+      "iteration": 471,
+      "ok": true,
+      "duration_us": 1626
+    },
+    {
+      "iteration": 472,
+      "ok": true,
+      "duration_us": 3752
+    },
+    {
+      "iteration": 473,
+      "ok": true,
+      "duration_us": 4576
+    },
+    {
+      "iteration": 474,
+      "ok": true,
+      "duration_us": 7145
+    },
+    {
+      "iteration": 475,
+      "ok": true,
+      "duration_us": 5133
+    },
+    {
+      "iteration": 476,
+      "ok": true,
+      "duration_us": 2177
+    },
+    {
+      "iteration": 477,
+      "ok": true,
+      "duration_us": 2074
+    },
+    {
+      "iteration": 478,
+      "ok": true,
+      "duration_us": 3898
+    },
+    {
+      "iteration": 479,
+      "ok": true,
+      "duration_us": 5332
+    },
+    {
+      "iteration": 480,
+      "ok": true,
+      "duration_us": 1632
+    },
+    {
+      "iteration": 481,
+      "ok": true,
+      "duration_us": 7483
+    },
+    {
+      "iteration": 482,
+      "ok": true,
+      "duration_us": 10725
+    },
+    {
+      "iteration": 483,
+      "ok": true,
+      "duration_us": 2847
+    },
+    {
+      "iteration": 484,
+      "ok": true,
+      "duration_us": 9687
+    },
+    {
+      "iteration": 485,
+      "ok": true,
+      "duration_us": 1591
+    },
+    {
+      "iteration": 486,
+      "ok": true,
+      "duration_us": 8333
+    },
+    {
+      "iteration": 487,
+      "ok": true,
+      "duration_us": 5090
+    },
+    {
+      "iteration": 488,
+      "ok": true,
+      "duration_us": 7597
+    },
+    {
+      "iteration": 489,
+      "ok": true,
+      "duration_us": 2835
+    },
+    {
+      "iteration": 490,
+      "ok": true,
+      "duration_us": 4292
+    },
+    {
+      "iteration": 491,
+      "ok": true,
+      "duration_us": 2077
+    },
+    {
+      "iteration": 492,
+      "ok": true,
+      "duration_us": 2647
+    },
+    {
+      "iteration": 493,
+      "ok": true,
+      "duration_us": 3052
+    },
+    {
+      "iteration": 494,
+      "ok": true,
+      "duration_us": 2733
+    },
+    {
+      "iteration": 495,
+      "ok": true,
+      "duration_us": 8111
+    },
+    {
+      "iteration": 496,
+      "ok": true,
+      "duration_us": 2834
+    },
+    {
+      "iteration": 497,
+      "ok": true,
+      "duration_us": 2598
+    },
+    {
+      "iteration": 498,
+      "ok": true,
+      "duration_us": 7045
+    },
+    {
+      "iteration": 499,
+      "ok": true,
+      "duration_us": 2942
+    }
+  ],
+  "timing": {
+    "unit": "us",
+    "count": 500,
+    "samples": [
+      3029,
+      1654,
+      2856,
+      1598,
+      1586,
+      1602,
+      1585,
+      6752,
+      10094,
+      1634,
+      2843,
+      2889,
+      3331,
+      3102,
+      2940,
+      3262,
+      2235,
+      2195,
+      4013,
+      10799,
+      6493,
+      1628,
+      2798,
+      13345,
+      5141,
+      5217,
+      3184,
+      5129,
+      5520,
+      3441,
+      18689,
+      4598,
+      2120,
+      2076,
+      4521,
+      11126,
+      8852,
+      1631,
+      6562,
+      4267,
+      10480,
+      1652,
+      1662,
+      3516,
+      3176,
+      1641,
+      2771,
+      1634,
+      1610,
+      2308,
+      4096,
+      13154,
+      6750,
+      2363,
+      1593,
+      6474,
+      1672,
+      1588,
+      4883,
+      6262,
+      5185,
+      1596,
+      1613,
+      2994,
+      5799,
+      3727,
+      5380,
+      2683,
+      2814,
+      3896,
+      2966,
+      2350,
+      2972,
+      5466,
+      9639,
+      3817,
+      4548,
+      3092,
+      10566,
+      3080,
+      3843,
+      10725,
+      4813,
+      2159,
+      2300,
+      3167,
+      3718,
+      6285,
+      10936,
+      1699,
+      3118,
+      2140,
+      11177,
+      6016,
+      6499,
+      6238,
+      4414,
+      4383,
+      2130,
+      2130,
+      7801,
+      10374,
+      9363,
+      7420,
+      6173,
+      7331,
+      4734,
+      7134,
+      2211,
+      2221,
+      9424,
+      2156,
+      1598,
+      5066,
+      1602,
+      2945,
+      2159,
+      3078,
+      3462,
+      7983,
+      5855,
+      2578,
+      8689,
+      14550,
+      12182,
+      2860,
+      3451,
+      2165,
+      3463,
+      1996,
+      3853,
+      1702,
+      2129,
+      3886,
+      6635,
+      3690,
+      4048,
+      2624,
+      3551,
+      1609,
+      11475,
+      3612,
+      1649,
+      3325,
+      2563,
+      2623,
+      1606,
+      5156,
+      2321,
+      4284,
+      2820,
+      5309,
+      1827,
+      2120,
+      1590,
+      3961,
+      1641,
+      2113,
+      7153,
+      1629,
+      2664,
+      5378,
+      2279,
+      3814,
+      9180,
+      4356,
+      4919,
+      3066,
+      1624,
+      2180,
+      4467,
+      1607,
+      3581,
+      8575,
+      2233,
+      4572,
+      6647,
+      3126,
+      1624,
+      6128,
+      2726,
+      5563,
+      2693,
+      8470,
+      8575,
+      2881,
+      3562,
+      6506,
+      5833,
+      4540,
+      3683,
+      1855,
+      2113,
+      6894,
+      5345,
+      1610,
+      7049,
+      2600,
+      1867,
+      8990,
+      5914,
+      1636,
+      8308,
+      2919,
+      1604,
+      4462,
+      12584,
+      1606,
+      6303,
+      6718,
+      1633,
+      8143,
+      2091,
+      2651,
+      4101,
+      8109,
+      2872,
+      2754,
+      2734,
+      8503,
+      2301,
+      1609,
+      2853,
+      1581,
+      1588,
+      4345,
+      1607,
+      1606,
+      1584,
+      6266,
+      3454,
+      2629,
+      2147,
+      8274,
+      1635,
+      4086,
+      3452,
+      1810,
+      1602,
+      2097,
+      4940,
+      1632,
+      5155,
+      4551,
+      2519,
+      5441,
+      1616,
+      2687,
+      1599,
+      8006,
+      1608,
+      1610,
+      3790,
+      6091,
+      3517,
+      10947,
+      1683,
+      9218,
+      2213,
+      2348,
+      1660,
+      5195,
+      6197,
+      1629,
+      1608,
+      1604,
+      4254,
+      7183,
+      1633,
+      2145,
+      9500,
+      3416,
+      3292,
+      3306,
+      3720,
+      4340,
+      9605,
+      3843,
+      2901,
+      2083,
+      2069,
+      2578,
+      4015,
+      1611,
+      5639,
+      2176,
+      6227,
+      3231,
+      4897,
+      2889,
+      1652,
+      4437,
+      4815,
+      1624,
+      3915,
+      1608,
+      1663,
+      3433,
+      3333,
+      1631,
+      4006,
+      1630,
+      2213,
+      3113,
+      3194,
+      8288,
+      4243,
+      3664,
+      2954,
+      2967,
+      6994,
+      2257,
+      7072,
+      10556,
+      2520,
+      1691,
+      2298,
+      4389,
+      7649,
+      8958,
+      10908,
+      9851,
+      4065,
+      3775,
+      10071,
+      3566,
+      3791,
+      2687,
+      6235,
+      1637,
+      6757,
+      1607,
+      2653,
+      1619,
+      2092,
+      3882,
+      6223,
+      2972,
+      3839,
+      3580,
+      3219,
+      2988,
+      1626,
+      2539,
+      9066,
+      5395,
+      6771,
+      3491,
+      7453,
+      2103,
+      7771,
+      2679,
+      2303,
+      4501,
+      1753,
+      5534,
+      1621,
+      2696,
+      1638,
+      2595,
+      11482,
+      2138,
+      1607,
+      1585,
+      1594,
+      3125,
+      1596,
+      3868,
+      1615,
+      5732,
+      2949,
+      4628,
+      7487,
+      4476,
+      16482,
+      2674,
+      5995,
+      8402,
+      2141,
+      2104,
+      2117,
+      1599,
+      5781,
+      4093,
+      2689,
+      3920,
+      2141,
+      1741,
+      2975,
+      2597,
+      1664,
+      3148,
+      4525,
+      4637,
+      1750,
+      2683,
+      5106,
+      4392,
+      3875,
+      6879,
+      4013,
+      2068,
+      1589,
+      3163,
+      2675,
+      3916,
+      3593,
+      1625,
+      7861,
+      5695,
+      2107,
+      1639,
+      1609,
+      8298,
+      2157,
+      7176,
+      2090,
+      1590,
+      3862,
+      4283,
+      2138,
+      2175,
+      4310,
+      4635,
+      10344,
+      2097,
+      1617,
+      3098,
+      6146,
+      2124,
+      2560,
+      2441,
+      1616,
+      3355,
+      3606,
+      4851,
+      5426,
+      3303,
+      2163,
+      4993,
+      2283,
+      3249,
+      3210,
+      1614,
+      1584,
+      6640,
+      2142,
+      2163,
+      8628,
+      7546,
+      5779,
+      1655,
+      2636,
+      10424,
+      2109,
+      2099,
+      1619,
+      6401,
+      3335,
+      2747,
+      3240,
+      5238,
+      4445,
+      2728,
+      1623,
+      2365,
+      4716,
+      1628,
+      10945,
+      1648,
+      2723,
+      1626,
+      3752,
+      4576,
+      7145,
+      5133,
+      2177,
+      2074,
+      3898,
+      5332,
+      1632,
+      7483,
+      10725,
+      2847,
+      9687,
+      1591,
+      8333,
+      5090,
+      7597,
+      2835,
+      4292,
+      2077,
+      2647,
+      3052,
+      2733,
+      8111,
+      2834,
+      2598,
+      7045,
+      2942
+    ],
+    "min": 1581,
+    "max": 18689,
+    "mean": 4157.46,
+    "stdev": 2739.515,
+    "p50": 3210,
+    "p90": 8274,
+    "p95": 10071,
+    "p99": 12584
+  },
+  "not_tested": [
+    "key generation is outside the measurement: it ran once in setup",
+    "pure-JavaScript implementation only; a native or hardware ML-DSA build was not measured",
+    "no certificate chain, no TLS handshake, no encoding of the signature into a protocol",
+    "one host, one run: these numbers describe this machine at this moment, not a fleet, a peak or a worst case",
+    "wall-clock time only: no CPU-time, memory, energy or power accounting",
+    "no contention: one process, with no other load generated or measured alongside it"
+  ],
+  "notes": [
+    "measured in a shared container with one visible CPU core: the tail of the distribution is the container scheduler, not the algorithm"
+  ],
+  "run_id": "lab-b555d6b9cac9",
+  "hash": {
+    "alg": "sha256",
+    "value": "cfd96ae92c211f7b97e88e6d0f0e9308da8a801cf23cc6ccaf054e88417251e2"
+  }
+}
