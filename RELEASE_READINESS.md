@@ -77,3 +77,19 @@ Date: 2026-12-01. Every number below comes from a run on this repository, not fr
 ### Release state
 - CI: the `test` workflow (build, reproducible pages check, wasm build, 107 JS tests, Python tests) passed on commit 92d9ae2 on 2026-12-01. The release commit only adds this file, so CI runs again on it.
 - Live checks on https://tahsin-pqc.github.io/tahsin/ (2026-12-01): English desktop 1280 px and mobile 390 px screenshots, Arabic desktop (RTL, with the Agility, Exec summary and CBOM controls), no horizontal overflow, no Riemann page or link (riemann.html returns 404), docs.html shows the planned section. Arabic at mobile width was checked with the local overflow harness only, not on the live site.
+
+## Scope statements (v1.24.38): code scanning and CycloneDX validation
+
+Two audit findings (9 and 10) were about claims rather than behaviour. The claims are corrected here and on the site; the scope is written down so it does not drift back.
+
+**Code scanning is pattern matching, and every hit is a candidate.**
+- What it is: per-line regular expressions over source files. The browser scan reads JavaScript and TypeScript (WebCrypto, Node crypto, JWT, node-forge, bcrypt, libsodium calls); the agent-side Python scanner (`python/tahsin/discovery.py`) reads any of the source extensions it lists. Both record the file, the line and the algorithm named on that line.
+- What it is not: a parser. No AST, no semantic analysis, no import or alias resolution, no data-flow tracking. A hit may be a comment, dead code, a test example or a string.
+- How results are described: as candidates for review, with their location. No result is described as confirmed use of an algorithm anywhere: not on the page, not in the report, not in the CSV or JSON export, not in the CycloneDX output, not in the evidence bundle. The Python scanner's own evidence text says "regex match, verify manually".
+- Not built: language-specific AST analysis, confidence scores per hit, data-flow analysis. If added, source locations and confidence must be preserved and the labels kept.
+
+**CycloneDX output is written to 1.6 and read defensively; it is not validated against the official schema.**
+- What it is: an exporter that writes a CycloneDX 1.6 document (one cryptographic-asset component per finding), and a reader that parses CBOM documents without throwing, warning on a missing `specVersion` (`no-spec-version`), an unsupported one (`spec-version:<v>`), or a document with no components.
+- What it is not: JSON-schema validation. No copy of the official CycloneDX schema is bundled and no validator runs, so a document can be well-formed for us and still fail an external schema check. The site said otherwise until v1.24.38; that sentence is removed.
+- Fixtures: 10 real CBOM files (7 from the CycloneDX specification repository, versions 1.6 and 1.7, and 3 CBOMkit examples) plus hostile and malformed inputs. Passing fixtures is not schema validation.
+- If you need schema validation: run it in the tool that consumes the file. Not built here, and not claimed.
