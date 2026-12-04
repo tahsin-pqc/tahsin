@@ -1223,6 +1223,7 @@
     "kktC1tiSUSRyI": "بعد إزالة التكرار من 23 سجلًّا",
     "kkvHOs5BzpVG7": "لتشغيلها بنفسك على جهازك: <a href=\"https://github.com/tahsin-pqc/tahsin/blob/main/examples/quantum_inspire_bell.py\">examples/quantum_inspire_bell.py</a> (حساب مجاني ثم الأمر qi login على جهازك).",
     "kl-jZGye3xgDx": "<b>إثبات بناء SLSA</b> موجود لمخرجات الإصدار، وقائمته في <a href=\"https://github.com/tahsin-pqc/tahsin/attestations\" dir=\"ltr\">صفحة الإثباتات</a>. للتحقق من الطرفية: <code dir=\"ltr\">gh attestation verify tahsin.cdx.json --repo tahsin-pqc/tahsin</code>، وهو يجلب البصمة من الملف نفسه.",
+    "kl0ONiGWs-UGT": "صف واحد في ملف البيانات يحمل تاريخ انتهاء في الماضي: Alinma Bank (alinma.com، 2023-09-17). الموقع كان يستجيب عبر HTTPS وقت القياس، فالرقم لا يتفق مع ذلك، ولم نتمكّن من تأكيده؛ لذلك يُعرض هنا منفصلًا ولا يدخل في أي عدّ.",
     "kl1cQAYpKu-Pe": "Linux وmacOS: ملف تنفيذي جاهز",
     "kl1s9DSQYNCDi": "طول الجذر",
     "kl7VLNk7zpIT4": "<b>الأعداد المجمّعة</b> موقّعة مع الجذر لكن الجذر لا يثبتها: لا يستطيع إثباتها إلا من يرى كل السجلات. وأي مجموعة أقل من 3 قد تدل على أصل بعينه.",

@@ -1223,6 +1223,7 @@
     "kktC1tiSUSRyI": "after de-duplication from 23 records",
     "kkvHOs5BzpVG7": "To run it yourself on your own computer: <a href=\"https://github.com/tahsin-pqc/tahsin/blob/main/examples/quantum_inspire_bell.py\">examples/quantum_inspire_bell.py</a> (free account, then the qi login command on your machine).",
     "kl-jZGye3xgDx": "<b>SLSA build provenance</b> exists for the release artifacts, listed on the <a href=\"https://github.com/tahsin-pqc/tahsin/attestations\" dir=\"ltr\">attestations page</a>. To verify from a terminal: <code dir=\"ltr\">gh attestation verify tahsin.cdx.json --repo tahsin-pqc/tahsin</code>, which takes the digest from the file itself.",
+    "kl0ONiGWs-UGT": "One row in the data file carries an expiry date in the past: Alinma Bank (alinma.com, 2023-09-17). The site answered over HTTPS at measurement time, so the value does not agree with that and we could not confirm it; it is shown here separately and is not counted in any figure.",
     "kl1cQAYpKu-Pe": "Linux and macOS: a ready executable",
     "kl1s9DSQYNCDi": "root length",
     "kl7VLNk7zpIT4": "<b>Aggregate counts</b> are signed with the root but the root does not prove them: only someone who sees every record could. A group smaller than 3 can point at one asset.",
