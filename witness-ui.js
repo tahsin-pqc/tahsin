@@ -9,6 +9,14 @@ function setMsg(el, kind, ar, en) { el.className = 'msg ' + kind; el.innerHTML =
 var D = (window.PQCM || {}).domain, W = (window.PQCM || {}).witness;
 var S = { rec: null, line: '', running: false };
 
+var NMAR = {
+  tls_versions: 'يحتاج مصافحة TLS مع النطاق؛ صفحة الويب لا تستطيع فتحها وهذه الصفحة تتصل بخدمات السجلات العامة فقط',
+  tls13_key_exchange: 'يحتاج مصافحة TLS مع النطاق',
+  certificate_as_served: 'يحتاج مصافحة TLS؛ الشهادات في هذه الوثيقة هي المنشورة في سجلات الشفافية، وليست بالضرورة المخدومة الآن',
+  http_headers: 'يحتاج طلبًا إلى النطاق نفسه، وهذه الصفحة لا تفعل ذلك أبدًا',
+  dkim: 'أسماء المحدِّدات (selectors) ليست عامة'
+};
+var SRCFAIL = ['ct', 'caa', 'mx', 'spf', 'dmarc'];
 function chip(kind, inner) { return '<span class="w-chip w-' + kind + '">' + inner + '</span>'; }
 function row(ar, en, val, kind) { return '<tr><th scope="row">' + B(ar, en) + '</th><td dir="ltr">' + (kind ? chip(kind, val) + ' ' : val) + '</td></tr>'; }
 function none() { return B('لم يُقرأ', 'not read'); }
@@ -45,7 +53,10 @@ function docHtml(r) {
   h += row('DNSSEC', 'DNSSEC', m.dnssec ? esc((m.dnssec.signed ? 'signed' : 'not signed') + ' · DS ' + m.dnssec.ds + ' · DNSKEY ' + m.dnssec.dnskey) : none(), m.dnssec ? (m.dnssec.signed ? 'ok' : 'warn') : 'na');
   h += '</tbody></table>';
   h += '<div class="w-nm"><h3>' + B('لم يُقس', 'Not measured') + '</h3><p><b>' + B('تبادل المفاتيح ما بعد الكم: لم يُقس.', 'Post-quantum key exchange: not measured.') + '</b> ' + B('لا يمكن لصفحة ويب أن تفتح مصافحة TLS. للقياس الفعلي استخدم pqcheck على جهازك.', 'A web page cannot open a TLS handshake. For a real measurement run pqcheck on your machine.') + '</p><ul>';
-  r.not_measured.forEach(function (n) { h += '<li dir="ltr"><b>' + esc(n.field) + '</b> <span>' + esc(n.reason) + '</span></li>'; });
+  r.not_measured.forEach(function (n) {
+    var ar = NMAR[n.field] || (SRCFAIL.indexOf(n.field) >= 0 && /did not answer/.test(n.reason) ? 'المصدر العام لم يجب' : null);
+    h += '<li><b dir="ltr">' + esc(n.field) + '</b> ' + (ar ? '<span class="ar">' + esc(ar) + '</span><span class="en" dir="ltr">' + esc(n.reason) + '</span>' : '<span dir="ltr">' + esc(n.reason) + '</span>') + '</li>';
+  });
   h += '</ul></div>';
   h += '<div class="w-seal"><h3>' + B('الختم', 'Seal') + '</h3><p class="mono" dir="ltr">entry_hash<br>' + esc(r.entry_hash) + '<br>posture_hash<br>' + esc(r.posture_hash) + '</p>' +
     '<p><b>' + B('كيف تتحقق', 'How to verify') + '</b> ' + B('احفظ الملف (.jsonl) ثم شغّل أحد الأمرين، أو الصقه في مربع التحقق في صفحة وثيقة شاهد:', 'Keep the .jsonl file and run either command, or paste it into the verify box on the witness page:') + '</p>' +
@@ -101,7 +112,33 @@ async function verifyText(text) {
   box.hidden = false;
 }
 
+function flat(o, p, out) {
+  if (o !== null && typeof o === 'object' && !Array.isArray(o)) { Object.keys(o).sort().forEach(function (k) { flat(o[k], p ? p + '.' + k : k, out); }); }
+  else out[p] = JSON.stringify(o);
+  return out;
+}
+async function compareDocs(ta, tb) {
+  var box = $('cres'), A, Bd;
+  function one(t) { var l = String(t).split('\n').filter(function (x) { return x.trim(); }); return l; }
+  var la = one(ta), lb = one(tb);
+  function bad(ar, en) { box.className = 'msg err'; box.innerHTML = B(ar, en); box.hidden = false; }
+  if (la.length !== 1 || lb.length !== 1) return bad('ألصق وثيقة واحدة (سطر واحد) في كل مربع.', 'Paste one document (one line) in each box.');
+  var va = await W.verifyLines(la), vb = await W.verifyLines(lb);
+  if (!va[0] || !vb[0]) return bad('إحدى الوثيقتين مكسورة، فلا تُقارن: ' + (va[0] ? '' : 'الأولى ') + (vb[0] ? '' : 'الثانية'), 'One of the two documents is broken, so they are not compared: ' + (va[0] ? '' : 'first ') + (vb[0] ? '' : 'second'));
+  A = JSON.parse(la[0]); Bd = JSON.parse(lb[0]);
+  if (A.domain !== Bd.domain) return bad('النطاقان مختلفان (' + A.domain + ' و ' + Bd.domain + ')، فلا تُقارن.', 'The domains differ (' + A.domain + ' and ' + Bd.domain + '), so they are not compared.');
+  if (A.observed_at > Bd.observed_at) { var t = A; A = Bd; Bd = t; }
+  var fa = flat(A.measured, '', {}), fb = flat(Bd.measured, '', {}), keys = Object.keys(Object.assign({}, fa, fb)).sort(), rows = [];
+  keys.forEach(function (k) { if (fa[k] !== fb[k]) rows.push('<tr><th scope="row" dir="ltr">' + esc(k) + '</th><td dir="ltr">' + esc(fa[k] === undefined ? '-' : fa[k]) + '</td><td dir="ltr">' + esc(fb[k] === undefined ? '-' : fb[k]) + '</td></tr>'); });
+  var h = '<p dir="ltr"><b>' + esc(A.domain) + '</b>: ' + esc(A.observed_at) + ' &rarr; ' + esc(Bd.observed_at) + '</p>';
+  h += rows.length ? '<div class="d-scroll"><table class="d-tab"><thead><tr><th>' + B('الحقل', 'Field') + '</th><th>' + B('الأقدم', 'Earlier') + '</th><th>' + B('الأحدث', 'Later') + '</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>' : '<p><b>' + B('لا فرق في الحقول المقاسة.', 'No difference in the measured fields.') + '</b></p>';
+  h += '<p class="p-note">' + B('المقارنة بين ما قالته السجلات في لحظتين فقط. فرق في السجلات قد يأتي من تغيّر النطاق أو من اختلاف ما أجابت به الخدمات، ولا يثبت أيًّا منهما. حقل "لم يُقرأ" (null) في أحد الجانبين يعني أن مصدرًا لم يجب.', 'This compares what the records said at two moments only. A difference can come from a change on the domain or from the services answering differently, and it does not show which. A null on one side means a source did not answer.') + '</p>';
+  box.className = 'msg ok'; box.innerHTML = h; box.hidden = false;
+}
+
 document.addEventListener('DOMContentLoaded', function () {
+  $('cgo').addEventListener('click', function () { compareDocs($('ctxa').value, $('ctxb').value); });
+  ['a', 'b'].forEach(function (s) { $('cf' + s).addEventListener('change', function (e) { var f = e.target.files && e.target.files[0]; if (!f) return; if (f.size > 2000000) return; f.text().then(function (t) { $('ctx' + s).value = t.trim(); }); }); });
   $('go').addEventListener('click', run);
   $('dom').addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
   $('vgo').addEventListener('click', function () { verifyText($('vtxt').value); });

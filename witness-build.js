@@ -84,6 +84,13 @@ const form = `<section class="card" id="check"><h2>${T('1 · النطاق', '1 �
 <div class="d-form"><div><button class="qb ghost" id="vgo" type="button">${T('تحقق', 'Verify')}</button></div></div>
 <div id="vres" class="msg" hidden></div></section>`;
 
+const compare = `<section class="card" id="compare"><h2>${T('قارن وثيقتين', 'Compare two documents')}</h2>
+<p>${T('وثيقتان لنطاق واحد في تاريخين: تُفحص كل منهما أولًا بالقواعد نفسها، ثم يُعرض ما تغيّر في الحقول المقاسة. يجري كل شيء في المتصفح.', 'Two documents for one domain at two dates: each is verified first by the same rules, then what changed in the measured fields is shown. Everything happens in your browser.')}</p>
+<label class="fl" for="cfa">${T('الوثيقة الأولى', 'First document')}</label><input id="cfa" type="file" accept=".jsonl,.json,.txt"><textarea id="ctxa" class="in" rows="3" dir="ltr" spellcheck="false" style="width:100%"></textarea>
+<label class="fl" for="cfb">${T('الوثيقة الثانية', 'Second document')}</label><input id="cfb" type="file" accept=".jsonl,.json,.txt"><textarea id="ctxb" class="in" rows="3" dir="ltr" spellcheck="false" style="width:100%"></textarea>
+<div class="d-form"><div><button class="qb ghost" id="cgo" type="button">${T('قارن', 'Compare')}</button></div></div>
+<div id="cres" class="msg" hidden></div></section>`;
+
 const limits = `<section class="card" id="limits"><h2>${T('ما تقوله الوثيقة وما لا تقوله', 'What the document says and does not say')}</h2>
 <ul class="d-list">
 <li>${T('<b>سجلات عامة فقط، لا مصافحة.</b> لا تُقاس إصدارات TLS ولا تبادل المفاتيح ولا الشهادة التي يخدمها النطاق الآن. هذه الحقول مكتوبة في الوثيقة نفسها تحت "لم يُقس" مع السبب، وتبادل المفاتيح ما بعد الكم فيها "لم يُقس". القياس الفعلي مكانه pqcheck على جهازك.', '<b>Public records only, no handshake.</b> TLS versions, key exchange and the certificate the domain serves now are not measured. Those fields are written in the document itself under "Not measured" with the reason, and post-quantum key exchange in it is "not measured". The real measurement belongs to pqcheck on your machine.')}</li>
@@ -98,8 +105,8 @@ const privacy = `<section class="card" id="privacy"><h2>${T('ما يخرج من 
 <p>${T('عند ضغط الزر فقط، يُرسل اسم النطاق إلى الخدمات العامة نفسها التي تستخدمها صفحة فحص النطاق: <span dir="ltr">api.certspotter.com</span> و<span dir="ltr">crt.sh</span> (بديل) و<span dir="ltr">cloudflare-dns.com</span> و<span dir="ltr">dns.google</span>. الختم والتنزيل والطباعة والتحقق تجري كلها في المتصفح. لا حساب، ولا حفظ، ولا نشر: الوثيقة في ذاكرة الصفحة حتى تغلقها، وما تنزّله يبقى عندك. هذه الخدمات ترى عنوان IP لجهازك والاسم الذي كتبته. التفاصيل في <a href="privacy.html">صفحة الخصوصية</a>.', 'Only when you press the button, the domain name is sent to the same public services the domain check page uses: <span dir="ltr">api.certspotter.com</span>, <span dir="ltr">crt.sh</span> (fallback), <span dir="ltr">cloudflare-dns.com</span> and <span dir="ltr">dns.google</span>. Sealing, downloading, printing and verifying all happen in the browser. No account, no storage, no publishing: the document lives in the page until you close it, and what you download stays with you. Those services see your IP address and the name you typed. The detail is on the <a href="privacy.html">privacy page</a>.')}</p></section>`;
 
 const page = head + hero + `<div class="wrap layout"><aside class="toc"><b>${T('في هذه الصفحة', 'On this page')}</b>
-<a href="#check">${T('1 · النطاق', '1 · The domain')}</a><a href="#verify">${T('تحقق', 'Verify')}</a><a href="#limits">${T('الحدود', 'Limits')}</a><a href="#privacy">${T('الخصوصية', 'Privacy')}</a></aside>
-<main id="main">${form}${limits}${privacy}</main></div>` + footerHtml('witness.html') +
+<a href="#check">${T('1 · النطاق', '1 · The domain')}</a><a href="#verify">${T('تحقق', 'Verify')}</a><a href="#compare">${T('قارن', 'Compare')}</a><a href="#limits">${T('الحدود', 'Limits')}</a><a href="#privacy">${T('الخصوصية', 'Privacy')}</a></aside>
+<main id="main">${form}${compare}${limits}${privacy}</main></div>` + footerHtml('witness.html') +
   `<script>${x509}</script><script>${equations}</script><script>${core}</script><script>${wcore}</script><script>${ui}</script></body></html>`;
 fs.writeFileSync(path.join(__dirname, 'witness.html'), addCsp(page, { connect: CONNECT }));
 console.log('built witness.html');
