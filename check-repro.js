@@ -5,13 +5,27 @@
 const fs = require('fs'), cp = require('child_process'), crypto = require('crypto');
 const pages = ['index', 'quantum', 'docs', 'api', 'privacy', 'terms', 'copyright', 'checklist', 'developers', 'playbook', 'glossary', 'faq', 'trust', '404'].map(x => x + '.html');
 let bad = 0;
+// This compares generated files with the committed ones, so it needs the commit: a git clone, not a source
+// ZIP. From a ZIP there is nothing to compare against, and saying so is better than failing with ENOENT.
+function gitHead(file) {
+  try {
+    return cp.execFileSync('git', ['show', 'HEAD:' + file], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch (e) {
+    if (e && (e.code === 'ENOENT' || /not a git repository/i.test(String(e.stderr || e.message || '')))) {
+      console.error('check-repro compares generated files with the commit and needs a git clone.');
+      console.error('From a source ZIP, verify the manifest instead: node scripts/proof.mjs verify');
+      process.exit(2);
+    }
+    throw e;
+  }
+}
 for (const f of pages) {
-  const committed = cp.execFileSync('git', ['show', 'HEAD:' + f], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  const committed = gitHead(f);
   if (committed.trimEnd() !== fs.readFileSync(f, 'utf8').trimEnd()) { console.error('NOT reproducible from generators: ' + f); bad++; }
 }
 // The ES module is generated too: build-esm.js must produce exactly the committed file.
 try {
-  const committed = cp.execFileSync('git', ['show', 'HEAD:tahsin.mjs'], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  const committed = gitHead('tahsin.mjs');
   if (committed.trimEnd() !== fs.readFileSync('tahsin.mjs', 'utf8').trimEnd()) { console.error('NOT reproducible from generators: tahsin.mjs'); bad++; }
 } catch (e) { console.error('tahsin.mjs missing from HEAD'); bad++; }
 // Integrity: every page pins the only local file it loads, the home page prints the hash of the
