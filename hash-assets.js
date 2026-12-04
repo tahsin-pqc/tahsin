@@ -46,6 +46,7 @@ const RUNTIME_LOADED = [
 // A new root script that is neither signed nor listed here fails the build, which is the point: someone
 // has to decide what it is before the release can be signed.
 const EXCLUDED = {
+  'gulf-page.js': 'generator: writes measurement.html from data/gulf-2026-12-04.csv at build time',
   'board.js': 'build library: computes the dashboard sample tables at build time, inlined into dashboard.html',
   'build-esm.js': 'build tool: generates the developer module from src/',
   'build.js': 'build tool: assembles the engine bundle the pages inline',

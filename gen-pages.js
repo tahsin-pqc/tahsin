@@ -458,8 +458,8 @@ const PAGES = {
     t: ['عن تحصين', 'About Tahsin'], lead: ['من يقف خلف المشروع، وكيف يُبنى، ولماذا هو مجاني.', 'Who is behind the project, how it is built, and why it is free.'],
     icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/></svg>',
     body: [
-      sec('author', 'المؤلف والمالك', 'The author and owner', P('تحصين من إنشاء <b>أسامة محمد</b> (Osama Mohamed) وهو مالكه. هو من يقرر ما يُنشر، وكل إصدار موقَّع ومدوَّن في <a href="' + REPO + '/releases">صفحة الإصدارات</a>.', 'Tahsin is created and owned by <b>Osama Mohamed</b>. He decides what ships, and every release is signed and recorded on the <a href="' + REPO + '/releases">releases page</a>.')),
-      sec('how', 'كيف تُكتب الشيفرة', 'How the code is written', P('الشيفرة مفتوحة المصدر بترخيص MIT وتُكتب بمساعدة أدوات ذكاء اصطناعي تعمل بتوجيهه وتحت مراجعته، وهذا مُعلن لا يُخفى. لا يدّعي المشروع أن كل سطر كُتب يدويًا، ولا أن الذكاء الاصطناعي لم يُستخدم. ما يُنشر هو ما راجعه المؤلف ووقّعه.', 'The code is open source under the MIT licence and is written with AI-assisted tools working under his direction and review, and this is stated, not hidden. The project does not claim that every line was typed by hand, nor that AI was not used. What ships is what the author reviewed and signed.')),
+      sec('author', 'المؤلف والمالك', 'The author and owner', P('تحصين من إنشاء <b>أسامة محمد</b> (<span dir="ltr">Osama Mohamed</span>) وهو مالكه. هو من يقرر ما يُنشر، وكل إصدار موقَّع ومدوَّن في <a href="' + REPO + '/releases">صفحة الإصدارات</a>.', 'Tahsin is created and owned by <b>Osama Mohamed</b>. He decides what ships, and every release is signed and recorded on the <a href="' + REPO + '/releases">releases page</a>.')),
+      sec('how', 'كيف يُنشر الإصدار', 'How a release is made', P('الشيفرة مفتوحة المصدر بترخيص MIT. كل إصدار يراجعه المؤلف ويوقّعه قبل النشر، والتوقيع وقائمة الملفات منشوران على <a href="verify.html">صفحة التحقق</a>، فيمكن لأي قارئ أن يتحقق من النسخة التي وصلته.', 'The code is open source under the MIT licence. Every release is reviewed and signed by the author before it ships, and the signature and the file manifest are published on the <a href="verify.html">verify page</a>, so any reader can check the copy they received.')),
       sec('free', 'مجاني ويبقى مجانيًا', 'Free, and it stays free', P('لا حسابات ولا اشتراكات ولا إعلانات ولا تتبّع. الصفحات ثابتة وتعمل في متصفحك، والأدوات الاختيارية المجانية (فحص الحافة) تعمل ضمن حدود الاستضافة المجانية المعلنة في صفحتها. الترخيص وملفات الطرف الثالث في صفحة <a href="copyright.html">حقوق النشر</a>.', 'No accounts, no subscriptions, no ads, no tracking. The pages are static and run in your browser, and the optional free tools (the edge scan) stay within the free-host limits stated on their page. The licence and third-party files are on the <a href="copyright.html">copyright page</a>.'))
     ]
   },
@@ -594,6 +594,7 @@ const PAGES = {
     ],
   },
   ...require('./learn-pages.js')({ sec, P, UL, B, REPO }),
+  ...require('./gulf-page.js')({ sec, P, UL, B, REPO }),
 };
 
 
