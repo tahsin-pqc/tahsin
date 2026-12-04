@@ -19,11 +19,11 @@ const MARK = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-h
 const GROUPS = [
   ['الأداة والعمل', 'Tool and work', [
     ['index.html', 'الأداة', 'Tool'], ['dashboard.html', 'اللوحة', 'Dashboard'], ['sql.html', 'وحدة SQL', 'SQL console'], ['tools.html', 'الأدوات', 'Tools'],
-    ['services.html', 'الخدمات', 'Services'], ['measurement.html', 'قياس الخليج', 'Gulf measurement'], ['pqcheck.html', 'ثبّت الأداة', 'Install the tool'], ['verify.html', 'التحقق', 'Verify'], ['quantum.html', 'محاكي Shor', 'Shor demo'], ['domain.html', 'فحص النطاق', 'Domain check'], ['witness.html', 'وثيقة شاهد', 'Witness document'], ['deep.html', 'الفحص العميق', 'Deep scan']]],
+    ['services.html', 'الخدمات', 'Services'], ['measurement.html', 'قياس الخليج', 'Gulf measurement'], ['pqcheck.html', 'ثبّت الأداة', 'Install the tool'], ['verify.html', 'التحقق', 'Verify'], ['quantum.html', 'محاكي Shor', 'Shor demo'], ['domain.html', 'فحص النطاق', 'Domain check'], ['witness.html', 'وثيقة شاهد', 'Witness document'], ['deep.html', 'الفحص العميق', 'Deep scan'], ['island.html', 'وضع الجزيرة', 'Island mode']]],
   ['الوحدات', 'Modules', [
     ['commitment.html', 'الالتزام الموقّع', 'Signed commitment'], ['disclosure.html', 'الإفصاح الانتقائي', 'Selective disclosure'],
     ['scan-diff.html', 'مقارنة الفحص', 'Scan diff'], ['migration-plan.html', 'خطة الترحيل', 'Migration plan'], ['blast.html', 'نطاق التأثير', 'Blast radius'],
-    ['evidence-pack.html', 'حزمة الأدلة', 'Evidence pack'], ['readiness-badge.html', 'شارة الجاهزية', 'Readiness badge']]],
+    ['evidence-pack.html', 'حزمة الأدلة', 'Evidence pack'], ['readiness-badge.html', 'شارة الجاهزية', 'Readiness badge'], ['presenter.html', 'لوحة العرض', 'Presenter']]],
   ['المعرفة', 'Learn', [
     ['docs.html', 'التوثيق', 'Docs'], ['checklist.html', 'قائمة الإصلاح', 'Checklist'], ['playbook.html', 'دليل الترحيل', 'Playbook'],
     ['glossary.html', 'المسرد', 'Glossary'], ['faq.html', 'الأسئلة الشائعة', 'FAQ'], ['i18n.html', 'اللغات والترجمة', 'Languages and translation']]],
