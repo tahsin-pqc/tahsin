@@ -63,7 +63,7 @@
   function refresh(rebuildPick) {
     S.cone = coneNow();
     if (rebuildPick) { pick(); rtabs(); }
-    drawGraph(); stats(); hero(); rank(); panel(); coneList(); counts();
+    drawGraph(); stats(); hero(); legend(); rank(); panel(); coneList(); counts();
   }
 
   function stats() {
@@ -189,6 +189,12 @@
     h.innerHTML = '<div class="hn"><b class="big">' + (none ? '·' : total) + '</b><span>' + ttl + '</span>' + (none || !total ? '' : '<button type="button" class="btn ghost sm" id="rplay">' + bi('أعد العرض', 'Replay') + '</button>') + '</div>' + (none ? '<p class="muted hm">' + bi('اختر تغييرًا من مربع «اختبر تغييرًا» لترى المخروط حلقةً حلقة.', 'Pick a change in the "Blast a change" box to see the cone ring by ring.') + '</p>' : '<ol class="hrs">' + rows + '</ol>');
     var rp = $('rplay'); if (rp) rp.onclick = function () { S.anim = true; drawGraph(); };
     heroRings();
+  }
+
+  function legend() {
+    var one = [['k0', 'بند يسمّيه التغيير', 'item the change names'], ['k1', 'يحمله', 'carries it'], ['k2', 'مرتبط بخط حقيقي', 'linked by a real line'], ['sq', 'شهادة', 'certificate'], ['dm', 'جهة إصدار', 'issuing CA']];
+    var two = [['k0', 'جديد في الفحص اللاحق', 'new in the later scan'], ['k2', 'اختفى منه', 'gone from it'], ['k1', 'في الفحصين وتغيّر خط له', 'in both, a line changed'], ['gl', 'خط أُضيف', 'line added'], ['dl', 'خط أُزيل', 'line removed'], ['sq', 'شهادة', 'certificate'], ['dm', 'جهة إصدار', 'issuing CA']];
+    $('legend').innerHTML = '<b>' + bi('دليل', 'Legend') + '</b>' + (S.diff ? two : one).map(function (d) { return '<span><i class="lk ' + d[0] + '"></i>' + bi(d[1], d[2]) + '</span>'; }).join('');
   }
   function heroRings() {
     Array.prototype.forEach.call(document.querySelectorAll('#hero .hr'), function (li) { li.classList.toggle('on', S.rv >= +li.getAttribute('data-r')); });
