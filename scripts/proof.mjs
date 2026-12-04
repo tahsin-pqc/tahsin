@@ -92,7 +92,7 @@ export function buildManifest(root, { release, commit = '', at = new Date().toIS
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   return {
     schema: SCHEMA,
-    release: releaseName(release, pkg.version),
+    release: release || 'v' + pkg.version,
     commit,
     built_at: at,
     algorithm: ALGORITHM,
@@ -328,7 +328,8 @@ function main(argv) {
   if (cmd === 'sign') {
     const { seed, source } = loadKey(ROOT);
     const commit = (() => { try { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } })();
-    const r = signTree(ROOT, { release: flag('version', ''), commit, at: flag('at', new Date().toISOString()), seed, rotate: argv.includes('--rotate') });
+    const pkgVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+    const r = signTree(ROOT, { release: releaseName(flag('version', ''), pkgVersion), commit, at: flag('at', new Date().toISOString()), seed, rotate: argv.includes('--rotate') });
     if (r.skipped) { console.log('nothing to sign: ' + r.reason); return; }
     console.log(`signed ${r.manifest.count} files as ${r.manifest.release}, root ${r.manifest.root.slice(0, 16)}…, log entry ${r.entry.seq}, key ${r.keyId.slice(0, 16)}… (key from ${source})`);
     return;
