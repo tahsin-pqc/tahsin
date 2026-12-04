@@ -217,7 +217,7 @@ function run(){
 }
 go.addEventListener('click',run);
 host.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();run();}});
-document.getElementById('edgeform').addEventListener('submit',function(e){e.preventDefault();});
+var fm=document.getElementById('edgeform');if(fm&&fm.addEventListener)fm.addEventListener('submit',function(e){e.preventDefault();});
 })()`;
 
 module.exports = { ORIGIN, ENDPOINT, HEADERS_ENDPOINT, HEADER_ROWS, section, script };
