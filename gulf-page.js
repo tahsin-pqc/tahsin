@@ -106,7 +106,7 @@ module.exports = ({ sec, P, UL, B, REPO }) => {
 
   return {
     'measurement.html': {
-      t: ['قياس جاهزية الخليج لما بعد الكم', 'Gulf post-quantum readiness: a first public measurement'],
+      t: ['قياس جاهزية الخليج لما بعد الكم', 'Gulf post-quantum readiness: a public measurement'],
       lead: ['قياس واحد، في يوم واحد (' + DATE + ')، من نقطة واحدة: ' + N + ' طرفًا عامًا لمؤسسات في ست دول خليجية. الأرقام أدناه محسوبة من ملف البيانات نفسه، وكل صف يحمل ما قيس على طرفه العام فقط.', 'One measurement, on one day (' + DATE + '), from one vantage point: ' + N + ' public endpoints of organisations across six Gulf countries. Every figure below is computed from the data file itself, and every row carries only what was measured on its public endpoint.'],
       style: ".gstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:var(--s3) 0}\n" +
         ".gstat{background:var(--surf2);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px}\n" +

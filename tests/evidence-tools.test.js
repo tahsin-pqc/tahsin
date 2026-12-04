@@ -294,3 +294,10 @@ test('the badge headline does not call a self-reported number an assessment', ()
   assert.ok(/SELF-REPORTED/.test(svg));
   assert.ok(!/ASSESSMENT/.test(svg), 'a hand-typed count is not an assessment');
 });
+
+test('a typed report hash reaches the badge metadata whole, not as null', () => {
+  const svg = BD.badgeSvg({ date: '2026-12-01', count: 38, hash10: 'e'.repeat(10), fullHash: 'e'.repeat(64), mode: 'manual' });
+  const meta = JSON.parse(/<metadata>([\s\S]*?)<\/metadata>/.exec(svg)[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+  assert.strictEqual(meta.sha256, 'e'.repeat(64));
+  assert.ok(/data-sha256="e{64}"/.test(svg));
+});
