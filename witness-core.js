@@ -103,5 +103,27 @@
   // The file: one canonical line. node shahed/verify.mjs FILE and python3 shahed/verify.py FILE accept it unchanged.
   const toLine = rec => canon(rec);
 
-  M.witness = { canon, sha256hex, entryHash, verifyLines, recordFromCheck, seal, toLine, stamp, NOT_MEASURED, ZERO };
+
+  // Compare two single-line documents. Both must verify, share a domain, and the result lists the measured
+  // fields whose value differs, earlier first. Returns {ok:false, code} when it refuses.
+  function flat(o, p, out) {
+    if (o !== null && typeof o === 'object' && !Array.isArray(o)) Object.keys(o).sort().forEach(k => flat(o[k], p ? p + '.' + k : k, out));
+    else out[p] = JSON.stringify(o);
+    return out;
+  }
+  async function compareLines(ta, tb) {
+    const one = t => String(t).split('\n').filter(x => x.trim());
+    const la = one(ta), lb = one(tb);
+    if (la.length !== 1 || lb.length !== 1) return { ok: false, code: 'not-single' };
+    const va = await verifyLines(la), vb = await verifyLines(lb);
+    if (!va[0] || !vb[0]) return { ok: false, code: 'broken', firstBroken: !va[0], secondBroken: !vb[0] };
+    let A = JSON.parse(la[0]), B = JSON.parse(lb[0]);
+    if (A.domain !== B.domain) return { ok: false, code: 'domain', a: A.domain, b: B.domain };
+    if (A.observed_at > B.observed_at) { const t = A; A = B; B = t; }
+    const fa = flat(A.measured, '', {}), fb = flat(B.measured, '', {});
+    const rows = Object.keys(Object.assign({}, fa, fb)).sort().filter(k => fa[k] !== fb[k]).map(k => ({ field: k, earlier: fa[k] === undefined ? null : fa[k], later: fb[k] === undefined ? null : fb[k] }));
+    return { ok: true, domain: A.domain, earlier_at: A.observed_at, later_at: B.observed_at, rows: rows };
+  }
+
+  M.witness = { canon, sha256hex, entryHash, verifyLines, compareLines, recordFromCheck, seal, toLine, stamp, NOT_MEASURED, ZERO };
 })(typeof window !== 'undefined' ? window : globalThis);

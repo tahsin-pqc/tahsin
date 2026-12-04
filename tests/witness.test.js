@@ -69,3 +69,24 @@ test('record: when Cert Spotter fails and crt.sh answers, the document carries t
   assert.strictEqual(r.measured.ct_fallback.latest_not_after, '2026-12-29T00:00:00Z');
   const v = await W.verifyLines([W.toLine(r)]); assert.ok(v[0], v[1]);
 });
+
+test('compare: lists changed measured fields earlier-first, whatever the argument order', async () => {
+  const a = await W.seal(W.recordFromCheck(res, Date.UTC(2026, 10, 1, 10), 't'));
+  const r2 = JSON.parse(JSON.stringify(res)); r2.dns.spf.state = 'missing';
+  const b = await W.seal(W.recordFromCheck(r2, Date.UTC(2026, 11, 4, 10), 't'));
+  const x = await W.compareLines(W.toLine(b), W.toLine(a));
+  assert.ok(x.ok); assert.strictEqual(x.earlier_at, '2026-11-01T10:00:00Z');
+  assert.deepStrictEqual(x.rows, [{ field: 'spf.state', earlier: '"present"', later: '"missing"' }]);
+  const same = await W.compareLines(W.toLine(a), W.toLine(a));
+  assert.ok(same.ok); assert.strictEqual(same.rows.length, 0);
+});
+test('compare: refuses a broken document, a different domain, and anything that is not one line', async () => {
+  const a = await W.seal(W.recordFromCheck(res, Date.UTC(2026, 10, 1, 10), 't'));
+  const other = await W.seal(W.recordFromCheck(Object.assign({}, res, { domain: 'other.test' }), Date.UTC(2026, 11, 4, 10), 't'));
+  const d = await W.compareLines(W.toLine(a), W.toLine(other));
+  assert.strictEqual(d.ok, false); assert.strictEqual(d.code, 'domain'); assert.strictEqual(d.b, 'other.test');
+  const t = JSON.parse(W.toLine(a)); t.observed_at = '2026-12-05T10:00:00Z';
+  const br = await W.compareLines(W.toLine(a), JSON.stringify(t));
+  assert.strictEqual(br.code, 'broken'); assert.strictEqual(br.secondBroken, true); assert.strictEqual(br.firstBroken, false);
+  assert.strictEqual((await W.compareLines(W.toLine(a) + '\n' + W.toLine(a), W.toLine(a))).code, 'not-single');
+});

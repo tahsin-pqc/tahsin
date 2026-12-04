@@ -112,25 +112,15 @@ async function verifyText(text) {
   box.hidden = false;
 }
 
-function flat(o, p, out) {
-  if (o !== null && typeof o === 'object' && !Array.isArray(o)) { Object.keys(o).sort().forEach(function (k) { flat(o[k], p ? p + '.' + k : k, out); }); }
-  else out[p] = JSON.stringify(o);
-  return out;
-}
 async function compareDocs(ta, tb) {
-  var box = $('cres'), A, Bd;
-  function one(t) { var l = String(t).split('\n').filter(function (x) { return x.trim(); }); return l; }
-  var la = one(ta), lb = one(tb);
+  var box = $('cres');
   function bad(ar, en) { box.className = 'msg err'; box.innerHTML = B(ar, en); box.hidden = false; }
-  if (la.length !== 1 || lb.length !== 1) return bad('ألصق وثيقة واحدة (سطر واحد) في كل مربع.', 'Paste one document (one line) in each box.');
-  var va = await W.verifyLines(la), vb = await W.verifyLines(lb);
-  if (!va[0] || !vb[0]) return bad('إحدى الوثيقتين مكسورة، فلا تُقارن: ' + (va[0] ? '' : 'الأولى ') + (vb[0] ? '' : 'الثانية'), 'One of the two documents is broken, so they are not compared: ' + (va[0] ? '' : 'first ') + (vb[0] ? '' : 'second'));
-  A = JSON.parse(la[0]); Bd = JSON.parse(lb[0]);
-  if (A.domain !== Bd.domain) return bad('النطاقان مختلفان (' + A.domain + ' و ' + Bd.domain + ')، فلا تُقارن.', 'The domains differ (' + A.domain + ' and ' + Bd.domain + '), so they are not compared.');
-  if (A.observed_at > Bd.observed_at) { var t = A; A = Bd; Bd = t; }
-  var fa = flat(A.measured, '', {}), fb = flat(Bd.measured, '', {}), keys = Object.keys(Object.assign({}, fa, fb)).sort(), rows = [];
-  keys.forEach(function (k) { if (fa[k] !== fb[k]) rows.push('<tr><th scope="row" dir="ltr">' + esc(k) + '</th><td dir="ltr">' + esc(fa[k] === undefined ? '-' : fa[k]) + '</td><td dir="ltr">' + esc(fb[k] === undefined ? '-' : fb[k]) + '</td></tr>'); });
-  var h = '<p dir="ltr"><b>' + esc(A.domain) + '</b>: ' + esc(A.observed_at) + ' &rarr; ' + esc(Bd.observed_at) + '</p>';
+  var r = await W.compareLines(ta, tb);
+  if (!r.ok && r.code === 'not-single') return bad('ألصق وثيقة واحدة (سطر واحد) في كل مربع.', 'Paste one document (one line) in each box.');
+  if (!r.ok && r.code === 'broken') return bad('إحدى الوثيقتين مكسورة، فلا تُقارن: ' + (r.firstBroken ? 'الأولى ' : '') + (r.secondBroken ? 'الثانية' : ''), 'One of the two documents is broken, so they are not compared: ' + (r.firstBroken ? 'first ' : '') + (r.secondBroken ? 'second' : ''));
+  if (!r.ok && r.code === 'domain') return bad('النطاقان مختلفان (' + r.a + ' و ' + r.b + ')، فلا تُقارن.', 'The domains differ (' + r.a + ' and ' + r.b + '), so they are not compared.');
+  var rows = r.rows.map(function (x) { return '<tr><th scope="row" dir="ltr">' + esc(x.field) + '</th><td dir="ltr">' + esc(x.earlier === null ? '-' : x.earlier) + '</td><td dir="ltr">' + esc(x.later === null ? '-' : x.later) + '</td></tr>'; });
+  var h = '<p dir="ltr"><b>' + esc(r.domain) + '</b>: ' + esc(r.earlier_at) + ' &rarr; ' + esc(r.later_at) + '</p>';
   h += rows.length ? '<div class="d-scroll"><table class="d-tab"><thead><tr><th>' + B('الحقل', 'Field') + '</th><th>' + B('الأقدم', 'Earlier') + '</th><th>' + B('الأحدث', 'Later') + '</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>' : '<p><b>' + B('لا فرق في الحقول المقاسة.', 'No difference in the measured fields.') + '</b></p>';
   h += '<p class="p-note">' + B('المقارنة بين ما قالته السجلات في لحظتين فقط. فرق في السجلات قد يأتي من تغيّر النطاق أو من اختلاف ما أجابت به الخدمات، ولا يثبت أيًّا منهما. حقل "لم يُقرأ" (null) في أحد الجانبين يعني أن مصدرًا لم يجب.', 'This compares what the records said at two moments only. A difference can come from a change on the domain or from the services answering differently, and it does not show which. A null on one side means a source did not answer.') + '</p>';
   box.className = 'msg ok'; box.innerHTML = h; box.hidden = false;
