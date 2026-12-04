@@ -23,6 +23,9 @@ Open an issue first and say what you want to change, especially for anything lar
    npm test
    npm run build
    ```
+   `npm test` builds `classify.wasm` from `cpp/classify.cpp` first, so install the pinned compiler once:
+   `pip install ziglang==0.17.1`. If it is missing, the run stops and names that line rather than skipping the
+   wasm parity tests.
 2. Add or update a test for any behaviour change. The suite runs on Node 18+ with no dependencies.
 3. Keep the diff focused: one concern per pull request.
 4. Describe what changed and why, and link the issue it addresses.

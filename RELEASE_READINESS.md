@@ -9,8 +9,10 @@ Date: 2026-12-01. Every number below comes from a run on this repository, not fr
 - GitHub Pages deploy: live at https://tahsin-pqc.github.io/tahsin/.
 
 ## Tests
-- JavaScript: 75 tests, 75 pass, 0 fail (`npm test`). Includes C++/WASM parity: 6 result codes, whitespace edge cases and a 20,000-case seeded comparison against the JS classifier, all equal.
-- Python scanner: 6 unit tests, all pass.
+- JavaScript: 611 tests, 611 pass, 0 fail, 0 skipped across 74 files (`npm test`), which builds `classify.wasm` from
+  `cpp/classify.cpp` first. Includes C++/WASM parity: 6 result codes, whitespace edge cases and a 20,000-case seeded
+  comparison against the JS classifier, all equal.
+- Python scanner: 25 unit tests, all pass (9 under `scanner/`, 16 under `python/`).
 - Security tests: XSS payloads in names, malicious and huge JSON, depth bombs, CSV formula injection, secret refusal (private keys, JWT, AWS/GitHub/Slack tokens, password assignments). Secret detection is best effort and is not a guarantee.
 - Real-file runs (`tests/realfiles.js`, sources in `tests/fixtures/SOURCES.md`): 10 CycloneDX CBOM files (7 from the CycloneDX specification repository, versions 1.6 and 1.7, and 3 CBOMkit examples), 3 OpenSSL 3.0.2 `s_client` outputs, testssl.sh 3.3dev JSON and text (one partial run against example.com). No unparsed-input crashes.
 
@@ -112,3 +114,24 @@ repository set response headers. The honest state is therefore:
   Netlify, a proxy in front). Not done, and not claimed. The Cloudflare worker in this repository is not deployed.
 
 Anything on the site that says "security headers" refers to the meta tags above, not to response headers.
+
+## The test command builds what it tests (v1.24.41)
+
+A code audit reported that `npm test` did not build `classify.wasm`, the compiled copy of `cpp/classify.cpp` that
+the wasm parity tests load. Verified here on a clean checkout with no `classify.wasm`: the four parity tests failed
+on a missing file, and the same command passed on a machine that happened to have a build lying around. The test
+command's result depended on an artifact nobody was told to build, so "the tests pass" meant different things on
+two machines.
+
+What changed: `npm test` now runs `scripts/build-wasm.mjs` through the `pretest` hook, and `npm run verify` calls
+it before the suite. The script builds from `cpp/classify.cpp` with `python3 -m ziglang` or a `zig` on PATH, skips
+the build when `classify.wasm` is newer than everything under `cpp/`, and, when no toolchain is present, stops with
+the pinned install line (`pip install ziglang==0.17.1`) instead of leaving four downstream assertions to explain
+it. `npm run build:wasm` goes through the same script, so there is one definition of the build flags.
+
+Proved by running it, not by reading the diff: `rm classify.wasm && npm test` builds the wasm (48,119 bytes) and
+reports 611 tests, 611 pass, 0 fail, 0 skipped. With the toolchain hidden from PATH the same step exits 1 and prints
+the install line, writing no `classify.wasm`. `tests/build-wasm.test.js` holds both halves in place: the `pretest`
+hook exists and points at a script that exists, and the missing-toolchain path refuses with the install line.
+
+This is a test-harness fix. It changes nothing a visitor sees.

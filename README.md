@@ -55,7 +55,10 @@ Files are processed in the browser and never uploaded; there is no server. Scan 
 - `build.js` inlines the modules into a single `index.html`. `tpl-main.html`, `style.css`, `ui.css` are the page template and styles.
 - `cli.js` is the older command-line report generator.
 - `python/` is an experimental Python companion sent by the project owner, vendored as-is: the website does not run it and nothing from it is deployed. See `python/README.md` for its honest status and what was ported from it.
-- `tests/` run with `npm test` (Node 18+, no dependencies). `tests/xss.html` is a browser check you can open through a local web server.
+- `tests/` run with `npm test` (Node 18+, no dependencies). The test command builds `classify.wasm` from
+  `cpp/classify.cpp` before it runs, so it needs the pinned Zig toolchain once: `pip install ziglang==0.17.1`.
+  Without it the run stops with that line; it does not skip the wasm parity tests. `tests/xss.html` is a browser
+  check you can open through a local web server.
 
 ## Rules that outrank convenience
 
@@ -83,6 +86,10 @@ npm run build
 npm test
 npm run verify
 ```
+
+`npm test` and `npm run verify` build `classify.wasm` first (from `cpp/classify.cpp`, with `python3 -m ziglang` or
+a `zig` on PATH), so the wasm parity tests always run against a build of the source in the tree. Install the pinned
+compiler once with `pip install ziglang==0.17.1`; the build is skipped when `classify.wasm` is newer than `cpp/`.
 
 ### `npm run verify`: one command, offline, Node only
 
