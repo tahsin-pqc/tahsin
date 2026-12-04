@@ -60,6 +60,7 @@ const EXCLUDED = {
   'disclosure-page.js': 'generator: writes disclosure.html',
   'eslint.config.mjs': 'lint configuration: read by ESLint, not loaded by a page',
   'gen-pages.js': 'generator: writes the static pages',
+  'edge-page.js': 'generator module: the optional handshake panel and its script, read by gen-pages.js and never loaded by a page',
   'hash-assets.js': 'this script: writes the manifest',
   'i18n-lib.js': 'build library: the language pass every page goes through at build time',
   'i18n-page.js': 'build library: the text of i18n.html, inlined into it at build time',
