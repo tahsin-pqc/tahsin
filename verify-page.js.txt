@@ -14,7 +14,7 @@
   try { new MutationObserver(function () { window.TAHSIN_ONLANG(); }).observe(document.body, { attributes: true, attributeFilter: ['data-lang'] }); } catch (e) {}
   var byPath = {};
   M.files.forEach(function (f) { byPath[f.path] = f; });
-  var closed = {}, count = 0, broken = false, dropped = [];
+  var closed = {}, count = 0, broken = false, dropped = [], sigFailed = false;
 
   function hex(buf) {
     var b = new Uint8Array(buf), s = '';
@@ -36,6 +36,12 @@
   }
   function note(t) { var n = document.getElementById('note'); if (n) n.textContent = t; }
   function setCount() {
+    // A cracked seal follows the cards: once no card is bad any more (the reader handed the right file
+    // under the same name), the crack clears. Signature, root and log failures call crack(0) before any card exists.
+    if (broken && dropped.length && !dropped.some(function (e) { return e.state === 'bad'; }) && !sigFailed) {
+      broken = false; segs.forEach(function (sg) { sg.classList.remove('cracked'); });
+      sealEl.classList.remove('broken'); tear.classList.remove('on');
+    }
     var anyBad = broken || dropped.some(function (e) { return e.state === 'bad'; });
     nEl.textContent = count + ' / ' + M.files.length + (anyBad ? T(' · فيه عدم تطابق', ' · mismatch seen') : '');
     nEl.className = anyBad ? 'bad' : '';
@@ -81,7 +87,7 @@
     el('root').textContent = root.slice(0, 16) + '…';
     el('root').className = ok ? 'ok' : 'bad';
     document.getElementById('fpline').textContent = M.root.slice(0, 8) + ' ' + M.root.slice(8, 16);
-    if (!ok) crack(0);
+    if (!ok) { sigFailed = true; crack(0); }
     if (ok && sigOk) fp.classList.add('on');
   });
 
@@ -124,7 +130,7 @@
         if (!bad && last.signature_sha256 !== hs[1]) bad = 'the last entry does not match the signature published here';
         if (!bad && head && last.prev !== head) bad = 'the last entry does not extend the log head the signature names';
         logResult(!bad, bad);
-        if (bad) crack(0);
+        if (bad) (sigFailed = true, crack(0));
       });
     }).catch(function () { logResult(false, 'unreadable'); });
   })();
@@ -133,7 +139,7 @@
   sha256(unb64(K.public_key)).then(function (id) {
     if (id !== S.key_id) {
       sigState = 'key'; paintSig();
-      crack(0);
+      sigFailed = true; crack(0);
     }
   });
 
@@ -228,7 +234,7 @@
       return sha256(buf).then(function (h) {
         var i = findHash(h), byName = -1;
         for (var k = 0; k < M.files.length; k++) if (M.files[k].path === file.name) { byName = k; break; }
-        if (i >= 0) { closeAll(h); note(''); addLog(M.files[i].path, h, 'ok'); return; }
+        if (i >= 0) { closeAll(h); note(''); dropped = dropped.filter(function (e) { return e.name !== file.name; }); addLog(M.files[i].path, h, 'ok'); return; }
         if (byName >= 0) { crack(byName); addLog(file.name, h, 'bad'); return; }
         note(T('هذا الملف ليس من ملفات هذه النسخة، وبصمته ظاهرة أدناه.', 'This file is not one of this release\'s files; its hash is below.'));
         addLog(file.name, h, 'none');
