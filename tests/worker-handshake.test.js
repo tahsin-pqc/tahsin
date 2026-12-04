@@ -88,3 +88,34 @@ test('a certificate the runtime does not return is named, not turned into an emp
 test('a handshake that did not complete is not cached', () => {
   assert.match(SRC, /if \(body\.handshake === 'completed'\)/);
 });
+
+// The Vercel function runs on full Node. Where that Node's OpenSSL cannot offer TLS 1.0/1.1 at all, tls.connect
+// fails locally before a byte is sent. That must land in "not testable here", never in "refused".
+test('vercel: a local no-protocols error is reported as not tested, a remote failure as refused', async () => {
+  const { EventEmitter } = require('events');
+  const tls = require('node:tls');
+  const real = tls.connect;
+  const handler = require('../worker/vercel/api/handshake.js');
+  const codes = { 'TLS 1.0': 'ERR_SSL_NO_PROTOCOLS_AVAILABLE', 'TLS 1.1': 'ERR_SSL_NO_PROTOCOLS_AVAILABLE', 'TLS 1.2': 'ECONNRESET', 'TLS 1.3': 'ECONNRESET' };
+  const wanted = { TLSv1: 'TLS 1.0', TLSv11: 'TLS 1.1', 'TLSv1.1': 'TLS 1.1', 'TLSv1.2': 'TLS 1.2', 'TLSv1.3': 'TLS 1.3' };
+  tls.connect = (o) => {
+    const s = new EventEmitter(); s.destroy = () => {};
+    const code = codes[wanted[o.minVersion]];
+    setTimeout(() => { const e = new Error('x ' + code); e.code = code; s.emit("error", e); }, 0);
+    return s;
+  };
+  try {
+    let body = '';
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { body = b; } };
+    await handler({ method: 'GET', url: '/api/handshake?host=example.com', headers: { 'x-forwarded-for': '203.0.113.7' } }, res);
+    const j = JSON.parse(body);
+    assert.deepEqual(j.versions_not_testable_here.sort(), ['TLS 1.0', 'TLS 1.1']);
+    assert.deepEqual(j.versions_tested.sort(), ['TLS 1.2', 'TLS 1.3']);
+    assert.deepEqual(j.versions_accepted, []);
+    const v10 = j.per_version.find((r) => r.version === 'TLS 1.0');
+    assert.equal(v10.tested, false); assert.equal(v10.accepted, null); assert.equal(v10.error, null);
+    assert.match(v10.note, /not asked/);
+    const v12 = j.per_version.find((r) => r.version === 'TLS 1.2');
+    assert.equal(v12.tested, true); assert.equal(v12.accepted, false); assert.match(v12.error, /ECONNRESET/);
+  } finally { tls.connect = real; }
+});

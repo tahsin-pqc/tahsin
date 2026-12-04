@@ -40,6 +40,9 @@ const VERSIONS = [
   { name: 'TLS 1.0', min: 'TLSv1', max: 'TLSv1' },
 ];
 
+// Errors that mean this runtime could not build the handshake at all, so nothing was sent to the host.
+const LOCAL_NO_VERSION = new Set(['ERR_SSL_NO_PROTOCOLS_AVAILABLE', 'ERR_TLS_INVALID_PROTOCOL_VERSION', 'ERR_TLS_PROTOCOL_VERSION_CONFLICT']);
+
 const hits = new Map();
 function rateLimited(ip) {
   const now = Date.now();
@@ -138,7 +141,16 @@ function probe(host, version) {
       });
     });
     socket.once('timeout', () => done({ version: version.name, tested: true, accepted: false, error: 'timeout after ' + TIMEOUT_MS + ' ms' }));
-    socket.once('error', (e) => done({ version: version.name, tested: true, accepted: false, error: String((e && (e.code || '')) + (e && e.message ? ': ' + e.message : '')) }));
+    socket.once('error', (e) => {
+      // Raised by OUR OpenSSL before any byte reaches the host (it was built without TLS 1.0/1.1): the
+      // host was never asked, so this is "not tested here", never "refused". A remote refusal arrives as a
+      // different error (a protocol-version alert, a reset), after the ClientHello was sent.
+      if (e && LOCAL_NO_VERSION.has(e.code)) {
+        done({ version: version.name, tested: false, accepted: null, note: 'this Node cannot offer ' + version.name + ' (' + e.code + '); the host was not asked' });
+        return;
+      }
+      done({ version: version.name, tested: true, accepted: false, error: String((e && (e.code || '')) + (e && e.message ? ': ' + e.message : '')) });
+    });
   });
 }
 
@@ -167,7 +179,7 @@ async function probeHost(host) {
     best: best ? { version: best.version, protocol: best.protocol, cipher: best.cipher, alpn: best.alpn } : null,
     certificate_chain: best ? best.chain : null,
     authorized: best ? best.authorized : null,
-    authorization_error: best ? best.authorizationError : null,
+    authorization_error: best ? best.authorization_error : null,
     ephemeral_key: best ? best.ephemeral_key : null,
     per_version: results.map((r) => ({
       version: r.version,

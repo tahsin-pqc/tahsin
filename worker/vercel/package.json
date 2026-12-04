@@ -1,0 +1,7 @@
+{
+  "name": "tahsin-handshake",
+  "private": true,
+  "description": "Tahsin TLS handshake probe: one GET, port 443 only, from the hosting edge.",
+  "engines": { "node": "26.x" },
+  "license": "MIT"
+}
