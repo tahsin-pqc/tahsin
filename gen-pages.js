@@ -134,6 +134,7 @@ const PAGES = {
 <div class="tool"><span class="n">07</span><h3>${B('التحقق من الإصدار', 'Verify a release')}</h3><p>${B('توقيع الصفحات وجذر القائمة وسلسلة السجل وبصمة أي ملف، في متصفحك.', 'The page signature, the manifest root, the log chain and the hash of any file, in your browser.')}</p><a class="go" href="verify.html">${B('افتح التحقق ←', 'Open verify →')}</a></div>
 <div class="tool"><span class="n">08</span><h3>${B('شارة الجاهزية', 'Readiness badge')}</h3><p>${B('شارة SVG بتاريخ التقييم وعدد الأصول وبصمة التقرير، تُولَّد في المتصفح.', 'An SVG badge with the assessment date, the asset count and the report hash, generated in the browser.')}</p><a class="go" href="readiness-badge.html">${B('افتح ←', 'Open →')}</a></div>
 <div class="tool"><span class="n">09</span><h3>${B('ثبّت أداة pqcheck', 'Install pqcheck')}</h3><p>${B('أداة سطر أوامر مجانية تعمل على جهازك: عرض عام لأي نطاق، وفحص عميق للنطاقات التي تُعلنها بموافقة مسجّلة.', 'A free command-line tool that runs on your machine: a public view of any domain, and a deep scan only of domains you declare with a recorded consent.')}</p><a class="go" href="pqcheck.html">${B('افتح ←', 'Open →')}</a></div>
+<div class="tool"><span class="n">10</span><h3>${B('لوحة العرض', 'Presenter dashboard')}</h3><p>${B('تفتح تقارير pqcheck الموقّعة في متصفحك وتعرضها: نافذة التعرّض، والنتائج حسب الأولوية والخطورة، والفرق بين تقريرين، وتقريرًا للطباعة. لا اتصال بأي خدمة ولا رفع.', 'Opens signed pqcheck report bundles in your browser: the exposure window, findings by priority and severity, the diff of two reports, and a print report. No service contact, no upload.')}</p><a class="go" href="presenter.html">${B('افتح ←', 'Open →')}</a></div>
 </div>
 <p class="muted">${B('كل الوحدات مفتوحة الآن، وكل واحدة تعمل داخل متصفحك دون رفع أي شيء.', 'Every module is open now, and each one runs in your browser without uploading anything.')}</p>`),
       sec('extra', 'صفحات إضافية', 'Additional pages', `
@@ -162,6 +163,8 @@ const PAGES = {
         ['<a href="migration-plan.html">خطة الترحيل</a> — خطة الترحيل.', '<a href="migration-plan.html">Migration plan</a> — Migration plan.'],
         ['<a href="evidence-pack.html">حزمة الأدلة</a> — حزمة الأدلة.', '<a href="evidence-pack.html">Evidence pack</a> — Evidence pack.'],
         ['<a href="readiness-badge.html">شارة الجاهزية</a> — شارة الجاهزية.', '<a href="readiness-badge.html">Readiness badge</a> — Readiness badge.'],
+        ['<a href="presenter.html">لوحة العرض</a> — تعرض تقارير pqcheck الموقّعة في متصفحك، دون اتصال بأي خدمة.', '<a href="presenter.html">Presenter dashboard</a> — shows signed pqcheck reports in your browser, with no service contact.'],
+        ['<a href="island.html">عرض وضع الجزيرة الحي</a> — يقرأ ملفي حالة الخدمة داخل متصفحك ويفحص سلسلة تجزئة السجل.', '<a href="island.html">Island mode, live</a> — reads the daemon state files in your browser and checks the log hash chain.'],
         ['<a href="attestation/">شهادة الجاهزية</a> — تولّد مفتاحًا في الصفحة وتوقّع الشهادة؛ والتوقيع يثبت أن الملف لم يتغير بعد توقيعه، لا أن ما فيه صحيح.', '<a href="attestation/">Readiness attestation</a> — generates a key in the page and signs the attestation; the signature shows the file did not change after signing, not that what it says is true.'],
         ['<a href="verify.html">التحقق من الإصدار</a> — توقيع الصفحات، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه الصفحة.', '<a href="verify.html">Verify a release</a> — the page signature, the manifest root, the log chain, and the hash of any file you hand it.'],
         ['<a href="quantum.html">محاكي Shor</a> — محاكاة قصيرة في المتصفح، ونتائج حقيقية مسجّلة من عتاد كمّي.', '<a href="quantum.html">Shor demo</a> — a short simulation in the browser, and real recorded results from quantum hardware.'],
@@ -635,7 +638,8 @@ console.log('generated', Object.keys(PAGES).join(', '));
 const MAP = ['index.html', 'dashboard.html', 'sql.html', 'tools.html', 'verify.html', 'quantum.html', 'domain.html', 'witness.html', 'docs.html',
   'checklist.html', 'playbook.html', 'glossary.html', 'faq.html', 'i18n.html', 'trust.html', 'developers.html',
   'api.html', 'privacy.html', 'terms.html', 'copyright.html', 'sitemap.html', 'services.html', 'island.html', 'faest/', 'attestation/', 'simulator/',
-  'pqcheck.html', 'deep.html', 'commitment.html', 'disclosure.html', 'scan-diff.html', 'migration-plan.html', 'blast.html', 'evidence-pack.html', 'readiness-badge.html'];
+  'pqcheck.html', 'deep.html', 'commitment.html', 'disclosure.html', 'scan-diff.html', 'migration-plan.html', 'blast.html', 'evidence-pack.html', 'readiness-badge.html',
+  'about.html', 'measurement.html', 'presenter.html'];
 fs.writeFileSync('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   MAP.map(f => '  <url><loc>' + (SITE || 'https://tahsin-pqc.github.io/tahsin/') + f + '</loc><lastmod>' + DATE + '</lastmod></url>').join('\n') +
