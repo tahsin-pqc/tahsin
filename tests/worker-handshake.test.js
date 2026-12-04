@@ -119,3 +119,52 @@ test('vercel: a local no-protocols error is reported as not tested, a remote fai
     assert.equal(v12.tested, true); assert.equal(v12.accepted, false); assert.match(v12.error, /ECONNRESET/);
   } finally { tls.connect = real; }
 });
+
+// The header probe must stay a browser's request: one GET to "/" on 443, redirects bounded, a plain-http hop
+// recorded and not followed, absent headers reported as absent, and no port or path parameter at all.
+test('headers function: 443 and "/" only, bounded redirects, a downgrade is the finding', async () => {
+  const https = require('node:https');
+  const { EventEmitter } = require('events');
+  const real = https.request;
+  const handler = require('../worker/vercel/api/headers.js');
+  const seen = [];
+  // First host answers 301 to a plain-http URL; nothing may follow it.
+  https.request = (o, cb) => {
+    seen.push(o.host + o.path + ':' + o.port);
+    const req = new EventEmitter();
+    req.end = () => setTimeout(() => {
+      const res = new EventEmitter();
+      res.statusCode = 301; res.headers = { location: 'http://' + o.host + '/x', 'strict-transport-security': 'max-age=31536000; includeSubDomains; preload', server: 'nginx/1.2.3' };
+      res.socket = { getProtocol: () => 'TLSv1.3', getCipher: () => ({ name: 'TLS_AES_128_GCM_SHA256' }), authorized: true, getPeerCertificate: () => ({ subject: { CN: 'x' }, issuer: { CN: 'y' }, valid_to: 'z', fingerprint256: 'f' }) };
+      res.destroy = () => {};
+      cb(res);
+    }, 0);
+    req.destroy = () => {};
+    return req;
+  };
+  try {
+    let body = '';
+    const res = { statusCode: 0, setHeader() {}, end(b) { body = b; } };
+    await handler({ method: 'GET', url: '/api/headers?host=www.example.com', headers: {} }, res);
+    const j = JSON.parse(body);
+    assert.deepEqual(seen, ['www.example.com/:' + 443], 'one request, to "/" on 443, and nothing after the downgrade');
+    assert.equal(j.downgrades_to_http, true);
+    assert.equal(j.redirects.length, 2);
+    assert.equal(j.redirects[1].scheme, 'http');
+    assert.match(j.redirects[1].not_followed, /443 only/);
+    assert.equal(j.hsts.max_age, 31536000); assert.equal(j.hsts.include_subdomains, true); assert.equal(j.hsts.preload, true);
+    assert.equal(j.headers.server, 'nginx/1.2.3');
+    assert.equal(j.headers['content-security-policy'], undefined, 'an absent header stays absent');
+    assert.equal(j.observation, 'external');
+    assert.equal(j.tls.protocol, 'TLSv1.3');
+
+    const send = (q) => { let b = ''; const r = { statusCode: 0, setHeader() {}, end(x) { b = x; } }; return handler({ method: 'GET', url: '/api/headers?' + q, headers: {} }, r).then(() => [r.statusCode, b]); };
+    let [st, b] = await send('host=example.com&port=22');
+    assert.equal(st, 400); assert.match(b, /443 only/);
+    [st, b] = await send('host=example.com&path=/.git/config');
+    assert.equal(st, 400); assert.match(b, /probes no file/);
+    [st, b] = await send('host=printer.local');
+    assert.equal(st, 400);
+    assert.equal(seen.length, 1, 'a refused request opens nothing');
+  } finally { https.request = real; }
+});

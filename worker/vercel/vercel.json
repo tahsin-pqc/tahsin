@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/handshake.js": { "maxDuration": 40 }
+    "api/handshake.js": { "maxDuration": 40 },
+    "api/headers.js": { "maxDuration": 40 }
   }
 }

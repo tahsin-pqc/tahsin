@@ -43,3 +43,14 @@ handshakes with an 8 second timeout each do not fit in a shorter default.
 ## Licence
 
 MIT, part of Tahsin. Copyright (c) 2026 Osama Mohamed.
+
+## The two endpoints
+
+| Route | What it answers | Bounds |
+| --- | --- | --- |
+| `/api/handshake?host=<name>` | One TLS handshake per protocol version (1.3, 1.2, 1.1, 1.0), the chain, what each version did | port 443 only, no port parameter, 4 connections |
+| `/api/headers?host=<name>` | One HTTPS `GET /`, the redirect chain, the security headers, HSTS parsed, and the chain and protocol from the same connection | port 443 only, path `/` only, at most 5 redirect hops, no port or path parameter |
+
+Neither is a scanner. There is no port list and no file list: probing ports or well-known paths such as `.git` or
+`.env` is an attack on a site the visitor may not own, it breaks this host's terms, and it stays in the local tool
+behind the owner/observer declaration. A `GET /` is what any visitor's browser does.
