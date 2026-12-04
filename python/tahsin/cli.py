@@ -3,11 +3,29 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import urllib.request
 from pathlib import Path
 
 from . import discovery, history, parsers, report as rpt
 from .analysis import analyze
+
+
+MAX_FILES = 20
+
+
+def _analyze(args):
+    if len(args.files) > MAX_FILES:
+        raise ValueError(f"at most {MAX_FILES} files per run")
+    assets = []
+    for f in args.files:
+        if Path(f).stat().st_size > parsers.MAX_BYTES:
+            raise parsers.SourceRejected(f"{Path(f).name}: file larger than 2 MB")
+        assets += parsers.parse_source(Path(f).name, Path(f).read_bytes())
+    cfg = json.loads(Path(args.settings).read_text()) if args.settings else {}
+    cfg.setdefault("org", args.org)
+    rep = analyze(assets, cfg)
+    text = {"html": lambda: rpt.to_html(rep, args.lang), "json": lambda: rpt.to_json(rep), "csv": lambda: rpt.to_csv(rep)}[args.format]()
+    (sys.stdout.write(text) if args.out == "-" else Path(args.out).write_text(text, encoding="utf-8"))
+    return 0
 
 
 def main(argv=None):
@@ -30,28 +48,14 @@ def main(argv=None):
     d.add_argument("--i-have-authorization", action="store_true", required=True)
     d.add_argument("--out", default="cbom.json")
 
-    p = sub.add_parser("push", help="upload a CBOM to the API")
-    p.add_argument("file")
-    p.add_argument("--url", required=True)
-    p.add_argument("--api-key", required=True)
-
-    k = sub.add_parser("keys", help="API key admin (local DB)")
-    k.add_argument("action", choices=["create"])
-    k.add_argument("--org", required=True)
-    k.add_argument("--plan", default="free", choices=["free", "pro", "enterprise"])
-    k.add_argument("--db", default="tahsin.db")
-
     args = ap.parse_args(argv)
     if args.cmd == "analyze":
-        assets = []
-        for f in args.files:
-            assets += parsers.parse_source(Path(f).name, Path(f).read_bytes())
-        cfg = json.loads(Path(args.settings).read_text()) if args.settings else {}
-        cfg.setdefault("org", args.org)
-        rep = analyze(assets, cfg)
-        text = {"html": lambda: rpt.to_html(rep, args.lang), "json": lambda: rpt.to_json(rep), "csv": lambda: rpt.to_csv(rep)}[args.format]()
-        (sys.stdout.write(text) if args.out == "-" else Path(args.out).write_text(text, encoding="utf-8"))
-    elif args.cmd == "discover":
+        try:
+            return _analyze(args)
+        except (OSError, ValueError, KeyError) as e:  # SourceRejected is a ValueError
+            print(f"error: {type(e).__name__}: {e}" if isinstance(e, OSError) else f"error: {e}", file=sys.stderr)
+            return 1
+    if args.cmd == "discover":
         assets, warns = [], []
         for t in args.tls:
             host, _, port = t.partition(":")
@@ -68,9 +72,3 @@ def main(argv=None):
         print(f"{len(assets)} assets -> {args.out}")
         for w in warns:
             print("warning:", w, file=sys.stderr)
-    elif args.cmd == "push":
-        body = json.dumps({"sources": [{"name": Path(args.file).name, "content": Path(args.file).read_text(), "format": "cbom"}]}).encode()
-        req = urllib.request.Request(args.url.rstrip("/") + "/v1/analyze", body, {"Content-Type": "application/json", "X-API-Key": args.api_key})
-        print(urllib.request.urlopen(req, timeout=60).read().decode()[:2000])
-    elif args.cmd == "keys":
-        print(history.create_key(history.connect(args.db), args.org, args.plan))

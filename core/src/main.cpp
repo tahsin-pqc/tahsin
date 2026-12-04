@@ -40,15 +40,19 @@ int main(int argc, char** argv) {
     std::cerr << "usage: tahsin-core <cbom.json>\n";
     return 2;
   }
+  tahsin::Limits limits;
   std::ifstream in(argv[1], std::ios::binary);
   if (!in) {
     std::cerr << "cannot read " << argv[1] << "\n";
     return 2;
   }
-  std::ostringstream ss;
-  ss << in.rdbuf();
+  // Read at most limit+1 bytes so an oversized (or endless) input is never held in memory.
+  std::string text(limits.maxInputBytes + 1, '\0');
+  in.read(&text[0], static_cast<std::streamsize>(text.size()));
+  text.resize(static_cast<size_t>(in.gcount()));
   std::string error;
-  auto assets = tahsin::readCbom(ss.str(), &error);
+  auto assets = tahsin::readCbom(text, &error, limits);
+  if (!error.empty()) std::cerr << "tahsin-core: " << error << "\n";
 
   std::cout << "{\n  \"tool\": \"tahsin-core\",\n  \"schema\": \"cbom-assets/1\",\n";
   std::cout << "  \"input\": \"" << esc(argv[1]) << "\",\n";

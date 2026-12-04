@@ -23,11 +23,14 @@ void emitExpanded(const std::string& name, const CbomAsset& base, std::vector<Cb
 }
 }  // namespace
 
-std::vector<CbomAsset> readCbom(const std::string& text, std::string* error) {
+std::vector<CbomAsset> readCbom(const std::string& text, std::string* error, const Limits& limits) {
   std::vector<CbomAsset> out;
   ValuePtr root;
   try {
-    root = parseJson(text);
+    root = parseJson(text, limits);
+  } catch (const LimitError& e) {
+    if (error) *error = std::string("limit-exceeded: ") + e.what();
+    return out;
   } catch (const std::exception& e) {
     if (error) *error = std::string("not-json: ") + e.what();
     return out;

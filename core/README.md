@@ -24,6 +24,14 @@ The C++17 engine that will be the single source of truth for analysis, with the 
   a certificate resolving both references; and a non-CBOM file reported as `no-components` with zero
   assets rather than invented output.
 
+## Input limits (untrusted files)
+
+The reader fails closed with a clear error (stderr, JSON `error`, exit 1) instead of crashing or
+truncating: input over 8 MiB, nesting deeper than 64, more than 100000 elements per array or members
+per object, a string or key over 1 MiB, a numeric literal over 64 characters or not finite, duplicate
+object keys, and truncated or malformed JSON. Limits are the `tahsin::Limits` struct in `json.hpp`.
+`tests/test_limits_cbom.py` covers each class.
+
 ## Build and test
 
     cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release

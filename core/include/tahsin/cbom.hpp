@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+#include "tahsin/json.hpp"
+
 namespace tahsin {
 
 struct CbomAsset {
@@ -19,6 +21,6 @@ struct CbomAsset {
   std::string location;      // first evidence occurrence, when present
 };
 
-std::vector<CbomAsset> readCbom(const std::string& text, std::string* error);
+std::vector<CbomAsset> readCbom(const std::string& text, std::string* error, const Limits& limits = Limits());
 
 }  // namespace tahsin

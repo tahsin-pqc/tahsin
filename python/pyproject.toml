@@ -5,7 +5,6 @@ requires-python = ">=3.10"
 dependencies = []
 [project.optional-dependencies]
 agent = ["cryptography>=42"]
-api = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart>=0.0.9", "cryptography>=42"]
 [project.scripts]
 tahsin = "tahsin.cli:main"
 [tool.setuptools.packages.find]
