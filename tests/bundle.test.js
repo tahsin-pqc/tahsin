@@ -35,6 +35,15 @@ test('every bundle entry carries the bytes and the hash of the file on disk', ()
   }
 });
 
+test('make-bundle.mjs refuses to build from a stale SHA256SUMS.txt', () => {
+  // The failure this guards: the bundle embeds SHA256SUMS.txt, so building it before hash-assets
+  // bakes in the previous release's sums and the tag's own tests then fail on bytes that cannot be
+  // fixed without a new release. The check has to live in the script, not in a habit.
+  const src = read('scripts/make-bundle.mjs');
+  assert.match(src, /hash-assets\.js first/, 'make-bundle.mjs no longer tells the reader the fix');
+  assert.match(src, /process\.exit\(1\)/, 'make-bundle.mjs no longer stops on a stale sums file');
+});
+
 test('the bundle is not listed in SHA256SUMS.txt, and make-bundle.mjs still says why', () => {
   const sums = read('SHA256SUMS.txt').split('\n').map(l => l.trim().split(/\s+/)[1]);
   assert.ok(!sums.includes('verify-bundle.json'), 'a file that carries the sums cannot be listed in them');

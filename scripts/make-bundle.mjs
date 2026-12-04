@@ -9,9 +9,23 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const sums = fs.readFileSync(path.join(root, 'SHA256SUMS.txt'), 'utf8')
-  .split('\n').filter(l => l.trim() && !l.startsWith('#'))
-  .map(l => l.trim().split(/\s+/)[1]);
+const sumLines = fs.readFileSync(path.join(root, 'SHA256SUMS.txt'), 'utf8')
+  .split('\n').filter(l => l.trim() && !l.startsWith('#')).map(l => l.trim().split(/\s+/));
+// The bundle embeds SHA256SUMS.txt as it stands, so a stale sums file is baked into it and the
+// bundle then disagrees with the files on disk. That shipped once (v1.24.41): make-bundle ran
+// before hash-assets, the sums still described the previous release, and the tag's own tests
+// caught it. Refusing here turns a release-time surprise into a local stop with the fix in it.
+const stale = sumLines.filter(([h, f]) => {
+  try { return crypto.createHash('sha256').update(fs.readFileSync(path.join(root, f))).digest('hex') !== h; }
+  catch { return true; }
+});
+if (stale.length) {
+  console.error('SHA256SUMS.txt does not describe the files on disk (' + stale.length + ' stale entries: ' +
+    stale.slice(0, 5).map(([, f]) => f).join(', ') + '). Run node hash-assets.js first: a bundle built now ' +
+    'would carry the old sums and disagree with the files it ships.');
+  process.exit(1);
+}
+const sums = sumLines.map(([, f]) => f);
 const paths = [...new Set([...sums, 'SHA256SUMS.txt'])].sort();
 const files = paths.map(p => {
   const buf = fs.readFileSync(path.join(root, p));
