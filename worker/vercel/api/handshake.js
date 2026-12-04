@@ -26,6 +26,7 @@
 // limiting in front of the function. CORS is a browser rule, not authorization.
 
 const tls = require('node:tls');
+const dns = require('node:dns');
 
 const ALLOWED_ORIGIN = 'https://tahsin-pqc.github.io';
 const PORT = 443; // the only port this function will ever open; there is no parameter for it
@@ -71,12 +72,111 @@ function isDnsName(value) {
   return true;
 }
 
+// A name is not an address. "example.com" can resolve to 10.0.0.5, to 127.0.0.1, or to the cloud metadata
+// address 169.254.169.254 - wildcard DNS services such as 169.254.169.254.nip.io make that a one-line
+// attack, and a name the attacker controls can answer public on the check and private on the connect
+// (DNS rebinding). So the address is checked, not the name, and the connection is pinned to the address
+// that was checked: tls.connect receives the IP and the name only as SNI.
+const V4_BLOCKED = [
+  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
+  ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15],
+  ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4],
+];
+function v4ToInt(a) {
+  const parts = String(a).split('.');
+  if (parts.length !== 4) return null;
+  let n = 0;
+  for (const p of parts) {
+    if (!/^[0-9]{1,3}$/.test(p)) return null;
+    const v = Number(p);
+    if (v > 255) return null;
+    n = n * 256 + v;
+  }
+  return n;
+}
+function v4Blocked(a) {
+  const n = v4ToInt(a);
+  if (n === null) return true;
+  for (const [net, bits] of V4_BLOCKED) {
+    const base = v4ToInt(net);
+    const size = Math.pow(2, 32 - bits);
+    if (n >= base && n < base + size) return true;
+  }
+  return false;
+}
+function expandV6(addr) {
+  let a = String(addr).toLowerCase();
+  const zone = a.indexOf('%');
+  if (zone !== -1) a = a.slice(0, zone);
+  if (a.indexOf('.') !== -1) {
+    const last = a.slice(a.lastIndexOf(':') + 1);
+    const n = v4ToInt(last);
+    if (n === null) return null;
+    a = a.slice(0, a.lastIndexOf(':') + 1) + (n >>> 16).toString(16) + ':' + (n & 0xffff).toString(16);
+  }
+  const halves = a.split('::');
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const missing = 8 - head.length - tail.length;
+  if (halves.length === 1 ? head.length !== 8 : missing < 0) return null;
+  const groups = halves.length === 1 ? head : head.concat(new Array(missing).fill('0'), tail);
+  const out = [];
+  for (const g of groups) {
+    if (!/^[0-9a-f]{1,4}$/.test(g)) return null;
+    out.push(parseInt(g, 16));
+  }
+  return out.length === 8 ? out : null;
+}
+// Global unicast only. Loopback, unspecified, unique-local, link-local, multicast, documentation, NAT64 and
+// anything carrying an embedded IPv4 that is itself blocked are refused. Unknown shapes are refused too.
+function isPublicAddress(addr) {
+  if (typeof addr !== 'string' || !addr) return false;
+  const a = addr.trim();
+  if (a.indexOf(':') === -1) return v4ToInt(a) !== null && !v4Blocked(a);
+  const g = expandV6(a);
+  if (!g) return false;
+  const allZero = g.every((x) => x === 0);
+  if (allZero) return false;
+  if (g.slice(0, 7).every((x) => x === 0) && g[7] === 1) return false; // ::1
+  if ((g[0] & 0xfe00) === 0xfc00) return false; // fc00::/7 unique-local
+  if ((g[0] & 0xffc0) === 0xfe80) return false; // fe80::/10 link-local
+  if ((g[0] & 0xff00) === 0xff00) return false; // ff00::/8 multicast
+  if (g[0] === 0x2001 && g[1] === 0x0db8) return false; // 2001:db8::/32 documentation
+  if (g[0] === 0x0064 && g[1] === 0xff9b) return false; // 64:ff9b::/96 NAT64
+  if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) {
+    const v4 = ((g[6] << 16) >>> 0) + g[7];
+    const dotted = [(v4 >>> 24) & 255, (v4 >>> 16) & 255, (v4 >>> 8) & 255, v4 & 255].join('.');
+    return !v4Blocked(dotted); // ::ffff:a.b.c.d
+  }
+  return true;
+}
+
+// Every address the name resolves to must be public: one private answer is enough to refuse, because the
+// resolver's order is not a promise about which address a connect would use.
+async function checkAddress(host, lookup) {
+  let answers;
+  try {
+    answers = await lookup(host, { all: true, verbatim: true });
+  } catch (e) {
+    return { ok: false, reason: 'the name did not resolve (' + String((e && e.code) || e) + ')' };
+  }
+  const list = (answers || []).map((a) => (typeof a === 'string' ? a : a && a.address)).filter(Boolean);
+  if (!list.length) return { ok: false, reason: 'the name resolved to nothing' };
+  const bad = list.filter((a) => !isPublicAddress(a));
+  if (bad.length) {
+    return { ok: false, reason: 'the name resolves to an address this function will not connect to (' + bad[0] + '); private, loopback, link-local, metadata and reserved ranges are refused', addresses: list };
+  }
+  return { ok: true, address: list[0], addresses: list };
+}
+
+const MAX_CHAIN = 12;
 function chainOf(socket) {
   const out = [];
   let cert = socket.getPeerCertificate(true);
   if (!cert || !cert.subject) return null;
   const seen = new Set();
-  while (cert && cert.subject && !seen.has(cert.fingerprint256)) {
+  while (cert && cert.subject && !seen.has(cert.fingerprint256) && out.length < MAX_CHAIN) {
     seen.add(cert.fingerprint256);
     out.push({
       subject: cert.subject,
@@ -92,7 +192,7 @@ function chainOf(socket) {
   return out.length ? out : null;
 }
 
-function probe(host, version) {
+function probe(host, address, version) {
   return new Promise((resolve) => {
     let settled = false;
     let socket;
@@ -104,9 +204,9 @@ function probe(host, version) {
     };
 
     const options = {
-      host,
+      host: address, // the address that was checked, never a second resolution of the name
       port: PORT, // fixed: the port a browser would use, not a chosen one
-      servername: host,
+      servername: host, // the name goes in SNI, so the certificate is still checked against the name
       minVersion: version.min,
       maxVersion: version.max,
       // The chain is reported, not enforced: refusing to show an untrusted chain would hide the finding
@@ -155,10 +255,14 @@ function probe(host, version) {
   });
 }
 
-async function probeHost(host) {
+async function probeHost(host, deps = {}) {
+  const lookup = deps.lookup || dns.promises.lookup;
+  const checked = await checkAddress(host, lookup);
+  if (!checked.ok) return { refused: true, host, reason: checked.reason };
+  const address = checked.address;
   const started = Date.now();
   const results = [];
-  for (const v of VERSIONS) results.push(await probe(host, v));
+  for (const v of VERSIONS) results.push(await probe(host, address, v));
 
   const tested = results.filter((r) => r.tested !== false).map((r) => r.version);
   const accepted = results.filter((r) => r.accepted).map((r) => r.version);
@@ -171,6 +275,7 @@ async function probeHost(host) {
     runtime: 'node',
     method: 'TLS handshake to port ' + PORT + ' only, one connection per protocol version. Not a port scan.',
     host,
+    connected_address: address,
     port: PORT,
     probed_at: new Date().toISOString(),
     elapsed_ms: Date.now() - started,
@@ -237,5 +342,10 @@ module.exports = async (req, res) => {
   }
 
   const body = await probeHost(host);
+  if (body.refused) return send(400, { error: body.reason, host: body.host });
   return send(200, { ...body, rate_limit_remaining: limit.remaining });
 };
+
+// Exported for the tests: the address rule and the resolve-then-pin step are the security boundary, and a
+// test that only reads them is not a test.
+module.exports.__test = { isDnsName, isPublicAddress, checkAddress, probeHost, MAX_CHAIN };
