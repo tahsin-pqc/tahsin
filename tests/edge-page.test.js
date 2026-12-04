@@ -1,51 +1,69 @@
 'use strict';
-// The handshake panel on deep.html sends the name a visitor types to one outside host, so the page, the CSP
-// and the script must all name that same host, nothing may run before the button is pressed, and the answer
-// (which comes from outside) must only ever be written as text.
+// The dashboard on deep.html sends the name a visitor types to two outside functions, so the page, the CSP and
+// the script must all name that same host, nothing may run before the button is pressed, the parts that are
+// attacks must stay local, and every value (which comes from outside) must only ever be written as text.
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const edge = require('../edge-page.js');
 const deep = fs.readFileSync(path.join(root, 'deep.html'), 'utf8');
 
-test('deep.html allows exactly the one handshake host, with no wildcard, and privacy.html names it', () => {
+test('deep.html allows exactly the one function host, and privacy.html names it', () => {
   const csp = /Content-Security-Policy" content="([^"]*)"/.exec(deep)[1];
   assert.match(csp, new RegExp("connect-src 'self' " + edge.ORIGIN.replace(/[.]/g, '\\.') + '(;|$)'));
   assert.ok(!/connect-src[^;]*\*/.test(csp));
   assert.ok(fs.readFileSync(path.join(root, 'privacy.html'), 'utf8').includes('vercel-handshake-1.vercel.app'));
   for (const f of ['index.html', 'privacy.html', 'trust.html', 'faq.html']) {
     const c = /Content-Security-Policy" content="([^"]*)"/.exec(fs.readFileSync(path.join(root, f), 'utf8'))[1];
-    assert.ok(!c.includes('vercel'), f + ' must not allow the handshake host');
+    assert.ok(!c.includes('vercel'), f + ' must not allow the function host');
   }
 });
 
-test('the script writes only text, never markup, and does nothing until the button is pressed', async () => {
+test('the page says in both languages what the edge does not do', () => {
+  for (const needle of ['.git', '.env', 'فحص المنافذ', 'port scanning', 'ما يراه أي زائر', 'what any visitor sees']) {
+    assert.ok(deep.includes(needle), 'deep.html lost: ' + needle);
+  }
+});
+
+test('the dashboard writes only text, sends nothing before the press, and fills every panel', async () => {
   assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(edge.script));
-  const calls = [];
   const mk = (id) => { let text = ''; return { id, value: '', disabled: false, children: [], className: '', style: {}, listeners: {}, attrs: {},
     get textContent() { return text; }, set textContent(v) { text = v; this.children = []; },
-    addEventListener(t, f) { this.listeners[t] = f; }, appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; } }; };
+    addEventListener(t, f) { this.listeners[t] = f; }, appendChild(c) { this.children.push(c); return c; },
+    insertBefore(c) { this.children.unshift(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; },
+    get firstChild() { return this.children[0]; } }; };
   const els = { edgehost: mk('edgehost'), edgego: mk('edgego'), edgeout: mk('edgeout') };
   const doc = { body: { dataset: { lang: 'en' } }, getElementById: (i) => els[i], createElement: () => mk('x') };
   const flat = (e) => [e.textContent, ...e.children.map(flat)].join('\n');
-  let answer = { s: 200, j: { host: 'www.example.com', port: 443, versions_tested: ['TLS 1.3', 'TLS 1.2'], versions_accepted: ['TLS 1.3'], versions_not_testable_here: ['TLS 1.1', 'TLS 1.0'],
+  const calls = [];
+  const hs = { observation: 'external', host: 'www.example.com', port: 443, authorized: true, authorization_error: null,
+    versions_tested: ['TLS 1.3', 'TLS 1.2'], versions_accepted: ['TLS 1.3', 'TLS 1.2'], versions_not_testable_here: ['TLS 1.1', 'TLS 1.0'],
     best: { version: 'TLS 1.3', protocol: 'TLSv1.3', cipher: { name: 'TLS_AES_256_GCM_SHA384' }, alpn: 'h2' },
-    certificate_chain: [{ subject: { CN: '<img src=x onerror=alert(1)>' }, issuer: { CN: 'CA' }, valid_to: 'Jan 1 2030' }], authorized: true } };
-  const fetchStub = (u, o) => { calls.push([u, o]); return Promise.resolve({ status: answer.s, json: () => Promise.resolve(answer.j) }); };
-  vm.runInNewContext(edge.script, { document: doc, fetch: fetchStub, AbortController, setTimeout, clearTimeout, encodeURIComponent, JSON, String });
+    per_version: [{ version: 'TLS 1.3', tested: true, accepted: true, cipher: { name: 'TLS_AES_256_GCM_SHA384' } },
+      { version: 'TLS 1.2', tested: true, accepted: true, cipher: { name: 'TLS_ECDHE_RSA_AES256' } },
+      { version: 'TLS 1.1', tested: false, accepted: null, note: 'not asked' }, { version: 'TLS 1.0', tested: false, accepted: null, note: 'not asked' }],
+    certificate_chain: [{ subject: { CN: '<img src=x onerror=alert(1)>' }, issuer: { CN: 'CA' }, valid_to: new Date(Date.now() + 86400000 * 400).toUTCString(), fingerprint256: 'AA:BB', subjectaltname: 'DNS:www.example.com' },
+      { subject: { CN: 'CA' }, issuer: { CN: 'Root' }, valid_to: new Date(Date.now() + 86400000 * 10).toUTCString(), fingerprint256: 'CC:DD', subjectaltname: '' }] };
+  const hd = { observation: 'external', host: 'www.example.com', final_status: 200, final_url: 'https://www.example.com/', redirect_count: 1, downgrades_to_http: false,
+    redirects: [{ url: 'https://example.com/', scheme: 'https', status: 301 }, { url: 'https://www.example.com/', scheme: 'https', status: 200 }],
+    headers: { 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'content-security-policy': "default-src 'self'", 'x-frame-options': 'DENY' },
+    hsts: { max_age: 31536000, include_subdomains: true, preload: false }, tls: { protocol: 'TLSv1.3', authorized: true } };
+  const fetchStub = (u) => { calls.push(u); const body = u.indexOf('/api/headers') >= 0 ? hd : hs; return Promise.resolve({ status: 200, json: () => Promise.resolve(body) }); };
+  vm.runInNewContext(edge.script, { document: doc, fetch: fetchStub, AbortController, setTimeout, clearTimeout, encodeURIComponent, JSON, String, Date, isNaN, Math });
   assert.equal(calls.length, 0, 'no request before the button is pressed');
 
   els.edgehost.value = '192.0.2.1'; els.edgego.listeners.click();
   assert.equal(calls.length, 0, 'an IP address is refused in the page before any request');
-  els.edgehost.value = 'www.example.com'; els.edgego.listeners.click();
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0][0], edge.ENDPOINT + '?host=www.example.com');
-  assert.equal(calls[0][1].credentials, 'omit'); assert.equal(calls[0][1].referrerPolicy, 'no-referrer');
-  await new Promise((r) => setTimeout(r, 20));
-  const text = flat(els.edgeout);
-  assert.match(text, /external observation/); assert.match(text, /Not testable there/);
-  assert.match(text, /TLS 1\.1, TLS 1\.0/); assert.ok(text.includes('<img src=x onerror=alert(1)>'), 'shown as text, not parsed');
 
-  answer = { s: 429, j: { error: 'x' } }; els.edgego.listeners.click(); await new Promise((r) => setTimeout(r, 20));
-  assert.match(flat(els.edgeout), /Too many requests/);
+  els.edgehost.value = 'www.example.com'; els.edgego.listeners.click();
+  assert.equal(calls.length, 2, 'one call to each function');
+  assert.ok(calls[0].startsWith(edge.ENDPOINT + '?host=www.example.com'), calls[0]);
+  assert.ok(calls[1].startsWith(edge.HEADERS_ENDPOINT + '?host=www.example.com'), calls[1]);
+  await new Promise((r) => setTimeout(r, 30));
+  const text = flat(els.edgeout);
+  for (const needle of ['Summary', 'www.example.com', 'TLS', 'TLSv1.3', 'TLS_AES_256_GCM_SHA384', 'not testable here', 'Certificate chain', 'Fingerprint', 'expiring soon',
+    'Security headers', 'HSTS', 'includeSubDomains', 'absent', 'Redirects', 'Hops', 'No downgrade to http', 'port scanning', 'external observation']) {
+    assert.ok(text.includes(needle), 'dashboard is missing: ' + needle);
+  }
+  assert.ok(text.includes('<img src=x onerror=alert(1)>'), 'the outside value is shown as text, not parsed');
 });
