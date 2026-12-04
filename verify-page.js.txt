@@ -10,9 +10,11 @@
   // reader who switches language after the check ran sees the new language, not the one it ran in.
   var paints = [];
   window.TAHSIN_ONLANG = function () { paints.forEach(function (f) { try { f(); } catch (e) {} }); };
+  // The language can be set after this script ran (stored choice, ?lang=): repaint whenever it changes.
+  try { new MutationObserver(function () { window.TAHSIN_ONLANG(); }).observe(document.body, { attributes: true, attributeFilter: ['data-lang'] }); } catch (e) {}
   var byPath = {};
   M.files.forEach(function (f) { byPath[f.path] = f; });
-  var closed = {}, count = 0, broken = false;
+  var closed = {}, count = 0, broken = false, dropped = [];
 
   function hex(buf) {
     var b = new Uint8Array(buf), s = '';
@@ -34,8 +36,10 @@
   }
   function note(t) { var n = document.getElementById('note'); if (n) n.textContent = t; }
   function setCount() {
-    nEl.textContent = count + ' / ' + M.files.length;
-    if (count === M.files.length && !broken) fp.classList.add('on');
+    var anyBad = broken || dropped.some(function (e) { return e.state === 'bad'; });
+    nEl.textContent = count + ' / ' + M.files.length + (anyBad ? T(' · فيه عدم تطابق', ' · mismatch seen') : '');
+    nEl.className = anyBad ? 'bad' : '';
+    if (count === M.files.length && !anyBad) fp.classList.add('on'); else fp.classList.remove('on');
   }
   function close(i) {
     if (closed[i]) return;
@@ -134,7 +138,6 @@
   });
 
   // 4. any file the reader hands the page: identified by its bytes, never by its name
-  var dropped = [];
   function paintDropped() {
     var box = document.getElementById('log2'); if (!box) return;
     box.innerHTML = '';
@@ -152,7 +155,18 @@
     });
   }
   paints.push(paintDropped);
-  function addLog(name, h, state) { dropped.push({ name: name, h: h, state: state }); paintDropped(); }
+  function addLog(name, h, state) {
+    dropped = dropped.filter(function (e) { return e.name !== name; });
+    dropped.push({ name: name, h: h, state: state }); paintDropped(); setCount();
+  }
+  // Start over: forget every card and reopen the seal, so an earlier bad file cannot colour a later good run.
+  function resetAll() {
+    dropped = []; closed = {}; count = 0; broken = false;
+    segs.forEach(function (sg) { sg.classList.remove('closed'); sg.classList.remove('cracked'); });
+    sealEl.classList.remove('broken'); tear.classList.remove('on'); fp.classList.remove('on');
+    note(''); paintDropped(); setCount();
+  }
+  var rs = document.getElementById('reset'); if (rs) rs.addEventListener('click', resetAll);
   function tryBundle(buf) {
     if (buf.byteLength < 64) return null;
     var txt = new TextDecoder().decode(buf);
@@ -170,7 +184,7 @@
       note(T('تعذّرت قراءة الملف الواحد: قد يكون التنزيل ناقصًا. نزّله مرة أخرى.', 'The single file could not be read: the download may be cut short. Download it again.'));
       addLog(fname || 'bundle', null, 'bad'); return Promise.resolve();
     }
-    var seen = {}, wrong = [], bad = 0, unreadable = 0;
+    var seen = {}, seenAny = {}, wrong = [], bad = 0, unreadable = 0;
     return obj.files.reduce(function (p, e) {
       return p.then(function () {
         if (!e || typeof e.path !== 'string' || typeof e.b64 !== 'string') { bad++; return; }
@@ -184,13 +198,14 @@
           for (var j = 0; j < M.files.length; j++) if (M.files[j].path === e.path) { claimed = j; break; }
           if (claimed >= 0 && M.files[claimed].sha256 === h) { close(claimed); seen[e.path] = true; return; }
           var other = findHash(h);
-          if (other >= 0) { wrong.push(e.path + ' → ' + M.files[other].path); closeAll(h); return; }
-          if (claimed >= 0) crack(claimed);
-          bad++;
+          if (other >= 0) { wrong.push(e.path + ' → ' + M.files[other].path); seenAny[e.path] = true; addLog(e.path, h, 'bad'); return; }
+          if (claimed >= 0) { crack(claimed); addLog(e.path, h, 'bad'); }
+          else addLog(e.path, h, 'none');
+          bad++; seenAny[e.path] = true;
         });
       });
     }, Promise.resolve()).then(function () {
-      var missing = M.files.filter(function (f) { return !seen[f.path]; }).map(function (f) { return f.path; });
+      var missing = M.files.filter(function (f) { return !seen[f.path] && !seenAny[f.path]; }).map(function (f) { return f.path; });
       var okAll = !bad && !unreadable && !wrong.length && !missing.length && obj.files.length === M.files.length;
       addLog(fname || 'bundle', null, okAll ? 'ok' : 'bad');
       if (okAll) { note(T('الملف الواحد حمل ' + M.files.length + ' ملفًا، وكلها مطابقة للمنشور بمساراتها.', 'The single file carried ' + M.files.length + ' files, and every one matches what was published, at its path.')); return; }
