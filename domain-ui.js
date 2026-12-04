@@ -99,18 +99,18 @@ function certKpis(r) {
       kpiBox(fb.issuers.length, 'جهة إصدار', 'issuers') +
       kpiBox(fb.entries, 'إصدار في السجل', 'log entries') +
       kpiBox(null, 'وسيط العمر بالأيام', 'median lifetime, days') +
-      kpiBox(null, 'تنتهي خلال ٣٠ يومًا', 'expiring in 30 days') +
+      kpiBox(null, 'تنتهي خلال 30 يومًا', 'expiring in 30 days') +
       kpiBox(null, 'بنطاق شامل *', 'wildcard');
   }
   if (!c.read) {
     return kpiBox(null, 'شهادة منشورة', 'published certificates') + kpiBox(null, 'جهة إصدار', 'issuers') +
-      kpiBox(null, 'وسيط العمر بالأيام', 'median lifetime, days') + kpiBox(null, 'تنتهي خلال ٣٠ يومًا', 'expiring in 30 days') +
+      kpiBox(null, 'وسيط العمر بالأيام', 'median lifetime, days') + kpiBox(null, 'تنتهي خلال 30 يومًا', 'expiring in 30 days') +
       kpiBox(null, 'بنطاق شامل *', 'wildcard');
   }
   return kpiBox(c.total, 'شهادة منشورة', 'published certificates') +
     kpiBox((c.issuers || []).length, 'جهة إصدار', 'issuers') +
     kpiBox(c.medianDays == null ? null : c.medianDays, 'وسيط العمر بالأيام', 'median lifetime, days') +
-    kpiBox(c.expiring30, 'تنتهي خلال ٣٠ يومًا', 'expiring in 30 days') +
+    kpiBox(c.expiring30, 'تنتهي خلال 30 يومًا', 'expiring in 30 days') +
     kpiBox(c.wildcards, 'بنطاق شامل *', 'wildcard');
 }
 

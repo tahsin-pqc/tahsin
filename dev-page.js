@@ -30,13 +30,13 @@ module.exports = function ({ sec, P, UL, code, B, REPO, fs, cp }) {
 </tbody></table></div>` +
         P('<code dir="ltr">settings</code> يقبل: <code dir="ltr">sources</code> (كل مصدر فيه <code dir="ltr">label</code> و<code dir="ltr">text</code> و<code dir="ltr">life</code> اختياري)، و<code dir="ltr">Y</code> سنوات الهجرة، و<code dir="ltr">Z</code> سنوات حتى يُكسر RSA/ECC، و<code dir="ltr">team</code> حجم الفريق، و<code dir="ltr">rate</code> تكلفة يوم العمل. تفاصيل الحقول في <a href="api.html">صفحة واجهة البرمجة</a>.', '<code dir="ltr">settings</code> accepts: <code dir="ltr">sources</code> (each with <code dir="ltr">label</code>, <code dir="ltr">text</code> and an optional <code dir="ltr">life</code>), <code dir="ltr">Y</code> migration years, <code dir="ltr">Z</code> years until RSA/ECC breaks, <code dir="ltr">team</code> size and <code dir="ltr">rate</code> cost per person-day. Field details are on the <a href="api.html">API page</a>.')),
 
-      sec('example-analyze', 'مثال ١: تحليل CBOM وقراءة النتيجة', 'Example 1: analyze a CBOM and read the result',
+      sec('example-analyze', 'مثال 1: تحليل CBOM وقراءة النتيجة', 'Example 1: analyze a CBOM and read the result',
         P('هذا الملف هو <code dir="ltr">examples/dev/analyze.mjs</code> كما هو في المستودع، والاختبار ينفّذه فعليًا في كل بناء.', 'This is <code dir="ltr">examples/dev/analyze.mjs</code> exactly as it is in the repository; the test suite runs it on every build.') +
         code(fs.readFileSync('examples/dev/analyze.mjs', 'utf8')) +
         P('مخرجات تشغيله الآن:', 'Its output right now:') +
         code(cp.execFileSync('node', ['examples/dev/analyze.mjs'], { encoding: 'utf8' }))),
 
-      sec('example-json', 'مثال ٢: تصدير JSON للوحة تحكم أو CI', 'Example 2: export JSON for a dashboard or CI',
+      sec('example-json', 'مثال 2: تصدير JSON للوحة تحكم أو CI', 'Example 2: export JSON for a dashboard or CI',
         P('الملف <code dir="ltr">examples/dev/json.mjs</code>، ويُشغَّل بنفس الطريقة.', 'The file <code dir="ltr">examples/dev/json.mjs</code>, run the same way.') +
         code(fs.readFileSync('examples/dev/json.mjs', 'utf8'))),
 

@@ -86,7 +86,7 @@ function bodyHtml(boards) {
 </div>
 <div id="err" class="sqlerr" hidden></div>
 <div class="tw ranks" id="out"></div>
-<p class="muted">${B('تُعرض أول ٢٠٠ صف في الصفحة، والتنزيل يحمل كل الصفوف. عدد الصفوف والزمن يظهران بعد كل تنفيذ.', 'The page shows the first 200 rows; the download carries all of them. The row count and the time are shown after every run.')}</p>
+<p class="muted">${B('تُعرض أول 200 صف في الصفحة، والتنزيل يحمل كل الصفوف. عدد الصفوف والزمن يظهران بعد كل تنفيذ.', 'The page shows the first 200 rows; the download carries all of them. The row count and the time are shown after every run.')}</p>
 </section>
 <section class="card" id="tables"><h2>${B('الجداول', 'The tables')}</h2>
 <p class="muted">${B('أربعة جداول، وكلها من ناتج المحرّك: الأصول، وخطة الترحيل، وسيناريوهات موسكا، وصف الملخص الذي تُقرأ منه أرقام اللوحة.', 'Four tables, all from engine output: the assets, the migration plan, the Mosca scenarios, and the summary row the dashboard figures come from.')}</p>

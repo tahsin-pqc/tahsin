@@ -40,7 +40,7 @@ const hero = `<header class="hero"><div class="wrap"><div class="ic" aria-hidden
 <h1>${T('لوحة العرض', 'Presenter dashboard')}</h1>
 <p>${T('تفتح تقارير pqcheck الموقّعة في المتصفح وتعرضها: نافذة التعرّض، النتائج حسب الأولوية والخطورة، السلسلة عبر الزمن، الفرق بين تقريرين، وتقرير للطباعة. لا اتصال بأي خدمة، ولا رفع.', 'Opens signed pqcheck reports in the browser and draws them: the exposure window, findings by priority and severity, the chain over time, the difference between two reports, and a printable report. No service is contacted and nothing is uploaded.')}</p></div></header>`;
 
-const gate = `<section class="card" id="gate"><h2>${T('١ · افتح مجموعة', '1 · Open a set')}</h2>
+const gate = `<section class="card" id="gate"><h2>${T('1 · افتح مجموعة', '1 · Open a set')}</h2>
 <p>${T('اللوحة لا تعمل إلا على ما تفتحه الآن. المجموعة المختومة ملف واحد فيه تقارير موقّعة، مقفول بعبارة مرور لم تُرسل إلى أحد. الحفظ في متصفحك، والفتح من متصفحك.', 'The dashboard only shows what you open now. A sealed set is one file holding signed reports, locked with a passphrase that was never sent anywhere. It is sealed in your browser and opened in your browser.')}</p>
 <div class="p-open">
  <div><h3>${T('مجموعة مختومة', 'Sealed set')}</h3>
@@ -58,10 +58,10 @@ const gate = `<section class="card" id="gate"><h2>${T('١ · افتح مجموع
  </div>
 </div>
 <div class="row"><button class="qb" id="demobtn" type="button">${T('افتح بيانات العرض الصناعية', 'Open the synthetic demo data')}</button></div>
-<p class="p-note">${T('بيانات العرض: أربعة تقارير بنطاقين، موقّعة بمفتاح عرض يأتي مع هذه الصفحة ويستطيع أي أحد توليده. الشارة الخضراء تعني أن الملف يطابق مفتاحه، لا أن مسحًا وقع ولا أن أحدًا يضمن الأرقام. عبارة المرور: ١٢ حرفًا على الأقل، في الخانة أعلاه.', 'Demo data: four reports over two scopes, signed with a demo key that ships with this page and that anyone can regenerate. A green badge means the file matches its key, not that a scan happened or that anyone vouches for the numbers. Passphrase: 12 characters at least, in the field above.')}</p>
+<p class="p-note">${T('بيانات العرض: أربعة تقارير بنطاقين، موقّعة بمفتاح عرض يأتي مع هذه الصفحة ويستطيع أي أحد توليده. الشارة الخضراء تعني أن الملف يطابق مفتاحه، لا أن مسحًا وقع ولا أن أحدًا يضمن الأرقام. عبارة المرور: 12 حرفًا على الأقل، في الخانة أعلاه.', 'Demo data: four reports over two scopes, signed with a demo key that ships with this page and that anyone can regenerate. A green badge means the file matches its key, not that a scan happened or that anyone vouches for the numbers. Passphrase: 12 characters at least, in the field above.')}</p>
 <div id="gmsg" class="msg" hidden></div></section>`;
 
-const dash = `<section class="card" id="dash" hidden><h2>${T('٢ · العرض', '2 · The dashboard')}</h2>
+const dash = `<section class="card" id="dash" hidden><h2>${T('2 · العرض', '2 · The dashboard')}</h2>
 <div class="row"><label class="fl" for="pick" style="margin:0">${T('التقرير', 'Report')}</label><select id="pick" class="in" style="max-width:520px"></select>
 <button class="qb ghost" id="printbtn" type="button">${T('طباعة التقرير', 'Print the report')}</button>
 <button class="qb ghost" id="reset" type="button">${T('أغلق', 'Close')}</button></div>
@@ -75,7 +75,7 @@ const dash = `<section class="card" id="dash" hidden><h2>${T('٢ · العرض',
 <b class="p-h" style="margin-top:18px">${T('الفرق بين تقريرين', 'The difference between two reports')}</b><div id="diff"></div>
 <b class="p-h" style="margin-top:18px">${T('التوقيع والبصمة', 'Signature and fingerprint')}</b><div id="sig"></div>
 </section>
-<section class="card" id="consent"><h2>${T('٣ · لوحة الموافقة', '3 · Consent panel')}</h2>
+<section class="card" id="consent"><h2>${T('3 · لوحة الموافقة', '3 · Consent panel')}</h2>
 <p>${T('تُسأل عن اسم الشخص وبريده فقط؛ التاريخ تلقائي. السجل يبقى في الملف المختوم الذي تنزّله، ولا يُرسل إلى أي جهة. ليس سجلًا قانونيًا ولا إقرارًا نيابة عن أحد.', 'It asks only for the person\'s name and email; the date is automatic. The record stays in the sealed file you download and is not sent anywhere. It is not a legal record and it is not a statement made on anyone\'s behalf.')}</p>
 <div class="p-seal"><div><label class="fl" for="cname">${T('اسم الشخص', 'Person\'s name')}</label><input id="cname" class="in" type="text" autocomplete="off"></div>
 <div><label class="fl" for="cemail">${T('بريده', 'Their email')}</label><input id="cemail" class="in" type="email" autocomplete="off" dir="ltr"></div></div>
@@ -84,8 +84,8 @@ const dash = `<section class="card" id="dash" hidden><h2>${T('٢ · العرض',
 <ul id="clist" class="p-list"></ul>
 <p class="p-note">${T('قبل عرض نتائج جهة خارجية: استخدم بيانات صناعية أو نطاقات تملكها. هذه الصفحة لا تمنعك من عرض ما شئت، لكن ما تعرضه يظل مسؤوليتك.', 'Before showing a third party\'s results: use synthetic data or domains you own. This page does not stop you showing anything, but what you show stays your responsibility.')}</p>
 </section>
-<section class="card" id="sealcard"><h2>${T('٤ · اختم واحفظ', '4 · Seal and save')}</h2>
-<p>${T('الختم في متصفحك: PBKDF2-SHA-256 بـ ٦٠٠٠٠٠ دورة، ثم AES-GCM-256. يحمي الملف الذي تحفظه. لا يحمي الصفحة نفسها، ولا بيانات العرض المدمجة في كودها، ولا جهازًا مخترقًا، ولا يستطيع أحد استعادة عبارة المرور.', 'Sealing happens in your browser: PBKDF2-SHA-256 at 600,000 iterations, then AES-GCM-256. It protects the file you keep. It does not protect the page itself, the demo data built into its code, or a compromised device, and nobody can recover the passphrase.')}</p>
+<section class="card" id="sealcard"><h2>${T('4 · اختم واحفظ', '4 · Seal and save')}</h2>
+<p>${T('الختم في متصفحك: PBKDF2-SHA-256 بـ 600000 دورة، ثم AES-GCM-256. يحمي الملف الذي تحفظه. لا يحمي الصفحة نفسها، ولا بيانات العرض المدمجة في كودها، ولا جهازًا مخترقًا، ولا يستطيع أحد استعادة عبارة المرور.', 'Sealing happens in your browser: PBKDF2-SHA-256 at 600,000 iterations, then AES-GCM-256. It protects the file you keep. It does not protect the page itself, the demo data built into its code, or a compromised device, and nobody can recover the passphrase.')}</p>
 <div class="p-seal"><div><label class="fl" for="spass">${T('عبارة المرور', 'Passphrase')}</label><input id="spass" class="in" type="password" autocomplete="new-password"></div>
 <div><label class="fl" for="spass2">${T('أعد كتابتها', 'Type it again')}</label><input id="spass2" class="in" type="password" autocomplete="new-password"></div></div>
 <div class="row"><button class="qb" id="sealbtn" type="button">${T('اختم ونزّل', 'Seal and download')}</button></div>
@@ -102,7 +102,7 @@ const limits = `<section class="card" id="limits"><h2>${T('ما تفعله هذ�
 </ul></section>`;
 
 const page = head + hero + `<div class="wrap layout"><aside class="toc"><b>${T('في هذه الصفحة', 'On this page')}</b>
-<a href="#gate">${T('١ · افتح مجموعة', '1 · Open a set')}</a><a href="#dash">${T('٢ · العرض', '2 · The dashboard')}</a><a href="#consent">${T('٣ · الموافقة', '3 · Consent')}</a><a href="#sealcard">${T('٤ · اختم', '4 · Seal')}</a><a href="#limits">${T('الحدود', 'Limits')}</a></aside>
+<a href="#gate">${T('1 · افتح مجموعة', '1 · Open a set')}</a><a href="#dash">${T('2 · العرض', '2 · The dashboard')}</a><a href="#consent">${T('3 · الموافقة', '3 · Consent')}</a><a href="#sealcard">${T('4 · اختم', '4 · Seal')}</a><a href="#limits">${T('الحدود', 'Limits')}</a></aside>
 <main id="main">${gate}${dash}${limits}</main></div>` + footerHtml('presenter.html') +
   `<div id="printsheet"></div>` +
   `<script type="application/json" id="present-demo">${demoInline}</script>` +
