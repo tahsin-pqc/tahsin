@@ -10,7 +10,10 @@
 //
 // worker/handshake.js carries a byte-identical copy of the block between the two GUARD markers, because a
 // Worker pasted into the Cloudflare dashboard cannot import this file. tests/ssrf-guard.test.js fails if the
-// two copies drift apart.
+// two copies drift apart. The block is written to stand alone: it needs no import, so the same text runs in
+// Node and in a Worker. resolvePublic() sits outside the markers because it needs node:dns, which a Worker
+// does not have; that is the one thing the Worker copy cannot do, and worker/handshake.js says so where it
+// uses the rule.
 'use strict';
 const dns = require('node:dns');
 const net = require('node:net');
@@ -69,10 +72,21 @@ function parseV6(input) {
   return head.concat(new Array(fill).fill(0), tail);
 }
 
+// Address family without an import: net.isIP when the runtime has node:net (Node does), the two parsers
+// below when it does not (a Cloudflare Worker pasting this block has no node:net). The fallback is strict
+// about leading zeros, so both paths agree that 01.2.3.4 is not an address rather than reading it as 1.2.3.4.
+function isIp(value) {
+  const s = String(value);
+  if (typeof net !== 'undefined' && net && typeof net.isIP === 'function') return net.isIP(s);
+  const v4 = parseV4(s);
+  if (v4 !== null && s.split('.').every((p) => String(Number(p)) === p)) return 4;
+  return parseV6(s) ? 6 : 0;
+}
+
 // { ok: true } only for a global unicast address this service may connect to. Anything it cannot parse,
 // and every form it does not recognise as public, is refused.
 function classifyIp(ip) {
-  const kind = net.isIP(String(ip));
+  const kind = isIp(ip);
   if (kind === 4) {
     const n = parseV4(ip);
     if (n === null) return { ok: false, reason: 'unparseable address' };
@@ -98,6 +112,8 @@ function classifyIp(ip) {
   return { ok: false, reason: 'not an IP address' };
 }
 
+// GUARD-END
+
 // Resolve a name once and accept it only if every answer is public. One private answer among public ones
 // is refused, not filtered: which answer the OS would pick is exactly what a rebinding attacker controls.
 async function resolvePublic(host, opts = {}) {
@@ -122,6 +138,4 @@ async function resolvePublic(host, opts = {}) {
   }
   return { ok: true, address: answers[0].address, family: answers[0].family };
 }
-// GUARD-END
-
 module.exports = { classifyIp, resolvePublic, parseV4, parseV6 };

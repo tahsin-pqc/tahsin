@@ -93,6 +93,112 @@ function isDnsName(value) {
   return true;
 }
 
+// The destination guard, byte-identical to the block between the same markers in
+// worker/vercel/api/_ssrf.js. That file's handshake function is the one that resolves a name, checks every
+// answer and connects to the address it checked; a Worker cannot: node:dns is not there, and connect()
+// resolves the name inside the runtime without handing back the address it used. So this copy runs the
+// same rule on the one thing a Worker can see, a literal host, and the name rule above is what bounds a
+// name. Saying that here is the point of copying the rule rather than writing a weaker second version:
+// a reader can compare the two and see the same text, and this note is where they see the difference.
+//
+// tests/ssrf-guard.test.js fails if this block and the Vercel one stop being identical.
+
+// GUARD-BEGIN
+const BLOCKED_V4 = [
+  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
+  ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.88.99.0', 24], ['192.168.0.0', 16],
+  ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4],
+];
+// Cloud metadata services. Most sit inside a range blocked above; 168.63.129.16 (Azure) is a public
+// address and is only caught here.
+const METADATA_V4 = ['169.254.169.254', '169.254.170.2', '169.254.169.123', '100.100.100.200', '192.0.0.192', '168.63.129.16'];
+
+function parseV4(s) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(s));
+  if (!m) return null;
+  let n = 0;
+  for (let i = 1; i <= 4; i += 1) {
+    const part = Number(m[i]);
+    if (part > 255) return null;
+    n = n * 256 + part;
+  }
+  return n;
+}
+
+function parseV6(input) {
+  const s = String(input).toLowerCase();
+  if (!/^[0-9a-f:.]+$/.test(s)) return null; // no zone id, no brackets, nothing unexpected
+  const halves = s.split('::');
+  if (halves.length > 2 || (halves.length === 2 && halves[0].includes('.'))) return null;
+  const groups = (part) => {
+    if (part === '') return [];
+    const pieces = part.split(':');
+    const out = [];
+    for (let i = 0; i < pieces.length; i += 1) {
+      const x = pieces[i];
+      if (x.includes('.')) {
+        const v = i === pieces.length - 1 ? parseV4(x) : null;
+        if (v === null) return null;
+        out.push(Math.floor(v / 65536), v % 65536);
+      } else {
+        if (!/^[0-9a-f]{1,4}$/.test(x)) return null;
+        out.push(parseInt(x, 16));
+      }
+    }
+    return out;
+  };
+  const head = groups(halves[0]);
+  if (!head) return null;
+  if (halves.length === 1) return head.length === 8 ? head : null;
+  const tail = groups(halves[1]);
+  if (!tail) return null;
+  const fill = 8 - head.length - tail.length;
+  if (fill < 1) return null;
+  return head.concat(new Array(fill).fill(0), tail);
+}
+
+// Address family without an import: net.isIP when the runtime has node:net (Node does), the two parsers
+// below when it does not (a Cloudflare Worker pasting this block has no node:net). The fallback is strict
+// about leading zeros, so both paths agree that 01.2.3.4 is not an address rather than reading it as 1.2.3.4.
+function isIp(value) {
+  const s = String(value);
+  if (typeof net !== 'undefined' && net && typeof net.isIP === 'function') return net.isIP(s);
+  const v4 = parseV4(s);
+  if (v4 !== null && s.split('.').every((p) => String(Number(p)) === p)) return 4;
+  return parseV6(s) ? 6 : 0;
+}
+
+// { ok: true } only for a global unicast address this service may connect to. Anything it cannot parse,
+// and every form it does not recognise as public, is refused.
+function classifyIp(ip) {
+  const kind = isIp(ip);
+  if (kind === 4) {
+    const n = parseV4(ip);
+    if (n === null) return { ok: false, reason: 'unparseable address' };
+    if (METADATA_V4.includes(String(ip))) return { ok: false, reason: 'cloud metadata address' };
+    for (const [base, bits] of BLOCKED_V4) {
+      const size = 2 ** (32 - bits);
+      if (Math.floor(n / size) === Math.floor(parseV4(base) / size)) return { ok: false, reason: 'non-public IPv4 range ' + base + '/' + bits };
+    }
+    return { ok: true };
+  }
+  if (kind === 6) {
+    const g = parseV6(ip);
+    if (!g) return { ok: false, reason: 'unparseable address' };
+    // Allow-list: global unicast 2000::/3 only. That alone refuses ::, ::1, ::ffff:0:0/96 (IPv4-mapped),
+    // 64:ff9b::/96 (NAT64), fc00::/7 (unique local, includes fd00:ec2::254), fe80::/10 and ff00::/8.
+    if ((g[0] & 0xe000) !== 0x2000) return { ok: false, reason: 'non-public IPv6 range' };
+    if (g[0] === 0x2001 && g[1] < 0x200) return { ok: false, reason: 'IPv6 special-purpose range 2001::/23' }; // Teredo, benchmarking, ORCHID
+    if (g[0] === 0x2001 && g[1] === 0x0db8) return { ok: false, reason: 'IPv6 documentation range' };
+    if (g[0] === 0x2002) return { ok: false, reason: 'IPv6 6to4 range' }; // embeds an IPv4 address we would have to trust
+    if (g[0] === 0x3fff && g[1] < 0x1000) return { ok: false, reason: 'IPv6 documentation range' };
+    return { ok: true };
+  }
+  return { ok: false, reason: 'not an IP address' };
+}
+
+// GUARD-END
+
 function chainOf(socket) {
   const out = [];
   let cert;
@@ -230,6 +336,13 @@ export default {
     }
 
     const host = (url.searchParams.get('host') || '').trim().toLowerCase().replace(/\.$/, '');
+    // The address rule, applied to what this runtime can see. A name is refused only when it is written as
+    // a non-public address; a name that resolves to one is not caught here, and the comment above the copy
+    // says why. No parameter, no other port, nothing to configure.
+    const literal = classifyIp(host);
+    if (!literal.ok && literal.reason !== 'not an IP address') {
+      return json({ error: 'host is not a public address', detail: literal.reason }, 400);
+    }
     if (!isDnsName(host)) {
       return json({ error: 'host must be a DNS name, for example example.com; no scheme, port, path, IP address or reserved name' }, 400);
     }
