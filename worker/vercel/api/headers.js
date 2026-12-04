@@ -79,6 +79,28 @@ function pickHeaders(h) {
   return out;
 }
 
+// Every header that actually came back, so "none of the security ones" is a finding a reader can verify,
+// not an empty list that could also mean a failed read. set-cookie keeps its name and flags; the value is
+// redacted because it is a session secret that belongs to nobody reading this.
+function rawHeaders(h) {
+  const out = {};
+  for (const [k, v] of Object.entries(h)) {
+    if (k === 'set-cookie' && Array.isArray(v)) {
+      out[k] = v.map((c) => {
+        const parts = String(c).split(';');
+        const first = parts[0] || '';
+        const eq = first.indexOf('=');
+        const name = (eq === -1 ? first : first.slice(0, eq)).trim();
+        const flags = parts.slice(1).map((p) => p.trim()).filter(Boolean);
+        return name + '=<redacted>' + (flags.length ? '; ' + flags.join('; ') : '');
+      });
+    } else {
+      out[k] = Array.isArray(v) ? v.join(', ') : String(v);
+    }
+  }
+  return out;
+}
+
 // One HTTPS GET to "/" with the certificate chain read off the same socket. No body is kept.
 function fetchOnce(host, servername) {
   return new Promise((resolve) => {
@@ -113,6 +135,7 @@ function fetchOnce(host, servername) {
           status: res.statusCode,
           location: res.headers.location || null,
           headers: pickHeaders(res.headers),
+          raw_headers: rawHeaders(res.headers),
           tls: { protocol, cipher, authorized, authorization_error, certificate_chain: chain },
         });
         try { res.destroy(); } catch { /* already gone */ }
@@ -173,11 +196,12 @@ async function probeHost(host) {
     downgrades_to_http: downgrade,
     stopped_because: stopped,
     headers: last && last.headers ? last.headers : {},
+    raw_headers: last && last.raw_headers ? last.raw_headers : {},
     hsts: parseHsts(last && last.headers ? last.headers['strict-transport-security'] : null),
     tls: last && last.tls ? last.tls : null,
     note:
       'Recorded by this function from the hosting edge: an external observation of what any visitor can see, not privileged access, not a statement by the domain\'s owner, and Tahsin does not verify it. ' +
-      'It is one GET to "/" on port 443 per hop, the request a browser makes; it says nothing about any other port and probes no file. Absent headers are reported as absent, which is a finding, not a pass.',
+      'It is one GET to "/" on port 443 per hop, the request a browser makes; it says nothing about any other port and probes no file. Absent headers are reported as absent, which is a finding, not a pass, and raw_headers carries every header that actually came back - set-cookie with its value redacted - so an empty interpreted view is the true answer, not a failed read.',
   };
 }
 
@@ -218,4 +242,4 @@ module.exports = async (req, res) => {
   return send(200, { ...body, rate_limit_remaining: limit.remaining });
 };
 
-module.exports.__internals = { parseHsts, isDnsName, probeHost };
+module.exports.__internals = { parseHsts, isDnsName, probeHost, rawHeaders };

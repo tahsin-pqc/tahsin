@@ -28,6 +28,7 @@ function section(sec, P) {
 .edgesum span{font-size:14px;word-break:break-word}
 .edgepanel{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:rgba(255,255,255,.03)}
 .edgepanel h3{margin:0 0 8px;font-size:15px}
+.edgepanel h4{margin:12px 0 4px;font-size:13px;opacity:.85}
 .edgerow{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px}
 .edgerow:last-child{border-bottom:0}
 .edgerow code{font-size:12px;word-break:break-all}
@@ -77,6 +78,9 @@ var T={
  fp:{ar:'البصمة',en:'Fingerprint'},san:{ar:'الأسماء البديلة',en:'SANs'},soon:{ar:'قريبة الانتهاء',en:'expiring soon'},
  hdr:{ar:'الرؤوس الأمنية',en:'Security headers'},present:{ar:'موجود',en:'present'},absent:{ar:'غائب',en:'absent'},weak:{ar:'ضعيف',en:'weak'},
  absentnote:{ar:'غياب الرأس نتيجة تُذكر، لا نجاح.',en:'An absent header is a finding, not a pass.'},
+ nonefour:{ar:'لم يُرجع الخادم أيًّا من الرؤوس الأربعة الأهم: HSTS وCSP وX-Frame-Options وX-Content-Type-Options. هذه حقيقة مسجَّلة من الرد نفسه، لا عطل في القراءة: كل الرؤوس التي وردت مدوَّنة أدناه.',en:'The server returned none of the four headers that matter most: HSTS, CSP, X-Frame-Options and X-Content-Type-Options. That is a recorded fact from the reply itself, not a reading failure: every header that came back is written below.'},
+ rawhdr:{ar:'كل الرؤوس التي وردت (قِيَم الكوكيز ممسوحة)',en:'Every header that came back (cookie values wiped)'},
+ noraw:{ar:'لم يصل أي رأس إطلاقًا.',en:'No header came back at all.'},
  hsts:{ar:'HSTS',en:'HSTS'},maxage:{ar:'max-age',en:'max-age'},subd:{ar:'يشمل النطاقات الفرعية',en:'includeSubDomains'},prel:{ar:'preload',en:'preload'},
  redir:{ar:'إعادة التوجيه',en:'Redirects'},hops:{ar:'القفزات',en:'Hops'},down:{ar:'تنزل إلى http غير المشفّر',en:'Downgrades to plain http'},
  nodown:{ar:'لا نزول إلى http',en:'No downgrade to http'},stoph:{ar:'توقفت لأن',en:'Stopped because'},nored:{ar:'لا إعادة توجيه: الطلب الأول هو الوجهة.',en:'No redirect: the first request is the destination.'},
@@ -157,7 +161,13 @@ function render(hs,hd,hostName){
    row(hp,r[1],val||'-',state,cls);
   });
   if(hd.hsts)hp.appendChild(el('p',t('hsts')+': '+t('maxage')+' '+String(hd.hsts.max_age)+' - '+t('subd')+': '+(hd.hsts.include_subdomains?'yes':'no')+' - '+t('prel')+': '+(hd.hsts.preload?'yes':'no'),'mut'));
+  var FOUR=['strict-transport-security','content-security-policy','x-frame-options','x-content-type-options'];
+  if(FOUR.every(function(k){return !h[k];}))hp.appendChild(el('p',t('nonefour'),'bad'));
   hp.appendChild(el('p',t('absentnote'),'mut'));
+  var raw=hd.raw_headers||{},names=Object.keys(raw);
+  hp.appendChild(el('h4',t('rawhdr')));
+  if(names.length)names.forEach(function(k){row(hp,k,raw[k],null,'mut');});
+  else hp.appendChild(el('p',t('noraw'),'mut'));
  } else hp.appendChild(el('p','-','mut'));
  out.appendChild(hp);
 

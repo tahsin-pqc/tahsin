@@ -47,8 +47,11 @@ test('the dashboard writes only text, sends nothing before the press, and fills 
   const hd = { observation: 'external', host: 'www.example.com', final_status: 200, final_url: 'https://www.example.com/', redirect_count: 1, downgrades_to_http: false,
     redirects: [{ url: 'https://example.com/', scheme: 'https', status: 301 }, { url: 'https://www.example.com/', scheme: 'https', status: 200 }],
     headers: { 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'content-security-policy': "default-src 'self'", 'x-frame-options': 'DENY' },
-    hsts: { max_age: 31536000, include_subdomains: true, preload: false }, tls: { protocol: 'TLSv1.3', authorized: true } };
-  const fetchStub = (u) => { calls.push(u); const body = u.indexOf('/api/headers') >= 0 ? hd : hs; return Promise.resolve({ status: 200, json: () => Promise.resolve(body) }); };
+    hsts: { max_age: 31536000, include_subdomains: true, preload: false }, tls: { protocol: 'TLSv1.3', authorized: true },
+    raw_headers: { 'strict-transport-security': 'max-age=31536000; includeSubDomains', server: 'cloudflare', 'set-cookie': ['SID=<redacted>; HttpOnly'] } };
+  const hd2 = Object.assign({}, hd, { headers: {}, hsts: null, raw_headers: { server: 'cloudflare' } });
+  let round = 0;
+  const fetchStub = (u) => { calls.push(u); const body = u.indexOf('/api/headers') >= 0 ? (round === 0 ? hd : hd2) : hs; return Promise.resolve({ status: 200, json: () => Promise.resolve(body) }); };
   vm.runInNewContext(edge.script, { document: doc, fetch: fetchStub, AbortController, setTimeout, clearTimeout, encodeURIComponent, JSON, String, Date, isNaN, Math });
   assert.equal(calls.length, 0, 'no request before the button is pressed');
 
@@ -62,8 +65,15 @@ test('the dashboard writes only text, sends nothing before the press, and fills 
   await new Promise((r) => setTimeout(r, 30));
   const text = flat(els.edgeout);
   for (const needle of ['Summary', 'www.example.com', 'TLS', 'TLSv1.3', 'TLS_AES_256_GCM_SHA384', 'not testable here', 'Certificate chain', 'Fingerprint', 'expiring soon',
-    'Security headers', 'HSTS', 'includeSubDomains', 'absent', 'Redirects', 'Hops', 'No downgrade to http', 'port scanning', 'external observation']) {
+    'Security headers', 'HSTS', 'includeSubDomains', 'absent', 'Redirects', 'Hops', 'No downgrade to http', 'port scanning', 'external observation',
+    'Every header that came back', 'SID=<redacted>', 'cloudflare']) {
     assert.ok(text.includes(needle), 'dashboard is missing: ' + needle);
   }
   assert.ok(text.includes('<img src=x onerror=alert(1)>'), 'the outside value is shown as text, not parsed');
+
+  round = 1; els.edgego.listeners.click();
+  await new Promise((r) => setTimeout(r, 30));
+  const text2 = flat(els.edgeout);
+  assert.ok(text2.includes('none of the four headers that matter most'), 'an empty security view says so plainly');
+  assert.ok(text2.includes('cloudflare'), 'the raw reply proves the read worked');
 });

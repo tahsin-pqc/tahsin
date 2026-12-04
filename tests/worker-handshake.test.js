@@ -134,7 +134,7 @@ test('headers function: 443 and "/" only, bounded redirects, a downgrade is the 
     const req = new EventEmitter();
     req.end = () => setTimeout(() => {
       const res = new EventEmitter();
-      res.statusCode = 301; res.headers = { location: 'http://' + o.host + '/x', 'strict-transport-security': 'max-age=31536000; includeSubDomains; preload', server: 'nginx/1.2.3' };
+      res.statusCode = 301; res.headers = { location: 'http://' + o.host + '/x', 'strict-transport-security': 'max-age=31536000; includeSubDomains; preload', server: 'nginx/1.2.3', 'set-cookie': ['SESSION=abc123secret; HttpOnly; Secure'] };
       res.socket = { getProtocol: () => 'TLSv1.3', getCipher: () => ({ name: 'TLS_AES_128_GCM_SHA256' }), authorized: true, getPeerCertificate: () => ({ subject: { CN: 'x' }, issuer: { CN: 'y' }, valid_to: 'z', fingerprint256: 'f' }) };
       res.destroy = () => {};
       cb(res);
@@ -155,6 +155,9 @@ test('headers function: 443 and "/" only, bounded redirects, a downgrade is the 
     assert.equal(j.hsts.max_age, 31536000); assert.equal(j.hsts.include_subdomains, true); assert.equal(j.hsts.preload, true);
     assert.equal(j.headers.server, 'nginx/1.2.3');
     assert.equal(j.headers['content-security-policy'], undefined, 'an absent header stays absent');
+    assert.equal(j.raw_headers.server, 'nginx/1.2.3', 'every header that came back is echoed');
+    assert.equal(j.raw_headers['set-cookie'][0], 'SESSION=<redacted>; HttpOnly; Secure', 'a cookie keeps its name and flags, never its value');
+    assert.ok(!JSON.stringify(j.raw_headers).includes('abc123secret'), 'no cookie value anywhere in the answer');
     assert.equal(j.observation, 'external');
     assert.equal(j.tls.protocol, 'TLSv1.3');
 
