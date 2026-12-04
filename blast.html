@@ -1,0 +1,524 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Ft6M7Lm/QE/tHAP36xT8vCSMfF/UY7R3olxkatrGRsM=' 'sha256-9Mc1jwjlBbqlU7brHizcV5mq3R+JLxj4P/Fp832fIaw=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha384-EmnSUsleNDDDOJxi+Ew5upDrrNTpngOUqNa2Mc71gjgdZGCiE8LbWU66YwvH87DD' 'sha384-Yo8PpLFPNMvpu0Yl1hWPiy7I5G46sCyy8SzWRp47QXpe20gIijE4ZD9yXFf3RpsS' 'sha384-OzgBMcYR/dwE/Rdg+SPpoftV8HMftZmUokxNZrsKXD24IK7qgKAH5rJnMiO6Hiz5' 'sha384-kaGRZ1CpFUWkIKDvOOfFcJaf5DokxTrT4cqWdxa6RqJNP8gMn4YoZNz6Q2kFwZLg' 'sha384-cOWOkJ84u1aA9fvo+t9UDwO7ehfcjI2KNTGSKgGto3a8Z9qhbUJYIHsDhM7iYO06' 'sha384-HOsAMHf70vCABxecf/XDVyPIGZJnaVLTH8Gu1X+a05A2X4HCIlGxAoL1zpCcq4qO' 'sha384-DBtjhg1aZix9ujUOSP1cYk44GyiVgyQ6Omkz0doHATRs4AUE10UQ78oOAZqFr12m' 'sha384-ClwXaD1yETNBpW4BH4e8T2guJHFPofsj8wn40iMojtGxRAu3QgLvQFCx3rztXJGV' 'sha384-KenYsX0A8crFCZ2t9bgLozNIi+0d3EUX3DpjYy9WSDEeUu0x/1wGB35emulUiHa+' 'sha384-cQlcScTyC+lwxKOJitWEIuSPnCO4M+ZdWt5A0oxa+yGl3HxfMu/nqPLM8FkMzV+l' 'sha384-XyYieMH6JQ4igiHXLp8luFcWomZMTVGuBuQXxU7/dn59/7AWDH2SsOwvcCIfV4nD' 'sha384-xs5+ZTeszCyOYyGq2GL1QCqAIvuN+qNQlTz/zbfgplMj8D+OGg3bD+ciqdOIDFVS' 'sha384-CxIebCI0MkmXCqN1dil160T594ZKP0sgeddCCegHR7yzi9xabRd8p3hxkzQa4Nrx' 'sha384-3pahCiZS7VUbFPingpBFpSYyOshGFsf+UFWC72ZF5lUPmLY8SPiWC/cZYgkC4RwP' 'sha384-s2EgArmnaVSG6fMPEKrH8tUidYTjuuHhzKrWzYzd86xhDtAvUiTJGFD5LS1qf3Rr' 'sha384-g+jBiK5ubSKJmwBIyTJ0xWrrsGN89dd6w8GI4HI/PR1knPUhF2sHQswTWnULrd+M' 'sha384-c4ngIMcpjQsGzYQr8WHX+sO0VNkYwpvcAVfMAH5+Pd8OVBCz8Fozuvmz5L/XlHrX' 'sha384-MzWeM+uWmhwmYaYXuRrQ/eOwn9eR5ksnB3MrY9uBU6yfpG1+tIS7/ZFJEAVEhHw8'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>نطاق التأثير | تحصين</title><script>/* tahsin-i18n-runtime */
+/* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
+   every page at build time, so the CSP script hash covers it like every other inline block.
+   No library, no build step in the browser, no network beyond this site's own i18n/*.json files,
+   no tracking. The choice persists in localStorage under 'tahsin.lang' (the key the site already used).
+   Default language is Arabic: the pages ship with Arabic inline, so for Arabic nothing is fetched
+   and nothing flashes. */
+(function () {
+  var STORE = 'tahsin.lang', DEF = 'ar';
+  // Right-to-left languages the layer knows about. A language file can override this in its meta.dir.
+  var RTL = { ar: 1, he: 1, fa: 1, ur: 1 };
+  var FALLBACK = { languages: [
+    { code: 'ar', name: 'عربي', dir: 'rtl', locale: 'ar-u-nu-latn' },
+    { code: 'en', name: 'English', dir: 'ltr', locale: 'en' }
+  ] };
+  var cur = DEF, dicts = {}, manifest = null, pending = {}, pseudo = false;
+  var doc = document, de = doc.documentElement;
+  try { var v = localStorage.getItem(STORE); if (v && /^[a-z]{2,3}(-[a-zA-Z0-9]+)?$/i.test(v)) cur = v; } catch (e) {}
+  try { pseudo = /[?&]pseudo=1(?![0-9])/.test(location.search); } catch (e) {}
+
+  function meta(code) {
+    var l = (manifest || FALLBACK).languages;
+    for (var i = 0; i < l.length; i++) if (l[i].code === code) return l[i];
+    return null;
+  }
+  function dirFor(code) { var m = meta(code); return (m && m.dir) || (RTL[code] ? 'rtl' : 'ltr'); }
+  function localeFor(code) { var m = meta(code); return (m && m.locale) || code; }
+
+  // Set the document language and direction as early as possible so the first paint already
+  // flows the right way. body.dataset.lang drives the font and visibility rules in the CSS.
+  de.lang = cur; de.dir = dirFor(cur);
+
+  // Pseudo-localization for layout testing: ?pseudo=1 accents Latin letters and pads strings by
+  // roughly a third, the expansion German or Finnish typically need. Never a shipped language.
+  var PSEUDO_MAP = { a: 'à', e: 'ë', i: 'ï', o: 'ö', u: 'ü', A: 'À', E: 'Ë', I: 'Ï', O: 'Ö', U: 'Ü', c: 'ç', n: 'ñ', C: 'Ç', N: 'Ñ', s: 'š', S: 'Š', y: 'ÿ', Y: 'Ÿ' };
+  function pseudoText(s) {
+    return '⟦' + s.replace(/[aeiouAEIOUcnCNsSyY]/g, function (ch) { return PSEUDO_MAP[ch]; }) + '⟧' + ' ‾'.repeat(Math.max(1, Math.min(10, Math.round(s.length / 14))));
+  }
+  function pseudoHtml(s) {
+    return s.split(/(<[^>]+>)/g).map(function (p, i) { return i % 2 ? p : pseudoText(p); }).join('');
+  }
+
+  function getJSON(url) {
+    if (pending[url]) return pending[url];
+    pending[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ': ' + r.status); return r.json(); });
+    return pending[url];
+  }
+  function dict(code) {
+    if (dicts[code]) return Promise.resolve(dicts[code]);
+    return getJSON('i18n/' + code + '.json').then(function (j) {
+      dicts[code] = (j && j.strings) || {};
+      if (j && j.meta) {
+        var l = (manifest || FALLBACK).languages;
+        for (var i = 0; i < l.length; i++) if (l[i].code === code) { l[i] = j.meta; break; }
+      }
+      return dicts[code];
+    });
+  }
+  // A key missing from the active language falls back to English, then to the Arabic the page
+  // shipped with. A translator can therefore ship a partial file and nothing renders blank.
+  function lookup(k, done) {
+    var d = dicts[cur];
+    if (d && d[k] != null) return done(d[k]);
+    if (cur === 'en' || cur === DEF) return done(null);
+    dict('en').then(function (en) { done(en[k] != null ? en[k] : null); }, function () { done(null); });
+  }
+
+  function fmtNum(n, o) { try { return new Intl.NumberFormat(localeFor(cur), o).format(n); } catch (e) { return String(n); } }
+  function fmtPct(x, o) { try { return new Intl.NumberFormat(localeFor(cur), Object.assign({ style: 'percent' }, o)).format(x); } catch (e) { return String(x); } }
+  function fmtDate(iso, o) {
+    try { return new Intl.DateTimeFormat(localeFor(cur), Object.assign({ dateStyle: 'long' }, o)).format(new Date(iso)); } catch (e) { return String(iso); }
+  }
+
+  function applyEl(el) {
+    var k = el.getAttribute('data-i18n');
+    if (k) lookup(k, function (v) {
+      if (v == null) return;
+      replaced = true;
+      // The build leaves the old language class on the element so the page works without JavaScript;
+      // once dictionary text is in place the class would only fight the CSS, so it goes.
+      if (el.classList) { el.classList.remove('ar'); el.classList.remove('en'); }
+      if (pseudo) v = pseudoHtml(v);
+      if (el.tagName === 'TITLE') el.textContent = v.replace(/<[^>]+>/g, '');
+      else { el.innerHTML = v; if (v.indexOf('data-i18n') > -1) apply(el); }
+    });
+    k = el.getAttribute('data-i18n-ph');
+    if (k) lookup(k, function (v) { if (v != null) el.setAttribute('placeholder', pseudo ? pseudoText(v.replace(/<[^>]+>/g, '')) : v.replace(/<[^>]+>/g, '')); });
+    k = el.getAttribute('data-i18n-tip');
+    if (k) lookup(k, function (v) {
+      if (v == null) return;
+      v = v.replace(/<[^>]+>/g, '');
+      if (pseudo) v = pseudoText(v);
+      el.setAttribute('aria-label', v); el.setAttribute('data-tip', v);
+    });
+    if (el.hasAttribute('data-num')) el.textContent = fmtNum(parseFloat(el.getAttribute('data-num')));
+    if (el.hasAttribute('data-pct')) el.textContent = fmtPct(parseFloat(el.getAttribute('data-pct')));
+    if (el.hasAttribute('data-date')) { var iso = el.getAttribute('data-date'); el.setAttribute('datetime', iso); el.textContent = fmtDate(iso); }
+  }
+  function apply(root) {
+    root = root || doc;
+    var els = root.querySelectorAll('[data-i18n],[data-i18n-ph],[data-i18n-tip],[data-num],[data-pct],[data-date]');
+    for (var i = 0; i < els.length; i++) applyEl(els[i]);
+  }
+
+  function setTitle() {
+    var b = doc.body;
+    if (!b || !b.getAttribute) return;
+    // The title is a string like any other: it lives in the language file under the key the build
+    // put on <body data-i18n-title>. data-t-ar / data-t-en stay as the no-JavaScript default.
+    var k = b.getAttribute('data-i18n-title');
+    if (k) { lookup(k, function (v) { if (v != null) doc.title = pseudo ? pseudoText(v.replace(/<[^>]+>/g, '')) : v.replace(/<[^>]+>/g, ''); }); return; }
+    var t = b.getAttribute('data-t-' + cur) || b.getAttribute('data-t-en') || b.getAttribute('data-t-ar');
+    if (t) doc.title = pseudo ? pseudoText(t) : t;
+  }
+
+  function buildSwitcher() {
+    var box = doc.getElementById('langs');
+    if (!box) return;
+    box.textContent = '';
+    // A language file marked "test": true is machinery proof, not shipped translation: it stays out
+    // of the menu unless the page is opened with ?testlang=1, or it is the language already chosen.
+    var allowTest = /[?&]testlang=1/.test(location.search);
+    (manifest || FALLBACK).languages.forEach(function (l) {
+      if (l.test && !allowTest && l.code !== cur) return;
+      var b = doc.createElement('button');
+      b.type = 'button'; b.className = 'lsw'; b.textContent = l.name; b.setAttribute('dir', 'auto');
+      b.setAttribute('lang', l.code);
+      b.setAttribute('aria-pressed', l.code === cur ? 'true' : 'false');
+      if (l.code === cur) b.classList.add('on');
+      b.addEventListener('click', function () { setLang(l.code); });
+      box.appendChild(b);
+    });
+  }
+
+  function present() {
+    de.lang = cur; de.dir = dirFor(cur);
+    if (doc.body) doc.body.dataset.lang = cur;
+    apply(doc); setTitle(); buildSwitcher();
+    de.classList.remove('iw');
+    try { window.dispatchEvent(new CustomEvent('tahsin:lang', { detail: { lang: cur, dir: dirFor(cur) } })); } catch (e) {}
+  }
+
+  var replaced = false; // true once dictionary text has been written into the page
+  function setLang(code, save) {
+    if (save !== false) try { localStorage.setItem(STORE, code); } catch (e) {}
+    cur = code;
+    de.lang = cur; de.dir = dirFor(cur);
+    // Back to Arabic before anything was swapped in: the page still holds its shipped Arabic.
+    if (cur === DEF && !pseudo && !replaced) { present(); return; }
+    dict(cur).then(present, function () { cur = DEF; present(); });
+  }
+
+  // Hide keyed text only while a non-default language is on its way, so a visitor never watches
+  // Arabic swap out from under them. The safety timer always reveals the page again.
+  if (cur !== DEF || pseudo) {
+    de.classList.add('iw');
+    var st = doc.createElement('style');
+    st.textContent = 'html.iw [data-i18n],html.iw [data-i18n-ph],html.iw [data-i18n-tip]{visibility:hidden}';
+    (doc.head || de).appendChild(st);
+    setTimeout(function () { de.classList.remove('iw'); }, 1500);
+  }
+
+  function init() {
+    getJSON('i18n/languages.json').then(function (m) { manifest = m; }, function () {}).then(function () {
+      if (cur === DEF && !pseudo) { present(); return; }
+      dict(cur).then(present, function () { cur = DEF; present(); });
+    });
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
+
+  window.TahsinI18n = {
+    lang: function () { return cur; },
+    dir: function () { return dirFor(cur); },
+    setLang: setLang,
+    t: function (k, cb) { lookup(k, cb); },
+    apply: apply,
+    num: fmtNum, pct: fmtPct, date: fmtDate,
+    languages: function () { return (manifest || FALLBACK).languages.slice(); }
+  };
+})();
+</script><script>/* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
+   every page at build time, so the CSP script hash covers it like every other inline block.
+   No library, no build step in the browser, no network beyond this site's own i18n/*.json files,
+   no tracking. The choice persists in localStorage under 'tahsin.lang' (the key the site already used).
+   Default language is Arabic: the pages ship with Arabic inline, so for Arabic nothing is fetched
+   and nothing flashes. */
+(function () {
+  var STORE = 'tahsin.lang', DEF = 'ar';
+  // Right-to-left languages the layer knows about. A language file can override this in its meta.dir.
+  var RTL = { ar: 1, he: 1, fa: 1, ur: 1 };
+  var FALLBACK = { languages: [
+    { code: 'ar', name: 'عربي', dir: 'rtl', locale: 'ar-u-nu-latn' },
+    { code: 'en', name: 'English', dir: 'ltr', locale: 'en' }
+  ] };
+  var cur = DEF, dicts = {}, manifest = null, pending = {}, pseudo = false;
+  var doc = document, de = doc.documentElement;
+  try { var v = localStorage.getItem(STORE); if (v && /^[a-z]{2,3}(-[a-zA-Z0-9]+)?$/i.test(v)) cur = v; } catch (e) {}
+  try { pseudo = /[?&]pseudo=1(?![0-9])/.test(location.search); } catch (e) {}
+
+  function meta(code) {
+    var l = (manifest || FALLBACK).languages;
+    for (var i = 0; i < l.length; i++) if (l[i].code === code) return l[i];
+    return null;
+  }
+  function dirFor(code) { var m = meta(code); return (m && m.dir) || (RTL[code] ? 'rtl' : 'ltr'); }
+  function localeFor(code) { var m = meta(code); return (m && m.locale) || code; }
+
+  // Set the document language and direction as early as possible so the first paint already
+  // flows the right way. body.dataset.lang drives the font and visibility rules in the CSS.
+  de.lang = cur; de.dir = dirFor(cur);
+
+  // Pseudo-localization for layout testing: ?pseudo=1 accents Latin letters and pads strings by
+  // roughly a third, the expansion German or Finnish typically need. Never a shipped language.
+  var PSEUDO_MAP = { a: 'à', e: 'ë', i: 'ï', o: 'ö', u: 'ü', A: 'À', E: 'Ë', I: 'Ï', O: 'Ö', U: 'Ü', c: 'ç', n: 'ñ', C: 'Ç', N: 'Ñ', s: 'š', S: 'Š', y: 'ÿ', Y: 'Ÿ' };
+  function pseudoText(s) {
+    return '⟦' + s.replace(/[aeiouAEIOUcnCNsSyY]/g, function (ch) { return PSEUDO_MAP[ch]; }) + '⟧' + ' ‾'.repeat(Math.max(1, Math.min(10, Math.round(s.length / 14))));
+  }
+  function pseudoHtml(s) {
+    return s.split(/(<[^>]+>)/g).map(function (p, i) { return i % 2 ? p : pseudoText(p); }).join('');
+  }
+
+  function getJSON(url) {
+    if (pending[url]) return pending[url];
+    pending[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ': ' + r.status); return r.json(); });
+    return pending[url];
+  }
+  function dict(code) {
+    if (dicts[code]) return Promise.resolve(dicts[code]);
+    return getJSON('i18n/' + code + '.json').then(function (j) {
+      dicts[code] = (j && j.strings) || {};
+      if (j && j.meta) {
+        var l = (manifest || FALLBACK).languages;
+        for (var i = 0; i < l.length; i++) if (l[i].code === code) { l[i] = j.meta; break; }
+      }
+      return dicts[code];
+    });
+  }
+  // A key missing from the active language falls back to English, then to the Arabic the page
+  // shipped with. A translator can therefore ship a partial file and nothing renders blank.
+  function lookup(k, done) {
+    var d = dicts[cur];
+    if (d && d[k] != null) return done(d[k]);
+    if (cur === 'en' || cur === DEF) return done(null);
+    dict('en').then(function (en) { done(en[k] != null ? en[k] : null); }, function () { done(null); });
+  }
+
+  function fmtNum(n, o) { try { return new Intl.NumberFormat(localeFor(cur), o).format(n); } catch (e) { return String(n); } }
+  function fmtPct(x, o) { try { return new Intl.NumberFormat(localeFor(cur), Object.assign({ style: 'percent' }, o)).format(x); } catch (e) { return String(x); } }
+  function fmtDate(iso, o) {
+    try { return new Intl.DateTimeFormat(localeFor(cur), Object.assign({ dateStyle: 'long' }, o)).format(new Date(iso)); } catch (e) { return String(iso); }
+  }
+
+  function applyEl(el) {
+    var k = el.getAttribute('data-i18n');
+    if (k) lookup(k, function (v) {
+      if (v == null) return;
+      replaced = true;
+      // The build leaves the old language class on the element so the page works without JavaScript;
+      // once dictionary text is in place the class would only fight the CSS, so it goes.
+      if (el.classList) { el.classList.remove('ar'); el.classList.remove('en'); }
+      if (pseudo) v = pseudoHtml(v);
+      if (el.tagName === 'TITLE') el.textContent = v.replace(/<[^>]+>/g, '');
+      else { el.innerHTML = v; if (v.indexOf('data-i18n') > -1) apply(el); }
+    });
+    k = el.getAttribute('data-i18n-ph');
+    if (k) lookup(k, function (v) { if (v != null) el.setAttribute('placeholder', pseudo ? pseudoText(v.replace(/<[^>]+>/g, '')) : v.replace(/<[^>]+>/g, '')); });
+    k = el.getAttribute('data-i18n-tip');
+    if (k) lookup(k, function (v) {
+      if (v == null) return;
+      v = v.replace(/<[^>]+>/g, '');
+      if (pseudo) v = pseudoText(v);
+      el.setAttribute('aria-label', v); el.setAttribute('data-tip', v);
+    });
+    if (el.hasAttribute('data-num')) el.textContent = fmtNum(parseFloat(el.getAttribute('data-num')));
+    if (el.hasAttribute('data-pct')) el.textContent = fmtPct(parseFloat(el.getAttribute('data-pct')));
+    if (el.hasAttribute('data-date')) { var iso = el.getAttribute('data-date'); el.setAttribute('datetime', iso); el.textContent = fmtDate(iso); }
+  }
+  function apply(root) {
+    root = root || doc;
+    var els = root.querySelectorAll('[data-i18n],[data-i18n-ph],[data-i18n-tip],[data-num],[data-pct],[data-date]');
+    for (var i = 0; i < els.length; i++) applyEl(els[i]);
+  }
+
+  function setTitle() {
+    var b = doc.body;
+    if (!b || !b.getAttribute) return;
+    // The title is a string like any other: it lives in the language file under the key the build
+    // put on <body data-i18n-title>. data-t-ar / data-t-en stay as the no-JavaScript default.
+    var k = b.getAttribute('data-i18n-title');
+    if (k) { lookup(k, function (v) { if (v != null) doc.title = pseudo ? pseudoText(v.replace(/<[^>]+>/g, '')) : v.replace(/<[^>]+>/g, ''); }); return; }
+    var t = b.getAttribute('data-t-' + cur) || b.getAttribute('data-t-en') || b.getAttribute('data-t-ar');
+    if (t) doc.title = pseudo ? pseudoText(t) : t;
+  }
+
+  function buildSwitcher() {
+    var box = doc.getElementById('langs');
+    if (!box) return;
+    box.textContent = '';
+    // A language file marked "test": true is machinery proof, not shipped translation: it stays out
+    // of the menu unless the page is opened with ?testlang=1, or it is the language already chosen.
+    var allowTest = /[?&]testlang=1/.test(location.search);
+    (manifest || FALLBACK).languages.forEach(function (l) {
+      if (l.test && !allowTest && l.code !== cur) return;
+      var b = doc.createElement('button');
+      b.type = 'button'; b.className = 'lsw'; b.textContent = l.name; b.setAttribute('dir', 'auto');
+      b.setAttribute('lang', l.code);
+      b.setAttribute('aria-pressed', l.code === cur ? 'true' : 'false');
+      if (l.code === cur) b.classList.add('on');
+      b.addEventListener('click', function () { setLang(l.code); });
+      box.appendChild(b);
+    });
+  }
+
+  function present() {
+    de.lang = cur; de.dir = dirFor(cur);
+    if (doc.body) doc.body.dataset.lang = cur;
+    apply(doc); setTitle(); buildSwitcher();
+    de.classList.remove('iw');
+    try { window.dispatchEvent(new CustomEvent('tahsin:lang', { detail: { lang: cur, dir: dirFor(cur) } })); } catch (e) {}
+  }
+
+  var replaced = false; // true once dictionary text has been written into the page
+  function setLang(code, save) {
+    if (save !== false) try { localStorage.setItem(STORE, code); } catch (e) {}
+    cur = code;
+    de.lang = cur; de.dir = dirFor(cur);
+    // Back to Arabic before anything was swapped in: the page still holds its shipped Arabic.
+    if (cur === DEF && !pseudo && !replaced) { present(); return; }
+    dict(cur).then(present, function () { cur = DEF; present(); });
+  }
+
+  // Hide keyed text only while a non-default language is on its way, so a visitor never watches
+  // Arabic swap out from under them. The safety timer always reveals the page again.
+  if (cur !== DEF || pseudo) {
+    de.classList.add('iw');
+    var st = doc.createElement('style');
+    st.textContent = 'html.iw [data-i18n],html.iw [data-i18n-ph],html.iw [data-i18n-tip]{visibility:hidden}';
+    (doc.head || de).appendChild(st);
+    setTimeout(function () { de.classList.remove('iw'); }, 1500);
+  }
+
+  function init() {
+    getJSON('i18n/languages.json').then(function (m) { manifest = m; }, function () {}).then(function () {
+      if (cur === DEF && !pseudo) { present(); return; }
+      dict(cur).then(present, function () { cur = DEF; present(); });
+    });
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
+
+  window.TahsinI18n = {
+    lang: function () { return cur; },
+    dir: function () { return dirFor(cur); },
+    setLang: setLang,
+    t: function (k, cb) { lookup(k, cb); },
+    apply: apply,
+    num: fmtNum, pct: fmtPct, date: fmtDate,
+    languages: function () { return (manifest || FALLBACK).languages.slice(); }
+  };
+})();
+</script>
+<meta name="description" content="Pick a post-quantum change (disable RSA-1024, remove 3DES or SHA-1, move to ML-KEM-768) and see which locations, certificates and algorithms in your scan it touches, and why. Every line comes from the scan. Runs in your browser."><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/blast.html"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0b1626">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="Blast radius | Tahsin · نطاق التأثير | تحصين"><meta property="og:description" content="Pick a post-quantum change (disable RSA-1024, remove 3DES or SHA-1, move to ML-KEM-768) and see which locations, certificates and algorithms in your scan it touches, and why. Every line comes from the scan. Runs in your browser. اختر تغييرًا وشاهد ما يمسّه في فحصك ولماذا. كل خط مصدره الفحص نفسه."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/blast.html"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Blast radius | Tahsin · نطاق التأثير | تحصين"><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
+<link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
+<link rel="stylesheet" href="design.css?v=f739631270"><link rel="stylesheet" href="components.css?v=d4edf97cf3"><style>.layout.one{max-width:1240px}
+.chk{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
+.pk,.rt{font:inherit;font-size:.9rem;font-weight:600;color:var(--ink);background:var(--surf2);border:1px solid var(--line);border-radius:12px;padding:8px 14px;min-height:44px;cursor:pointer}
+.pk:hover,.rt:hover,.rb:hover{border-color:var(--acc)}
+.pk.on,.rt.on{background:var(--acc);border-color:var(--acc);color:#1a1006}
+.pk .pn{display:inline-block;min-width:1.6em;text-align:center;margin-inline-start:6px;border-radius:999px;background:rgba(0,0,0,.28);padding:0 6px;font-size:.75rem}
+.pk.on .pn{background:rgba(26,16,6,.22)}
+.bgrid{display:grid;grid-template-columns:220px minmax(0,1fr) 290px;gap:14px;align-items:start}
+.bl,.br{background:var(--surf2);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.br{max-height:640px;overflow:auto}.br h3,.bl h3{margin:0 0 6px}.br h4{margin:14px 0 6px;font-size:.95rem}
+.br p{max-width:none;font-size:.88rem}.kind{margin:0 0 2px;color:var(--mut);font-size:.8rem}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.rt{padding:6px 10px;font-size:.8rem}
+.card ol.rk,ol.rk{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}ol.rk li{margin:0}
+.rb{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit;min-height:44px;text-align:start}
+.rb.on{border-color:var(--acc);background:rgba(242,106,27,.12)}
+.rl{font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere;font-size:.74rem;min-width:0}.rn{white-space:nowrap;font-size:.72rem;color:var(--mut)}
+.bc{min-width:0}
+.gwrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--bg);-webkit-overflow-scrolling:touch}
+#g{display:block;width:100%;min-width:560px;height:auto}
+#g .ch{fill:var(--mut);font-size:11px}
+#g .nb{fill:var(--surf2);stroke:#3a4a68;stroke-width:1.2}
+#g .nt{fill:var(--ink);font:12px ui-monospace,Menlo,monospace;direction:ltr;unicode-bidi:isolate;pointer-events:none}
+#g.hc .nd.off{opacity:.6}
+#g .nd{cursor:pointer;outline:none}
+#g .nd.r0 .nb{fill:var(--acc);stroke:var(--acc)}#g .nd.r0 .nt{fill:#1a1006;font-weight:700}
+#g .nd.r1 .nb{fill:#3b2515;stroke:var(--acc);stroke-width:1.8}
+#g .nd.r2 .nb{fill:#0b1324;stroke:var(--acc);stroke-dasharray:4 3;stroke-width:1.6}
+#g .nd.gn .nb{fill:#0b1324;stroke:var(--acc);stroke-dasharray:4 3;stroke-width:1.8}#g .nd.gn .nt{fill:var(--ink);font-weight:400}
+#g .nd.sel .nb{stroke:#fff;stroke-width:3}
+#g .nd:focus-visible .nb{stroke:#fff;stroke-width:3}
+#g .ed{stroke:#3a4a68;stroke-width:1.1;opacity:.7}#g.hc .ed{opacity:.22}
+#g .ed.on{stroke:var(--acc);stroke-width:1.9;opacity:1}
+#g .ed.add{stroke:#5fbf85;opacity:1}#g .ed.del{stroke:#ffb98a;stroke-dasharray:4 3;opacity:1}
+#g .ed.sl{stroke:#fff;stroke-width:2.2;opacity:1}
+.why{font-size:.82rem;color:var(--mut);margin-top:4px;line-height:1.55}.why bdi{color:var(--ink);font-family:ui-monospace,Menlo,monospace;font-size:.76rem}
+.ltr{direction:ltr;unicode-bidi:isolate}.mono.ltr{text-align:start}
+h3.mono{font-size:.95rem;overflow-wrap:anywhere}
+.card ul.nb2,ul.nb2{list-style:none;padding:0;margin:0}.nb2 li{border-top:1px solid var(--line);padding:8px 0}
+.nl{background:none;border:0;color:var(--acc2);cursor:pointer;font:.8rem ui-monospace,Menlo,monospace;padding:2px 0;text-align:start;overflow-wrap:anywhere;direction:ltr;unicode-bidi:isolate;min-height:32px}
+.nl:hover{text-decoration:underline}
+ul.cone,.card ul.cone{list-style:none;padding:0;margin:10px 0}ul.cone li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;background:var(--surf2);max-width:none}
+ul.cone li.sect{border:0;background:none;padding:10px 0 0}
+.rgp{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.72rem;border:1px solid var(--acc);margin-inline-end:6px}
+.rgp.r0{background:var(--acc);color:#1a1006;font-weight:700}.rgp.r1{background:rgba(242,106,27,.18);color:var(--ink)}.rgp.r2{border-style:dashed;color:var(--ink)}
+.sample{display:block;border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:.84rem;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.side{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surf2);margin-top:10px}.side[hidden]{display:none}
+.side h3{margin:0 0 4px;font-size:1.02rem}
+.side textarea{width:100%;min-height:150px;resize:vertical;font:13px ui-monospace,Menlo,monospace;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);direction:ltr;text-align:left;margin:8px 0}
+.side textarea:focus{outline:2px solid var(--acc2);outline-offset:1px}
+.info{font-size:.8rem;color:var(--mut);margin:4px 0 0;min-height:1.2em}.info.err{color:#ffb98a}
+.vd{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.72rem;border:1px solid;white-space:nowrap}
+.vd.new{color:#5fbf85;border-color:rgba(95,191,133,.55);background:rgba(95,191,133,.12)}
+.vd.gone{color:#ffb98a;border-color:rgba(242,106,27,.7);background:rgba(242,106,27,.16)}
+.vd.unchanged{color:#9fb0cc;border-color:rgba(159,176,204,.28)}
+@media(max-width:1100px){.bgrid{grid-template-columns:minmax(0,1fr)}.bc{order:1}.bl{order:2}.br{order:3;max-height:none}}
+@media(max-width:640px){.card{padding:18px 14px}.pk{flex:1 1 auto}}
+.ghint{display:none}@media(max-width:640px){.ghint{display:block}}
+@media(max-width:640px){.gwrap{max-height:380px}}
+.br{scrollbar-width:thin;scrollbar-color:var(--acc) var(--surf2)}.scrollnote{border-bottom:1px solid var(--line);padding-bottom:6px;margin:0 0 8px}
+.dash{margin:18px 0}.dash[hidden]{display:none}
+.gtitle h2{margin:0 0 4px;font-size:1.5rem}.gtitle p{max-width:70ch;margin:0 0 14px}
+.pn2{background:#0a0f1a;border:1px solid #1b2536;border-radius:14px;padding:16px;min-width:0}
+.pn2 h3{margin:0 0 8px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:#9fb0cc}
+.bgrid{grid-template-columns:250px minmax(0,1fr) 320px;gap:16px}
+.lcol,.rcol{display:grid;gap:16px;align-content:start;min-width:0}
+.stats{display:grid}.st{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #1b2536;font-size:.9rem}.st:first-child{border-top:0}.st b{font-family:ui-monospace,Menlo,monospace}.st small{color:var(--mut);font-weight:400}
+.bc{padding:12px}.gwrap{background:#060a12;border-color:#1b2536;max-height:none}
+#g{min-width:0}
+.bl .rk{max-height:420px;overflow:auto}
+.bx{border-color:rgba(242,106,27,.45);background:#0c0f18}.bx h3{color:var(--acc2)}.bx h4{margin:14px 0 6px;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:#9fb0cc}
+.bx .picks{display:grid;grid-template-columns:1fr 1fr;margin:8px 0}.bx .pk{text-align:start;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.bx textarea{width:100%;min-height:96px;resize:vertical;font:12px ui-monospace,Menlo,monospace;padding:10px;border:1px solid #1b2536;border-radius:10px;background:#060a12;color:var(--ink);direction:ltr;text-align:left;margin:4px 0 8px}
+.bx textarea:focus{outline:2px solid var(--acc2);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:10px 2px 4px;font-size:.78rem;color:var(--mut)}.legend b{color:var(--ink)}
+.lk{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px;border:1.6px solid var(--acc)}
+.lk.k0{background:var(--acc)}.lk.k1{background:#3b2515}.lk.k2{border-style:dashed}.lk.sq{border-radius:2px;border-color:#6b7d9c}.lk.dm{border-radius:2px;transform:rotate(45deg) scale(.85);border-color:#6b7d9c}
+#g .nb{fill:#16233a;stroke:#4d6a93}#g .kd-alg .nb{fill:#1c3a52;stroke:#3f8aa8}#g .kd-loc .nb{fill:#1a2c47}
+#g .ed{stroke:#2c3d5a;opacity:.85}
+.gwrap{background:radial-gradient(ellipse at center,#0d1626 0%,#060a12 70%)}
+@media(max-width:1100px){.bgrid{grid-template-columns:minmax(0,1fr)}.lcol,.rcol{display:contents}.bx{order:1}.bc{order:2}.br{order:3}.lcol>:first-child{order:0}.bl{order:4}.bgrid>*{min-width:0}}
+@media(max-width:640px){.gwrap{max-height:none}.bc{padding:8px}.bx .picks{grid-template-columns:1fr 1fr}}
+.hero2{display:flex;gap:24px;align-items:center;margin:0 0 16px;padding:18px 22px;background:linear-gradient(135deg,#150d07 0%,#0a0f1a 55%);border-color:rgba(242,106,27,.4)}
+.hn{display:grid;gap:4px;justify-items:start;min-width:150px}.hn .big{font:800 4.2rem/1 ui-monospace,Menlo,monospace;color:var(--acc);text-shadow:0 0 28px rgba(242,106,27,.45)}.hn>span{font-size:.9rem;color:var(--ink)}
+.hrs{list-style:none;margin:0;padding:0;display:grid;gap:8px;flex:1;min-width:0}.hr{display:flex;gap:12px;align-items:baseline;opacity:.35;transition:opacity .5s;font-size:.88rem}.hr.on{opacity:1}.hr b{font:700 1.3rem ui-monospace,Menlo,monospace;color:var(--acc2);min-width:2ch;text-align:end}.hm{margin:0;flex:1}
+.zbar{display:flex;gap:6px;justify-content:flex-end;margin:0 0 8px}.zb{font:inherit;font-weight:700;min-width:44px;min-height:44px;border-radius:10px;border:1px solid #1b2536;background:#0a0f1a;color:var(--ink);cursor:pointer}.zb:hover{border-color:var(--acc)}
+.gwrap{touch-action:pan-x pan-y pinch-zoom;overscroll-behavior:contain}
+#g{transition:none}
+#g .hit{fill:transparent;stroke:none}
+#g .nd .nb{transition:opacity .5s,stroke .5s,fill .5s}#g .nd{transition:opacity .5s}#g .ed{transition:opacity .5s,stroke .5s}
+#g.hc .nd.off{opacity:.32}
+#g .nd.r0 .nb,#g .nd.r1 .nb{filter:drop-shadow(0 0 7px rgba(242,106,27,.75))}#g .nd.r2 .nb{filter:drop-shadow(0 0 4px rgba(242,106,27,.45))}
+#g .ed.on{filter:drop-shadow(0 0 3px rgba(242,106,27,.7))}
+#g[data-rv="-1"] .nd.r0,#g[data-rv="-1"] .nd.r1,#g[data-rv="-1"] .nd.r2,#g[data-rv="0"] .nd.r1,#g[data-rv="0"] .nd.r2,#g[data-rv="1"] .nd.r2{opacity:.3}
+#g[data-rv="-1"] .ed.on,#g[data-rv="0"] .ed.on[data-r="1"],#g[data-rv="0"] .ed.on[data-r="2"],#g[data-rv="1"] .ed.on[data-r="2"]{opacity:.18;filter:none}
+#g .ng .nd{animation:settle .6s ease-out both}
+@keyframes settle{from{opacity:0;transform:scale(.92);transform-box:fill-box;transform-origin:center}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#g .ng .nd{animation:none}#g .nd,#g .nd .nb,#g .ed,.hr{transition:none}}
+.rb{flex-wrap:wrap}.rb .bar{flex:0 0 100%;height:5px;border-radius:3px;background:#16233a;overflow:hidden}.rb .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:3px}
+@media(max-width:1100px){.hero2{order:0}}
+@media(max-width:640px){.hero2{flex-direction:column;align-items:stretch;gap:12px;padding:14px}.hn .big{font-size:3.2rem}.hn{grid-template-columns:auto 1fr;align-items:center;column-gap:12px}.hn .btn{grid-column:1/-1;justify-self:start}.gtitle p{margin-bottom:8px}}</style></head>
+<body data-lang="ar" data-t-ar="نطاق التأثير | تحصين" data-t-en="Blast radius | Tahsin" data-i18n-title="kWclboOdYPecE"><a class="skip" href="#main"><span class="ar" data-i18n="krFdqZtRWPmAD">تجاوز إلى المحتوى</span></a><nav><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg><span class="lgtxt"><span class="lgw">Tahsin · تحصين</span><span class="lgn ar" data-i18n="k9Bch5mTZKK-H">تحصين</span><small><span class="ar" data-i18n="kmqp9qXa93D3I">جاهزية التشفير الكمّي</span></small></span></a><button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="mpanel" aria-label="القائمة Menu"><span class="mico"><span class="mbar"></span><span class="mbar"></span><span class="mbar"></span></span><span class="msr"><span class="ar" data-i18n="kma9mBv-dbNUV">القائمة</span></span></button><span class="sp"></span><div class="lang" id="langs" role="group" aria-label="اللغة Language"></div><div class="mpanel" id="mpanel" role="dialog" aria-label="القائمة Menu"><div class="mpanel-in"><div class="mg"><b><span class="ar" data-i18n="kuwmDd4u7SEOJ">الأداة والعمل</span></b><a href="index.html"><span class="ar" data-i18n="kLlO9zQdAhntZ">الأداة</span></a><a href="dashboard.html"><span class="ar" data-i18n="kZ7aWRoYQuHnt">اللوحة</span></a><a href="sql.html"><span class="ar" data-i18n="kgxPAJVU3kqug">وحدة SQL</span></a><a href="tools.html"><span class="ar" data-i18n="k6pPWomLsuHqf">الأدوات</span></a><a href="services.html"><span class="ar" data-i18n="kYE3ORF4ybZUj">الخدمات</span></a><a href="measurement.html"><span class="ar" data-i18n="kR75wvAeMCYAL">قياس الخليج</span></a><a href="pqcheck.html"><span class="ar" data-i18n="kwQs2iwwcLXHR">ثبّت الأداة</span></a><a href="verify.html"><span class="ar" data-i18n="k7qJ0Xihnpncq">التحقق</span></a><a href="quantum.html"><span class="ar" data-i18n="kVE9k6TJjubo3">محاكي Shor</span></a><a href="domain.html"><span class="ar" data-i18n="k1bM2AxAYDBp2">فحص النطاق</span></a><a href="deep.html"><span class="ar" data-i18n="kLIPCdzInb17c">الفحص العميق</span></a></div><div class="mg"><b><span class="ar" data-i18n="kdshsTDJDK-ML">الوحدات</span></b><a href="commitment.html"><span class="ar" data-i18n="kQhHBPhXVoh2I">الالتزام الموقّع</span></a><a href="disclosure.html"><span class="ar" data-i18n="k-jYx5rl4OfOD">الإفصاح الانتقائي</span></a><a href="scan-diff.html"><span class="ar" data-i18n="kILf6tTm7PNWB">مقارنة الفحص</span></a><a href="migration-plan.html"><span class="ar" data-i18n="kG6bCqAxnAc_f">خطة الترحيل</span></a><a class="on" aria-current="page" href="blast.html"><span class="ar" data-i18n="khjj98QnNXt0a">نطاق التأثير</span></a><a href="evidence-pack.html"><span class="ar" data-i18n="kEyh2eb3d5cKq">حزمة الأدلة</span></a><a href="readiness-badge.html"><span class="ar" data-i18n="kbslQPPs3QrXM">شارة الجاهزية</span></a></div><div class="mg"><b><span class="ar" data-i18n="kzniv0OaiJeys">المعرفة</span></b><a href="docs.html"><span class="ar" data-i18n="kevAjxDATuaU_">التوثيق</span></a><a href="checklist.html"><span class="ar" data-i18n="kc0YDBAC_IDFU">قائمة الإصلاح</span></a><a href="playbook.html"><span class="ar" data-i18n="kXTQfGcgIHSxE">دليل الترحيل</span></a><a href="glossary.html"><span class="ar" data-i18n="kTE5Db5pFPHdt">المسرد</span></a><a href="faq.html"><span class="ar" data-i18n="k28RooUtgHV2S">الأسئلة الشائعة</span></a><a href="i18n.html"><span class="ar" data-i18n="kdSDsXt0HzqMM">اللغات والترجمة</span></a></div><div class="mg"><b><span class="ar" data-i18n="k4Lreq0MMnGMN">الثقة والحقوق</span></b><a href="trust.html"><span class="ar" data-i18n="krekkjgEytBEs">الثقة</span></a><a href="developers.html"><span class="ar" data-i18n="k_HmdogiNTmfo">للمطوّرين</span></a><a href="api.html"><span class="ar" data-i18n="kyOWZj2o5VcId">واجهة البرمجة</span></a><a href="privacy.html"><span class="ar" data-i18n="kVKV8MUfEnzPe">الخصوصية</span></a><a href="terms.html"><span class="ar" data-i18n="k7eVImWSDSlFL">الشروط</span></a><a href="copyright.html"><span class="ar" data-i18n="kjfx3q0CJ4J1D">حقوق النشر</span></a><a href="about.html"><span class="ar" data-i18n="kTvyg0Qxf646b">عن المشروع</span></a><a href="sitemap.html"><span class="ar" data-i18n="kTbVQzZhAFrkW">خريطة الموقع</span></a></div></div></div></div></nav><script>(function(){var b=document.getElementById('mbtn'),p=document.getElementById('mpanel');if(!b||!p)return;function set(o){p.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');}function close(){set(false);}b.addEventListener('click',function(e){e.stopPropagation();set(!p.classList.contains('open'));});document.addEventListener('click',function(e){if(p.classList.contains('open')&&!p.contains(e.target)&&e.target!==b&&!b.contains(e.target))close();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&p.classList.contains('open')){close();b.focus();}});p.querySelectorAll('a').forEach(function(a){a.addEventListener('click',close);});})()</script><script>(function(){function name(el){var f=el.files,i,n=[];if(f)for(i=0;i<f.length;i++)n.push(f[i].name);return n.join('، ');}function bind(el){if(el.__fn)return;el.__fn=1;el.addEventListener('change',function(){var s=el.parentNode&&el.parentNode.querySelector('.fname');if(!s){s=document.createElement('span');s.className='fname';el.parentNode&&el.parentNode.appendChild(s);}s.textContent=name(el);s.title=name(el);});}function scan(r){if(!r.querySelectorAll)return;r.querySelectorAll('input[type=file]').forEach(bind);}if(document.readyState!=='loading')scan(document);else document.addEventListener('DOMContentLoaded',function(){scan(document);});try{new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes&&m.addedNodes.forEach(function(x){if(x.nodeType===1){if(x.matches&&x.matches('input[type=file]'))bind(x);scan(x);}});});}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})()</script>
+<header class="hero"><div class="wrap"><div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" stroke-dasharray="2 3"/></svg></div><h1><span class="ar" data-i18n="khjj98QnNXt0a">نطاق التأثير</span></h1><p><span class="ar" data-i18n="kI1nmHjguYW3o">اختر تغييرًا في التشفير فترى ما يمسّه في فحصك: المواقع والشهادات والخوارزميات، ولماذا كل واحد منها داخل النطاق. لا يُرسم خط بلا سبب في البيانات.</span></p></div></header>
+<div class="wrap layout one">
+<main id="main">
+<section class="card" id="load"><h2><span class="ar" data-i18n="kV3UL4ZniLGEN">فحصك</span></h2>
+<p><span class="ar" data-i18n="kTqZOW6QmegMI">الصق مخرجات الفحص أو اختر ملفًا. الصيغ نفسها التي تقرؤها أداة التقييم: CBOM بصيغة JSON، وnmap XML، وشهادات X.509 PEM، ومخرجات openssl وtestssl، وقوائم نصية. لا يُرفع شيء.</span></p>
+<p class="muted"><span class="ar" data-i18n="kMHIEoKlLd5ki">المواقع تأتي من nmap XML (المضيف والمنفذ) ومن CBOM (مسار الملف أو الخدمة) ومن شهادات PEM. مخرجات testssl وopenssl والقوائم النصية لا تذكر موقعًا، فيُرسم لها الخوارزميات وحدها.</span></p>
+<div class="side"><h3 id="ha"><span class="ar" data-i18n="k6hxRDR3bcmSR">افحص</span></h3>
+<textarea id="ta" spellcheck="false" aria-label="الفحص / Scan" placeholder="CBOM JSON · nmap XML · PEM · openssl / testssl · list"></textarea>
+<div class="row"><label class="btn s sm fbtn" for="fa"><span class="ar" data-i18n="kZJK9twmCCEtI">اختر ملف الفحص</span></label><input type="file" class="vh" id="fa" accept=".json,.xml,.txt,.log,.csv,.out,.md,.pem,.crt,.cer,.conf,.cfg,.cbom"><span class="fname"><span class="ar" data-i18n="kUdNqMkOnaZNQ">لم يتم اختيار ملف</span></span></div>
+<p class="info" id="ia" aria-live="polite"></p></div>
+<div class="row" style="margin-top:14px"><button class="btn" id="go" type="button"><span class="ar" data-i18n="kYVF8CLO_hLQq">ارسم</span></button><button class="btn ghost" id="demo" type="button"><span class="ar" data-i18n="k-oohNSg51kdf">حمّل عيّنة</span></button><button class="btn ghost" id="demo2" type="button"><span class="ar" data-i18n="kaWuDp5Ylg2u1">حمّل عيّنة فحصين</span></button><button class="btn ghost" id="clr" type="button"><span class="ar" data-i18n="kg7EsIhbvtP3J">مسح</span></button></div>
+<p class="info" id="gi" aria-live="polite"></p></section>
+<section class="dash" id="stage" hidden><span class="sample" id="sampleNote" hidden><span class="ar" data-i18n="ke6OdnwuL1FNk">هذه عيّنة كتبناها للتجربة بعناوين التوثيق 192.0.2.x واسم جهة إصدار مختلق، وليست فحصًا لشبكة أحد.</span></span>
+<div class="gtitle"><h2><span class="ar" data-i18n="kk7p-KK6E3qNJ">الرسم السببي</span></h2><p class="muted"><span class="ar" data-i18n="kqtdCUxAjMRAx">كل موقع وكل شهادة وكل خوارزمية في فحصك. اضغط عقدة لترى جيرانها وسبب كل رابط. اختر تغييرًا أو الصق فحصًا لاحقًا لترى نطاق التأثير.</span></p></div>
+<section class="pn2 hero2" id="hero" aria-live="polite"></section>
+<div class="bgrid"><div class="lcol"><section class="pn2" aria-labelledby="sh"><h3 id="sh"><span class="ar" data-i18n="ktKc2V0DviAt-">إحصاءات</span></h3><div id="stats" class="stats"></div></section>
+<aside class="pn2 bl" aria-labelledby="rh"><h3 id="rh"><span class="ar" data-i18n="ktWBOI3ed-dOJ">الأثقل وزنًا</span></h3><p class="muted small"><span class="ar" data-i18n="kelqdRDAdjmnf">الأكثر ارتباطًا بغيره في هذا الفحص.</span></p><div class="tabs" id="rtabs" role="group" aria-label="الترتيب / Ranking"></div><ol class="rk" id="rank"></ol><p class="muted small" id="rnote"></p></aside></div>
+<div class="bc pn2"><div class="zbar"><button type="button" class="zb" id="zout" aria-label="Zoom out / تصغير">&minus;</button><button type="button" class="zb" id="zrs" aria-label="Reset zoom / إعادة الضبط">1&times;</button><button type="button" class="zb" id="zin" aria-label="Zoom in / تكبير">+</button></div><div class="gwrap" id="gwrap" tabindex="-1"><svg id="g" role="group" aria-label="الرسم / Graph"></svg></div>
+<div class="legend" aria-hidden="false"><b><span class="ar" data-i18n="kdILjdLW93ApI">دليل</span></b><span><i class="lk k0"></i><span class="ar" data-i18n="kURd1crVA9H2p">بند يسمّيه التغيير</span></span><span><i class="lk k1"></i><span class="ar" data-i18n="kpJcjRf7RqLyo">يحمله</span></span><span><i class="lk k2"></i><span class="ar" data-i18n="kCDDrqmalLF3a">مرتبط بخط حقيقي</span></span><span><i class="lk sq"></i><span class="ar" data-i18n="kA9Zt0Ig1wco_">شهادة</span></span><span><i class="lk dm"></i><span class="ar" data-i18n="ktKfBr6eeQAef">جهة إصدار</span></span></div>
+<p class="muted small" id="gnote"></p><p class="muted small"><span class="ar" data-i18n="k-9fzJbkKuv3b">موضع العقدة على الشاشة لا يعني شيئًا. الخطوط وحدها بيانات.</span></p><p class="muted small ghint"><span class="ar" data-i18n="k4EZyovExW-Aq">مرّر الرسم جانبيًا إن لزم. كل عقدة موجودة أيضًا في القوائم.</span></p></div>
+<div class="rcol"><aside class="pn2 br" id="panel" aria-live="polite"></aside>
+<section class="pn2 bx" aria-labelledby="bh"><h3 id="bh"><span class="ar" data-i18n="k71eHG1EQRG_n">اختبر تغييرًا</span></h3><p class="muted small"><span class="ar" data-i18n="krjR6JPggiqNC">اختر تغييرًا لترى البنود التي سيمسّها، أو الصق الفحص اللاحق لترى ما تغيّر بين فحصين.</span></p>
+<div class="picks" id="picks" role="group" aria-label="التغيير / Change"></div>
+<h4><span class="ar" data-i18n="kLf98PAKZAfVZ">أو قارن بفحص لاحق</span></h4>
+<textarea id="tb" spellcheck="false" aria-label="الفحص اللاحق / Later scan" placeholder="CBOM JSON · nmap XML · PEM · openssl / testssl · list"></textarea>
+<div class="row"><label class="btn s sm fbtn" for="fb"><span class="ar" data-i18n="ksJxz2dP4AhAa">اختر الملف</span></label><input type="file" class="vh" id="fb" accept=".json,.xml,.txt,.log,.csv,.out,.md,.pem,.crt,.cer,.conf,.cfg,.cbom"><button class="btn" id="dgo" type="button"><span class="ar" data-i18n="k6IgVXYx9Ljw_">قارن</span></button></div>
+<p class="info" id="ib" aria-live="polite"></p></section></div></div></section>
+<section class="card" id="conecard" hidden><h2><span class="ar" data-i18n="kMwXlSDypLdbY">ما داخل المخروط</span></h2>
+<p id="coneinfo"></p><ul class="cone" id="conelist"></ul>
+<div class="row"><button class="btn ghost" id="csv" type="button"><span class="ar" data-i18n="kNmRq0FDIH08N">تنزيل القائمة CSV</span></button><button class="btn ghost" id="copy" type="button"><span class="ar" data-i18n="kP4MIrAKancFY">انسخ القائمة</span></button></div><p class="info" id="ci" aria-live="polite"></p></section>
+<section class="card" id="derive"><h2><span class="ar" data-i18n="kwIc3rF1aO90y">من أين تأتي الخطوط</span></h2>
+<p><span class="ar" data-i18n="kb0dogjqzAs0m">كل خط في الرسم له سبب مقروء من الفحص نفسه. هذه الأنواع هي الوحيدة، وما عداها لا يُرسم:</span></p>
+<ul>
+<li><span class="ar" data-i18n="kEyIJNMHgL457"><b>وُجد عند:</b> موقع وخوارزمية ذكرهما الماسح معًا في بند واحد (مضيف:منفذ، أو مسار ملف أو خدمة).</span></li>
+<li><span class="ar" data-i18n="kKqbopLueIns0"><b>تحمله الشهادة:</b> خوارزمية التوقيع ونوع المفتاح اللذان قُرآ من شهادة واحدة.</span></li>
+<li><span class="ar" data-i18n="keUab9I6WWPZN"><b>يقدّمها:</b> موقع والشهادة التي قرأها الفحص من منفذه (nmap ssl-cert).</span></li>
+<li><span class="ar" data-i18n="kTQhJ_6GuxHd8"><b>صادرة عن:</b> شهادة وجهة الإصدار، واسمها مقروء من الشهادة نفسها.</span></li>
+<li><span class="ar" data-i18n="kamU3vz92U0lE"><b>نفس العنوان:</b> موقعان لهما العنوان نفسه ومنفذان مختلفان.</span></li>
+<li><span class="ar" data-i18n="k2zTLLEfTeA9g"><b>في الفحصين:</b> في وضع المقارنة فقط: عنصر ورد في الفحصين، أو في أحدهما، والمطابقة بالموقع ثم اسم البند.</span></li></ul>
+<p class="muted"><span class="ar" data-i18n="kvSENRnNXdzvQ">موقعان يستعملان الخوارزمية نفسها لا يُوصَلان ببعضهما: يلتقيان عند عقدة الخوارزمية، وهذه هي الحقيقة الموجودة في البيانات. التشابه في الاسم أو العائلة (مثل TLS) ليس خطًا.</span></p>
+<p id="counts" class="muted"></p></section>
+<section class="card" id="cannot"><h2><span class="ar" data-i18n="kBoOgBNYWEEjw">ما لا تستطيع البيانات أن تقوله</span></h2>
+<ul>
+<li><span class="ar" data-i18n="kO0ZVs5P-uO7H">لا تبعيات بين الخدمات: من يتصل بمن لا يظهر في CBOM ولا في مخرجات الماسحات، فلا يُرسم.</span></li>
+<li><span class="ar" data-i18n="kMJuVq4aXiYLF">لا مفتاح مشترك: لا تقرأ الأداة مادة المفاتيح ولا بصماتها عمدًا، فلا يمكن القول إن موقعين يشتركان في مفتاح أو في شهادة.</span></li>
+<li><span class="ar" data-i18n="kHp3BGGlW8-ZU">لا ربط بين فحصين إلا بلصق الفحصين معًا هنا. سجل الفحوصات في المتصفح يحفظ أرقامًا مجمّعة لا أسماء أصول.</span></li>
+<li><span class="ar" data-i18n="kfbdSEdQLNkRn">مخرجات testssl وopenssl والقوائم النصية بلا موقع: يُرسم لها الخوارزميات وحدها ولا يُختلق مضيف.</span></li>
+<li><span class="ar" data-i18n="kzPwSfhGUue1i">جهة الإصدار تُقرأ من شهادات PEM ومن nmap ssl-cert فقط. أما CBOM فلا يحمل شهادات في عيّنتنا.</span></li></ul></section>
+<section class="card" id="assume"><h2><span class="ar" data-i18n="kae8e80e1PsNv">الافتراضات</span></h2><ul>
+<li><span class="ar" data-i18n="k8utdfz43gd0z">المخروط يُحسب من الرسم ولا يُرسم باليد. الحلقة 0 هي البنود التي يسمّيها التغيير، والحلقة 1 ما يحملها، والحلقة 2 ما يرتبط بها بخط حقيقي (الموقع الذي يقدّم الشهادة المتأثرة، وجهة إصدارها، وموقع على العنوان نفسه).</span></li>
+<li><span class="ar" data-i18n="kSRV2ttEfclEB">المطابقة بالاسم: «RSA-1024» يعني أن اسم البند يذكر RSA ومعه الرقم 1024، و«3DES» و«SHA-1» كذلك بالاسم. الانتقال إلى ML-KEM-768 يشمل بنود تبادل المفاتيح التقليدية فقط، ولا يغيّر شهادة ولا توقيعًا.</span></li>
+<li><span class="ar" data-i18n="kJxi-_h4-3Zya">حكم الأولوية (P0 وغيره) يأتي من محرك الأولويات نفسه في الأداة الرئيسية بإعداداتها الثابتة هنا (Z=10 وY=5)، وهو تقييم لا نتيجة تدقيق.</span></li>
+<li><span class="ar" data-i18n="kVhjIYrX_m7RI">لا يعني وجود بند خارج المخروط أنه سليم، ولا يعني وجوده داخله أن التغيير آمن للتنفيذ. هذه خريطة تخطيط. هذه الصفحة لا ترسل أي طلب شبكة ولا تحفظ شيئًا.</span></li></ul></section>
+</main></div>
+<footer><div class="wrap"><div class="fgrid"><div class="fg"><b><span class="ar" data-i18n="kuwmDd4u7SEOJ">الأداة والعمل</span></b><a href="index.html"><span class="ar" data-i18n="kLlO9zQdAhntZ">الأداة</span></a><a href="dashboard.html"><span class="ar" data-i18n="kZ7aWRoYQuHnt">اللوحة</span></a><a href="sql.html"><span class="ar" data-i18n="kgxPAJVU3kqug">وحدة SQL</span></a><a href="tools.html"><span class="ar" data-i18n="k6pPWomLsuHqf">الأدوات</span></a><a href="services.html"><span class="ar" data-i18n="kYE3ORF4ybZUj">الخدمات</span></a><a href="measurement.html"><span class="ar" data-i18n="kR75wvAeMCYAL">قياس الخليج</span></a><a href="pqcheck.html"><span class="ar" data-i18n="kwQs2iwwcLXHR">ثبّت الأداة</span></a><a href="verify.html"><span class="ar" data-i18n="k7qJ0Xihnpncq">التحقق</span></a><a href="quantum.html"><span class="ar" data-i18n="kVE9k6TJjubo3">محاكي Shor</span></a><a href="domain.html"><span class="ar" data-i18n="k1bM2AxAYDBp2">فحص النطاق</span></a><a href="deep.html"><span class="ar" data-i18n="kLIPCdzInb17c">الفحص العميق</span></a></div><div class="fg"><b><span class="ar" data-i18n="kdshsTDJDK-ML">الوحدات</span></b><a href="commitment.html"><span class="ar" data-i18n="kQhHBPhXVoh2I">الالتزام الموقّع</span></a><a href="disclosure.html"><span class="ar" data-i18n="k-jYx5rl4OfOD">الإفصاح الانتقائي</span></a><a href="scan-diff.html"><span class="ar" data-i18n="kILf6tTm7PNWB">مقارنة الفحص</span></a><a href="migration-plan.html"><span class="ar" data-i18n="kG6bCqAxnAc_f">خطة الترحيل</span></a><a class="on" href="blast.html"><span class="ar" data-i18n="khjj98QnNXt0a">نطاق التأثير</span></a><a href="evidence-pack.html"><span class="ar" data-i18n="kEyh2eb3d5cKq">حزمة الأدلة</span></a><a href="readiness-badge.html"><span class="ar" data-i18n="kbslQPPs3QrXM">شارة الجاهزية</span></a></div><div class="fg"><b><span class="ar" data-i18n="kzniv0OaiJeys">المعرفة</span></b><a href="docs.html"><span class="ar" data-i18n="kevAjxDATuaU_">التوثيق</span></a><a href="checklist.html"><span class="ar" data-i18n="kc0YDBAC_IDFU">قائمة الإصلاح</span></a><a href="playbook.html"><span class="ar" data-i18n="kXTQfGcgIHSxE">دليل الترحيل</span></a><a href="glossary.html"><span class="ar" data-i18n="kTE5Db5pFPHdt">المسرد</span></a><a href="faq.html"><span class="ar" data-i18n="k28RooUtgHV2S">الأسئلة الشائعة</span></a><a href="i18n.html"><span class="ar" data-i18n="kdSDsXt0HzqMM">اللغات والترجمة</span></a></div><div class="fg"><b><span class="ar" data-i18n="k4Lreq0MMnGMN">الثقة والحقوق</span></b><a href="trust.html"><span class="ar" data-i18n="krekkjgEytBEs">الثقة</span></a><a href="developers.html"><span class="ar" data-i18n="k_HmdogiNTmfo">للمطوّرين</span></a><a href="api.html"><span class="ar" data-i18n="kyOWZj2o5VcId">واجهة البرمجة</span></a><a href="privacy.html"><span class="ar" data-i18n="kVKV8MUfEnzPe">الخصوصية</span></a><a href="terms.html"><span class="ar" data-i18n="k7eVImWSDSlFL">الشروط</span></a><a href="copyright.html"><span class="ar" data-i18n="kjfx3q0CJ4J1D">حقوق النشر</span></a><a href="about.html"><span class="ar" data-i18n="kTvyg0Qxf646b">عن المشروع</span></a><a href="sitemap.html"><span class="ar" data-i18n="kTbVQzZhAFrkW">خريطة الموقع</span></a></div></div><div class="fbot"><span>Tahsin · تحصين</span><span><span class="ar" data-i18n="kvEjMqfg0yU9K">أنشأه أسامة محمد ويملكه — <a href="about.html">عن المشروع</a></span></span><span><span class="ar" data-i18n="kn4XV3v4QCjSq">أداة مجانية للاستخدام. ملفاتك تُعالج في متصفحك.</span></span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div></div></footer>
+<script src="src/core.js" integrity="sha384-EmnSUsleNDDDOJxi+Ew5upDrrNTpngOUqNa2Mc71gjgdZGCiE8LbWU66YwvH87DD"></script><script src="src/util.js" integrity="sha384-Yo8PpLFPNMvpu0Yl1hWPiy7I5G46sCyy8SzWRp47QXpe20gIijE4ZD9yXFf3RpsS"></script><script src="src/parsers.js" integrity="sha384-OzgBMcYR/dwE/Rdg+SPpoftV8HMftZmUokxNZrsKXD24IK7qgKAH5rJnMiO6Hiz5"></script><script src="src/suites.js" integrity="sha384-kaGRZ1CpFUWkIKDvOOfFcJaf5DokxTrT4cqWdxa6RqJNP8gMn4YoZNz6Q2kFwZLg"></script><script src="src/stream.js" integrity="sha384-cOWOkJ84u1aA9fvo+t9UDwO7ehfcjI2KNTGSKgGto3a8Z9qhbUJYIHsDhM7iYO06"></script><script src="src/confscan.js" integrity="sha384-HOsAMHf70vCABxecf/XDVyPIGZJnaVLTH8Gu1X+a05A2X4HCIlGxAoL1zpCcq4qO"></script><script src="src/x509.js" integrity="sha384-DBtjhg1aZix9ujUOSP1cYk44GyiVgyQ6Omkz0doHATRs4AUE10UQ78oOAZqFr12m"></script><script src="src/discovery.js" integrity="sha384-ClwXaD1yETNBpW4BH4e8T2guJHFPofsj8wn40iMojtGxRAu3QgLvQFCx3rztXJGV"></script><script src="src/algoinfo.js" integrity="sha384-KenYsX0A8crFCZ2t9bgLozNIi+0d3EUX3DpjYy9WSDEeUu0x/1wGB35emulUiHa+"></script><script src="src/keystore.js" integrity="sha384-cQlcScTyC+lwxKOJitWEIuSPnCO4M+ZdWt5A0oxa+yGl3HxfMu/nqPLM8FkMzV+l"></script><script src="src/jscrypto.js" integrity="sha384-XyYieMH6JQ4igiHXLp8luFcWomZMTVGuBuQXxU7/dn59/7AWDH2SsOwvcCIfV4nD"></script><script src="src/impact.js" integrity="sha384-xs5+ZTeszCyOYyGq2GL1QCqAIvuN+qNQlTz/zbfgplMj8D+OGg3bD+ciqdOIDFVS"></script><script src="src/agility.js" integrity="sha384-CxIebCI0MkmXCqN1dil160T594ZKP0sgeddCCegHR7yzi9xabRd8p3hxkzQa4Nrx"></script><script src="src/equations.js" integrity="sha384-3pahCiZS7VUbFPingpBFpSYyOshGFsf+UFWC72ZF5lUPmLY8SPiWC/cZYgkC4RwP"></script><script src="src/regs.js" integrity="sha384-s2EgArmnaVSG6fMPEKrH8tUidYTjuuHhzKrWzYzd86xhDtAvUiTJGFD5LS1qf3Rr"></script><script src="src/analyze.js" integrity="sha384-g+jBiK5ubSKJmwBIyTJ0xWrrsGN89dd6w8GI4HI/PR1knPUhF2sHQswTWnULrd+M"></script><script src="blast-core.js" integrity="sha384-c4ngIMcpjQsGzYQr8WHX+sO0VNkYwpvcAVfMAH5+Pd8OVBCz8Fozuvmz5L/XlHrX"></script><script src="blast-ui.js" integrity="sha384-MzWeM+uWmhwmYaYXuRrQ/eOwn9eR5ksnB3MrY9uBU6yfpG1+tIS7/ZFJEAVEhHw8"></script></body></html>

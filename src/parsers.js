@@ -181,8 +181,10 @@
         certs.forEach(sc => {
           const pk = kids(sc, 'table').find(t => t.attrs.key === 'pubkey'), el = (n, k) => { const e = n && kids(n, 'elem').find(x => x.attrs.key === k); return e ? e.text.trim() : ''; };
           const sig = el(sc, 'sig_algo') || el(kids(sc, 'table').find(t => t.attrs.key === 'sig_algo') , 'name'), bits = el(pk, 'bits'), ty = el(pk, 'type');
-          if (/^[A-Za-z0-9-]{3,60}$/.test(sig)) res.items.push({ text: sig, type: 'certificate', where, roleHint: 'sig' });
-          if (/^(rsa|ec|dsa)$/i.test(ty) && /^\d{2,5}$/.test(bits)) res.items.push({ text: (ty.toLowerCase() === 'rsa' ? 'rsaEncryption ' : ty.toLowerCase() === 'ec' ? 'id-ecPublicKey ' : 'DSA ') + bits, type: 'certificate', where });
+          // certKey names the certificate (one per port here) and issuer is the issuing CA's commonName as the scan printed it. Both are additive; the blast-radius page reads them.
+          const isu = el(kids(sc, 'table').find(t => t.attrs.key === 'issuer'), 'commonName').replace(/[^A-Za-z0-9._* -]/g, '').trim().slice(0, 80), certKey = where + '#cert';
+          if (/^[A-Za-z0-9-]{3,60}$/.test(sig)) res.items.push({ text: sig, type: 'certificate', where, roleHint: 'sig', certKey, issuer: isu });
+          if (/^(rsa|ec|dsa)$/i.test(ty) && /^\d{2,5}$/.test(bits)) res.items.push({ text: (ty.toLowerCase() === 'rsa' ? 'rsaEncryption ' : ty.toLowerCase() === 'ec' ? 'id-ecPublicKey ' : 'DSA ') + bits, type: 'certificate', where, certKey, issuer: isu });
         });
       });
     });

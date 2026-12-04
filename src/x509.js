@@ -165,8 +165,10 @@
       out.certs.push(info);
       const cn = clean(info.cn) || ('certificate #' + (bi + 1));
       const where = 'cert ' + cn + (info.ca ? ' (CA)' : '') + (info.sans.length ? ' · ' + info.sans.slice(0, 3).map(clean).join(', ') : '');
-      out.items.push({ text: info.sig, type: 'certificate', where, roleHint: 'sig' });
-      out.items.push({ text: info.key, type: 'certificate', where });
+      // certKey and issuer are additive: they let the blast-radius page join the two items of one certificate and name its CA. where is the certificate's own name here, not a host.
+      const certKey = 'pem#' + bi, issuer = clean(info.issuer);
+      out.items.push({ text: info.sig, type: 'certificate', where, roleHint: 'sig', certKey, issuer, whereIsCert: true });
+      out.items.push({ text: info.key, type: 'certificate', where, certKey, issuer, whereIsCert: true });
       if (info.notAfter != null) {
         const days = Math.ceil((info.notAfter - now) / 86400000);
         if (days < 0) out.warnings.push('cert-expired:' + cn);

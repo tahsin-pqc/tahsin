@@ -22,7 +22,7 @@ const GROUPS = [
     ['services.html', 'الخدمات', 'Services'], ['measurement.html', 'قياس الخليج', 'Gulf measurement'], ['pqcheck.html', 'ثبّت الأداة', 'Install the tool'], ['verify.html', 'التحقق', 'Verify'], ['quantum.html', 'محاكي Shor', 'Shor demo'], ['domain.html', 'فحص النطاق', 'Domain check'], ['deep.html', 'الفحص العميق', 'Deep scan']]],
   ['الوحدات', 'Modules', [
     ['commitment.html', 'الالتزام الموقّع', 'Signed commitment'], ['disclosure.html', 'الإفصاح الانتقائي', 'Selective disclosure'],
-    ['scan-diff.html', 'مقارنة الفحص', 'Scan diff'], ['migration-plan.html', 'خطة الترحيل', 'Migration plan'],
+    ['scan-diff.html', 'مقارنة الفحص', 'Scan diff'], ['migration-plan.html', 'خطة الترحيل', 'Migration plan'], ['blast.html', 'نطاق التأثير', 'Blast radius'],
     ['evidence-pack.html', 'حزمة الأدلة', 'Evidence pack'], ['readiness-badge.html', 'شارة الجاهزية', 'Readiness badge']]],
   ['المعرفة', 'Learn', [
     ['docs.html', 'التوثيق', 'Docs'], ['checklist.html', 'قائمة الإصلاح', 'Checklist'], ['playbook.html', 'دليل الترحيل', 'Playbook'],
