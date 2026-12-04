@@ -134,7 +134,7 @@ test('headers function: 443 and "/" only, bounded redirects, a downgrade is the 
     const req = new EventEmitter();
     req.end = () => setTimeout(() => {
       const res = new EventEmitter();
-      res.statusCode = 301; res.headers = { location: 'http://' + o.host + '/x', 'strict-transport-security': 'max-age=31536000; includeSubDomains; preload', server: 'nginx/1.2.3', 'set-cookie': ['SESSION=abc123secret; HttpOnly; Secure'] };
+      res.statusCode = 301; res.headers = { location: 'http://' + o.host + '/x', 'strict-transport-security': 'max-age=31536000; includeSubDomains; preload', server: 'nginx/1.2.3', 'x-iinfo': 'abc-123', 'set-cookie': ['incap_ses_1=abc123secret; path=/'] };
       res.socket = { getProtocol: () => 'TLSv1.3', getCipher: () => ({ name: 'TLS_AES_128_GCM_SHA256' }), authorized: true, getPeerCertificate: () => ({ subject: { CN: 'x' }, issuer: { CN: 'y' }, valid_to: 'z', fingerprint256: 'f' }) };
       res.destroy = () => {};
       cb(res);
@@ -156,8 +156,11 @@ test('headers function: 443 and "/" only, bounded redirects, a downgrade is the 
     assert.equal(j.headers.server, 'nginx/1.2.3');
     assert.equal(j.headers['content-security-policy'], undefined, 'an absent header stays absent');
     assert.equal(j.raw_headers.server, 'nginx/1.2.3', 'every header that came back is echoed');
-    assert.equal(j.raw_headers['set-cookie'][0], 'SESSION=<redacted>; HttpOnly; Secure', 'a cookie keeps its name and flags, never its value');
+    assert.equal(j.raw_headers['set-cookie'][0], 'incap_ses_1=<redacted>; path=/', 'a cookie keeps its name and flags, never its value');
     assert.ok(!JSON.stringify(j.raw_headers).includes('abc123secret'), 'no cookie value anywhere in the answer');
+    assert.equal(j.likely_interstitial, true, 'x-iinfo plus an Incapsula cookie means a challenge page answered');
+    assert.match(j.interstitial_note, /bot protection answered instead of the page/, 'and the answer says so plainly');
+    assert.ok(!j.interstitial_note.includes('abc123secret'), 'the note never carries the cookie value');
     assert.equal(j.observation, 'external');
     assert.equal(j.tls.protocol, 'TLSv1.3');
 

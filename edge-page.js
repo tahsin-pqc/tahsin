@@ -80,11 +80,13 @@ var T={
  absentnote:{ar:'غياب الرأس نتيجة تُذكر، لا نجاح.',en:'An absent header is a finding, not a pass.'},
  nonefour:{ar:'لم يُرجع الخادم أيًّا من الرؤوس الأربعة الأهم: HSTS وCSP وX-Frame-Options وX-Content-Type-Options. هذه حقيقة مسجَّلة من الرد نفسه، لا عطل في القراءة: كل الرؤوس التي وردت مدوَّنة أدناه.',en:'The server returned none of the four headers that matter most: HSTS, CSP, X-Frame-Options and X-Content-Type-Options. That is a recorded fact from the reply itself, not a reading failure: every header that came back is written below.'},
  rawhdr:{ar:'كل الرؤوس التي وردت (قِيَم الكوكيز ممسوحة)',en:'Every header that came back (cookie values wiped)'},
+ interst:{ar:'ردّت حماية الموقع من الروبوتات بصفحة تحدي بدلًا من الصفحة نفسها. الرؤوس أدناه تصف صفحة التحدي لا الموقع، فلا يُقرأ منها أي حكم على الموقع.',en:'The bot protection of the site answered with a challenge page instead of the page itself. The headers below describe the challenge page, not the site, so nothing in them is a finding about the site.'},
  noraw:{ar:'لم يصل أي رأس إطلاقًا.',en:'No header came back at all.'},
  hsts:{ar:'HSTS',en:'HSTS'},maxage:{ar:'max-age',en:'max-age'},subd:{ar:'يشمل النطاقات الفرعية',en:'includeSubDomains'},prel:{ar:'preload',en:'preload'},
  redir:{ar:'إعادة التوجيه',en:'Redirects'},hops:{ar:'القفزات',en:'Hops'},down:{ar:'تنزل إلى http غير المشفّر',en:'Downgrades to plain http'},
  nodown:{ar:'لا نزول إلى http',en:'No downgrade to http'},stoph:{ar:'توقفت لأن',en:'Stopped because'},nored:{ar:'لا إعادة توجيه: الطلب الأول هو الوجهة.',en:'No redirect: the first request is the destination.'},
  foot:{ar:'كل ما فوق ملاحظة خارجية من حافة Vercel عن اتصالات إلى المنفذ 443 فقط وطلب واحد إلى جذر الموقع: ما يراه أي زائر، لا وصول مميز ولا إفادة من المالك، وتحصين لا تتحقق منه. ما لا تراه الحافة ويبقى في pqcheck على جهازك: فحص المنافذ والبحث عن ملفات مكشوفة، لأنهما هجومان على موقع قد لا يكون لك ويخالفان شروط الاستضافة المجانية.',en:'Everything above is an external observation from the Vercel edge of connections to port 443 only and one request to the site root: what any visitor sees, not privileged access and not a statement by the owner, and Tahsin does not verify it. What the edge does not see, and stays in pqcheck on your machine: port scanning and looking for exposed files, because those are attacks on a site that may not be yours and break the free host terms.'},
+ v_inter:{ar:'ما وصل صفحة تحدي الحماية لا الموقع، فلا حكم على الموقع من هذا الفحص.',en:'What came back is the protection challenge page, not the site, so this scan says nothing about the site.'},
  v_ok:{ar:'الشهادة سليمة والاتصال مشفّر بالإصدار الحديث.',en:'The certificate validates and the connection uses a modern protocol.'},
  v_warn:{ar:'الاتصال يعمل لكن فيه ما يستحق النظر: رأس أمني غائب أو شهادة قريبة الانتهاء.',en:'The connection works but something deserves a look: a missing security header or a certificate close to expiry.'},
  v_bad:{ar:'ثمة مشكلة في الثقة أو في النقل: الشهادة لم تتحقق أو أن هناك نزولًا إلى http.',en:'There is a trust or transport problem: the certificate did not validate, or something downgrades to http.'}
@@ -103,6 +105,7 @@ function verdict(hs,hd){
  if(!hs)return {k:'v_warn',c:'warn'};
  if(hd&&hd.downgrades_to_http)return {k:'v_bad',c:'bad'};
  if(hs.authorized===false)return {k:'v_bad',c:'bad'};
+ if(hd&&hd.likely_interstitial)return {k:'v_inter',c:'warn'};
  if(hd){var miss=ROWS.filter(function(r){return !(hd.headers||{})[r[0]];}).length;if(miss>2)return {k:'v_warn',c:'warn'};}
  return {k:'v_ok',c:'ok'};
 }
@@ -162,8 +165,11 @@ function render(hs,hd,hostName){
   });
   if(hd.hsts)hp.appendChild(el('p',t('hsts')+': '+t('maxage')+' '+String(hd.hsts.max_age)+' - '+t('subd')+': '+(hd.hsts.include_subdomains?'yes':'no')+' - '+t('prel')+': '+(hd.hsts.preload?'yes':'no'),'mut'));
   var FOUR=['strict-transport-security','content-security-policy','x-frame-options','x-content-type-options'];
-  if(FOUR.every(function(k){return !h[k];}))hp.appendChild(el('p',t('nonefour'),'bad'));
-  hp.appendChild(el('p',t('absentnote'),'mut'));
+  if(hd.likely_interstitial){hp.appendChild(el('p',t('interst'),'warn'));}
+  else {
+   if(FOUR.every(function(k){return !h[k];}))hp.appendChild(el('p',t('nonefour'),'bad'));
+   hp.appendChild(el('p',t('absentnote'),'mut'));
+  }
   var raw=hd.raw_headers||{},names=Object.keys(raw);
   hp.appendChild(el('h4',t('rawhdr')));
   if(names.length)names.forEach(function(k){row(hp,k,raw[k],null,'mut');});

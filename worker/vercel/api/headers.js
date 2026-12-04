@@ -101,6 +101,21 @@ function rawHeaders(h) {
   return out;
 }
 
+// Bot-protection products (Imperva/Incapsula, Cloudflare) answer a datacenter request with a challenge page
+// instead of the site. When that happens the headers below describe the challenge, not the site, and nothing
+// about them is a finding on the site. Detect the known signals and say so.
+function detectInterstitial(h) {
+  if (!h) return null;
+  const reasons = [];
+  if (h['x-iinfo'] != null) reasons.push('the x-iinfo header (Imperva/Incapsula)');
+  const cf = h['cf-mitigated'];
+  if (cf != null && /challenge/i.test(Array.isArray(cf) ? cf.join(' ') : String(cf))) reasons.push('the cf-mitigated: challenge header (Cloudflare)');
+  const cookies = h['set-cookie'];
+  const cookieText = (Array.isArray(cookies) ? cookies : cookies ? [cookies] : []).map(String).join(';');
+  if (/incap_ses|visid_incap/i.test(cookieText)) reasons.push('an Incapsula session cookie (incap_ses / visid_incap)');
+  return reasons.length ? reasons : null;
+}
+
 // One HTTPS GET to "/" with the certificate chain read off the same socket. No body is kept.
 function fetchOnce(host, servername) {
   return new Promise((resolve) => {
@@ -136,6 +151,7 @@ function fetchOnce(host, servername) {
           location: res.headers.location || null,
           headers: pickHeaders(res.headers),
           raw_headers: rawHeaders(res.headers),
+          interstitial: detectInterstitial(res.headers),
           tls: { protocol, cipher, authorized, authorization_error, certificate_chain: chain },
         });
         try { res.destroy(); } catch { /* already gone */ }
@@ -195,6 +211,10 @@ async function probeHost(host) {
     redirect_count: Math.max(0, chain.filter((c) => c.status).length - 1),
     downgrades_to_http: downgrade,
     stopped_because: stopped,
+    likely_interstitial: !!(last && last.interstitial),
+    interstitial_note: last && last.interstitial
+      ? 'The site\'s bot protection answered instead of the page (signal: ' + last.interstitial.join('; ') + '). The headers above describe the challenge page, not the site, so none of them is a finding about the site.'
+      : null,
     headers: last && last.headers ? last.headers : {},
     raw_headers: last && last.raw_headers ? last.raw_headers : {},
     hsts: parseHsts(last && last.headers ? last.headers['strict-transport-security'] : null),
@@ -242,4 +262,4 @@ module.exports = async (req, res) => {
   return send(200, { ...body, rate_limit_remaining: limit.remaining });
 };
 
-module.exports.__internals = { parseHsts, isDnsName, probeHost, rawHeaders };
+module.exports.__internals = { parseHsts, isDnsName, probeHost, rawHeaders, detectInterstitial };
