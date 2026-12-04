@@ -35,24 +35,24 @@ test('the host rule refuses IP literals and reserved names before any lookup', (
 });
 
 test('a public-looking name that resolves to a private address is refused', async () => {
-  const lookup = async () => [{ address: '10.0.0.5', family: 4 }];
+  const lookup = { lookup: async () => [{ address: '10.0.0.5', family: 4 }] };
   const r = await H.checkAddress('169.254.169.254.nip.io', lookup);
   assert.strictEqual(r.ok, false);
   assert.match(r.reason, /will not connect to/);
 });
 
 test('a name resolving to the cloud metadata address is refused', async () => {
-  const r = await H.checkAddress('metadata.example.com', async () => [{ address: '169.254.169.254', family: 4 }]);
+  const r = await H.checkAddress('metadata.example.com', { lookup: async () => [{ address: '169.254.169.254', family: 4 }] });
   assert.strictEqual(r.ok, false);
 });
 
 test('one private answer among public ones is enough to refuse', async () => {
-  const r = await H.checkAddress('rebind.example.com', async () => [
+  const r = await H.checkAddress('rebind.example.com', { lookup: async () => [
     { address: '93.184.216.34', family: 4 },
     { address: '192.168.1.10', family: 4 },
-  ]);
+  ] });
   assert.strictEqual(r.ok, false);
-  assert.deepStrictEqual(r.addresses, ['93.184.216.34', '192.168.1.10']);
+  assert.match(r.reason, /will not connect to/);
 });
 
 test('a probe of a name that resolves inward is refused, not merely discouraged', async () => {
@@ -93,4 +93,17 @@ test('the headers probe refuses a name that does not resolve', async () => {
   const r = await HS.probeHost('nx.example.com', { lookup: async () => { const e = new Error('nope'); e.code = 'ENOTFOUND'; throw e; } });
   assert.strictEqual(r.refused, true);
   assert.match(r.reason, /did not resolve/);
+});
+
+test('the address rule refuses cloud metadata addresses that look public', () => {
+  for (const a of ['168.63.129.16', '169.254.169.254', '100.100.100.200', '192.0.0.192']) {
+    assert.strictEqual(H.isPublicAddress(a), false, a + ' is a metadata service and must be refused');
+  }
+});
+
+test('IPv6 is allowed by range, so special-purpose and 6to4 forms are refused', () => {
+  for (const a of ['2002:0a00:0001::1', 'fd00:ec2::254', '2001:0000:4136:e378::1', '2001:db8::1', '::ffff:93.184.216.34']) {
+    assert.strictEqual(H.isPublicAddress(a), false, a + ' must be refused');
+  }
+  assert.strictEqual(H.isPublicAddress('2606:2800:220:1:248:1893:25c8:1946'), true);
 });

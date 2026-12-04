@@ -19,7 +19,7 @@
 
 const tls = require('node:tls');
 const https = require('node:https');
-const { checkAddress } = require('../lib/guard.js');
+const { resolvePublic } = require('./_ssrf.js');
 
 const ALLOWED_ORIGIN = 'https://tahsin-pqc.github.io';
 const PORT = 443; // the only port this function will ever open; there is no parameter for it
@@ -177,7 +177,7 @@ async function probeHost(host, deps = {}) {
   for (let hop = 0; hop <= MAX_HOPS; hop += 1) {
     // Every hop is a new destination, including one a redirect chose. It is resolved and checked here, and
     // the connection is pinned to the address that was checked.
-    const checked = await checkAddress(current, lookup);
+    const checked = await resolvePublic(current, { lookup });
     if (!checked.ok) {
       if (hop === 0) return { refused: true, host: current, reason: checked.reason };
       chain.push({ url: scheme + '://' + current + PATH, scheme, status: null, refused: checked.reason });

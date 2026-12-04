@@ -60,7 +60,20 @@ function rateLimited(ip) {
 }
 
 
-const { isDnsName, isPublicAddress, checkAddress } = require('../lib/guard.js');
+const { classifyIp, resolvePublic } = require('./_ssrf.js');
+
+function isDnsName(value) {
+  if (typeof value !== 'string' || value.length < 4 || value.length > 253) return false;
+  if (!/^[A-Za-z0-9.-]+$/.test(value)) return false;
+  const labels = value.replace(/\.$/, '').split('.');
+  if (labels.length < 2) return false;
+  if (!labels.every((l) => l.length > 0 && l.length <= 63 && !l.startsWith('-') && !l.endsWith('-'))) return false;
+  if (labels.every((l) => /^[0-9]+$/.test(l))) return false;
+  const reserved = ['.local', '.internal', '.localhost', '.localdomain', '.home.arpa', '.test', '.invalid', '.example', '.onion'];
+  const lower = '.' + value.toLowerCase().replace(/\.$/, '');
+  if (reserved.some((s) => lower.endsWith(s))) return false;
+  return true;
+}
 
 const MAX_CHAIN = 12;
 function chainOf(socket) {
@@ -149,7 +162,7 @@ function probe(host, address, version) {
 
 async function probeHost(host, deps = {}) {
   const lookup = deps.lookup || dns.promises.lookup;
-  const checked = await checkAddress(host, lookup);
+  const checked = await resolvePublic(host, { lookup });
   if (!checked.ok) return { refused: true, host, reason: checked.reason };
   const address = checked.address;
   const started = Date.now();
@@ -240,4 +253,4 @@ module.exports = async (req, res) => {
 
 // Exported for the tests: the address rule and the resolve-then-pin step are the security boundary, and a
 // test that only reads them is not a test.
-module.exports.__test = { isDnsName, isPublicAddress, checkAddress, probeHost, MAX_CHAIN };
+module.exports.__test = { isDnsName, isPublicAddress: (a) => classifyIp(a).ok, checkAddress: resolvePublic, probeHost, MAX_CHAIN };
