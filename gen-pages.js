@@ -632,7 +632,7 @@ const ONLY = process.env.PAGES_ONLY ? process.env.PAGES_ONLY.split(',').map(x =>
 for (const f of Object.keys(PAGES)) if (!ONLY || ONLY.includes(f)) fs.writeFileSync(f, require('./csp.js')(page(f, PAGES[f]), { base: f === '404.html', scriptExtra: PAGES[f].cspScript, worker: PAGES[f].cspWorker, connect: PAGES[f].cspConnect }));
 console.log('generated', Object.keys(PAGES).join(', '));
 
-const MAP = ['index.html', 'dashboard.html', 'sql.html', 'tools.html', 'verify.html', 'quantum.html', 'domain.html', 'docs.html',
+const MAP = ['index.html', 'dashboard.html', 'sql.html', 'tools.html', 'verify.html', 'quantum.html', 'domain.html', 'witness.html', 'docs.html',
   'checklist.html', 'playbook.html', 'glossary.html', 'faq.html', 'i18n.html', 'trust.html', 'developers.html',
   'api.html', 'privacy.html', 'terms.html', 'copyright.html', 'sitemap.html', 'services.html', 'island.html', 'faest/', 'attestation/', 'simulator/',
   'pqcheck.html', 'deep.html', 'commitment.html', 'disclosure.html', 'scan-diff.html', 'migration-plan.html', 'blast.html', 'evidence-pack.html', 'readiness-badge.html'];

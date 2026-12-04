@@ -1,0 +1,134 @@
+[
+ {
+  "name": "valid-4-entries-unicode",
+  "lines": [
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":0,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-01T03:00:00Z\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"first\",\"seq\":0,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":1,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-02T03:00:00Z\",\"prev_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"reason\":\"changed\",\"seq\":1,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"237a1f436b21d13a7a50b4930c85554781ca59c6c26020ea667a79808ff0d8fa\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":2,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-03T03:00:00Z\",\"prev_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"reason\":\"changed\",\"seq\":2,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d07fb768705dbb8c798f47ad3ddd825b8227ff6b9bd87aec44b1b53facf4cd6a\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":3,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-04T03:00:00Z\",\"prev_hash\":\"237a1f436b21d13a7a50b4930c85554781ca59c6c26020ea667a79808ff0d8fa\",\"reason\":\"changed\",\"seq\":3,\"v\":1}"
+  ],
+  "expect": "OK",
+  "head": "d07fb768705dbb8c798f47ad3ddd825b8227ff6b9bd87aec44b1b53facf4cd6a"
+ },
+ {
+  "name": "valid-1-entry",
+  "lines": [
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"26f9b3e2813e683acbadf379b4e879d3f79da9c71257fd76f6c7045ab1efb549\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":0,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"x\",\"observed_at\":\"2026-12-01T03:00:00Z\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"first\",\"seq\":0,\"v\":1}"
+  ],
+  "expect": "OK"
+ },
+ {
+  "name": "edited-field-hash-stale",
+  "lines": [
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":0,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-01T03:00:00Z\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"first\",\"seq\":0,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":1,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.2\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-02T03:00:00Z\",\"prev_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"reason\":\"changed\",\"seq\":1,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"237a1f436b21d13a7a50b4930c85554781ca59c6c26020ea667a79808ff0d8fa\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":2,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-03T03:00:00Z\",\"prev_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"reason\":\"changed\",\"seq\":2,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d07fb768705dbb8c798f47ad3ddd825b8227ff6b9bd87aec44b1b53facf4cd6a\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":3,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-04T03:00:00Z\",\"prev_hash\":\"237a1f436b21d13a7a50b4930c85554781ca59c6c26020ea667a79808ff0d8fa\",\"reason\":\"changed\",\"seq\":3,\"v\":1}"
+  ],
+  "expect": "BROKEN",
+  "at": 1
+ },
+ {
+  "name": "edited-and-rehashed-breaks-next-link",
+  "lines": [
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":0,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-01T03:00:00Z\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"first\",\"seq\":0,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"2c45262b12639cbb8379e7a6890894035c62ef7355adf628f73279c0981018c7\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":1,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.2\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-02T03:00:00Z\",\"prev_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"reason\":\"changed\",\"seq\":1,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"237a1f436b21d13a7a50b4930c85554781ca59c6c26020ea667a79808ff0d8fa\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":2,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-03T03:00:00Z\",\"prev_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"reason\":\"changed\",\"seq\":2,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d07fb768705dbb8c798f47ad3ddd825b8227ff6b9bd87aec44b1b53facf4cd6a\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":3,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-04T03:00:00Z\",\"prev_hash\":\"237a1f436b21d13a7a50b4930c85554781ca59c6c26020ea667a79808ff0d8fa\",\"reason\":\"changed\",\"seq\":3,\"v\":1}"
+  ],
+  "expect": "BROKEN",
+  "at": 2
+ },
+ {
+  "name": "deleted-middle-entry",
+  "lines": [
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":0,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-01T03:00:00Z\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"first\",\"seq\":0,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"237a1f436b21d13a7a50b4930c85554781ca59c6c26020ea667a79808ff0d8fa\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":2,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-03T03:00:00Z\",\"prev_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"reason\":\"changed\",\"seq\":2,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d07fb768705dbb8c798f47ad3ddd825b8227ff6b9bd87aec44b1b53facf4cd6a\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":3,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-04T03:00:00Z\",\"prev_hash\":\"237a1f436b21d13a7a50b4930c85554781ca59c6c26020ea667a79808ff0d8fa\",\"reason\":\"changed\",\"seq\":3,\"v\":1}"
+  ],
+  "expect": "BROKEN",
+  "at": 1
+ },
+ {
+  "name": "reordered",
+  "lines": [
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":0,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-01T03:00:00Z\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"first\",\"seq\":0,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"237a1f436b21d13a7a50b4930c85554781ca59c6c26020ea667a79808ff0d8fa\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":2,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-03T03:00:00Z\",\"prev_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"reason\":\"changed\",\"seq\":2,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":1,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-02T03:00:00Z\",\"prev_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"reason\":\"changed\",\"seq\":1,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d07fb768705dbb8c798f47ad3ddd825b8227ff6b9bd87aec44b1b53facf4cd6a\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":3,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-04T03:00:00Z\",\"prev_hash\":\"237a1f436b21d13a7a50b4930c85554781ca59c6c26020ea667a79808ff0d8fa\",\"reason\":\"changed\",\"seq\":3,\"v\":1}"
+  ],
+  "expect": "BROKEN",
+  "at": 1
+ },
+ {
+  "name": "bad-genesis",
+  "lines": [
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"ade8f6f5e930045c9802bb6f8cbcbc9af65dbd58fe1941e7b9f911220326159f\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":0,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-01T03:00:00Z\",\"prev_hash\":\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"reason\":\"first\",\"seq\":0,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"cc00cd060ad9c237360aaf02a89ef367dee6d30b6f129916efbfdc787def679f\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":1,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-02T03:00:00Z\",\"prev_hash\":\"ade8f6f5e930045c9802bb6f8cbcbc9af65dbd58fe1941e7b9f911220326159f\",\"reason\":\"changed\",\"seq\":1,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"afd22ff306754b34ec7f79083161b996d63a51a0ebd89303e7c23d225e16c07b\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":2,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-03T03:00:00Z\",\"prev_hash\":\"cc00cd060ad9c237360aaf02a89ef367dee6d30b6f129916efbfdc787def679f\",\"reason\":\"changed\",\"seq\":2,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"8d5bb6614b7283a5e87218c5491147bacbfd4f8f7f2b752c9347c650edce65ae\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":3,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-04T03:00:00Z\",\"prev_hash\":\"afd22ff306754b34ec7f79083161b996d63a51a0ebd89303e7c23d225e16c07b\",\"reason\":\"changed\",\"seq\":3,\"v\":1}"
+  ],
+  "expect": "BROKEN",
+  "at": 0
+ },
+ {
+  "name": "backdated-entry-consistent-hashes",
+  "lines": [
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":0,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-01T03:00:00Z\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"first\",\"seq\":0,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":1,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-02T03:00:00Z\",\"prev_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"reason\":\"changed\",\"seq\":1,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"0227a72dfb9ad4f033580a4183a3911bbd906bc3736ef15a060b79d4f3429b31\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":2,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-11-01T00:00:00Z\",\"prev_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"reason\":\"changed\",\"seq\":2,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"c7571cb8cea5590cbc84ee3385630c0cc50d441366f656b04e25a80042f6e386\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":3,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-04T03:00:00Z\",\"prev_hash\":\"0227a72dfb9ad4f033580a4183a3911bbd906bc3736ef15a060b79d4f3429b31\",\"reason\":\"changed\",\"seq\":3,\"v\":1}"
+  ],
+  "expect": "BROKEN",
+  "at": 2
+ },
+ {
+  "name": "seq-gap",
+  "lines": [
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":0,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-01T03:00:00Z\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"first\",\"seq\":0,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":1,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-02T03:00:00Z\",\"prev_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"reason\":\"changed\",\"seq\":1,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"92fa0324b6b06cfc76f0ce05f879e7193962cfbaed4c6b6ca5ec460875cbfa0f\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":2,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-03T03:00:00Z\",\"prev_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"reason\":\"changed\",\"seq\":5,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"f893b6c7ee50f5247789abaa173ee2ec4a9cc3a07ae41635ed7cd16a7cf32e37\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":3,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-04T03:00:00Z\",\"prev_hash\":\"92fa0324b6b06cfc76f0ce05f879e7193962cfbaed4c6b6ca5ec460875cbfa0f\",\"reason\":\"changed\",\"seq\":3,\"v\":1}"
+  ],
+  "expect": "BROKEN",
+  "at": 2
+ },
+ {
+  "name": "whole-tail-rewritten-chain-valid-needs-anchor",
+  "lines": [
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":0,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-01T03:00:00Z\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"first\",\"seq\":0,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"2c45262b12639cbb8379e7a6890894035c62ef7355adf628f73279c0981018c7\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":1,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.2\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-02T03:00:00Z\",\"prev_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"reason\":\"changed\",\"seq\":1,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d1ffe32a3c946a776e26e4093d931593134eddb530bddecf522f58f7e79bbf83\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":2,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-03T03:00:00Z\",\"prev_hash\":\"2c45262b12639cbb8379e7a6890894035c62ef7355adf628f73279c0981018c7\",\"reason\":\"changed\",\"seq\":2,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"e8f98722a6567d103b3268b324e5015db231896145642343ad0bae9a79a1a567\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":3,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-04T03:00:00Z\",\"prev_hash\":\"d1ffe32a3c946a776e26e4093d931593134eddb530bddecf522f58f7e79bbf83\",\"reason\":\"changed\",\"seq\":3,\"v\":1}"
+  ],
+  "expect": "OK"
+ },
+ {
+  "name": "domain-switch",
+  "lines": [
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":0,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-01T03:00:00Z\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"first\",\"seq\":0,\"v\":1}",
+   "{\"domain\":\"other.example\",\"entry_hash\":\"9d47ea32481f2ea63d66b2568b494adadf489c2fdd96f98f7714109c235a3889\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":1,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-02T03:00:00Z\",\"prev_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"reason\":\"changed\",\"seq\":1,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"836aa7fd1d20a92f6a6ae093d0a94470025c4d52370c8ac678192cac69ea73ea\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":2,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-03T03:00:00Z\",\"prev_hash\":\"9d47ea32481f2ea63d66b2568b494adadf489c2fdd96f98f7714109c235a3889\",\"reason\":\"changed\",\"seq\":2,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"ebe1b18d7e80f977c17c2c003fca552621fd836a99f64fa85ea2cff912e80a73\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":3,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-04T03:00:00Z\",\"prev_hash\":\"836aa7fd1d20a92f6a6ae093d0a94470025c4d52370c8ac678192cac69ea73ea\",\"reason\":\"changed\",\"seq\":3,\"v\":1}"
+  ],
+  "expect": "BROKEN",
+  "at": 1
+ },
+ {
+  "name": "truncated-last-line",
+  "lines": [
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":0,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-01T03:00:00Z\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"first\",\"seq\":0,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":1,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-02T03:00:00Z\",\"prev_hash\":\"d20d36e8036cf14d4f13e1068e76f828306e4b4b845a788805dbbe3a8ce22ee4\",\"reason\":\"changed\",\"seq\":1,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":\"237a1f436b21d13a7a50b4930c85554781ca59c6c26020ea667a79808ff0d8fa\",\"measured\":{\"list\":[\"b\",\"a\"],\"n\":2,\"none\":null,\"ok\":true,\"tls_accepted\":\"1.3\"},\"note\":\"شاهد é \\\"q\\\" \\\\ /\",\"observed_at\":\"2026-12-03T03:00:00Z\",\"prev_hash\":\"705313a43bad32ef7c36eb898dbf6e6ff00480e073197d3529726114251702f0\",\"reason\":\"changed\",\"seq\":2,\"v\":1}",
+   "{\"domain\":\"vector.example\",\"entry_hash\":"
+  ],
+  "expect": "BROKEN",
+  "at": 3
+ },
+ {
+  "name": "empty",
+  "lines": [],
+  "expect": "BROKEN",
+  "at": null
+ }
+]

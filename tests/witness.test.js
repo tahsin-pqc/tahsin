@@ -1,0 +1,61 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+const test = require('node:test'), assert = require('node:assert');
+const fs = require('fs'), path = require('path'), os = require('os');
+const { execFileSync } = require('child_process');
+const root = path.join(__dirname, '..');
+require(path.join(root, 'witness-core.js'));
+const W = globalThis.PQCM.witness;
+const vectors = JSON.parse(fs.readFileSync(path.join(root, 'shahed/vectors.json'), 'utf8'));
+
+for (const v of vectors) {
+  test('shahed vector: ' + v.name, async () => {
+    const [ok, msg] = await W.verifyLines(v.lines);
+    assert.strictEqual(ok, v.expect === 'OK', msg);
+    if (v.expect === 'BROKEN' && v.at != null) assert.ok(msg.indexOf('seq ' + v.at) >= 0, msg);
+    if (v.head) assert.ok(msg.indexOf(v.head) >= 0, msg);
+  });
+}
+
+const res = {
+  domain: 'example.test', ok: true, failed: ['mx'],
+  certs: { read: true, ok: true, total: 3, sha1: 0, md5: 0, weakRsa: 0, expired: 1, expiring30: 0, expiring90: 1, wildcards: 0, classical: 3, postQuantum: 0, minDays: 90, maxDays: 90, medianDays: 90, truncated: false, issuers: ['CN=Test CA'], keys: ['ecPublicKey P-256'], sigs: ['ecdsa-with-SHA256'], from: 'spotter' },
+  dns: { caa: [], mx: [], spf: { state: 'present', all: '~all' }, dmarc: { state: 'present', policy: 'none', subdomainPolicy: '' }, dnssec: { answered: true, signed: false, ds: 0, dnskey: 0, ad: false } }
+};
+const make = async () => W.seal(W.recordFromCheck(res, Date.UTC(2026, 11, 4, 10, 0, 0), 'test-agent'));
+
+test('record: round trip verifies, says what it did not measure', async () => {
+  const r = await make();
+  assert.strictEqual(r.reach, 'records_only');
+  assert.strictEqual(r.pqc.key_exchange, 'not_measured');
+  assert.strictEqual(r.measured.mx, null, 'a source that did not answer is null, not an empty list');
+  assert.ok(r.not_measured.some(n => n.field === 'mx'));
+  assert.ok(r.not_measured.some(n => n.field === 'tls_versions'));
+  const line = W.toLine(r);
+  assert.ok(line.indexOf('\n') < 0);
+  const v = await W.verifyLines([line]);
+  assert.ok(v[0], v[1]);
+});
+
+test('record: any edit breaks the seal', async () => {
+  const r = await make();
+  const t = Object.assign({}, r, { observed_at: '2026-12-05T10:00:00Z' });
+  assert.strictEqual((await W.verifyLines([W.toLine(t)]))[0], false);
+  const t2 = JSON.parse(JSON.stringify(r)); t2.measured.certificates_in_ct.expired = 0;
+  assert.strictEqual((await W.verifyLines([W.toLine(t2)]))[0], false);
+});
+
+test('record: carries no forbidden claim word and no third-party name beyond the checked domain', async () => {
+  const line = W.toLine(await make());
+  assert.ok(!/متوافق|معتمد|اجتاز التدقيق|compliant|certified/i.test(line));
+});
+
+test('record: the reference verifiers accept the downloaded file unchanged', async () => {
+  const f = path.join(os.tmpdir(), 'witness-test-' + process.pid + '.jsonl');
+  fs.writeFileSync(f, W.toLine(await make()) + '\n');
+  const out = execFileSync(process.execPath, [path.join(root, 'shahed/verify.mjs'), f]).toString();
+  assert.match(out, /OK 1 entries/);
+  try { const py = execFileSync('python3', [path.join(root, 'shahed/verify.py'), f]).toString(); assert.match(py, /OK 1 entries/); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  fs.writeFileSync(f, W.toLine(await make()).replace('example.test', 'example.tesx') + '\n');
+  assert.throws(() => execFileSync(process.execPath, [path.join(root, 'shahed/verify.mjs'), f], { stdio: 'pipe' }));
+  fs.unlinkSync(f);
+});

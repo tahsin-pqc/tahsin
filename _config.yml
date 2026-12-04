@@ -63,6 +63,9 @@ exclude:
   - board.js
   - presenter-build.js
   - domain-build.js
+  - witness-build.js
+  - witness-core.js
+  - witness-ui.js
   - commit-build.js
   - cli.js
   - commit-core.js

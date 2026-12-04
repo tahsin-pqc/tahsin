@@ -1,0 +1,1260 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZnUPR1Rly0IOikR6b8YFGCUs0XQS3JXnBqqJXW03JnM=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-lf5WyX4zJFIvzisVlWJjWbpRwurjMVMLiAIxlqE1+Zs=' 'sha256-gvOBFnKQ+i98vv4JtgSG409GjzxEW3EIok4N6fT2cw8=' 'sha256-zBMp/RogljV55g3SyWv0yIZ+n5vOsPih1dwgMMYCYxo=' 'sha256-aaSlr8dc9eLTUZg2ziRtpy1bayCWbybF27AY90sgdxI=' 'sha256-IOR83C2+tNS8tV445RnSkO2ZlGb3tv0jnIqQ5Zt2tD4='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.certspotter.com https://crt.sh https://cloudflare-dns.com https://dns.google; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="author" content="Osama Mohamed">
+<meta name="author" content="Osama Mohamed">
+<title>وثيقة شاهد · Witness document | تحصين Tahsin</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+/* tahsin-i18n-runtime */
+/* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
+   every page at build time, so the CSP script hash covers it like every other inline block.
+   No library, no build step in the browser, no network beyond this site's own i18n/*.json files,
+   no tracking. The choice persists in localStorage under 'tahsin.lang' (the key the site already used).
+   Default language is Arabic: the pages ship with Arabic inline, so for Arabic nothing is fetched
+   and nothing flashes. */
+(function () {
+  var STORE = 'tahsin.lang', DEF = 'ar';
+  // Right-to-left languages the layer knows about. A language file can override this in its meta.dir.
+  var RTL = { ar: 1, he: 1, fa: 1, ur: 1 };
+  var FALLBACK = { languages: [
+    { code: 'ar', name: 'عربي', dir: 'rtl', locale: 'ar-u-nu-latn' },
+    { code: 'en', name: 'English', dir: 'ltr', locale: 'en' }
+  ] };
+  var cur = DEF, dicts = {}, manifest = null, pending = {}, pseudo = false;
+  var doc = document, de = doc.documentElement;
+  try { var v = localStorage.getItem(STORE); if (v && /^[a-z]{2,3}(-[a-zA-Z0-9]+)?$/i.test(v)) cur = v; } catch (e) {}
+  try { pseudo = /[?&]pseudo=1(?![0-9])/.test(location.search); } catch (e) {}
+
+  function meta(code) {
+    var l = (manifest || FALLBACK).languages;
+    for (var i = 0; i < l.length; i++) if (l[i].code === code) return l[i];
+    return null;
+  }
+  function testOK() { try { return /[?&]testlang=1(?![0-9])/.test(location.search); } catch (e) { return false; } }
+  function isTest(code) { var m = meta(code); return !!(m && m.test); }
+  function dirFor(code) { var m = meta(code); return (m && m.dir) || (RTL[code] ? 'rtl' : 'ltr'); }
+  function localeFor(code) { var m = meta(code); return (m && m.locale) || code; }
+
+  // Set the document language and direction as early as possible so the first paint already
+  // flows the right way. body.dataset.lang drives the font and visibility rules in the CSS.
+  de.lang = cur; de.dir = dirFor(cur);
+
+  // Pseudo-localization for layout testing: ?pseudo=1 accents Latin letters and pads strings by
+  // roughly a third, the expansion German or Finnish typically need. Never a shipped language.
+  var PSEUDO_MAP = { a: 'à', e: 'ë', i: 'ï', o: 'ö', u: 'ü', A: 'À', E: 'Ë', I: 'Ï', O: 'Ö', U: 'Ü', c: 'ç', n: 'ñ', C: 'Ç', N: 'Ñ', s: 'š', S: 'Š', y: 'ÿ', Y: 'Ÿ' };
+  function pseudoText(s) {
+    return '⟦' + s.replace(/[aeiouAEIOUcnCNsSyY]/g, function (ch) { return PSEUDO_MAP[ch]; }) + '⟧' + ' ‾'.repeat(Math.max(1, Math.min(10, Math.round(s.length / 14))));
+  }
+  function pseudoHtml(s) {
+    return s.split(/(<[^>]+>)/g).map(function (p, i) { return i % 2 ? p : pseudoText(p); }).join('');
+  }
+
+  function getJSON(url) {
+    if (pending[url]) return pending[url];
+    pending[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ': ' + r.status); return r.json(); });
+    return pending[url];
+  }
+  function dict(code) {
+    if (dicts[code]) return Promise.resolve(dicts[code]);
+    return getJSON('i18n/' + code + '.json').then(function (j) {
+      dicts[code] = (j && j.strings) || {};
+      if (j && j.meta) {
+        var l = (manifest || FALLBACK).languages;
+        for (var i = 0; i < l.length; i++) if (l[i].code === code) { l[i] = j.meta; break; }
+      }
+      return dicts[code];
+    });
+  }
+  // A key missing from the active language falls back to English, then to the Arabic the page
+  // shipped with. A translator can therefore ship a partial file and nothing renders blank.
+  function lookup(k, done) {
+    var d = dicts[cur];
+    if (d && d[k] != null) return done(d[k]);
+    if (cur === 'en' || cur === DEF) return done(null);
+    dict('en').then(function (en) { done(en[k] != null ? en[k] : null); }, function () { done(null); });
+  }
+
+  function fmtNum(n, o) { try { return new Intl.NumberFormat(localeFor(cur), o).format(n); } catch (e) { return String(n); } }
+  function fmtPct(x, o) { try { return new Intl.NumberFormat(localeFor(cur), Object.assign({ style: 'percent' }, o)).format(x); } catch (e) { return String(x); } }
+  function fmtDate(iso, o) {
+    try { return new Intl.DateTimeFormat(localeFor(cur), Object.assign({ dateStyle: 'long' }, o)).format(new Date(iso)); } catch (e) { return String(iso); }
+  }
+
+  function applyEl(el) {
+    var k = el.getAttribute('data-i18n');
+    if (k) lookup(k, function (v) {
+      if (v == null) return;
+      replaced = true;
+      // The build leaves the old language class on the element so the page works without JavaScript;
+      // once dictionary text is in place the class would only fight the CSS, so it goes.
+      if (el.classList) { el.classList.remove('ar'); el.classList.remove('en'); }
+      if (pseudo) v = pseudoHtml(v);
+      if (el.tagName === 'TITLE') el.textContent = v.replace(/<[^>]+>/g, '');
+      else { el.innerHTML = v; if (v.indexOf('data-i18n') > -1) apply(el); }
+    });
+    k = el.getAttribute('data-i18n-ph');
+    if (k) lookup(k, function (v) { if (v != null) el.setAttribute('placeholder', pseudo ? pseudoText(v.replace(/<[^>]+>/g, '')) : v.replace(/<[^>]+>/g, '')); });
+    k = el.getAttribute('data-i18n-tip');
+    if (k) lookup(k, function (v) {
+      if (v == null) return;
+      v = v.replace(/<[^>]+>/g, '');
+      if (pseudo) v = pseudoText(v);
+      if (el.tagName === 'OPTION') { el.textContent = v; return; }
+      el.setAttribute('aria-label', v); el.setAttribute('data-tip', v);
+    });
+    if (el.hasAttribute('data-num')) el.textContent = fmtNum(parseFloat(el.getAttribute('data-num')));
+    if (el.hasAttribute('data-pct')) el.textContent = fmtPct(parseFloat(el.getAttribute('data-pct')));
+    if (el.hasAttribute('data-date')) { var iso = el.getAttribute('data-date'); el.setAttribute('datetime', iso); el.textContent = fmtDate(iso); }
+  }
+  function apply(root) {
+    root = root || doc;
+    var els = root.querySelectorAll('[data-i18n],[data-i18n-ph],[data-i18n-tip],[data-num],[data-pct],[data-date]');
+    for (var i = 0; i < els.length; i++) applyEl(els[i]);
+  }
+
+  function setTitle() {
+    var b = doc.body;
+    if (!b || !b.getAttribute) return;
+    // The title is a string like any other: it lives in the language file under the key the build
+    // put on <body data-i18n-title>. data-t-ar / data-t-en stay as the no-JavaScript default.
+    var k = b.getAttribute('data-i18n-title');
+    if (k) { lookup(k, function (v) { if (v != null) doc.title = pseudo ? pseudoText(v.replace(/<[^>]+>/g, '')) : v.replace(/<[^>]+>/g, ''); }); return; }
+    var t = b.getAttribute('data-t-' + cur) || b.getAttribute('data-t-en') || b.getAttribute('data-t-ar');
+    if (t) doc.title = pseudo ? pseudoText(t) : t;
+  }
+
+  function buildSwitcher() {
+    var box = doc.getElementById('langs');
+    if (!box) return;
+    box.textContent = '';
+    // A language file marked "test": true is machinery proof, not shipped translation: it stays out
+    // of the menu, and refused by setLang and by a stored choice, unless the page is opened with ?testlang=1.
+    var allowTest = testOK();
+    (manifest || FALLBACK).languages.forEach(function (l) {
+      if (l.test && !allowTest) return;
+      var b = doc.createElement('button');
+      b.type = 'button'; b.className = 'lsw'; b.textContent = l.name; b.setAttribute('dir', 'auto');
+      b.setAttribute('lang', l.code);
+      b.setAttribute('aria-pressed', l.code === cur ? 'true' : 'false');
+      if (l.code === cur) b.classList.add('on');
+      b.addEventListener('click', function () { setLang(l.code); });
+      box.appendChild(b);
+    });
+  }
+
+  function present() {
+    de.lang = cur; de.dir = dirFor(cur);
+    if (doc.body) doc.body.dataset.lang = cur;
+    apply(doc); setTitle(); buildSwitcher();
+    de.classList.remove('iw');
+    try { window.dispatchEvent(new CustomEvent('tahsin:lang', { detail: { lang: cur, dir: dirFor(cur) } })); } catch (e) {}
+  }
+
+  var replaced = false; // true once dictionary text has been written into the page
+  function setLang(code, save) {
+    // Only a language a file backs can be chosen: an unknown code would request a file that is not
+    // there and leave the page in a language nothing can name.
+    if (!meta(code)) return;
+    if (isTest(code) && !testOK()) return;
+    if (save !== false) try { localStorage.setItem(STORE, code); } catch (e) {}
+    cur = code;
+    de.lang = cur; de.dir = dirFor(cur);
+    // Back to Arabic before anything was swapped in: the page still holds its shipped Arabic.
+    if (cur === DEF && !pseudo && !replaced) { present(); return; }
+    dict(cur).then(present, function () { cur = DEF; present(); });
+  }
+
+  // Hide keyed text only while a non-default language is on its way, so a visitor never watches
+  // Arabic swap out from under them. The safety timer always reveals the page again.
+  if (cur !== DEF || pseudo) {
+    de.classList.add('iw');
+    var st = doc.createElement('style');
+    st.textContent = 'html.iw [data-i18n],html.iw [data-i18n-ph],html.iw [data-i18n-tip]{visibility:hidden}';
+    (doc.head || de).appendChild(st);
+    setTimeout(function () { de.classList.remove('iw'); }, 1500);
+  }
+
+  function init() {
+    getJSON('i18n/languages.json').then(function (m) { manifest = m; }, function () {}).then(function () {
+      // A stored choice that names a test language is dropped unless ?testlang=1 is present.
+      if (cur !== DEF && isTest(cur) && !testOK()) { cur = DEF; de.lang = DEF; de.dir = dirFor(DEF); try { localStorage.removeItem(STORE); } catch (e) {} }
+      if (cur === DEF && !pseudo) { present(); return; }
+      dict(cur).then(present, function () { cur = DEF; present(); });
+    });
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
+
+  window.TahsinI18n = {
+    lang: function () { return cur; },
+    dir: function (code) { return dirFor(code || cur); },
+    setLang: setLang,
+    t: function (k, cb) { lookup(k, cb); },
+    apply: apply,
+    num: fmtNum, pct: fmtPct, date: fmtDate,
+    languages: function () { return (manifest || FALLBACK).languages.slice(); }
+  };
+})();
+</script>
+<meta name="description" content="Type your own domain and get a dated, hash-sealed document of what public records say about it, to download, print or verify. Public data only, nothing stored or published, no contact with the domain.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين">
+<meta property="og:title" content="Witness document | تحصين"><meta property="og:description" content="A sealed record of public data about your domain, made in your browser. Nothing is stored or published.">
+<meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
+<link rel="stylesheet" href="design.css?v=f739631270"><link rel="stylesheet" href="components.css?v=d4edf97cf3"><style>/* Domain check: components on top of the shared design. Uses the tokens in design.css only. */
+.fl{display:block;font-weight:600;font-size:.9rem;margin:14px 0 6px}
+.in{display:block;width:100%;background:var(--surf2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:.86rem/1.6 inherit;min-height:44px}
+.in:focus{outline:2px solid var(--acc);outline-offset:2px}
+.msg{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:.9rem}
+.msg[hidden]{display:none}
+.msg.ok{border-color:rgba(138,217,164,.45);background:rgba(138,217,164,.08);color:#bfeacc}
+.msg.err{border-color:rgba(255,120,100,.55);background:rgba(255,120,100,.1);color:#ffc3b8}
+.msg.warn{border-color:rgba(242,106,27,.5);background:rgba(242,106,27,.1);color:#ffd0a8}
+.d-form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.d-form>div{flex:1 1 260px}
+#tierbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.p-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.78rem;font-weight:600;color:var(--mut)}
+.p-badge.p-ok{border-color:rgba(138,217,164,.5);color:#8ad9a4;background:rgba(138,217,164,.08)}
+.p-badge.p-bad{border-color:rgba(255,120,100,.55);color:#ff9a88;background:rgba(255,120,100,.1)}
+.p-badge.p-warn{border-color:var(--accline);color:var(--acc2);background:var(--accbg2)}
+#kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 18px}
+@media (min-width:1100px){#kpis{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.p-kpi{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surf2)}
+.p-kpi b{display:block;font-size:1.5rem;line-height:1.2;margin:2px 0;font-variant-numeric:tabular-nums}
+.p-kpi .p-k{font-size:.78rem;color:var(--mut);display:block}
+.d-scroll{overflow-x:auto;margin:8px 0}
+.d-tab{width:100%;border-collapse:collapse;font-size:.85rem}
+.d-tab th,.d-tab td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}
+.d-tab th{color:var(--mut);font-weight:600;font-size:.78rem}
+.d-tab tr:last-child td{border-bottom:0}
+.d-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:8px 0}
+.d-cell{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surf2)}
+.d-cell b{display:block;font-size:.8rem;color:var(--mut);margin-bottom:4px}
+.d-raw{direction:ltr;text-align:left;font:.78rem/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;word-break:break-word;color:var(--ink)}
+.d-find{display:grid;gap:12px}
+.d-f{border:1px solid var(--line);border-inline-start:4px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surf2)}
+.d-f.P0{border-inline-start-color:#ff6a55}
+.d-f.P1{border-inline-start-color:#f26a1b}
+.d-f.P2{border-inline-start-color:#d9b64a}
+.d-f.P3{border-inline-start-color:#6b7a90}
+.d-fh{display:flex;gap:10px;align-items:center;margin-bottom:4px}
+.d-pr{font-weight:800;font-size:.8rem;letter-spacing:.04em}
+.d-pl{font-size:.78rem;color:var(--mut)}
+.d-f p{margin:6px 0}
+.d-mos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin:8px 0 12px}
+.d-mos .fl{margin:0 0 6px}
+.d-formula{background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-size:1rem}
+.d-bad{color:#ff9a88}
+.d-ok{color:#8ad9a4}
+.warn-note{border-inline-start:3px solid #d9b64a;padding-inline-start:10px}
+.p-note{font-size:.82rem;color:var(--mut);margin:8px 0}
+.p-note a{color:var(--acc2)}
+ul.d-list{margin:8px 0;padding-inline-start:18px}
+ul.d-list li{margin:6px 0;font-size:.88rem}</style><style>@media print{nav,header.hero,footer,.toc,#check,#limits,#privacy,#verify,#wdl,#wpr,.d-form,.menu,#menu{display:none!important}#doc{border:0;box-shadow:none}body{background:#fff!important;color:#000!important}}</style></head><body data-lang="ar" data-t-ar="وثيقة شاهد | تحصين" data-t-en="Witness document | Tahsin" data-i18n-title="kYXphtjpElkyH">
+<a class="skip" href="#main"><span class="ar" data-i18n="krFdqZtRWPmAD">تجاوز إلى المحتوى</span></a><nav><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg><span class="lgtxt"><span class="lgw">Tahsin · تحصين</span><span class="lgn ar" data-i18n="k9Bch5mTZKK-H">تحصين</span><small><span class="ar" data-i18n="kmqp9qXa93D3I">جاهزية التشفير الكمّي</span></small></span></a><button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="mpanel" aria-label="القائمة Menu"><span class="mico"><span class="mbar"></span><span class="mbar"></span><span class="mbar"></span></span><span class="msr"><span class="ar" data-i18n="kma9mBv-dbNUV">القائمة</span></span></button><span class="sp"></span><div class="lang" id="langs" role="group" aria-label="اللغة Language"></div><div class="mpanel" id="mpanel" role="dialog" aria-label="القائمة Menu"><div class="mpanel-in"><div class="mg"><b><span class="ar" data-i18n="kuwmDd4u7SEOJ">الأداة والعمل</span></b><a href="index.html"><span class="ar" data-i18n="kLlO9zQdAhntZ">الأداة</span></a><a href="dashboard.html"><span class="ar" data-i18n="kZ7aWRoYQuHnt">اللوحة</span></a><a href="sql.html"><span class="ar" data-i18n="kgxPAJVU3kqug">وحدة SQL</span></a><a href="tools.html"><span class="ar" data-i18n="k6pPWomLsuHqf">الأدوات</span></a><a href="services.html"><span class="ar" data-i18n="kYE3ORF4ybZUj">الخدمات</span></a><a href="measurement.html"><span class="ar" data-i18n="kR75wvAeMCYAL">قياس الخليج</span></a><a href="pqcheck.html"><span class="ar" data-i18n="kwQs2iwwcLXHR">ثبّت الأداة</span></a><a href="verify.html"><span class="ar" data-i18n="k7qJ0Xihnpncq">التحقق</span></a><a href="quantum.html"><span class="ar" data-i18n="kVE9k6TJjubo3">محاكي Shor</span></a><a href="domain.html"><span class="ar" data-i18n="k1bM2AxAYDBp2">فحص النطاق</span></a><a class="on" aria-current="page" href="witness.html"><span class="ar" data-i18n="kjs3IWNtFHrH4">وثيقة شاهد</span></a><a href="deep.html"><span class="ar" data-i18n="kLIPCdzInb17c">الفحص العميق</span></a></div><div class="mg"><b><span class="ar" data-i18n="kdshsTDJDK-ML">الوحدات</span></b><a href="commitment.html"><span class="ar" data-i18n="kQhHBPhXVoh2I">الالتزام الموقّع</span></a><a href="disclosure.html"><span class="ar" data-i18n="k-jYx5rl4OfOD">الإفصاح الانتقائي</span></a><a href="scan-diff.html"><span class="ar" data-i18n="kILf6tTm7PNWB">مقارنة الفحص</span></a><a href="migration-plan.html"><span class="ar" data-i18n="kG6bCqAxnAc_f">خطة الترحيل</span></a><a href="blast.html"><span class="ar" data-i18n="khjj98QnNXt0a">نطاق التأثير</span></a><a href="evidence-pack.html"><span class="ar" data-i18n="kEyh2eb3d5cKq">حزمة الأدلة</span></a><a href="readiness-badge.html"><span class="ar" data-i18n="kbslQPPs3QrXM">شارة الجاهزية</span></a></div><div class="mg"><b><span class="ar" data-i18n="kzniv0OaiJeys">المعرفة</span></b><a href="docs.html"><span class="ar" data-i18n="kevAjxDATuaU_">التوثيق</span></a><a href="checklist.html"><span class="ar" data-i18n="kc0YDBAC_IDFU">قائمة الإصلاح</span></a><a href="playbook.html"><span class="ar" data-i18n="kXTQfGcgIHSxE">دليل الترحيل</span></a><a href="glossary.html"><span class="ar" data-i18n="kTE5Db5pFPHdt">المسرد</span></a><a href="faq.html"><span class="ar" data-i18n="k28RooUtgHV2S">الأسئلة الشائعة</span></a><a href="i18n.html"><span class="ar" data-i18n="kdSDsXt0HzqMM">اللغات والترجمة</span></a></div><div class="mg"><b><span class="ar" data-i18n="k4Lreq0MMnGMN">الثقة والحقوق</span></b><a href="trust.html"><span class="ar" data-i18n="krekkjgEytBEs">الثقة</span></a><a href="developers.html"><span class="ar" data-i18n="k_HmdogiNTmfo">للمطوّرين</span></a><a href="api.html"><span class="ar" data-i18n="kyOWZj2o5VcId">واجهة البرمجة</span></a><a href="privacy.html"><span class="ar" data-i18n="kVKV8MUfEnzPe">الخصوصية</span></a><a href="terms.html"><span class="ar" data-i18n="k7eVImWSDSlFL">الشروط</span></a><a href="copyright.html"><span class="ar" data-i18n="kjfx3q0CJ4J1D">حقوق النشر</span></a><a href="about.html"><span class="ar" data-i18n="kTvyg0Qxf646b">عن المشروع</span></a><a href="sitemap.html"><span class="ar" data-i18n="kTbVQzZhAFrkW">خريطة الموقع</span></a></div></div></div></div></nav><script>(function(){var b=document.getElementById('mbtn'),p=document.getElementById('mpanel');if(!b||!p)return;function set(o){p.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');}function close(){set(false);}b.addEventListener('click',function(e){e.stopPropagation();set(!p.classList.contains('open'));});document.addEventListener('click',function(e){if(p.classList.contains('open')&&!p.contains(e.target)&&e.target!==b&&!b.contains(e.target))close();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&p.classList.contains('open')){close();b.focus();}});p.querySelectorAll('a').forEach(function(a){a.addEventListener('click',close);});})()</script><script>(function(){function name(el){var f=el.files,i,n=[];if(f)for(i=0;i<f.length;i++)n.push(f[i].name);return n.join('، ');}function bind(el){if(el.__fn)return;el.__fn=1;el.addEventListener('change',function(){var s=el.parentNode&&el.parentNode.querySelector('.fname');if(!s){s=document.createElement('span');s.className='fname';el.parentNode&&el.parentNode.appendChild(s);}s.textContent=name(el);s.title=name(el);});}function scan(r){if(!r.querySelectorAll)return;r.querySelectorAll('input[type=file]').forEach(bind);}if(document.readyState!=='loading')scan(document);else document.addEventListener('DOMContentLoaded',function(){scan(document);});try{new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes&&m.addedNodes.forEach(function(x){if(x.nodeType===1){if(x.matches&&x.matches('input[type=file]'))bind(x);scan(x);}});});}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})()</script><header class="hero"><div class="wrap"><div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/></svg></div>
+<h1><span class="ar" data-i18n="ksf0DIawWA0nF">وثيقة شاهد لنطاقك</span></h1>
+<p><span class="ar" data-i18n="kHV-VXEUsUENN">اكتب نطاقك فتحصل على وثيقة مؤرخة ومختومة بتجزئة، فيها ما قالته السجلات العامة عنه: الشهادات في سجلات الشفافية وسجلات <span dir="ltr">CAA, MX, SPF, DMARC, DNSSEC</span>. تنزّلها أو تطبعها PDF أو تتحقق منها. لا نخزّن شيئًا ولا ننشر شيئًا، ولا اتصال بالنطاق.</span></p></div></header><div class="wrap layout"><aside class="toc"><b><span class="ar" data-i18n="ktWWPyO3aJPnJ">في هذه الصفحة</span></b>
+<a href="#check"><span class="ar" data-i18n="k2uyLM4bvqAKu">1 · النطاق</span></a><a href="#verify"><span class="ar" data-i18n="k7qJ0Xihnpncq">التحقق</span></a><a href="#limits"><span class="ar" data-i18n="k3_tk3HABHs8-">حدود الأداة</span></a><a href="#privacy"><span class="ar" data-i18n="kVKV8MUfEnzPe">الخصوصية</span></a></aside>
+<main id="main"><section class="card" id="check"><h2><span class="ar" data-i18n="k2uyLM4bvqAKu">1 · النطاق</span></h2>
+<div class="d-form"><div><label class="fl" for="dom"><span class="ar" data-i18n="kefozYY2Oqh_F">النطاق</span></label><input id="dom" class="in" type="text" inputmode="url" autocomplete="off" spellcheck="false" dir="ltr" placeholder="example.com"></div>
+<div style="flex:0 0 auto"><button class="qb" id="go" type="button"><span class="ar" data-i18n="k0msaTR3Gak_l">أصدر الوثيقة</span></button></div></div>
+<div id="dmsg" class="msg" hidden></div>
+<p class="p-note"><span class="ar" data-i18n="kHjVESDorv0e2">الوثيقة لنطاقك أو لنطاق تعرف أنك مخوّل بالسؤال عنه. القراءة عامة بالكامل، لكن الوثيقة تحمل اسم النطاق ولحظة القراءة.</span></p>
+</section>
+<div id="out" hidden></div>
+<section class="card" id="verify"><h2><span class="ar" data-i18n="kcuOOsdRbrvCm">تحقق من وثيقة</span></h2>
+<p><span class="ar" data-i18n="kd82vGjm7xkaf">الصق محتوى ملف <span dir="ltr">.jsonl</span> أو اخترْه. يُفحص داخل المتصفح بالقواعد نفسها في <a href="shahed/SPEC.md">المواصفة</a>، وهو نفسه ما يفعله <a href="shahed/verify.mjs">verify.mjs</a> و<a href="shahed/verify.py">verify.py</a>.</span></p>
+<label class="fl" for="vfile"><span class="ar" data-i18n="kUACc4dpNFeHE">ملف</span></label><input id="vfile" type="file" accept=".jsonl,.json,.txt">
+<label class="fl" for="vtxt"><span class="ar" data-i18n="k7NurbrILUb-J">أو الصق</span></label><textarea id="vtxt" class="in" rows="5" dir="ltr" spellcheck="false" style="width:100%"></textarea>
+<div class="d-form"><div><button class="qb ghost" id="vgo" type="button"><span class="ar" data-i18n="k7qJ0Xihnpncq">التحقق</span></button></div></div>
+<div id="vres" class="msg" hidden></div></section><section class="card" id="limits"><h2><span class="ar" data-i18n="ki1AD6otOz0CJ">ما تقوله الوثيقة وما لا تقوله</span></h2>
+<ul class="d-list">
+<li><span class="ar" data-i18n="kH30AQ4Or3aPs"><b>سجلات عامة فقط، لا مصافحة.</b> لا تُقاس إصدارات TLS ولا تبادل المفاتيح ولا الشهادة التي يخدمها النطاق الآن. هذه الحقول مكتوبة في الوثيقة نفسها تحت "لم يُقس" مع السبب، وتبادل المفاتيح ما بعد الكم فيها "لم يُقس". القياس الفعلي مكانه pqcheck على جهازك.</span></li>
+<li><span class="ar" data-i18n="kHZ0b-STMzisM">الشهادات هي المنشورة في سجلات الشفافية (أول دفعة من Cert Spotter)، وليست بالضرورة المخدومة الآن. سجل فارغ لا يعني نطاقًا سليمًا.</span></li>
+<li><span class="ar" data-i18n="kRPOIXy2p4JuA"><b>ختم تجزئة، لا توقيع.</b> يكشف أي تغيير في الملف بعد إصداره. من يملك الصفحة يستطيع أن يصنع وثيقة جديدة بأي محتوى، فالختم لا يثبت من أصدرها ولا أن القراءة حدثت فعلًا. هو سلامة لا هوية.</span></li>
+<li><span class="ar" data-i18n="k2pDIpRx5h1tW">الوثيقة ليست إقرارًا ولا شهادة ولا تقرير تدقيق، ولا تصلح دليلًا على أي التزام.</span></li>
+<li><span class="ar" data-i18n="kqgbm3-t3Oldc">الوثيقة سلسلة من مدخل واحد بنفس صيغة <a href="shahed/SPEC.md">شاهد v1</a>. بيانات التجربة السابقة (خمسة مدخلات اختبار) لم تُنشر ولم تُستعمل.</span></li>
+<li><span class="ar" data-i18n="kfoQAen6_T5K_">لا DKIM، ولا تقييم لـ SPF أو DMARC أبعد من السجل نفسه. التفاصيل في <a href="domain.html">صفحة فحص النطاق</a>.</span></li>
+</ul></section><section class="card" id="privacy"><h2><span class="ar" data-i18n="khFEEZ4fWCk-g">ما يخرج من جهازك</span></h2>
+<p><span class="ar" data-i18n="k57TbKv3e82Gu">عند ضغط الزر فقط، يُرسل اسم النطاق إلى الخدمات العامة نفسها التي تستخدمها صفحة فحص النطاق: <span dir="ltr">api.certspotter.com</span> و<span dir="ltr">crt.sh</span> (بديل) و<span dir="ltr">cloudflare-dns.com</span> و<span dir="ltr">dns.google</span>. الختم والتنزيل والطباعة والتحقق تجري كلها في المتصفح. لا حساب، ولا حفظ، ولا نشر: الوثيقة في ذاكرة الصفحة حتى تغلقها، وما تنزّله يبقى عندك. هذه الخدمات ترى عنوان IP لجهازك والاسم الذي كتبته. التفاصيل في <a href="privacy.html">صفحة الخصوصية</a>.</span></p></section></main></div><footer><div class="wrap"><div class="fgrid"><div class="fg"><b><span class="ar" data-i18n="kuwmDd4u7SEOJ">الأداة والعمل</span></b><a href="index.html"><span class="ar" data-i18n="kLlO9zQdAhntZ">الأداة</span></a><a href="dashboard.html"><span class="ar" data-i18n="kZ7aWRoYQuHnt">اللوحة</span></a><a href="sql.html"><span class="ar" data-i18n="kgxPAJVU3kqug">وحدة SQL</span></a><a href="tools.html"><span class="ar" data-i18n="k6pPWomLsuHqf">الأدوات</span></a><a href="services.html"><span class="ar" data-i18n="kYE3ORF4ybZUj">الخدمات</span></a><a href="measurement.html"><span class="ar" data-i18n="kR75wvAeMCYAL">قياس الخليج</span></a><a href="pqcheck.html"><span class="ar" data-i18n="kwQs2iwwcLXHR">ثبّت الأداة</span></a><a href="verify.html"><span class="ar" data-i18n="k7qJ0Xihnpncq">التحقق</span></a><a href="quantum.html"><span class="ar" data-i18n="kVE9k6TJjubo3">محاكي Shor</span></a><a href="domain.html"><span class="ar" data-i18n="k1bM2AxAYDBp2">فحص النطاق</span></a><a class="on" href="witness.html"><span class="ar" data-i18n="kjs3IWNtFHrH4">وثيقة شاهد</span></a><a href="deep.html"><span class="ar" data-i18n="kLIPCdzInb17c">الفحص العميق</span></a></div><div class="fg"><b><span class="ar" data-i18n="kdshsTDJDK-ML">الوحدات</span></b><a href="commitment.html"><span class="ar" data-i18n="kQhHBPhXVoh2I">الالتزام الموقّع</span></a><a href="disclosure.html"><span class="ar" data-i18n="k-jYx5rl4OfOD">الإفصاح الانتقائي</span></a><a href="scan-diff.html"><span class="ar" data-i18n="kILf6tTm7PNWB">مقارنة الفحص</span></a><a href="migration-plan.html"><span class="ar" data-i18n="kG6bCqAxnAc_f">خطة الترحيل</span></a><a href="blast.html"><span class="ar" data-i18n="khjj98QnNXt0a">نطاق التأثير</span></a><a href="evidence-pack.html"><span class="ar" data-i18n="kEyh2eb3d5cKq">حزمة الأدلة</span></a><a href="readiness-badge.html"><span class="ar" data-i18n="kbslQPPs3QrXM">شارة الجاهزية</span></a></div><div class="fg"><b><span class="ar" data-i18n="kzniv0OaiJeys">المعرفة</span></b><a href="docs.html"><span class="ar" data-i18n="kevAjxDATuaU_">التوثيق</span></a><a href="checklist.html"><span class="ar" data-i18n="kc0YDBAC_IDFU">قائمة الإصلاح</span></a><a href="playbook.html"><span class="ar" data-i18n="kXTQfGcgIHSxE">دليل الترحيل</span></a><a href="glossary.html"><span class="ar" data-i18n="kTE5Db5pFPHdt">المسرد</span></a><a href="faq.html"><span class="ar" data-i18n="k28RooUtgHV2S">الأسئلة الشائعة</span></a><a href="i18n.html"><span class="ar" data-i18n="kdSDsXt0HzqMM">اللغات والترجمة</span></a></div><div class="fg"><b><span class="ar" data-i18n="k4Lreq0MMnGMN">الثقة والحقوق</span></b><a href="trust.html"><span class="ar" data-i18n="krekkjgEytBEs">الثقة</span></a><a href="developers.html"><span class="ar" data-i18n="k_HmdogiNTmfo">للمطوّرين</span></a><a href="api.html"><span class="ar" data-i18n="kyOWZj2o5VcId">واجهة البرمجة</span></a><a href="privacy.html"><span class="ar" data-i18n="kVKV8MUfEnzPe">الخصوصية</span></a><a href="terms.html"><span class="ar" data-i18n="k7eVImWSDSlFL">الشروط</span></a><a href="copyright.html"><span class="ar" data-i18n="kjfx3q0CJ4J1D">حقوق النشر</span></a><a href="about.html"><span class="ar" data-i18n="kTvyg0Qxf646b">عن المشروع</span></a><a href="sitemap.html"><span class="ar" data-i18n="kTbVQzZhAFrkW">خريطة الموقع</span></a></div></div><div class="fbot"><span>Tahsin · تحصين</span><span><span class="ar" data-i18n="kvEjMqfg0yU9K">أنشأه أسامة محمد ويملكه — <a href="about.html">عن المشروع</a></span></span><span><span class="ar" data-i18n="kn4XV3v4QCjSq">أداة مجانية للاستخدام. ملفاتك تُعالج في متصفحك.</span></span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div></div></footer><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+// X.509 certificate analyzer (roadmap phase 1.2). Parses PEM certificates client-side with a
+// bounded, dependency-free DER walker: signature algorithm, public key algorithm + size/curve,
+// validity dates, CN, SAN hostnames, CA flag. Private keys are refused upstream (parsers.SECRET);
+// nothing here reads or keeps key material.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const OID = {
+    '1.2.840.113549.1.1.1': 'rsaEncryption', '1.2.840.113549.1.1.4': 'md5WithRSAEncryption',
+    '1.2.840.113549.1.1.5': 'sha1WithRSAEncryption', '1.2.840.113549.1.1.10': 'RSASSA-PSS',
+    '1.2.840.113549.1.1.11': 'sha256WithRSAEncryption', '1.2.840.113549.1.1.12': 'sha384WithRSAEncryption', '1.2.840.113549.1.1.13': 'sha512WithRSAEncryption',
+    '1.2.840.10045.2.1': 'id-ecPublicKey', '1.2.840.10045.3.1.7': 'P-256', '1.3.132.0.34': 'P-384', '1.3.132.0.35': 'P-521',
+    '1.2.840.10045.4.3.1': 'ecdsa-with-SHA224', '1.2.840.10045.4.3.2': 'ecdsa-with-SHA256', '1.2.840.10045.4.3.3': 'ecdsa-with-SHA384', '1.2.840.10045.4.3.4': 'ecdsa-with-SHA512',
+    '1.3.101.112': 'Ed25519', '1.3.101.113': 'Ed448',
+    '1.2.840.10040.4.1': 'DSA', '1.2.840.10040.4.3': 'dsa-with-sha1',
+    '2.16.840.1.101.3.4.3.17': 'ML-DSA-44', '2.16.840.1.101.3.4.3.18': 'ML-DSA-65', '2.16.840.1.101.3.4.3.19': 'ML-DSA-87',
+    '2.5.4.3': 'CN'
+  };
+
+  // Minimal DER TLV walker over a Uint8Array. Bounded: depth 12, 4000 nodes, lengths checked.
+  function derWalker(b) {
+    let nodes = 0;
+    function tlv(pos, depth) {
+      if (++nodes > 4000) throw new Error('too-many-nodes');
+      if (depth > 12) throw new Error('too-deep');
+      if (pos + 2 > b.length) throw new Error('truncated');
+      const tag = b[pos]; let len = b[pos + 1], hdr = 2;
+      if (len & 0x80) {
+        const n = len & 0x7f; if (n < 1 || n > 4 || pos + 2 + n > b.length) throw new Error('bad-length');
+        len = 0; for (let i = 0; i < n; i++) len = len * 256 + b[pos + 2 + i]; hdr = 2 + n;
+      }
+      const start = pos + hdr, end = start + len;
+      if (len < 0 || end > b.length) throw new Error('bad-length');
+      return { tag, start, end, hdr };
+    }
+    function children(t, depth) {
+      const out = []; let p = t.start;
+      while (p < t.end) { const c = tlv(p, depth + 1); out.push(c); p = c.end; }
+      if (p !== t.end) throw new Error('misaligned');
+      return out;
+    }
+    return { tlv, children, slice: t => b.subarray(t.start, t.end) };
+  }
+
+  function oidOf(w, t) {
+    const s = w.slice(t); if (!s.length) throw new Error('empty-oid');
+    const parts = [Math.floor(s[0] / 40), s[0] % 40]; let v = 0;
+    for (let i = 1; i < s.length; i++) {
+      v = v * 128 + (s[i] & 0x7f);
+      if (!(s[i] & 0x80)) { parts.push(v); v = 0; }
+    }
+    return parts.join('.');
+  }
+  const ascii = (w, t) => Array.from(w.slice(t)).map(c => (c >= 32 && c < 127) ? String.fromCharCode(c) : ' ').join('').replace(/\s+/g, ' ').trim();
+  function timeOf(w, t) {
+    const s = w.slice(t), str = Array.from(s).map(c => String.fromCharCode(c)).join('');
+    let m;
+    if (t.tag === 0x17) { // UTCTime YYMMDDHHMMSSZ
+      m = /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z/.exec(str); if (!m) return null;
+      const yy = +m[1]; return Date.UTC(yy >= 50 ? 1900 + yy : 2000 + yy, +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+    }
+    if (t.tag === 0x18) { // GeneralizedTime YYYYMMDDHHMMSSZ
+      m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z/.exec(str); if (!m) return null;
+      return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+    }
+    return null;
+  }
+  function cnOf(w, name) {
+    // RDNSequence: SETs of SEQ{ OID, value }. Returns the first CN value, printable.
+    try {
+      for (const set of w.children(name, 1)) for (const atv of w.children(set, 2)) {
+        const pair = w.children(atv, 3);
+        if (pair.length >= 2 && pair[0].tag === 0x06 && oidOf(w, pair[0]) === '2.5.4.3') return ascii(w, pair[1]).slice(0, 80);
+      }
+    } catch (e) {}
+    return '';
+  }
+  function intBits(bytes) {
+    let i = 0; while (i < bytes.length && bytes[i] === 0) i++;
+    if (i >= bytes.length) return 0;
+    const lead = bytes[i];
+    return (bytes.length - i - 1) * 8 + (32 - Math.clz32(lead));
+  }
+
+  // Parses one DER certificate. Returns { sig, key, cn, sans, ca, notBefore, notAfter }.
+  function parseCert(bytes) {
+    const w = derWalker(bytes);
+    const cert = w.tlv(0, 0);
+    if (cert.tag !== 0x30 || cert.end !== bytes.length) throw new Error('not-a-certificate');
+    const top = w.children(cert, 0);
+    if (top.length < 2) throw new Error('short-certificate');
+    const tbs = top[0];
+    const sigAlgOuter = top[1];
+    const sigOid = oidOf(w, w.children(sigAlgOuter, 1)[0]);
+    const kids = w.children(tbs, 1);
+    let i = 0;
+    if (kids[i] && kids[i].tag === 0xa0) i++; // [0] version
+    i++; // serial
+    i++; // tbs signature alg (same as outer)
+    const issuer = kids[i++];
+    const validity = kids[i++];
+    const subject = kids[i++];
+    const spki = kids[i++];
+    const vt = w.children(validity, 2);
+    const notBefore = timeOf(w, vt[0]), notAfter = timeOf(w, vt[1]);
+    const sk = w.children(spki, 2);
+    const algKids = w.children(sk[0], 3);
+    const keyOid = oidOf(w, algKids[0]);
+    let key = OID[keyOid] || 'OID ' + keyOid;
+    const keyAlg = keyOid;
+    if (keyOid === '1.2.840.113549.1.1.1') { // RSA: modulus length from the BIT STRING's inner SEQ
+      const bs = w.slice(sk[1]);
+      const inner = derWalker(bs[0] === 0 ? bs.subarray(1) : bs);
+      const seq = inner.tlv(0, 0);
+      const nums = inner.children(seq, 0);
+      const bits = intBits(inner.slice(nums[0]));
+      if (bits) key += ' ' + bits;
+    } else if (keyOid === '1.2.840.10045.2.1') { // EC: curve OID is the params element
+      if (algKids[1] && algKids[1].tag === 0x06) { const cv = OID[oidOf(w, algKids[1])]; if (cv) key = 'id-ecPublicKey ' + cv; }
+    }
+    // extensions: SAN hostnames and basicConstraints CA flag
+    const sans = []; let ca = false;
+    for (let k = i; k < kids.length; k++) {
+      if (kids[k].tag !== 0xa3) continue;
+      let exts; try { exts = w.children(w.children(kids[k], 2)[0], 3); } catch (e) { continue; }
+      for (const ext of exts) {
+        let parts; try { parts = w.children(ext, 4); } catch (e) { continue; }
+        if (!parts.length || parts[0].tag !== 0x06) continue;
+        const eo = oidOf(w, parts[0]);
+        const val = parts[parts.length - 1]; // OCTET STRING wrapping the extension body
+        if (val.tag !== 0x04) continue;
+        try {
+          const w2 = derWalker(w.slice(val));
+          const body = w2.tlv(0, 0);
+          if (eo === '2.5.29.17') { // SAN: GeneralNames; dNSName is context tag [2] = 0x82
+            w2.children(body, 0).forEach(g => { if (g.tag === 0x82 && sans.length < 16) sans.push(ascii(w2, g).slice(0, 80)); });
+          } else if (eo === '2.5.29.19') { // basicConstraints: SEQ { BOOLEAN ca }
+            const bc = w2.children(body, 0);
+            if (bc.length && bc[0].tag === 0x01) ca = w2.slice(bc[0])[0] !== 0;
+          }
+        } catch (e) {}
+      }
+    }
+    // issuer: the CN of the issuing CA, read from the same DER. Additive; nothing else reads it yet.
+    let issuerCn = '';
+    try { issuerCn = cnOf(w, issuer) || ''; } catch (e) { issuerCn = ''; }
+    return { sig: OID[sigOid] || 'OID ' + sigOid, sigOid, key, keyOid, cn: cnOf(w, subject), issuer: issuerCn, sans, ca, notBefore, notAfter };
+  }
+
+  const clean = s => String(s || '').replace(/[^A-Za-z0-9._* -]/g, '').trim().slice(0, 80);
+
+  // Parses every PEM certificate in `text`. now = ms epoch for expiry math (injectable for tests).
+  // Returns { items, warnings, certs } or null when no PEM block is present.
+  function parsePemAll(text, now) {
+    const blocks = [...String(text).matchAll(/-----BEGIN CERTIFICATE-----\s*([A-Za-z0-9+/=\s]+?)\s*-----END CERTIFICATE-----/g)];
+    if (!blocks.length) return null;
+    now = now == null ? Date.now() : now;
+    const out = { items: [], warnings: [], certs: [] };
+    blocks.slice(0, 100).forEach((m, bi) => {
+      const b64 = m[1].replace(/\s+/g, '');
+      if (b64.length > 700000) { out.warnings.push('cert-too-large'); return; }
+      let bin; try { bin = atob(b64); } catch (e) { out.warnings.push('cert-bad-base64'); return; }
+      const bytes = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+      let info; try { info = parseCert(bytes); } catch (e) { out.warnings.push('cert-parse-failed'); return; }
+      out.certs.push(info);
+      const cn = clean(info.cn) || ('certificate #' + (bi + 1));
+      const where = 'cert ' + cn + (info.ca ? ' (CA)' : '') + (info.sans.length ? ' · ' + info.sans.slice(0, 3).map(clean).join(', ') : '');
+      // certKey and issuer are additive: they let the blast-radius page join the two items of one certificate and name its CA. where is the certificate's own name here, not a host.
+      const certKey = 'pem#' + bi, issuer = clean(info.issuer);
+      out.items.push({ text: info.sig, type: 'certificate', where, roleHint: 'sig', certKey, issuer, whereIsCert: true });
+      out.items.push({ text: info.key, type: 'certificate', where, certKey, issuer, whereIsCert: true });
+      if (info.notAfter != null) {
+        const days = Math.ceil((info.notAfter - now) / 86400000);
+        if (days < 0) out.warnings.push('cert-expired:' + cn);
+        else if (days <= 30) out.warnings.push('cert-expiring:' + days + ' · ' + cn);
+      }
+    });
+    if (blocks.length > 100) out.warnings.push('too-many-certs');
+    return out;
+  }
+
+  M.x509 = { parsePemAll, parseCert, OID };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+// Tahsin equations module: sourced quantum-threat math used by the analysis.
+// Every number here was copied from the cited paper/standard during development (see tests and RELEASE_READINESS.md).
+// These are published estimates under each paper's stated assumptions, shown as internal planning indicators.
+// They are NOT predictions of when any real system will be broken.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+
+  // ---- Mosca inequality (harvest-now-decrypt-later) ----
+  // Definitions verbatim from the paper, section 1:
+  //   x = security shelf-life ("how long do you need your cryptographic keys to remain secure?")
+  //   y = migration time ("how long will it take to deploy a set of tools that are quantum-safe?")
+  //   z = collapse time ("how long will it be before a quantum computer ... breaks the currently
+  //       deployed public-key cryptography tools?")
+  //   "If x + y > z, we have a serious problem today."
+  const MOSCA_SRC = 'Mosca, "Cybersecurity in an era with quantum computers: will we be ready?", IACR ePrint 2015/1075, section 1. https://eprint.iacr.org/2015/1075';
+  function mosca(x, y, z) {
+    x = +x; y = +y; z = +z;
+    return { X: x, Y: y, Z: z, sum: x + y, exposed: x + y > z, margin: z - (x + y), src: MOSCA_SRC };
+  }
+
+  // ---- Shor resource estimates (logical qubits + Toffoli gates) ----
+  // Roetteler, Naehrig, Svore, Lauter, ASIACRYPT 2017, Table 2 (arXiv:1706.06752).
+  // ECC rows are exact from Table 2; RSA rows are the paper's interpolation column in the same table.
+  const SHOR_SRC = 'Roetteler, Naehrig, Svore, Lauter, "Quantum Resource Estimates for Computing Elliptic Curve Discrete Logarithms", ASIACRYPT 2017, Table 2. https://arxiv.org/abs/1706.06752';
+  const SHOR_LOGICAL = {
+    src: SHOR_SRC,
+    note: ['تقديرات كيوبتات منطقية وبوابات Toffoli لخوارزمية شور؛ صفوف RSA في الورقة ناتجة عن استيفاء. هذه أرقام 2017 وتتغير مع تقدم البحث.', 'Logical-qubit and Toffoli-gate estimates for Shor\'s algorithm; the paper\'s RSA rows are interpolated. These are 2017 figures and move as research advances.'],
+    rows: {
+      // every row the paper tabulates: RSA at 512, 1024, 2048, 3072, 7680 and 15360 bits (the paper's
+      // RSA column is its own interpolation), ECC at 110, 160, 192, 224, 256, 384 and 521 bits
+      'RSA-512': { qubits: 1026, toffoli: 6.41e10, interpolated: true },
+      'RSA-1024': { qubits: 2050, toffoli: 5.81e11, interpolated: true },
+      'RSA-2048': { qubits: 4098, toffoli: 5.20e12, interpolated: true },
+      'RSA-3072': { qubits: 6146, toffoli: 1.86e13, interpolated: true },
+      'RSA-7680': { qubits: 15362, toffoli: 3.30e14, interpolated: true },
+      'RSA-15360': { qubits: 30722, toffoli: 2.87e15, interpolated: true },
+      'P-110': { qubits: 1014, toffoli: 9.44e9 },
+      'P-160': { qubits: 1466, toffoli: 2.97e10 },
+      'P-192': { qubits: 1754, toffoli: 5.30e10 },
+      'P-224': { qubits: 2042, toffoli: 8.43e10 },
+      'P-256': { qubits: 2330, toffoli: 1.26e11 },
+      'P-384': { qubits: 3484, toffoli: 4.52e11 },
+      'P-521': { qubits: 4719, toffoli: 1.14e12 }
+    }
+  };
+
+  // ---- Shor resource estimates (physical qubits, with each paper's stated assumptions) ----
+  const SHOR_PHYSICAL = [
+    {
+      id: 'gidney-ekera-2019', target: 'RSA-2048',
+      physicalQubits: '20,000,000', time: ['8 ساعات', '8 hours'],
+      assumptions: ['معدل خطأ البوابات الفيزيائية 10^-3، زمن دورة شفرة السطح ميكروثانية واحدة، زمن استجابة نظام التحكم 10 ميكروثوان.', 'Physical gate error rate 10^-3, surface-code cycle time 1 microsecond, control-system reaction time 10 microseconds.'],
+      src: 'Gidney & Ekera, "How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits", Quantum 5, 433 (2021). https://arxiv.org/abs/1905.09749'
+    },
+    {
+      id: 'gidney-2025', target: 'RSA-2048',
+      physicalQubits: ['أقل من مليون', '< 1,000,000'], time: ['أقل من أسبوع', '< 1 week'],
+      assumptions: ['نفس افتراضات 2019: شبكة مربعة باتصالات أقرب جار، معدل خطأ 0.1%، دورة شفرة سطح ميكروثانية، زمن استجابة 10 ميكروثوان.', 'Same assumptions as 2019: square grid with nearest-neighbor connections, 0.1% gate error, 1 microsecond surface-code cycle, 10 microsecond reaction time.'],
+      src: 'Gidney, "How to factor 2048-bit RSA integers with less than a million noisy qubits", arXiv:2505.15917 (2025). https://arxiv.org/abs/2505.15917'
+    }
+  ];
+
+  // ---- Grover on AES ----
+  // Grassl, Langenberg, Roetteler, Steinwandt, PQCrypto 2016, Table 5 (full Grover attack circuits).
+  // Note: the paper body text prints 1.81*2^114 for AES-192 T gates; Table 5 says 1.81*2^118. We use Table 5.
+  const GROVER_SRC = 'Grassl, Langenberg, Roetteler, Steinwandt, "Applying Grover\'s algorithm to AES: quantum resource estimates", PQCrypto 2016, Table 5. https://arxiv.org/abs/1512.04965';
+  const P2 = e => Math.pow(2, e);
+  const GROVER_AES = {
+    src: GROVER_SRC,
+    note: ['بحث جروفر عن مفتاح k-بت يحتاج ~2^(k/2) تكرارًا؛ الجدول يعد الدارة الكاملة (بوابات T وعمق وكيوبتات منطقية) لدارة AES تلك.', 'Grover key search on a k-bit key needs ~2^(k/2) iterations; the table counts the full circuit (T gates, depth, logical qubits) for that AES circuit.'],
+    rows: {
+      'AES-128': { tGates: 1.19 * P2(86), depth: 1.16 * P2(81), qubits: 2953, label: '1.19·2^86' },
+      'AES-192': { tGates: 1.81 * P2(118), depth: 1.33 * P2(113), qubits: 4449, label: '1.81·2^118' },
+      'AES-256': { tGates: 1.41 * P2(151), depth: 1.57 * P2(145), qubits: 6681, label: '1.41·2^151' }
+    }
+  };
+
+  // ---- NIST PQC security strength categories ----
+  // Call for Proposals (Dec 2016), section 4.A.5. Category = attack must cost at least as much as the reference primitive.
+  const CFP_SRC = 'NIST, "Submission Requirements and Evaluation Criteria for the Post-Quantum Cryptography Standardization Process" (Dec 2016), section 4.A.5. https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/call-for-proposals';
+  const NIST_CATEGORIES = {
+    src: CFP_SRC,
+    rows: {
+      1: ['بحث عن مفتاح في شفرة كتل بمفتاح 128-بت (مثل AES-128)', 'key search on a 128-bit block cipher (e.g. AES-128)'],
+      2: ['بحث عن تصادم في دالة هاش بخرج 256-بت (مثل SHA-256/SHA3-256)', 'collision search on a 256-bit hash function (e.g. SHA-256/SHA3-256)'],
+      3: ['بحث عن مفتاح في شفرة كتل بمفتاح 192-بت (مثل AES-192)', 'key search on a 192-bit block cipher (e.g. AES-192)'],
+      4: ['بحث عن تصادم في دالة هاش بخرج 384-بت (مثل SHA-384/SHA3-384)', 'collision search on a 384-bit hash function (e.g. SHA-384/SHA3-384)'],
+      5: ['بحث عن مفتاح في شفرة كتل بمفتاح 256-بت (مثل AES-256)', 'key search on a 256-bit block cipher (e.g. AES-256)']
+    }
+  };
+
+  // ---- FIPS 203/204/205 parameter sets and their claimed categories ----
+  const FIPS_SETS = [
+    { set: 'ML-KEM-512', cat: 1, src: 'FIPS 203, sec. 8 ("ML-KEM-512 is claimed to be in security category 1")' },
+    { set: 'ML-KEM-768', cat: 3, src: 'FIPS 203, sec. 8; NIST recommends ML-KEM-768 as the default parameter set' },
+    { set: 'ML-KEM-1024', cat: 5, src: 'FIPS 203, sec. 8' },
+    { set: 'ML-DSA-44', cat: 2, src: 'FIPS 204, sec. 4 ("ML-DSA-44 is claimed to be in security strength category 2")' },
+    { set: 'ML-DSA-65', cat: 3, src: 'FIPS 204, sec. 4' },
+    { set: 'ML-DSA-87', cat: 5, src: 'FIPS 204, sec. 4' },
+    { set: 'SLH-DSA-128s/128f', cat: 1, src: 'FIPS 205, sec. 11 (parameter sets with n=16 are claimed to be in category 1)' },
+    { set: 'SLH-DSA-192s/192f', cat: 3, src: 'FIPS 205, sec. 11 (n=24, category 3)' },
+    { set: 'SLH-DSA-256s/256f', cat: 5, src: 'FIPS 205, sec. 11 (n=32, category 5)' }
+  ];
+
+  // ---- Classical security strength (today, no quantum computer) ----
+  // NIST SP 800-57 Part 1 Rev. 5, Table 2. Returns the strength in bits (80 for "<= 80").
+  const SP80057_SRC = 'NIST SP 800-57 Part 1 Rev. 5, Table 2. https://doi.org/10.6028/NIST.SP.800-57pt1r5';
+  // SP 800-57 Part 1 Rev. 5, Table 2 tabulates RSA at 1024 (80), 2048 (112), 3072 (128), 7680 (192)
+  // and 15360 (256) bits and says nothing about the sizes between them. Rounding up to the next row
+  // overstated every one of those sizes (4096 got the strength of 7680), so a size between rows is
+  // interpolated linearly in log2(modulus) and says so; a size outside the table is extrapolated and
+  // says that too, rather than borrowing a row it does not have.
+  // SP 800-57 Part 1 Rev. 5, Table 2 lists RSA at 1024 (80), 2048 (112), 3072 (128), 7680 (192) and
+  // 15360 (256) and says nothing about the sizes between or around them. Rounding up to the next row
+  // overstated every one of those sizes, so the strengths here come from the NFS cost model as
+  // tabulated by ECRYPT/Keylength, which agrees with Table 2 wherever Table 2 has a row and covers the
+  // sizes it does not: 512 (57), 768 (70), 4096 (149), 8192 (201), 16384 (269). A size between two of
+  // these is interpolated linearly in log2(modulus); the basis says which it is.
+  const NFS_SRC = 'NFS cost model as tabulated by ECRYPT / Keylength (keylength.com), consistent with NIST SP 800-57 Part 1 Rev. 5, Table 2 where that table has a row';
+  const SP_ROWS = [[512, 57, 'nfs'], [768, 70, 'nfs'], [1024, 80, 'table'], [2048, 112, 'table'], [3072, 128, 'table'],
+    [4096, 149, 'nfs'], [7680, 192, 'table'], [8192, 201, 'nfs'], [15360, 256, 'table'], [16384, 269, 'nfs']];
+  function rsaStrength(bits) {
+    bits = +bits || 0;
+    for (const r of SP_ROWS) if (bits === r[0]) return { bits: r[1], basis: r[2] };
+    let a = SP_ROWS[0], b = SP_ROWS[1];
+    for (let i = 0; i < SP_ROWS.length - 1; i++) if (bits > SP_ROWS[i][0] && bits < SP_ROWS[i + 1][0]) { a = SP_ROWS[i]; b = SP_ROWS[i + 1]; break; }
+    if (bits < SP_ROWS[0][0]) { a = SP_ROWS[0]; b = SP_ROWS[1]; }
+    if (bits > SP_ROWS[SP_ROWS.length - 1][0]) { a = SP_ROWS[SP_ROWS.length - 2]; b = SP_ROWS[SP_ROWS.length - 1]; }
+    const t = (Math.log2(bits) - Math.log2(a[0])) / (Math.log2(b[0]) - Math.log2(a[0]));
+    const v = Math.max(0, Math.floor(a[1] + t * (b[1] - a[1])));
+    return { bits: v, basis: 'interpolated' };
+  }
+
+  function classicalStrength(alg, bits) {
+    alg = String(alg || '').toUpperCase(); bits = +bits || 0;
+    if (/^(AES|2TDEA|3TDEA|TDEA)/.test(alg)) {
+      if (/2TDEA/.test(alg)) return 80;
+      if (/3TDEA|TDEA/.test(alg)) return 112;
+      return bits; // AES-128/192/256 provide their key size
+    }
+    if (/^(RSA|DH|DSA|FFC|IFC|ELGAMAL)/.test(alg)) return rsaStrength(bits).bits; // IFC/FFC modulus size k
+    if (/^(ECC|ECDSA|ECDH|ECDSA|ED25519|ED448|P-256|P-384|P-521|SECP)/.test(alg) || /CURVE/.test(alg)) { // ECC: f = order size
+      if (bits <= 223) return 80;
+      if (bits <= 255) return 112;
+      if (bits <= 383) return 128;
+      if (bits <= 511) return 192;
+      return 256;
+    }
+    return 0;
+  }
+
+  // ---- Quantum-effective strength ----
+  // Public-key on factoring/discrete-log/ECDLP: 0 once a large fault-tolerant quantum computer exists (Shor).
+  // Symmetric k-bit: Grover key search ~2^(k/2), so effective strength k/2 (before circuit-depth limits; see Grassl et al.).
+  function quantumStrength(alg, bits) {
+    alg = String(alg || '').toUpperCase(); bits = +bits || 0;
+    if (/^(RSA|DH|DSA|ECC|ECDSA|ECDH|ED25519|ED448|ELGAMAL|ECIES|FFC|IFC)/.test(alg) || /CURVE|SECP/.test(alg)) return 0;
+    if (/^AES/.test(alg) || bits) return bits / 2;
+    return 0;
+  }
+
+  // ---- Explain-why data per finding family (bilingual, with citations) ----
+  function explain(family, keySize) {
+    const f = String(family || '').toLowerCase(); const n = +keySize || 0;
+    const IND = ['مؤشر داخلي للتخطيط، ليس قياسًا معتمدًا', 'Internal planning indicator, not a certified measurement'];
+    const out = { indicator: IND, blocks: [] };
+    if (/rsa|dh|dsa|elgamal/.test(f)) {
+      const lbl = n >= 3072 ? 'RSA-3072' : n >= 2048 ? 'RSA-2048' : 'RSA-1024';
+      const row = SHOR_LOGICAL.rows[lbl], rowBits = +lbl.split('-')[1];
+      // The table has three RSA rows. A key that is not one of them is shown against the nearest row,
+      // and the line says which way that row is wrong instead of passing it off as this key's cost.
+      const rel = n && n !== rowBits ? (n > rowBits
+        ? [' (مفتاحك أكبر من صف ' + lbl + '، فهذا حدّ أدنى)', ' (your key is larger than the ' + lbl + ' row, so this is a lower bound)']
+        : [' (مفتاحك أصغر من صف ' + lbl + '، فهذا حدّ أعلى)', ' (your key is smaller than the ' + lbl + ' row, so this is an upper bound)']) : ['', ''];
+      out.blocks.push({
+        title: ['شور على التحليل/اللوغاريتم المنفصل', 'Shor on factoring / discrete log'],
+        formula: ['القوة الفعلية كمّيًا = 0 (يُكسر كليًا على حاسوب كمّي كبير متسامح مع الأخطاء)', 'Quantum-effective strength = 0 (fully broken on a large fault-tolerant quantum computer)'],
+        inputs: ['التقدير المنشور (2017) لصف ' + lbl + ': ~' + row.qubits + ' كيوبتًا منطقيًا و~' + row.toffoli.toExponential(2) + ' بوابة Toffoli' + (row.interpolated ? ' (قيمة مستوفاة في الورقة)' : '') + rel[0] + '. التقديرات الفيزيائية الأحدث أدناه.', 'Published estimate (2017) for the ' + lbl + ' row: ~' + row.qubits + ' logical qubits, ~' + row.toffoli.toExponential(2) + ' Toffoli gates' + (row.interpolated ? ' (interpolated value in the paper)' : '') + rel[1] + '. Newer physical estimates below.'],
+        src: SHOR_SRC
+      });
+    } else if (/ecc|ecdsa|ecdh|ed25519|curve|p-256|p-384|p-521|secp/.test(f)) {
+      const lbl = n >= 521 ? 'P-521' : n >= 384 ? 'P-384' : 'P-256';
+      const row = SHOR_LOGICAL.rows[lbl], rowBits = +lbl.split('-')[1];
+      const rel = n && n !== rowBits ? (n > rowBits
+        ? [' (المنحنى أكبر من صف ' + lbl + '، فهذا حدّ أدنى)', ' (the curve is larger than the ' + lbl + ' row, so this is a lower bound)']
+        : [' (المنحنى أصغر من صف ' + lbl + '، فهذا حدّ أعلى)', ' (the curve is smaller than the ' + lbl + ' row, so this is an upper bound)']) : ['', ''];
+      out.blocks.push({
+        title: ['شور على اللوغاريتم المنفصل للمنحنيات الإهليلجية', 'Shor on the elliptic-curve discrete logarithm'],
+        formula: ['القوة الفعلية كمّيًا = 0. المفاتيح الأهليلجية تحتاج كيوبتات أقل من RSA بنفس القوة الكلاسيكية.', 'Quantum-effective strength = 0. ECC keys need fewer qubits than RSA at the same classical strength.'],
+        inputs: ['التقدير المنشور (2017) لصف ' + lbl + ': ~' + row.qubits + ' كيوبتًا منطقيًا و~' + row.toffoli.toExponential(2) + ' بوابة Toffoli' + rel[0] + '.', 'Published estimate (2017) for the ' + lbl + ' row: ~' + row.qubits + ' logical qubits, ~' + row.toffoli.toExponential(2) + ' Toffoli gates' + rel[1] + '.'],
+        src: SHOR_SRC
+      });
+    } else if (/aes/.test(f)) {
+      const k = n >= 256 ? 'AES-256' : n >= 192 ? 'AES-192' : 'AES-128';
+      const row = GROVER_AES.rows[k];
+      out.blocks.push({
+        title: ['جروفر على التشفير المتماثل', 'Grover on symmetric encryption'],
+        formula: ['القوة الفعلية كمّيًا ≈ k/2 بت (' + (n || 128) + '/2 = ' + ((n || 128) / 2) + ').', 'Quantum-effective strength ≈ k/2 bits (' + (n || 128) + '/2 = ' + ((n || 128) / 2) + ').'],
+        inputs: ['دارة الهجوم الكاملة على ' + k + ': بوابات T ' + row.label + '، عمق ~' + row.depth.toExponential(2) + '، كيوبتات منطقية ' + row.qubits + '.', 'Full attack circuit on ' + k + ': T gates ' + row.label + ', depth ~' + row.depth.toExponential(2) + ', logical qubits ' + row.qubits + '.'],
+        src: GROVER_SRC
+      });
+    } else if (/md5|sha-?1|des|rc4/.test(f)) {
+      out.blocks.push({
+        title: ['مكسور/متقادم كلاسيكيًا', 'Broken / deprecated classically'],
+        formula: ['الكسر لا يحتاج حاسوبًا كمّيًا.', 'Breaking it does not need a quantum computer.'],
+        inputs: ['الإصلاح مطلوب اليوم بغض النظر عن الجدول الكمّي.', 'Fixing it is required today regardless of the quantum timeline.'],
+        src: SP80057_SRC
+      });
+    }
+    out.blocks.push({
+      title: ['معادلة موسكا', 'Mosca inequality'],
+      formula: ['إذا كان X + Y > Z فالبيانات معرّضة اليوم.', 'If X + Y > Z, the data is exposed today.'],
+      inputs: ['X = عمر سرّية البيانات، Y = زمن الانتقال، Z = السنوات حتى كسر التشفير (افتراض يحدده المستخدم، ليس تنبؤًا).', 'X = data secrecy lifetime, Y = migration time, Z = years until the crypto breaks (a user-set assumption, not a prediction).'],
+      src: MOSCA_SRC
+    });
+    return out;
+  }
+
+  M.equations = { mosca, MOSCA_SRC, SHOR_LOGICAL, SHOR_PHYSICAL, GROVER_AES, GROVER_SRC, NIST_CATEGORIES, CFP_SRC, FIPS_SETS, classicalStrength, rsaStrength, quantumStrength, NFS_SRC, SP80057_SRC, explain };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+// Domain check: what public records say about a domain, read in the browser. This is not a scan.
+// Three public sources only, all reached by the browser itself: Certificate Transparency issuances
+// (Cert Spotter) and DNS-over-HTTPS (Cloudflare, with Google as a fallback). Nothing is probed,
+// connected to or measured; no request ever goes to the domain itself.
+// Every finding carries the source and the raw value it came from, and every function takes an
+// injectable fetch so the tests run without a network.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const SRC = {
+    spotter: 'https://api.certspotter.com/v1/issuances',
+    crt: 'https://crt.sh/?q=',
+    cloudflare: 'https://cloudflare-dns.com/dns-query',
+    google: 'https://dns.google/resolve'
+  };
+  const LIMITS = { certs: 40, ms: 12000, caa: 20 };
+
+  // A domain, not a URL. Anything else is refused rather than guessed at. Same rule as discovery.
+  function cleanDomain(input) {
+    let s = String(input == null ? '' : input).trim().toLowerCase();
+    s = s.replace(/^https?:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '').replace(/\.$/, '');
+    if (!s || s.length > 253) return '';
+    const labels = s.split('.');
+    if (labels.length < 2) return '';
+    for (const l of labels) {
+      if (!l || l.length > 63) return '';
+      if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(l)) return '';
+    }
+    if (!/[a-z]/.test(labels[labels.length - 1])) return '';
+    return s;
+  }
+
+  function fetchOf(opts) {
+    const f = (opts && opts.fetch) || (typeof fetch === 'function' ? fetch : null);
+    return f || null;
+  }
+
+  // One request, bounded in time. A timeout is reported as a timeout, never as an empty answer.
+  async function getText(url, f, ms, headers) {
+    const AC = typeof globalThis !== 'undefined' && typeof globalThis.AbortController === 'function' ? globalThis.AbortController : null;
+    const ctl = AC ? new AC() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), ms || LIMITS.ms) : null;
+    const t0 = Date.now();
+    try {
+      const r = await f(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined, headers: headers });
+      const text = await r.text();
+      if (timer) clearTimeout(timer);
+      return { ok: r.ok, status: r.status, text, ms: Date.now() - t0 };
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      const aborted = e && (e.name === 'AbortError' || /abort/i.test(String(e.message || '')));
+      return { ok: false, status: 0, error: aborted ? 'timeout' : 'network', ms: Date.now() - t0 };
+    }
+  }
+
+  // ---- DNS over HTTPS ----
+  // Cloudflare first, Google only when Cloudflare does not answer. Both return the same JSON shape.
+  async function doh(name, type, opts) {
+    opts = opts || {};
+    const f = fetchOf(opts);
+    const order = opts.resolver === 'google' ? ['google', 'cloudflare'] : ['cloudflare', 'google'];
+    const attempts = [];
+    for (const which of order) {
+      if (!f) return { resolver: which, ok: false, error: 'no-fetch', answers: [], attempts };
+      const url = which === 'cloudflare'
+        ? SRC.cloudflare + '?name=' + encodeURIComponent(name) + '&type=' + encodeURIComponent(type)
+        : SRC.google + '?name=' + encodeURIComponent(name) + '&type=' + encodeURIComponent(type);
+      const r = await getText(url, f, opts.ms, which === 'cloudflare' ? { accept: 'application/dns-json' } : undefined);
+      let data = null;
+      if (r.ok) { try { data = JSON.parse(r.text); } catch (e) { data = null; } }
+      const label = which === 'cloudflare' ? 'Cloudflare DoH' : 'Google DoH';
+      if (!r.ok || data == null) {
+        attempts.push({ resolver: label, ok: false, status: r.status, error: r.error || (data == null ? 'not-json' : 'http-' + r.status), ms: r.ms });
+        continue;
+      }
+      const answers = (data.Answer || []).map(a => ({ data: String(a.data == null ? '' : a.data).trim().slice(0, 400), type: a.type }));
+      const out = {
+        resolver: label, ok: true, status: r.status, ms: r.ms, type: type,
+        status_code: data.Status, ad: !!data.AD, answers: answers.slice(0, type === 'CAA' ? LIMITS.caa : 40),
+        url: url, attempts: attempts.concat([{ resolver: label, ok: true, status: r.status, ms: r.ms }])
+      };
+      return out;
+    }
+    const last = attempts[attempts.length - 1] || { resolver: 'DoH', ok: false, error: 'no-answer' };
+    return { resolver: last.resolver, ok: false, status: last.status || 0, error: last.error, answers: [], attempts: attempts, url: null };
+  }
+
+  // ---- Certificate Transparency: Cert Spotter hands back the DER, so the X.509 parser reads it ----
+  function pemOf(c) {
+    if (typeof c === 'string') return c.includes('BEGIN CERTIFICATE') ? c : '';
+    if (!c || typeof c !== 'object' || typeof c.data !== 'string') return '';
+    if (c.type && c.type !== 'cert') return '';
+    const b64 = c.data.replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9+/=]+$/.test(b64) || b64.length < 100 || b64.length > 700000) return '';
+    return '-----BEGIN CERTIFICATE-----\n' + b64.replace(/(.{64})/g, '$1\n') + '\n-----END CERTIFICATE-----\n';
+  }
+
+  async function ctCerts(domain, opts) {
+    opts = opts || {};
+    const f = fetchOf(opts);
+    const url = SRC.spotter + '?domain=' + encodeURIComponent(domain) + '&include_subdomains=true&expand=cert&expand=dns_names';
+    if (!f) return { source: 'Cert Spotter', ok: false, error: 'no-fetch', certs: [], url: url };
+    const r = await getText(url, f, opts.ms);
+    if (!r.ok) {
+      let hint = '';
+      if (r.status === 429) hint = 'rate-limited';
+      else if (r.error) hint = r.error;
+      else hint = 'http-' + r.status;
+      return { source: 'Cert Spotter', ok: false, error: hint, status: r.status, certs: [], url: url };
+    }
+    let rows = null;
+    try { rows = JSON.parse(r.text); } catch (e) { rows = null; }
+    if (!Array.isArray(rows)) return { source: 'Cert Spotter', ok: false, error: 'not-json', status: r.status, certs: [], url: url };
+    const certs = [];
+    rows.slice(0, LIMITS.certs).forEach(x => {
+      if (!x) return;
+      const pem = pemOf(x.cert);
+      if (!pem) return;
+      certs.push({
+        pem,
+        dns: Array.isArray(x.dns_names) ? x.dns_names.map(n => String(n).toLowerCase()).filter(n => n && n.length <= 253).slice(0, 40) : [],
+        notBefore: Date.parse(x.not_before || '') || null,
+        notAfter: Date.parse(x.not_after || '') || null,
+        revoked: !!x.revoked
+      });
+    });
+    return { source: 'Cert Spotter', ok: true, status: r.status, ms: r.ms, certs: certs, total: rows.length, url: url };
+  }
+
+  // crt.sh, used only when Cert Spotter refuses: it answers a browser, but it is slow and it hands
+  // back names, issuers and dates only. No certificate body, so no key type and no algorithm.
+  async function crtFallback(domain, opts) {
+    opts = opts || {};
+    const f = fetchOf(opts);
+    // crt.sh answers a browser with CORS headers for this exact query shape only: the wildcard form
+    // (?q=%.example.com) and any extra parameter are refused by the browser before the page sees them.
+    const url = SRC.crt + encodeURIComponent(domain) + '&output=json';
+    const out = { source: 'crt.sh', ok: false, error: '', names: [], issuers: [], entries: 0, earliest: null, latest: null, noKeyType: true, url: url };
+    if (!f) { out.error = 'no-fetch'; return out; }
+    const r = await getText(url, f, opts.ms || 30000);
+    if (!r.ok) { out.error = r.error || 'http-' + r.status; out.ms = r.ms; return out; }
+    let rows = null;
+    try { rows = JSON.parse(r.text); } catch (e) { rows = null; }
+    if (!Array.isArray(rows)) { out.error = 'not-json'; out.ms = r.ms; return out; }
+    const names = [];
+    rows.slice(0, 200).forEach(x => {
+      String(x.name_value || '').split(/\n/).forEach(n => {
+        const v = String(n).trim().toLowerCase();
+        if (v && v.length <= 253 && names.length < 200 && names.indexOf(v) < 0) names.push(v);
+      });
+      const iss = String(x.issuer_name || '').slice(0, 120);
+      if (iss && out.issuers.indexOf(iss) < 0 && out.issuers.length < 10) out.issuers.push(iss);
+      const a = Date.parse(x.not_after || ''), b = Date.parse(x.not_before || '');
+      if (!isNaN(a) && (out.latest == null || a > out.latest)) out.latest = a;
+      if (!isNaN(b) && (out.earliest == null || b < out.earliest)) out.earliest = b;
+    });
+    out.names = names;
+    out.entries = rows.length;
+    out.ms = r.ms;
+    out.ok = true;
+    return out;
+  }
+
+  // ---- What the certificates say, grouped ----
+  function certSummary(ct, now) {
+    const at = now == null ? Date.now() : now;
+    const x = M.x509;
+    const out = {
+      ok: false, total: 0, groups: [], issuers: [], keys: [], sigs: [],
+      sha1: 0, md5: 0, weakRsa: 0, expired: 0, expiring30: 0, expiring90: 0,
+      wildcards: 0, classical: 0, postQuantum: 0, minDays: null, maxDays: null, medianDays: null,
+      newestExpiry: null, oldestExpiry: null, truncated: false
+    };
+    if (!ct || !ct.ok || !ct.certs.length || !x) return out;
+    const parsed = x.parsePemAll(ct.certs.map(c => c.pem).join('\n'), at);
+    if (!parsed || !parsed.certs) return out;
+    out.ok = true;
+    out.total = parsed.certs.length;
+    out.truncated = (ct.total || 0) > parsed.certs.length;
+    const days = [];
+    const g = new Map();
+    parsed.certs.forEach((c, i) => {
+      const src = ct.certs[i] || {};
+      const sig = String(c.sig || '');
+      const key = String(c.key || '');
+      if (/sha1|md5|MD5|SHA-1/i.test(sig)) { if (/md5/i.test(sig)) out.md5++; else out.sha1++; }
+      if (/^rsaEncryption \d+$/.test(key)) { const bits = +key.split(' ')[1]; if (bits && bits < 2048) out.weakRsa++; }
+      if (/ML-DSA|ML-KEM|SLH-DSA/i.test(key) || /ML-DSA|SLH-DSA/i.test(sig)) out.postQuantum++; else out.classical++;
+      if (c.notAfter != null) {
+        if (c.notAfter < at) out.expired++;
+        else if (c.notAfter - at <= 30 * 86400000) out.expiring30++;
+        else if (c.notAfter - at <= 90 * 86400000) out.expiring90++;
+        if (out.newestExpiry == null || c.notAfter > out.newestExpiry) out.newestExpiry = c.notAfter;
+        if (out.oldestExpiry == null || c.notAfter < out.oldestExpiry) out.oldestExpiry = c.notAfter;
+      }
+      if (c.notBefore != null && c.notAfter != null && c.notAfter > c.notBefore) days.push(Math.round((c.notAfter - c.notBefore) / 86400000));
+      const wild = (src.dns || []).some(n => n.indexOf('*') === 0) || String(c.cn || '').indexOf('*') === 0;
+      if (wild) out.wildcards++;
+      const gk = sig + ' · ' + key;
+      const e = g.get(gk) || { sig, key, count: 0, wildcard: false, days: null, notAfter: null };
+      e.count++;
+      if (wild) e.wildcard = true;
+      const d = (c.notBefore != null && c.notAfter != null) ? Math.round((c.notAfter - c.notBefore) / 86400000) : null;
+      if (d != null) e.days = d;
+      if (c.notAfter != null && (e.notAfter == null || c.notAfter > e.notAfter)) e.notAfter = c.notAfter;
+      g.set(gk, e);
+      const iss = c.issuer ? String(c.issuer) : '';
+      if (iss && out.issuers.indexOf(iss) < 0) out.issuers.push(iss);
+    });
+    out.groups = [...g.values()].sort((a, b) => b.count - a.count);
+    out.keys = [...new Set(out.groups.map(x2 => x2.key))];
+    out.sigs = [...new Set(out.groups.map(x2 => x2.sig))];
+    if (days.length) {
+      days.sort((a, b) => a - b);
+      out.minDays = days[0];
+      out.maxDays = days[days.length - 1];
+      out.medianDays = days[Math.floor(days.length / 2)];
+    }
+    return out;
+  }
+
+  // ---- Mail and DNS policy records: the record as published, read, not interpreted ----
+  function readSpf(answers) {
+    const raw = (answers || []).map(a => String(a.data || '')).find(t => /^"?v=spf1/i.test(t.replace(/"/g, '')));
+    if (!raw) return { state: 'missing', raw: '', all: '', weak: false };
+    const clean = raw.replace(/"/g, '');
+    const m = clean.match(/([~+\-?]?)all\b/i);
+    const all = m ? (m[1] || '') + 'all' : '';
+    const weak = !all || all === '+all' || all === '?all';
+    return { state: 'present', raw: clean, all: all, weak: weak };
+  }
+
+  function readDmarc(answers) {
+    const raw = (answers || []).map(a => String(a.data || '')).find(t => /v=DMARC1/i.test(t));
+    if (!raw) return { state: 'missing', raw: '', policy: '', weak: false };
+    const clean = raw.replace(/"/g, '').trim();
+    const m = clean.match(/\bp\s*=\s*(none|quarantine|reject)\b/i);
+    const policy = m ? m[1].toLowerCase() : '';
+    const sp = clean.match(/\bsp\s*=\s*(none|quarantine|reject)\b/i);
+    return { state: 'present', raw: clean, policy: policy, subdomainPolicy: sp ? sp[1].toLowerCase() : '', weak: policy === 'none' || !policy };
+  }
+
+  // "0 ." is the null MX (RFC 7505): the name accepts no mail at all. Kept, not dropped.
+  function readMx(answers) {
+    const rows = (answers || []).map(a => String(a.data || '').trim()).filter(Boolean);
+    const out = [];
+    rows.slice(0, 10).forEach(d => {
+      if (/^0\s+\.$/.test(d)) { if (out.indexOf('0 .') < 0) out.push('0 .'); return; }
+      const v = d.replace(/\.$/, '').replace(/\s+/g, ' ');
+      if (v && out.indexOf(v) < 0) out.push(v);
+    });
+    return out;
+  }
+
+  // ---- One check: three sources in parallel, each reporting for itself ----
+  async function check(input, opts) {
+    opts = opts || {};
+    const domain = cleanDomain(input);
+    const res = {
+      domain: domain, startedAt: new Date().toISOString(), ok: false, sources: [], notes: [],
+      certs: certSummary(null), failed: [], dns: { caa: [], mx: [], spf: null, dmarc: null, dnssec: null, txt: [] },
+      findings: [], counts: { P0: 0, P1: 0, P2: 0, P3: 0 }, level: 'none', mosca: null
+    };
+    if (!domain) { res.notes.push('bad-domain'); return res; }
+    const o = { fetch: opts.fetch, ms: opts.ms, resolver: opts.resolver };
+    const [ct, caa, mx, txt, dmarcTxt, ds, dnskey] = await Promise.all([
+      ctCerts(domain, o),
+      doh(domain, 'CAA', o),
+      doh(domain, 'MX', o),
+      doh(domain, 'TXT', o),
+      doh('_dmarc.' + domain, 'TXT', o),
+      doh(domain, 'DS', o),
+      doh(domain, 'DNSKEY', o)
+    ]);
+
+    res.sources.push({ name: 'Cert Spotter (Certificate Transparency)', ok: ct.ok, error: ct.error || '', ms: ct.ms || null, count: ct.certs.length, url: ct.url });
+    res.certs = certSummary(ct, opts.now);
+    res.certs.read = ct.ok;
+    res.certs.from = ct.ok ? 'spotter' : null;
+    if (ct.ok && !ct.certs.length) res.notes.push('ct-empty');
+    if (ct.ok && res.certs.truncated) res.notes.push('ct-truncated:' + LIMITS.certs);
+    if (!ct.ok) {
+      res.notes.push('ct-failed:' + ct.error);
+      res.failed.push('ct');
+      // The reader still deserves to see that certificates exist: crt.sh is slower and carries no key
+      // type, and the page says exactly that rather than filling the gap with a zero.
+      const fb = await crtFallback(domain, { fetch: opts.fetch, ms: opts.crtMs });
+      res.sources.push({ name: 'crt.sh (fallback: names, issuers and dates only)', ok: fb.ok, error: fb.error || '', ms: fb.ms || null, count: fb.entries, url: fb.url });
+      if (fb.ok) { res.certs.fallback = fb; res.certs.from = 'crt.sh'; res.certs.read = true; }
+      else res.notes.push('crt-failed:' + fb.error);
+    }
+
+    const dnsSrc = (label, r, extra) => res.sources.push(Object.assign({ name: label, ok: r.ok, error: r.error || '', ms: r.ms || null, count: (r.answers || []).length, url: r.url || null, resolver: r.resolver }, extra || {}));
+    dnsSrc('CAA', caa); dnsSrc('MX', mx); dnsSrc('SPF (TXT)', txt); dnsSrc('DMARC (_dmarc TXT)', dmarcTxt); dnsSrc('DS', ds); dnsSrc('DNSKEY', dnskey);
+
+    res.dns.caa = (caa.answers || []).map(a => String(a.data || ''));
+    res.dns.mx = readMx(mx.answers);
+    res.dns.txt = (txt.answers || []).map(a => String(a.data || '').replace(/"/g, '')).slice(0, 12);
+    res.dns.spf = readSpf(txt.answers);
+    res.dns.dmarc = readDmarc(dmarcTxt.answers);
+    const dsAnswers = (ds.answers || []).map(a => String(a.data || ''));
+    const keyAnswers = (dnskey.answers || []).map(a => String(a.data || ''));
+    res.dns.dnssec = {
+      ds: dsAnswers.length, dnskey: keyAnswers.length,
+      signed: dsAnswers.length > 0 || keyAnswers.length > 0,
+      ad: !!(ds.ad || dnskey.ad),
+      answered: !!(ds.ok || dnskey.ok),
+      source: ds.ok ? ds.resolver : (dnskey.ok ? dnskey.resolver : '')
+    };
+    ['caa', 'mx', 'spf', 'dmarc'].forEach(k => {
+      const r = k === 'caa' ? caa : k === 'mx' ? mx : k === 'spf' ? txt : dmarcTxt;
+      if (r && !r.ok) { res.notes.push(k + '-failed:' + (r.error || 'unknown')); if (res.failed.indexOf(k) < 0) res.failed.push(k); }
+    });
+
+    res.findings = classify(res, opts.now);
+    res.counts = countByPr(res.findings);
+    res.level = levelOf(res.counts);
+    res.mosca = moscaWindow(opts.mosca, res);
+    res.ok = res.certs.ok || res.dns.spf.state === 'present' || res.dns.dmarc.state === 'present' || res.dns.mx.length > 0 || res.dns.caa.length > 0 || res.dns.dnssec.signed;
+    return res;
+  }
+
+  // Findings are ids plus their numbers. The wording lives in the page, in both languages, once.
+  function classify(r, now) {
+    const F = [];
+    const add = (id, pr, args) => F.push({ id: id, pr: pr, args: args || {} });
+    const c = r.certs, d = r.dns;
+    if (c.ok) {
+      if (c.sha1) add('cert-sha1', 'P0', { n: c.sha1 });
+      if (c.md5) add('cert-md5', 'P0', { n: c.md5 });
+      if (c.weakRsa) add('cert-rsa-small', 'P0', { n: c.weakRsa });
+      if (c.expired) add('cert-expired', 'P0', { n: c.expired });
+      if (c.classical) add('cert-classical', 'P1', { n: c.classical, keys: c.keys.join(' · ') });
+      if (c.expiring30) add('cert-expiring', 'P3', { n: c.expiring30, days: 30 });
+      if (c.wildcards) add('cert-wildcard', 'P3', { n: c.wildcards });
+      if (c.issuers.length > 3) add('many-issuers', 'P3', { n: c.issuers.length });
+    }
+    if (d.spf && d.spf.state === 'missing') add('spf-missing', 'P2', {});
+    else if (d.spf && d.spf.weak) add('spf-weak', 'P2', { all: d.spf.all || '—' });
+    if (d.dmarc && d.dmarc.state === 'missing') add('dmarc-missing', 'P2', {});
+    else if (d.dmarc && d.dmarc.policy === 'none') add('dmarc-none', 'P2', {});
+    else if (d.dmarc && !d.dmarc.policy) add('dmarc-no-policy', 'P2', {});
+    if (!d.caa.length) add('caa-missing', 'P2', {});
+    if (d.dnssec && d.dnssec.answered && !d.dnssec.signed) add('dnssec-off', 'P2', {});
+    return F;
+  }
+
+  function countByPr(F) {
+    const c = { P0: 0, P1: 0, P2: 0, P3: 0 };
+    F.forEach(f => { if (c[f.pr] != null) c[f.pr]++; });
+    return c;
+  }
+
+  function levelOf(c) {
+    if (c.P0) return 'critical';
+    if (c.P1) return 'high';
+    if (c.P2) return 'medium';
+    if (c.P3) return 'low';
+    return 'none';
+  }
+
+  // The Mosca inequality, with the visitor's own three assumptions. Nothing public tells us x.
+  function moscaWindow(input, res) {
+    const eq = M.equations;
+    if (!eq || typeof eq.mosca !== 'function') return null;
+    const i = input || {};
+    const x = num(i.x, 10), y = num(i.y, 5), z = num(i.z, 15);
+    const out = eq.mosca(x, y, z);
+    out.assumed = { x: i.x == null, y: i.y == null, z: i.z == null };
+    return out;
+  }
+  const num = (v, d) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= 100 ? n : d; };
+
+  M.domain = { check, cleanDomain, doh, ctCerts, crtFallback, certSummary, classify, countByPr, levelOf, moscaWindow, readSpf, readDmarc, readMx, pemOf, SRC, LIMITS };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+// Shahed (witness) document: a dated, hash-sealed record of what public records said about a domain,
+// from this browser, at this moment. It claims nothing else.
+// The canonical form, the entry hash and the verify rules are the ones in shahed/SPEC.md (sections 2 to 4),
+// so the same file also verifies with shahed/verify.py and shahed/verify.mjs. One record is a chain of one entry.
+// Pure functions: no network, no storage. The page passes in the result of PQCM.domain.check.
+(function (root) {
+  const M = root.PQCM = root.PQCM || {};
+  const ZERO = '0'.repeat(64), HEX64 = /^[0-9a-f]{64}$/;
+
+  // SPEC section 2: keys sorted by code point, no whitespace, no floats, non-ASCII kept as is.
+  function canon(x) {
+    if (x === null || typeof x === 'string' || typeof x === 'boolean') return JSON.stringify(x);
+    if (typeof x === 'number') { if (!Number.isInteger(x)) throw new Error('float not allowed'); return JSON.stringify(x); }
+    if (Array.isArray(x)) return '[' + x.map(canon).join(',') + ']';
+    if (typeof x !== 'object') throw new Error('type not allowed');
+    return '{' + Object.keys(x).sort().map(k => JSON.stringify(k) + ':' + canon(x[k])).join(',') + '}';
+  }
+  async function sha256hex(text) {
+    const subtle = root.crypto && root.crypto.subtle;
+    if (!subtle) throw new Error('no-subtle');
+    const d = await subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function entryHash(rec) { const r = Object.assign({}, rec); delete r.entry_hash; return sha256hex(canon(r)); }
+
+  // SPEC section 3, same messages as the two reference verifiers.
+  async function verifyLines(lines) {
+    let prev = ZERO, lastT = '', domain = null, n = 0;
+    for (n = 0; n < lines.length; n++) {
+      let r;
+      try {
+        r = JSON.parse(lines[n]);
+        if (r.v !== 1) return [false, 'BROKEN at seq ' + n + ': unsupported version'];
+        if (r.seq !== n) return [false, 'BROKEN at seq ' + n + ': seq is ' + r.seq];
+        if (domain === null) domain = r.domain;
+        if (r.domain !== domain) return [false, 'BROKEN at seq ' + n + ': domain changed'];
+        if (!HEX64.test(String(r.prev_hash == null ? '' : r.prev_hash)) || r.prev_hash !== prev) return [false, 'BROKEN at seq ' + n + ': prev_hash does not match previous entry'];
+        if ((await entryHash(r)) !== r.entry_hash) return [false, 'BROKEN at seq ' + n + ': entry_hash does not match content'];
+        const t = r.observed_at == null ? '' : r.observed_at;
+        if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(t) || t < lastT) return [false, 'BROKEN at seq ' + n + ': observed_at missing, malformed or earlier than previous entry'];
+        lastT = t;
+      } catch (e) { return [false, 'BROKEN at seq ' + n + ': unreadable entry']; }
+      prev = r.entry_hash;
+    }
+    if (domain === null) return [false, 'BROKEN: empty log'];
+    return [true, 'OK ' + n + ' entries, head ' + prev];
+  }
+
+  function stamp(ms) { return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z'); }
+
+  // What the page can honestly say. Everything a handshake would show is listed as not measured, with the reason.
+  const NOT_MEASURED = [
+    { field: 'tls_versions', reason: 'needs a TLS handshake with the domain; a web page cannot open one and this page contacts only public record services' },
+    { field: 'tls13_key_exchange', reason: 'needs a TLS handshake with the domain' },
+    { field: 'certificate_as_served', reason: 'needs a TLS handshake; the certificates below are the ones published in Certificate Transparency, not necessarily the one served now' },
+    { field: 'http_headers', reason: 'needs a request to the domain itself, which this page never makes' },
+    { field: 'dkim', reason: 'selector names are not public' }
+  ];
+
+  function ints(o) { const r = {}; Object.keys(o).forEach(k => { const v = o[k]; r[k] = Number.isInteger(v) ? v : null; }); return r; }
+  const strs = a => (Array.isArray(a) ? a : []).map(x => String(x)).slice(0, 40);
+
+  // Build the record from a PQCM.domain.check result. Only fields that came back from a source are filled;
+  // a source that did not answer is null and named in `failed`, never an empty "none".
+  function recordFromCheck(res, nowMs, ua) {
+    const c = res.certs || {}, d = res.dns || {}, ds = d.dnssec || {};
+    const failed = strs(res.failed);
+    const ctRead = !!c.read;
+    const certs = ctRead && c.from === 'spotter' ? Object.assign(ints({ total: c.total, sha1: c.sha1, md5: c.md5, weak_rsa: c.weakRsa, expired: c.expired, expiring_30d: c.expiring30, expiring_90d: c.expiring90, wildcards: c.wildcards, classical: c.classical, post_quantum: c.postQuantum, min_days: c.minDays, max_days: c.maxDays, median_days: c.medianDays }), {
+      truncated: !!c.truncated, issuers: strs(c.issuers), key_algorithms: strs(c.keys), signature_algorithms: strs(c.sigs)
+    }) : null;
+    const dnsRead = k => failed.indexOf(k) < 0;
+    const measured = {
+      certificates_in_ct: certs,
+      ct_source: c.from ? String(c.from) : null,
+      caa: dnsRead('caa') ? strs(d.caa) : null,
+      mx: dnsRead('mx') ? strs(d.mx) : null,
+      spf: dnsRead('spf') && d.spf ? { state: String(d.spf.state || ''), all: String(d.spf.all || '') } : null,
+      dmarc: dnsRead('dmarc') && d.dmarc ? { state: String(d.dmarc.state || ''), p: String(d.dmarc.policy || ''), sp: String(d.dmarc.subdomainPolicy || '') } : null,
+      dnssec: ds.answered ? { signed: !!ds.signed, ds: Number.isInteger(ds.ds) ? ds.ds : null, dnskey: Number.isInteger(ds.dnskey) ? ds.dnskey : null, resolver_validated: !!ds.ad } : null
+    };
+    const rec = {
+      v: 1, seq: 0, domain: String(res.domain), observed_at: stamp(nowMs),
+      vantage: { kind: 'browser', runner: String(ua || 'unknown'), network_region: 'unknown (the visitor\'s own network)' },
+      scanner: { name: 'tahsin-witness-page', version: '1' },
+      target_ip: null, reach: 'records_only',
+      measured: measured,
+      not_measured: NOT_MEASURED.slice().concat(failed.map(f => ({ field: f, reason: 'the public source did not answer' }))),
+      pqc: { key_exchange: 'not_measured', basis: 'no handshake was made', authentication: 'not assessed' },
+      reason: 'first', prev_hash: ZERO
+    };
+    return rec;
+  }
+
+  async function seal(rec) {
+    const r = Object.assign({}, rec);
+    delete r.entry_hash; r.posture_hash = await sha256hex(canon({ reach: r.reach, measured: r.measured, not_measured: r.not_measured, pqc: r.pqc }));
+    r.entry_hash = await entryHash(r);
+    return r;
+  }
+  // The file: one canonical line. node shahed/verify.mjs FILE and python3 shahed/verify.py FILE accept it unchanged.
+  const toLine = rec => canon(rec);
+
+  M.witness = { canon, sha256hex, entryHash, verifyLines, recordFromCheck, seal, toLine, stamp, NOT_MEASURED, ZERO };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+// Witness page logic. Reads public records through PQCM.domain.check, builds one hash-sealed record with
+// PQCM.witness, shows it, and lets the visitor download it, print it, or verify any record file.
+// Nothing is stored and nothing is sent anywhere by this script except the public reads domain-core makes.
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function B(ar, en) { return '<span class="ar">' + esc(ar) + '</span><span class="en">' + esc(en) + '</span>'; }
+function setMsg(el, kind, ar, en) { el.className = 'msg ' + kind; el.innerHTML = B(ar, en); el.hidden = false; }
+var D = (window.PQCM || {}).domain, W = (window.PQCM || {}).witness;
+var S = { rec: null, line: '', running: false };
+
+function row(ar, en, val) { return '<tr><th scope="row">' + B(ar, en) + '</th><td dir="ltr">' + val + '</td></tr>'; }
+function none() { return B('لم يُقرأ', 'not read'); }
+function list(a) { return a == null ? none() : (a.length ? esc(a.join(' · ')) : B('لا شيء منشور', 'nothing published')); }
+
+function docHtml(r) {
+  var m = r.measured, c = m.certificates_in_ct, h = '<div class="card" id="doc"><h2>' + B('وثيقة شاهد', 'Witness document') + '</h2>';
+  h += '<p class="p-note">' + B('ما يلي ما قالته السجلات العامة عن هذا النطاق، من هذا المتصفح، في هذه اللحظة. الختم ختم تجزئة: يثبت أن الملف لم يتغير بعد صدوره، ولا يثبت من أصدره.', 'What follows is what public records said about this domain, from this browser, at this moment. The seal is a hash seal: it shows the file has not changed since it was made. It does not show who made it.') + '</p>';
+  h += '<div class="d-scroll"><table class="d-tab"><tbody>';
+  h += row('النطاق', 'Domain', esc(r.domain));
+  h += row('وقت القراءة (UTC)', 'Read at (UTC)', esc(r.observed_at));
+  h += row('نوع القراءة', 'Kind of read', B('سجلات عامة فقط، بلا مصافحة', 'public records only, no handshake'));
+  h += row('الشهادات في سجلات الشفافية', 'Certificates in the transparency logs', c ? esc(c.total) + (c.total === 0 ? ' (' + B('الرد فارغ، وهذا لا يعني نطاقًا سليمًا', 'the answer was empty, which does not mean a clean domain') + ')' : '') + (c.truncated ? ' (' + B('أول دفعة فقط', 'first batch only') + ')' : '') : none() + (m.ct_source ? ' · ' + esc(m.ct_source) : ''));
+  if (c) {
+    h += row('خوارزميات المفتاح', 'Key algorithms', list(c.key_algorithms));
+    h += row('خوارزميات التوقيع', 'Signature algorithms', list(c.signature_algorithms));
+    h += row('كلاسيكية / ما بعد الكم', 'Classical / post-quantum', esc(c.classical) + ' / ' + esc(c.post_quantum));
+    h += row('منتهية / تنتهي خلال 30 يومًا', 'Expired / expiring in 30 days', esc(c.expired) + ' / ' + esc(c.expiring_30d));
+  }
+  h += row('CAA', 'CAA', list(m.caa));
+  h += row('MX', 'MX', list(m.mx));
+  h += row('SPF', 'SPF', m.spf ? esc(m.spf.state + (m.spf.all ? ' · ' + m.spf.all : '')) : none());
+  h += row('DMARC', 'DMARC', m.dmarc ? esc(m.dmarc.state + (m.dmarc.p ? ' · p=' + m.dmarc.p : '')) : none());
+  h += row('DNSSEC', 'DNSSEC', m.dnssec ? esc((m.dnssec.signed ? 'signed' : 'not signed') + ' · DS ' + m.dnssec.ds + ' · DNSKEY ' + m.dnssec.dnskey) : none());
+  h += '</tbody></table></div>';
+  h += '<h3>' + B('لم يُقس', 'Not measured') + '</h3><ul class="d-list">';
+  r.not_measured.forEach(function (n) { h += '<li><span dir="ltr"><b>' + esc(n.field) + '</b></span>: <span dir="ltr">' + esc(n.reason) + '</span></li>'; });
+  h += '</ul><p><b>' + B('تبادل المفاتيح ما بعد الكم: لم يُقس.', 'Post-quantum key exchange: not measured.') + '</b> ' + B('لا يمكن لصفحة ويب أن تفتح مصافحة TLS. للقياس الفعلي استخدم pqcheck على جهازك.', 'A web page cannot open a TLS handshake. For a real measurement run pqcheck on your machine.') + '</p>';
+  h += '<h3>' + B('الختم', 'Seal') + '</h3><p class="mono" dir="ltr" style="word-break:break-all">entry_hash: ' + esc(r.entry_hash) + '<br>posture_hash: ' + esc(r.posture_hash) + '</p>';
+  h += '<p class="p-note">' + B('تحقق من الملف بأي من المدقّقين المرفقين، أو بالمربع أدناه: يطبّق القواعد نفسها في shahed/SPEC.md.', 'Check the file with either bundled verifier, or with the box below: it applies the same rules as shahed/SPEC.md.') + '</p>';
+  h += '<div class="d-form"><div><button class="qb" id="wdl" type="button">' + B('نزّل الوثيقة (.jsonl)', 'Download the document (.jsonl)') + '</button></div><div><button class="qb ghost" id="wpr" type="button">' + B('اطبع / احفظ PDF', 'Print / save as PDF') + '</button></div></div></div>';
+  return h;
+}
+
+function fname(r) { return 'shahed-' + r.domain.replace(/[^a-z0-9.-]/gi, '_') + '-' + r.observed_at.replace(/[:]/g, '').replace(/Z$/, 'Z') + '.jsonl'; }
+function download() {
+  if (!S.line) return;
+  var blob = new Blob([S.line + '\n'], { type: 'application/x-ndjson' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fname(S.rec);
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+}
+
+async function run() {
+  if (S.running) return;
+  var dom = D.cleanDomain($('dom').value);
+  if (!dom) { setMsg($('dmsg'), 'err', 'اكتب نطاقًا مثل example.com، بلا https وبلا مسار.', 'Type a domain such as example.com, without https and without a path.'); return; }
+  S.running = true; $('go').disabled = true;
+  setMsg($('dmsg'), 'warn', 'يُقرأ الآن من الخدمات العامة، ثم تُختم الوثيقة. لا شيء يُرسل إلى النطاق نفسه.', 'Reading from the public services, then sealing the document. Nothing is sent to the domain itself.');
+  try {
+    var res = await D.check(dom, {});
+    if (!res.ok && !(res.certs && res.certs.read)) throw new Error('no public source answered');
+    var rec = await W.seal(W.recordFromCheck(res, Date.now(), (navigator.userAgent || '').slice(0, 120)));
+    S.rec = rec; S.line = W.toLine(rec);
+    var v = await W.verifyLines([S.line]);
+    if (!v[0]) throw new Error('self-check failed: ' + v[1]);
+    $('dmsg').hidden = true;
+    var out = $('out'); out.innerHTML = docHtml(rec); out.hidden = false;
+    $('wdl').addEventListener('click', download);
+    $('wpr').addEventListener('click', function () { window.print(); });
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    setMsg($('dmsg'), 'err', 'تعذّر إصدار الوثيقة: ' + (e && e.message ? e.message : 'خطأ غير معروف'), 'The document could not be made: ' + (e && e.message ? e.message : 'unknown error'));
+  }
+  $('go').disabled = false; S.running = false;
+}
+
+async function verifyText(text) {
+  var lines = String(text).split('\n').filter(function (l) { return l.trim() !== ''; });
+  var box = $('vres');
+  if (!lines.length) { box.className = 'msg err'; box.innerHTML = B('الملف فارغ.', 'The file is empty.'); box.hidden = false; return; }
+  var v;
+  try { v = await W.verifyLines(lines); } catch (e) { v = [false, 'BROKEN: ' + (e && e.message ? e.message : 'unreadable')]; }
+  box.className = 'msg ' + (v[0] ? 'ok' : 'err');
+  box.innerHTML = (v[0] ? B('سليم: ', 'Intact: ') : B('مكسور: ', 'Broken: ')) + '<span dir="ltr">' + esc(v[1]) + '</span>' +
+    '<br><span class="p-note">' + B('هذا يثبت أن السلسلة سليمة من الداخل فقط. لا يثبت من كتبها ولا أن ما فيها صحيح.', 'This shows the chain is internally intact only. It does not show who wrote it or that its content is true.') + '</span>';
+  box.hidden = false;
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  $('go').addEventListener('click', run);
+  $('dom').addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+  $('vgo').addEventListener('click', function () { verifyText($('vtxt').value); });
+  $('vfile').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 2000000) { setMsg($('vres'), 'err', 'الملف أكبر من 2 ميغابايت.', 'The file is larger than 2 MB.'); return; }
+    f.text().then(function (t) { $('vtxt').value = t; verifyText(t); });
+  });
+});
+</script></body></html>
