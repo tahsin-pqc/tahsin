@@ -73,3 +73,24 @@ test('a name that does not resolve is refused rather than probed', async () => {
 test('the certificate chain length is bounded', () => {
   assert.ok(Number.isInteger(H.MAX_CHAIN) && H.MAX_CHAIN > 0 && H.MAX_CHAIN <= 16, 'chain cap must be a small positive integer');
 });
+
+// The headers probe follows redirects, so a hop is a destination the caller did not choose. It uses the
+// same guard on every hop.
+const HS = require(path.join(__dirname, '..', 'worker', 'vercel', 'api', 'headers.js')).__test;
+
+test('the headers probe refuses a name that resolves inward, before it connects', async () => {
+  const r = await HS.probeHost('inward.example.com', { lookup: async () => [{ address: '10.0.0.5', family: 4 }] });
+  assert.strictEqual(r.refused, true);
+  assert.match(r.reason, /will not connect to/);
+});
+
+test('the headers probe refuses the metadata address', async () => {
+  const r = await HS.probeHost('meta.example.com', { lookup: async () => [{ address: '169.254.169.254', family: 4 }] });
+  assert.strictEqual(r.refused, true);
+});
+
+test('the headers probe refuses a name that does not resolve', async () => {
+  const r = await HS.probeHost('nx.example.com', { lookup: async () => { const e = new Error('nope'); e.code = 'ENOTFOUND'; throw e; } });
+  assert.strictEqual(r.refused, true);
+  assert.match(r.reason, /did not resolve/);
+});

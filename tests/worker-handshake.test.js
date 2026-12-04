@@ -125,13 +125,18 @@ test('vercel: a local no-protocols error is reported as not tested, a remote fai
 // recorded and not followed, absent headers reported as absent, and no port or path parameter at all.
 test('headers function: 443 and "/" only, bounded redirects, a downgrade is the finding', async () => {
   const https = require('node:https');
+  const dns = require('node:dns');
   const { EventEmitter } = require('events');
   const real = https.request;
+  const realLookup = dns.promises.lookup;
   const handler = require('../worker/vercel/api/headers.js');
   const seen = [];
+  // The probe resolves the name and connects to the address it checked, so the test supplies the answer
+  // instead of depending on live DNS. The name still travels as SNI.
+  dns.promises.lookup = async () => [{ address: '93.184.216.34', family: 4 }];
   // First host answers 301 to a plain-http URL; nothing may follow it.
   https.request = (o, cb) => {
-    seen.push(o.host + o.path + ':' + o.port);
+    seen.push(o.host + o.path + ':' + o.port + '|sni=' + o.servername);
     const req = new EventEmitter();
     req.end = () => setTimeout(() => {
       const res = new EventEmitter();
@@ -148,7 +153,7 @@ test('headers function: 443 and "/" only, bounded redirects, a downgrade is the 
     const res = { statusCode: 0, setHeader() {}, end(b) { body = b; } };
     await handler({ method: 'GET', url: '/api/headers?host=www.example.com', headers: {} }, res);
     const j = JSON.parse(body);
-    assert.deepEqual(seen, ['www.example.com/:' + 443], 'one request, to "/" on 443, and nothing after the downgrade');
+    assert.deepEqual(seen, ['93.184.216.34/:' + 443 + '|sni=www.example.com'], 'one request, to the checked address on 443 with the name as SNI, and nothing after the downgrade');
     assert.equal(j.downgrades_to_http, true);
     assert.equal(j.redirects.length, 2);
     assert.equal(j.redirects[1].scheme, 'http');
@@ -173,5 +178,5 @@ test('headers function: 443 and "/" only, bounded redirects, a downgrade is the 
     [st, b] = await send('host=printer.local');
     assert.equal(st, 400);
     assert.equal(seen.length, 1, 'a refused request opens nothing');
-  } finally { https.request = real; }
+  } finally { https.request = real; dns.promises.lookup = realLookup; }
 });

@@ -19,6 +19,7 @@
 
 const tls = require('node:tls');
 const https = require('node:https');
+const { checkAddress } = require('../lib/guard.js');
 
 const ALLOWED_ORIGIN = 'https://tahsin-pqc.github.io';
 const PORT = 443; // the only port this function will ever open; there is no parameter for it
@@ -118,14 +119,14 @@ function detectInterstitial(h) {
 }
 
 // One HTTPS GET to "/" with the certificate chain read off the same socket. No body is kept.
-function fetchOnce(host, servername) {
+function fetchOnce(host, address) {
   return new Promise((resolve) => {
     let settled = false;
     const done = (r) => { if (!settled) { settled = true; resolve(r); } };
     let req;
     try {
       req = https.request({
-        host, port: PORT, path: PATH, method: 'GET', servername: servername || host,
+        host: address, port: PORT, path: PATH, method: 'GET', servername: host, // pinned: the checked address, the name only as SNI
         rejectUnauthorized: false, agent: false, timeout: TIMEOUT_MS,
         headers: { 'user-agent': 'Tahsin-header-probe/1 (+https://tahsin-pqc.github.io/tahsin/)', accept: '*/*' },
       }, (res) => {
@@ -167,13 +168,22 @@ function fetchOnce(host, servername) {
   });
 }
 
-async function probeHost(host) {
+async function probeHost(host, deps = {}) {
+  const lookup = deps.lookup || require('node:dns').promises.lookup;
   const started = Date.now();
   const chain = [];
   let current = host, scheme = 'https', last = null, downgrade = false, stopped = null;
 
   for (let hop = 0; hop <= MAX_HOPS; hop += 1) {
-    const r = await fetchOnce(current);
+    // Every hop is a new destination, including one a redirect chose. It is resolved and checked here, and
+    // the connection is pinned to the address that was checked.
+    const checked = await checkAddress(current, lookup);
+    if (!checked.ok) {
+      if (hop === 0) return { refused: true, host: current, reason: checked.reason };
+      chain.push({ url: scheme + '://' + current + PATH, scheme, status: null, refused: checked.reason });
+      stopped = 'a redirect pointed at an address this function will not connect to'; break;
+    }
+    const r = await fetchOnce(current, checked.address);
     if (r.error) {
       chain.push({ url: scheme + '://' + current + PATH, scheme, status: null, error: r.error });
       last = r; stopped = hop === 0 ? 'no answer' : 'no answer after a redirect'; break;
@@ -260,7 +270,11 @@ module.exports = async (req, res) => {
   }
 
   const body = await probeHost(host);
+  if (body.refused) return send(400, { error: body.reason, host: body.host });
   return send(200, { ...body, rate_limit_remaining: limit.remaining });
 };
 
 module.exports.__internals = { parseHsts, isDnsName, probeHost, rawHeaders, detectInterstitial };
+
+// Exported for the tests: every hop goes through this, and a test that only reads it is not a test.
+module.exports.__test = { probeHost, fetchOnce };
