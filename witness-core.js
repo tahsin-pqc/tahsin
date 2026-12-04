@@ -53,7 +53,7 @@
   const NOT_MEASURED = [
     { field: 'tls_versions', reason: 'needs a TLS handshake with the domain; a web page cannot open one and this page contacts only public record services' },
     { field: 'tls13_key_exchange', reason: 'needs a TLS handshake with the domain' },
-    { field: 'certificate_as_served', reason: 'needs a TLS handshake; the certificates below are the ones published in Certificate Transparency, not necessarily the one served now' },
+    { field: 'certificate_as_served', reason: 'needs a TLS handshake; the certificates in this document are the ones published in Certificate Transparency, not necessarily the one served now' },
     { field: 'http_headers', reason: 'needs a request to the domain itself, which this page never makes' },
     { field: 'dkim', reason: 'selector names are not public' }
   ];

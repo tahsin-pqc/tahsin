@@ -32,7 +32,38 @@ const head = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
 <meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
-<style>${css}</style><style>@media print{nav,header.hero,footer,.toc,#check,#limits,#privacy,#verify,#wdl,#wpr,.d-form,.menu,#menu{display:none!important}#doc{border:0;box-shadow:none}body{background:#fff!important;color:#000!important}}</style></head><body data-lang="ar" data-t-ar="وثيقة شاهد | تحصين" data-t-en="Witness document | Tahsin">
+<style>${css}</style><style>
+#doc .w-head{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid #c2410c;padding-bottom:10px;margin-bottom:12px}
+#doc .w-brand{display:flex;align-items:center;gap:10px}#doc .w-brand b{display:block;font-size:1.15rem}#doc .w-brand span{font-size:.8rem;opacity:.8}
+#doc .w-fmt{border:1px solid currentColor;border-radius:6px;padding:2px 8px;font-size:.78rem}
+#doc .w-title{border:1px solid var(--line,#444);border-inline-start:6px solid #c2410c;border-radius:8px;padding:10px 14px;margin:0 0 12px}
+#doc .w-k{font-size:.74rem;text-transform:uppercase;opacity:.75;margin-top:4px}#doc .w-dom{font-size:1.5rem;font-weight:800;word-break:break-all}#doc .w-time{font-size:1.05rem;font-weight:600}#doc .w-scope{margin-top:8px;font-size:.85rem}
+#doc .w-chip{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.82rem;font-weight:600;border:1px solid currentColor}
+#doc .w-ok{color:#15803d}#doc .w-warn{color:#b45309}#doc .w-na{color:#6b7280}
+#doc .w-nm{border:1.5px dashed #b45309;border-radius:8px;padding:6px 14px 8px;margin:12px 0}#doc .w-nm ul{margin:4px 0;padding-inline-start:18px}#doc .w-nm li span{opacity:.85}
+#doc .w-seal{border:1px solid var(--line,#444);border-radius:8px;padding:6px 14px 8px;margin:12px 0}#doc .w-seal .mono{word-break:break-all}#doc .w-fine{font-size:.78rem;opacity:.85}
+@media print{
+@page{size:A4;margin:11mm}
+.skip,body>*:not(.layout),.layout>aside,main>*:not(#out),#wdl,#wpr,.d-form{display:none!important}
+html,body{background:#fff!important;color:#111!important}
+body *{color:#111!important;text-shadow:none!important;box-shadow:none!important;background-image:none!important;opacity:1!important}
+#doc .w-ok{color:#15803d!important}#doc .w-warn{color:#92400e!important}#doc .w-na{color:#4b5563!important}
+.wrap.layout{display:block!important;padding:0!important;margin:0!important;max-width:none!important}
+#out{display:block!important}
+#doc{background:#fff!important;border:0!important;padding:0!important;margin:0!important;font-size:10pt!important;line-height:1.35;break-inside:avoid}
+#doc h3{font-size:11pt;margin:8px 0 3px}
+#doc p,#doc li,#doc td,#doc th{font-size:9.5pt!important;margin:3px 0}
+#doc .w-dom{font-size:20pt!important}#doc .w-time{font-size:11pt!important}#doc .w-title{border-color:#999!important;border-inline-start-color:#c2410c!important;background:#fff7ed!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#doc .w-nm{border-color:#92400e!important;background:#fffbeb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#doc .w-seal{border-color:#999!important;background:#f3f4f6!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#doc .w-head{border-bottom-color:#c2410c!important}
+#doc th{background:#eee!important;width:34%}
+#doc table{border-collapse:collapse;width:100%}
+#doc td,#doc th{border:1px solid #888!important;padding:3px 6px}
+#doc tr,#doc li,#doc .w-nm,#doc .w-seal,#doc .w-title{break-inside:avoid}
+#doc .mono{font-size:8.5pt!important}
+#doc .w-fine{font-size:8pt!important}
+}</style></head><body data-lang="ar" data-t-ar="وثيقة شاهد | تحصين" data-t-en="Witness document | Tahsin">
 ${navHtml('witness.html')}`;
 
 const hero = `<header class="hero"><div class="wrap"><div class="ic" aria-hidden="true">${ico}</div>

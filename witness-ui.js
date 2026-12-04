@@ -9,36 +9,43 @@ function setMsg(el, kind, ar, en) { el.className = 'msg ' + kind; el.innerHTML =
 var D = (window.PQCM || {}).domain, W = (window.PQCM || {}).witness;
 var S = { rec: null, line: '', running: false };
 
-function row(ar, en, val) { return '<tr><th scope="row">' + B(ar, en) + '</th><td dir="ltr">' + val + '</td></tr>'; }
+function chip(kind, inner) { return '<span class="w-chip w-' + kind + '">' + inner + '</span>'; }
+function row(ar, en, val, kind) { return '<tr><th scope="row">' + B(ar, en) + '</th><td dir="ltr">' + (kind ? chip(kind, val) + ' ' : val) + '</td></tr>'; }
 function none() { return B('لم يُقرأ', 'not read'); }
 function list(a) { return a == null ? none() : (a.length ? esc(a.join(' · ')) : B('لا شيء منشور', 'nothing published')); }
+function lk(a) { return a == null ? 'na' : (a.length ? '' : 'warn'); }
+var SHIELD = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
 
 function docHtml(r) {
-  var m = r.measured, c = m.certificates_in_ct, h = '<div class="card" id="doc"><h2>' + B('وثيقة شاهد', 'Witness document') + '</h2>';
-  h += '<p class="p-note">' + B('ما يلي ما قالته السجلات العامة عن هذا النطاق، من هذا المتصفح، في هذه اللحظة. الختم ختم تجزئة: يثبت أن الملف لم يتغير بعد صدوره، ولا يثبت من أصدره.', 'What follows is what public records said about this domain, from this browser, at this moment. The seal is a hash seal: it shows the file has not changed since it was made. It does not show who made it.') + '</p>';
-  h += '<div class="d-scroll"><table class="d-tab"><tbody>';
-  h += row('النطاق', 'Domain', esc(r.domain));
-  h += row('وقت القراءة (UTC)', 'Read at (UTC)', esc(r.observed_at));
-  h += row('نوع القراءة', 'Kind of read', B('سجلات عامة فقط، بلا مصافحة', 'public records only, no handshake'));
-  h += row('الشهادات في سجلات الشفافية', 'Certificates in the transparency logs', c ? esc(c.total) + (c.total === 0 ? ' (' + B('الرد فارغ، وهذا لا يعني نطاقًا سليمًا', 'the answer was empty, which does not mean a clean domain') + ')' : '') + (c.truncated ? ' (' + B('أول دفعة فقط', 'first batch only') + ')' : '') : none() + (m.ct_source ? ' · ' + esc(m.ct_source) : ''));
-  if (c) {
+  var m = r.measured, c = m.certificates_in_ct;
+  var h = '<div class="card" id="doc">';
+  h += '<div class="w-head"><div class="w-brand">' + SHIELD + '<div><b>تحصين · Tahsin</b><span>' + B('وثيقة شاهد: قراءة من سجلات عامة', 'Witness document: a read of public records') + '</span></div></div>' +
+    '<div class="w-meta"><span class="w-fmt" dir="ltr">Shahed v1</span></div></div>';
+  h += '<div class="w-title"><div class="w-k">' + B('النطاق', 'Domain') + '</div><div class="w-dom" dir="ltr">' + esc(r.domain) + '</div>' +
+    '<div class="w-k">' + B('وقت القراءة (UTC)', 'Read at (UTC)') + '</div><div class="w-time" dir="ltr">' + esc(r.observed_at) + '</div>' +
+    '<div class="w-scope">' + B('سجلات عامة فقط، بلا مصافحة TLS وبلا اتصال بالنطاق.', 'Public records only. No TLS handshake and no contact with the domain.') + '</div></div>';
+  h += '<h3>' + B('ما قالته السجلات', 'What the records said') + '</h3><table class="d-tab w-tab"><tbody>';
+  h += row('الشهادات في سجلات الشفافية', 'Certificates in the transparency logs', c ? esc(c.total) + (c.total === 0 ? ' (' + B('الرد فارغ، وهذا لا يعني نطاقًا سليمًا', 'the answer was empty, which does not mean a clean domain') + ')' : '') + (c.truncated ? ' (' + B('أول دفعة فقط', 'first batch only') + ')' : '') : none(), c ? (c.total ? 'ok' : 'warn') : 'na');
+  if (c && c.total) {
     h += row('خوارزميات المفتاح', 'Key algorithms', list(c.key_algorithms));
     h += row('خوارزميات التوقيع', 'Signature algorithms', list(c.signature_algorithms));
     h += row('كلاسيكية / ما بعد الكم', 'Classical / post-quantum', esc(c.classical) + ' / ' + esc(c.post_quantum));
     h += row('منتهية / تنتهي خلال 30 يومًا', 'Expired / expiring in 30 days', esc(c.expired) + ' / ' + esc(c.expiring_30d));
   }
-  h += row('CAA', 'CAA', list(m.caa));
-  h += row('MX', 'MX', list(m.mx));
-  h += row('SPF', 'SPF', m.spf ? esc(m.spf.state + (m.spf.all ? ' · ' + m.spf.all : '')) : none());
-  h += row('DMARC', 'DMARC', m.dmarc ? esc(m.dmarc.state + (m.dmarc.p ? ' · p=' + m.dmarc.p : '')) : none());
-  h += row('DNSSEC', 'DNSSEC', m.dnssec ? esc((m.dnssec.signed ? 'signed' : 'not signed') + ' · DS ' + m.dnssec.ds + ' · DNSKEY ' + m.dnssec.dnskey) : none());
-  h += '</tbody></table></div>';
-  h += '<h3>' + B('لم يُقس', 'Not measured') + '</h3><ul class="d-list">';
-  r.not_measured.forEach(function (n) { h += '<li><span dir="ltr"><b>' + esc(n.field) + '</b></span>: <span dir="ltr">' + esc(n.reason) + '</span></li>'; });
-  h += '</ul><p><b>' + B('تبادل المفاتيح ما بعد الكم: لم يُقس.', 'Post-quantum key exchange: not measured.') + '</b> ' + B('لا يمكن لصفحة ويب أن تفتح مصافحة TLS. للقياس الفعلي استخدم pqcheck على جهازك.', 'A web page cannot open a TLS handshake. For a real measurement run pqcheck on your machine.') + '</p>';
-  h += '<h3>' + B('الختم', 'Seal') + '</h3><p class="mono" dir="ltr" style="word-break:break-all">entry_hash: ' + esc(r.entry_hash) + '<br>posture_hash: ' + esc(r.posture_hash) + '</p>';
-  h += '<p class="p-note">' + B('تحقق من الملف بأي من المدقّقين المرفقين، أو بالمربع أدناه: يطبّق القواعد نفسها في shahed/SPEC.md.', 'Check the file with either bundled verifier, or with the box below: it applies the same rules as shahed/SPEC.md.') + '</p>';
-  h += '<div class="d-form"><div><button class="qb" id="wdl" type="button">' + B('نزّل الوثيقة (.jsonl)', 'Download the document (.jsonl)') + '</button></div><div><button class="qb ghost" id="wpr" type="button">' + B('اطبع / احفظ PDF', 'Print / save as PDF') + '</button></div></div></div>';
+  h += row('CAA', 'CAA', list(m.caa), lk(m.caa));
+  h += row('MX', 'MX', list(m.mx), lk(m.mx));
+  h += row('SPF', 'SPF', m.spf ? esc(m.spf.state + (m.spf.all ? ' · ' + m.spf.all : '')) : none(), m.spf ? (m.spf.state === 'present' ? 'ok' : 'warn') : 'na');
+  h += row('DMARC', 'DMARC', m.dmarc ? esc(m.dmarc.state + (m.dmarc.p ? ' · p=' + m.dmarc.p : '')) : none(), m.dmarc ? (m.dmarc.state === 'present' ? 'ok' : 'warn') : 'na');
+  h += row('DNSSEC', 'DNSSEC', m.dnssec ? esc((m.dnssec.signed ? 'signed' : 'not signed') + ' · DS ' + m.dnssec.ds + ' · DNSKEY ' + m.dnssec.dnskey) : none(), m.dnssec ? (m.dnssec.signed ? 'ok' : 'warn') : 'na');
+  h += '</tbody></table>';
+  h += '<div class="w-nm"><h3>' + B('لم يُقس', 'Not measured') + '</h3><p><b>' + B('تبادل المفاتيح ما بعد الكم: لم يُقس.', 'Post-quantum key exchange: not measured.') + '</b> ' + B('لا يمكن لصفحة ويب أن تفتح مصافحة TLS. للقياس الفعلي استخدم pqcheck على جهازك.', 'A web page cannot open a TLS handshake. For a real measurement run pqcheck on your machine.') + '</p><ul>';
+  r.not_measured.forEach(function (n) { h += '<li dir="ltr"><b>' + esc(n.field) + '</b> <span>' + esc(n.reason) + '</span></li>'; });
+  h += '</ul></div>';
+  h += '<div class="w-seal"><h3>' + B('الختم', 'Seal') + '</h3><p class="mono" dir="ltr">entry_hash<br>' + esc(r.entry_hash) + '<br>posture_hash<br>' + esc(r.posture_hash) + '</p>' +
+    '<p><b>' + B('كيف تتحقق', 'How to verify') + '</b> ' + B('احفظ الملف (.jsonl) ثم شغّل أحد الأمرين، أو الصقه في مربع التحقق في صفحة وثيقة شاهد:', 'Keep the .jsonl file and run either command, or paste it into the verify box on the witness page:') + '</p>' +
+    '<p class="mono" dir="ltr">node shahed/verify.mjs FILE.jsonl<br>python3 shahed/verify.py FILE.jsonl<br>https://tahsin-pqc.github.io/tahsin/witness.html</p>' +
+    '<p class="w-fine">' + B('ختم تجزئة: يكشف أي تغيير بعد الإصدار، ولا يثبت من أصدر الوثيقة. ليست إقرارًا ولا شهادة ولا تقرير تدقيق. الشهادات المذكورة هي المنشورة في سجلات الشفافية وليست بالضرورة المخدومة الآن.', 'A hash seal: it reveals any change after the document was made. It does not show who made it. This is not an attestation, a certificate or an audit report. The certificates named are those published in the transparency logs, not necessarily the one served now.') + '</p></div>';
+  h += '<div class="d-form w-act"><div><button class="qb" id="wdl" type="button">' + B('نزّل الوثيقة (.jsonl)', 'Download the document (.jsonl)') + '</button></div><div><button class="qb ghost" id="wpr" type="button">' + B('اطبع / احفظ PDF', 'Print / save as PDF') + '</button></div></div></div>';
   return h;
 }
 
