@@ -18,7 +18,7 @@
   var RINGD = [['في فحص واحد فقط', 'In one scan only'], ['في الفحصين وتغيّرت خطوطه', 'In both scans, its lines changed']];
   var STATE = { a: ['الفحص الأول فقط', 'First scan only'], b: ['الفحص اللاحق فقط', 'Later scan only'], both: ['الفحصان', 'Both scans'] };
     var PRN = { P0: 'P0', P1: 'P1', P2: 'P2', P3: 'P3' };
-  var S = { anim: false, rv: 3, timers: [], zoom: 1, g: null, gOne: null, gDiff: null, shown: 0, items: [], diff: false, change: 'none', sel: null, rtab: 'alg', sample: false, cone: null, rk: null };
+  var S = { view: { d3: true, ry: 0.35, rx: 0.18, settle: true }, sc: null, dragged: false, anim: false, rv: 3, timers: [], zoom: 1, g: null, gOne: null, gDiff: null, shown: 0, items: [], diff: false, change: 'none', sel: null, rtab: 'alg', sample: false, cone: null, rk: null };
 
   // ---- reading ----
   function read(text) {
@@ -132,13 +132,15 @@
     var inSet = new Set(nodes.map(function (d) { return d.id; }));
     var edges = Array.from(g.edges.values()).filter(function (e) { return inSet.has(e.a) && inSet.has(e.b); });
     layout(nodes, edges, GW, GH);
-    var pos = new Map(); nodes.forEach(function (d) { pos.set(d.id, d); if (rtl) d.x = GW - d.x; });
+    var pos = new Map(); nodes.forEach(function (d) { pos.set(d.id, d); if (rtl) d.x = GW - d.x; d.z = KZ[d.n.kind] || 0; });
     svg.setAttribute('viewBox', '0 0 ' + GW + ' ' + GH); svg.removeAttribute('width'); svg.removeAttribute('height');
     var eg = el('g', { 'class': 'eg' }, svg), ng = el('g', { 'class': 'ng' }, svg), lg = el('g', { 'class': 'lg' }, svg);
+    var lines = [], its = [];
     edges.forEach(function (e) {
       var A = pos.get(e.a), Bp = pos.get(e.b);
       var cls = 'ed k-' + e.kind + (cone.edges.has(e.key) ? ' on' : '') + (S.diff ? (e.in.a && e.in.b ? '' : e.in.b ? ' add' : ' del') : '') + (S.sel && (e.a === S.sel || e.b === S.sel) ? ' sl' : '');
       var ln = el('line', { x1: A.x, y1: A.y, x2: Bp.x, y2: Bp.y, 'class': cls }, eg); if (cone.edges.has(e.key)) ln.setAttribute('data-r', Math.max(cone.ring.has(e.a) ? cone.ring.get(e.a) : 0, cone.ring.has(e.b) ? cone.ring.get(e.b) : 0));
+      lines.push({ ln: ln, a: A, b: Bp });
     });
     var topRank = new Set(S.rk.algs.slice(0, 6).map(function (a) { return a.id; }).concat(S.rk.locs.slice(0, 4).map(function (l) { return l.id; })));
     nodes.forEach(function (d) {
@@ -146,24 +148,29 @@
       var rad = Math.min(20, (n.kind === 'alg' ? 5 : n.kind === 'cert' ? 7 : 8) + Math.sqrt(dg) * 1.7);
       var cls = 'nd kd-' + n.kind + (r >= 0 ? ' r' + r : ' off') + (S.sel === n.id ? ' sel' : '');
       if (S.diff && !(n.in.a && n.in.b)) cls += n.in.b ? ' nw' : ' gn';
-      var gx = el('g', { 'class': cls, role: 'button', 'aria-pressed': S.sel === n.id ? 'true' : 'false', 'aria-label': tx(KIND[n.kind]) + ': ' + n.label + (r >= 0 ? ' (' + tx(S.diff ? RINGD[r] : RING[r]) + ')' : '') }, ng);
+      var dz = el('g', { 'class': 'dz' }, ng);
+      var gx = el('g', { 'class': cls, role: 'button', 'aria-pressed': S.sel === n.id ? 'true' : 'false', 'aria-label': tx(KIND[n.kind]) + ': ' + n.label + (r >= 0 ? ' (' + tx(S.diff ? RINGD[r] : RING[r]) + ')' : '') }, dz);
       if (r >= 0 || S.sel === n.id) gx.setAttribute('tabindex', '0');
-      el('circle', { cx: d.x, cy: d.y, r: Math.max(rad + 8, 17), 'class': 'hit' }, gx);
-      var shape;
-      if (n.kind === 'cert') shape = el('rect', { x: d.x - rad, y: d.y - rad, width: rad * 2, height: rad * 2, rx: 3, 'class': 'nb' }, gx);
-      else if (n.kind === 'ca') shape = el('path', { d: 'M' + d.x + ' ' + (d.y - rad * 1.2) + ' L' + (d.x + rad * 1.2) + ' ' + d.y + ' L' + d.x + ' ' + (d.y + rad * 1.2) + ' L' + (d.x - rad * 1.2) + ' ' + d.y + ' Z', 'class': 'nb' }, gx);
-      else shape = el('circle', { cx: d.x, cy: d.y, r: rad, 'class': 'nb' }, gx);
+      el('circle', { cx: 0, cy: 0, r: Math.max(rad + 8, 17), 'class': 'hit' }, gx);
+      if (n.kind === 'cert') el('rect', { x: -rad, y: -rad, width: rad * 2, height: rad * 2, rx: 3, 'class': 'nb' }, gx);
+      else if (n.kind === 'ca') el('path', { d: 'M0 ' + (-rad * 1.2) + ' L' + (rad * 1.2) + ' 0 L0 ' + (rad * 1.2) + ' L' + (-rad * 1.2) + ' 0 Z', 'class': 'nb' }, gx);
+      else el('circle', { cx: 0, cy: 0, r: rad, 'class': 'nb' }, gx);
       var ti = el('title', {}, gx); ti.textContent = n.label;
-      if (r >= 0 || S.sel === n.id || topRank.has(n.id) || dg >= 4) { var t = el('text', { x: d.x, y: d.y + rad + 12, 'text-anchor': d.x > GW - 100 ? 'end' : d.x < 100 ? 'start' : 'middle', 'class': 'nt' }, lg); t.textContent = trunc(n.label, 24); }
-      var act = function () { S.sel = S.sel === n.id ? null : n.id; refresh(false); };
+      var t = null;
+      if (r >= 0 || S.sel === n.id || topRank.has(n.id) || dg >= 4) { t = el('text', { x: d.x, y: d.y + rad + 12, 'text-anchor': d.x > GW - 100 ? 'end' : d.x < 100 ? 'start' : 'middle', 'class': 'nt' }, lg); t.textContent = trunc(n.label, 24); }
+      var act = function () { if (S.dragged) return; S.sel = S.sel === n.id ? null : n.id; refresh(false); };
       gx.addEventListener('click', act);
       gx.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } });
+      its.push({ d: d, dz: dz, t: t, rad: rad });
     });
+    S.sc = { lines: lines, its: its, ng: ng };
     var note = [];
     if (hidden > 0) note.push(bi(hidden + ' عقدة غير مرسومة (الحد ' + MAXN + ')، وكلها في القوائم.', hidden + ' nodes are not drawn (limit ' + MAXN + '). All of them are in the lists.'));
     if (!edges.length) note.push(bi('لا خطوط في هذا الفحص: لا يذكر أي بند فيه موقعًا ولا شهادة، فلا شيء يُوصَل بشيء. القائمتان كاملتان.', 'This scan has no lines: no item in it names a location or a certificate, so nothing is connected. The lists are complete.'));
     $('gnote').innerHTML = note.join(' ');
     svg.style.width = (S.zoom * 100) + '%';
+    if (S.view.settle && !(RM && RM.matches)) { S.view.ry = -0.9; S.view.rx = 0.5; S.view.settle = false; spin(performance.now(), 0.35, 0.18, 1000); } else S.view.settle = false;
+    project();
     reveal(svg);
   }
 
@@ -195,6 +202,48 @@
     var one = [['k0', 'بند يسمّيه التغيير', 'item the change names'], ['k1', 'يحمله', 'carries it'], ['k2', 'مرتبط بخط حقيقي', 'linked by a real line'], ['sq', 'شهادة', 'certificate'], ['dm', 'جهة إصدار', 'issuing CA']];
     var two = [['k0', 'جديد في الفحص اللاحق', 'new in the later scan'], ['k2', 'اختفى منه', 'gone from it'], ['k1', 'في الفحصين وتغيّر خط له', 'in both, a line changed'], ['gl', 'خط أُضيف', 'line added'], ['dl', 'خط أُزيل', 'line removed'], ['sq', 'شهادة', 'certificate'], ['dm', 'جهة إصدار', 'issuing CA']];
     $('legend').innerHTML = '<b>' + bi('دليل', 'Legend') + '</b>' + (S.diff ? two : one).map(function (d) { return '<span><i class="lk ' + d[0] + '"></i>' + bi(d[1], d[2]) + '</span>'; }).join('');
+  }
+
+  var KZ = { loc: 170, cert: 55, ca: -55, alg: -170 };
+  function project() {
+    var sc = S.sc; if (!sc) return;
+    var P = S.view, cx = GW / 2, cy = GH / 2, cr = Math.cos(P.ry), sr = Math.sin(P.ry), cp = Math.cos(P.rx), sp = Math.sin(P.rx), on = P.d3;
+    sc.its.forEach(function (it) {
+      var d = it.d, x = d.x - cx, y = d.y - cy, z = on ? d.z : 0;
+      var x1 = cr * x + sr * z, z1 = -sr * x + cr * z, y2 = cp * y - sp * z1, z2 = sp * y + cp * z1, k = on ? 900 / (900 - z2) : 1;
+      it.X = cx + x1 * k; it.Y = cy + y2 * k; it.k = k; it.z = z2;
+      it.dz.setAttribute('transform', 'translate(' + it.X.toFixed(1) + ' ' + it.Y.toFixed(1) + ') scale(' + k.toFixed(3) + ')');
+      var o = on ? Math.max(0.45, Math.min(1, 0.72 + z2 / 520)) : 1; it.dz.style.opacity = o.toFixed(2);
+      if (it.t) { it.t.setAttribute('x', it.X.toFixed(1)); it.t.setAttribute('y', (it.Y + (it.rad + 12) * k).toFixed(1)); it.t.style.opacity = o.toFixed(2); }
+    });
+    var by = new Map(); sc.its.forEach(function (it) { by.set(it.d, it); });
+    sc.lines.forEach(function (l) { var A = by.get(l.a), B2 = by.get(l.b); l.ln.setAttribute('x1', A.X.toFixed(1)); l.ln.setAttribute('y1', A.Y.toFixed(1)); l.ln.setAttribute('x2', B2.X.toFixed(1)); l.ln.setAttribute('y2', B2.Y.toFixed(1)); });
+    if (on) { sc.its.slice().sort(function (a, b) { return a.z - b.z; }).forEach(function (it) { sc.ng.appendChild(it.dz); }); }
+    var b3 = $('z3'); if (b3) { b3.textContent = on ? '2D' : '3D'; b3.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  }
+  var raf = 0;
+  function later() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; project(); }); }
+  function spin(t0, ry1, rx1, ms) {
+    var ry0 = S.view.ry, rx0 = S.view.rx;
+    (function step(now) { var u = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - u, 3); S.view.ry = ry0 + (ry1 - ry0) * e; S.view.rx = rx0 + (rx1 - rx0) * e; project(); if (u < 1) requestAnimationFrame(step); })(t0);
+  }
+  function bindOrbit() {
+    var w = $('gwrap'), st = null;
+    w.addEventListener('pointerdown', function (e) { if (!S.view.d3) return; st = { x: e.clientX, y: e.clientY, ry: S.view.ry, rx: S.view.rx, moved: false }; });
+    w.addEventListener('pointermove', function (e) {
+      if (!st) return; var dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+      if (!st.moved) { st.moved = true; S.dragged = true; try { w.setPointerCapture(e.pointerId); } catch (x) {} }
+      S.view.ry = st.ry + dx * 0.008; S.view.rx = Math.max(-1.15, Math.min(1.15, st.rx + dy * 0.008)); later();
+    });
+    function up() { if (st && st.moved) setTimeout(function () { S.dragged = false; }, 60); st = null; }
+    w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up);
+    w.addEventListener('keydown', function (e) {
+      if (e.target !== w || !S.view.d3) return; var k = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key]; if (!k) return;
+      e.preventDefault(); S.view.ry += k[0]; S.view.rx = Math.max(-1.15, Math.min(1.15, S.view.rx + k[1])); later();
+    });
+    $('z3').onclick = function () { S.view.d3 = !S.view.d3; if (S.view.d3) { S.view.ry = 0.35; S.view.rx = 0.18; } project(); };
+    $('zv').onclick = function () { S.view.d3 = true; spin(performance.now(), 0.35, 0.18, 500); };
   }
   function heroRings() {
     Array.prototype.forEach.call(document.querySelectorAll('#hero .hr'), function (li) { li.classList.toggle('on', S.rv >= +li.getAttribute('data-r')); });
@@ -330,6 +379,7 @@
     $('t' + k).addEventListener('input', function () { S.sample = false; });
   }
   bindFile('a'); bindFile('b');
+  S.view.d3 = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); bindOrbit();
   $('zin').onclick = function () { zoom(S.zoom + 0.5); }; $('zout').onclick = function () { zoom(S.zoom - 0.5); }; $('zrs').onclick = function () { zoom(1); };
   $('go').onclick = go; $('dgo').onclick = goDiff;
   $('demo').onclick = function () { var sm = B.sample(); $('ta').value = sm.a; $('tb').value = ''; S.sample = true; info('ia', 'عيّنة: nmap XML بعناوين التوثيق 192.0.2.x.', 'Sample: nmap XML with documentation addresses 192.0.2.x.'); go(); };

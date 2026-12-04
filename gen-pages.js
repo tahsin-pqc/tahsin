@@ -641,3 +641,8 @@ fs.writeFileSync('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
   MAP.map(f => '  <url><loc>' + (SITE || 'https://tahsin-pqc.github.io/tahsin/') + f + '</loc><lastmod>' + DATE + '</lastmod></url>').join('\n') +
   '\n</urlset>\n');
 console.log('generated sitemap.xml (' + MAP.length + ' urls)');
+// The page build registers a string or two that the finished pages do not reference (a sentence that
+// is split into fragments). Left in i18n/*.json they make every build differ from the committed
+// tree, and the proof job refuses to sign a tree that changes under it. Dropping them here makes the
+// build a fixed point: running it twice changes nothing.
+require('./i18n-lib').prune();
