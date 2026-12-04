@@ -1,10 +1,10 @@
 {
   "schema": "tahsin-proof-1",
-  "release": "v1.24.46",
-  "commit": "b4d3a61adbeb30072871bbd08d70222daf61b8fb",
-  "built_at": "2026-12-04T06:27:33.184Z",
+  "release": "v1.24.47",
+  "commit": "4eb71f28df8d91fb7044712abdd8a350bc27fd72",
+  "built_at": "2026-12-04T06:33:14.259Z",
   "algorithm": "ML-DSA-65",
-  "count": 156,
+  "count": 157,
   "files": [
     {
       "path": "404.html",
@@ -13,8 +13,8 @@
     },
     {
       "path": "SHA256SUMS.txt",
-      "sha256": "d5fc47445ec80e5110bf907023a6524d4974bc1b9ac51c7ecb656fb83406b2f9",
-      "bytes": 13427
+      "sha256": "07935d56a77847f0b74fa029b9ce46a51973a9ecc2dc2c6e240f7732782ad3be",
+      "bytes": 13512
     },
     {
       "path": "about.html",
@@ -43,8 +43,8 @@
     },
     {
       "path": "commitment.html",
-      "sha256": "e9aa075a3f161bda87ac3ad91c29163a9833fdcdb5003cae19de6af5bd64e9b2",
-      "bytes": 307228
+      "sha256": "a21a2e62b9cb14e4dc2ccc4642838e626cc1af62f400ca3251a66520bf523214",
+      "bytes": 310236
     },
     {
       "path": "components.css",
@@ -63,7 +63,7 @@
     },
     {
       "path": "deep.html",
-      "sha256": "036c5717fd7f0d8c7fcc2265c151e176f54888c29c5bd758d49cd813823eeba1",
+      "sha256": "fcddbe3bface11081529e450aec3d580cc147c07ac1f12c1ecab6bd5c04108eb",
       "bytes": 56880
     },
     {
@@ -73,13 +73,13 @@
     },
     {
       "path": "developers.html",
-      "sha256": "db8fa6122b1ef65adeeb018c7a96ba58bd25d6518a8cfc02a25f19dcef6c906b",
+      "sha256": "29cf4bb84b1cc99c995e9fbb1940472b19099a32d95a6125ee73db572d2ace93",
       "bytes": 37731
     },
     {
       "path": "disclosure.html",
-      "sha256": "17385391cc3aca962ac24754f7d8e11504f3178d62b2db08af22836af23b8fcb",
-      "bytes": 296389
+      "sha256": "c249d6ff5f5101da8760446ed46f41163dba8746c4ce0d7dc7a06791898857fd",
+      "bytes": 298406
     },
     {
       "path": "docs.html",
@@ -183,13 +183,13 @@
     },
     {
       "path": "i18n/ar.json",
-      "sha256": "40da4d33255877f08691b3193d094f36aa655f8dea96a85ecf89c7e74a647493",
-      "bytes": 292818
+      "sha256": "6de3d022f5c18264587916327c45fcd8794678b37babc738ac09d2b565e62df1",
+      "bytes": 294958
     },
     {
       "path": "i18n/en.json",
-      "sha256": "40300ffd8443751d0ff1033fb6f46aa6bd93430be185ec8cd35c01da68c3b657",
-      "bytes": 229999
+      "sha256": "64e552f094bd931b4f06f466ab9781a6260612072a84b48a9f32ac3573d17937",
+      "bytes": 231895
     },
     {
       "path": "i18n/languages.json",
@@ -198,7 +198,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "b6d584bdfd84f4a4fd9586fc1b9b88382f2e1c964d2f2a30b3b9bfcb54f732c8",
+      "sha256": "00199179c07ba507aa2b32f3532051e09286df354ce4bce619ba343ace94deaf",
       "bytes": 494253
     },
     {
@@ -233,7 +233,7 @@
     },
     {
       "path": "pqcheck.html",
-      "sha256": "2dd4b41feb5355869c65f922bc3483c6f8abc793f0736f70ed4d4a2b868d7cd2",
+      "sha256": "0a111472460fc41fde433f1d609bcc728ae4484d12f73a74ebe60df9fe00ddd0",
       "bytes": 36923
     },
     {
@@ -253,8 +253,8 @@
     },
     {
       "path": "readiness-badge.html",
-      "sha256": "e11f2aaf90318382d4639988cfca942f2907cd6be00cce076cf13cb051db1d34",
-      "bytes": 54054
+      "sha256": "db41bd5ac41e928ebd5629982d54ae703a6242c84a79319838b1b800404e2eb8",
+      "bytes": 54102
     },
     {
       "path": "scan-diff.html",
@@ -632,6 +632,11 @@
       "bytes": 342280
     },
     {
+      "path": "tahsin-1.24.47.mjs",
+      "sha256": "50613fb0e7b8a0cb570f071905bbb445f43f9c532137867cd5963f045611f28c",
+      "bytes": 342280
+    },
+    {
       "path": "tahsin-1.24.5.mjs",
       "sha256": "b0d66bf91bd1c3ac6df58e8da616ffefca99846e38949f7aef137cab285afa52",
       "bytes": 340891
@@ -658,7 +663,7 @@
     },
     {
       "path": "tahsin.mjs",
-      "sha256": "b2e8c5d11c4e1d4fc155a88cc3c1436d3b944c5b8a0ef60ecf6475245fd5c44d",
+      "sha256": "50613fb0e7b8a0cb570f071905bbb445f43f9c532137867cd5963f045611f28c",
       "bytes": 342280
     },
     {
@@ -787,5 +792,5 @@
       "bytes": 688280
     }
   ],
-  "root": "5974e1640642a4591750b1be202897fbd3dbc5c36cad50683358cf5291c4e62f"
+  "root": "7bcf77c2c48f9cc185684cb4192b4cc52253aca0e3e4046a4ec0e3cdebea1700"
 }
