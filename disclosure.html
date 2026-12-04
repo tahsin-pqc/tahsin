@@ -1,4 +1,5 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZuV06qvBsVGtmeH/dEvapN5bkXYxxj+dKilqBdDiGxQ=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-vmpz9hteo2IxOt5owkyHe734Xn2SZTdrS7KDHUKX8as=' 'sha256-E5JoYQRN28qSrLMmnled689bzWhYI2AwEaEN4QBDuzw=' 'sha256-I6gh7RuW8Eon9YhbNBhuHmJPgyQIR+2V8YzVUvE4UjU=' 'sha256-vnN1NHaEVd6GuLs/1YcH7obw7ieGaN2JysrJp8AHRqg='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>الإفصاح الانتقائي | تحصين</title><script>/* tahsin-i18n-runtime */
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pHiTm8E+niObTEnS8215hUwH0KB26n15Xr2vQJt0yhE=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-vmpz9hteo2IxOt5owkyHe734Xn2SZTdrS7KDHUKX8as=' 'sha256-YJftS0roSIeBf+/Vd10Nij4q4DKhOy6CUsClBX0dPzc=' 'sha256-KA8lTO2WvZQ3UHPfpokNArw4ryoF/0uVA1/n507f1y4=' 'sha256-D2AMJb/iffHVvbjFuige5VuYXWp8TtxgdhQyWWfocGE='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>الإفصاح الانتقائي | تحصين</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+/* tahsin-i18n-runtime */
 /* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
    every page at build time, so the CSP script hash covers it like every other inline block.
    No library, no build step in the browser, no network beyond this site's own i18n/*.json files,
@@ -5408,7 +5409,8 @@ globalThis.TAHSIN_DSA = {
   version: "0.7.1"
 };
 })();
-</script><script>// ML-DSA-65 signatures for Tahsin's own artefacts (signed commitments, evidence packs).
+</script><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+// ML-DSA-65 signatures for Tahsin's own artefacts (signed commitments, evidence packs).
 // Browser: exposes window.TahsinPQ. Node: module.exports (used by tests/pqsign.test.js).
 //
 // The algorithm is the vendored @noble/post-quantum tree, bundled into vendor/noble/tahsin-dsa.bundle.js,
@@ -5505,7 +5507,8 @@ globalThis.TAHSIN_DSA = {
     b64: b64, unb64: unb64, hex: hex, keyFile: keyFile, readKeyFile: readKeyFile };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TahsinPQ = api;
 })(typeof window !== 'undefined' ? window : globalThis);
-</script><script>// Shared tree and signing code for the Signed commitment and Selective disclosure pages.
+</script><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+// Shared tree and signing code for the Signed commitment and Selective disclosure pages.
 // Browser: exposes window.TahsinCommit. Node: module.exports (used by tests/commit-core.test.js).
 // No network, no storage. SHA-256 and ECDSA come from the platform WebCrypto implementation.
 // An ML-DSA-65 signature (FIPS 204) is added over the same bytes when pqsign.js is loaded, so the same
@@ -5749,7 +5752,13 @@ globalThis.TAHSIN_DSA = {
           } catch (e2) { pq = { ok: false, reason: 'signature' }; }
         }
       }
-      return { ok: ok && (!pq || pq.ok), reason: ok && (!pq || pq.ok) ? null : (ok ? 'pq' : 'signature'),
+      // A document whose signed body names a post-quantum signer key but which carries no signature_pq has
+      // had that signature removed after signing. The ECDSA signature still verifies, because it never covered
+      // the missing signature. That is the failure this tool exists to catch, so it fails here, not silently.
+      var stripped = !doc.signature_pq && !!(stmt && stmt.pq_signer_key_id);
+      if (stripped) return { ok: false, reason: 'pq-stripped', pqStripped: true, pq: null, ecdsaOk: ok,
+        keyId: kid, keyIdMatches: kid === doc.signature.key_id, signerKeyId: stmt.signer_key_id || null, statement: stmt };
+      return { ok: ok && (!pq || pq.ok), reason: ok && (!pq || pq.ok) ? null : (ok ? 'pq' : 'signature'), ecdsaOk: ok,
         keyId: kid, keyIdMatches: kid === doc.signature.key_id, signerKeyId: stmt.signer_key_id || null, pq: pq, statement: stmt };
     } catch (e) { return { ok: false, reason: 'key' }; }
   }
@@ -5825,11 +5834,23 @@ globalThis.TAHSIN_DSA = {
     if (sg.public_key) { try { kid = await keyId(sg.public_key); } catch (e) { kid = null; } }
     add('key-id', !!kid && kid === sg.key_id, kid ? kid.slice(0, 16) + '...' : 'no key');
     var v = await verifySigned(doc);
-    add('signature', v.ok, v.ok ? 'valid' : (v.reason || 'invalid'));
+    // The signature row is about the ECDSA signature; a missing PQ signature gets its own row below, so the
+    // list points at the actual defect instead of two red rows for one problem.
+    add('signature', v.ecdsaOk === undefined ? v.ok : v.ecdsaOk, (v.ecdsaOk === undefined ? v.ok : v.ecdsaOk) ? 'valid' : (v.reason === 'pq-stripped' ? 'invalid' : (v.reason || 'invalid')));
     if (doc.signature_pq) add('signature-pq', !!(v.pq && v.pq.ok), v.pq && v.pq.ok ? 'valid' : ((v.pq && v.pq.reason) || 'invalid'));
     statement = v.statement || null;
     if (statement && statement.signer_key_id) add('signer-key-id', statement.signer_key_id === sg.key_id, String(statement.signer_key_id).slice(0, 16) + '...');
-    if (opts.expectedKeyId) add('expected-key-id', String(opts.expectedKeyId).toLowerCase() === String(sg.key_id || '').toLowerCase(), String(opts.expectedKeyId).slice(0, 16) + '...');
+    var pqDeclared = statement && statement.pq_signer_key_id ? String(statement.pq_signer_key_id) : '';
+    add('pq-present', !pqDeclared || !!doc.signature_pq, pqDeclared && !doc.signature_pq ? pqDeclared.slice(0, 16) + '...' : '');
+    if (opts.expectedKeyId) {
+      // The file carries two key IDs and a recipient may hold either one. Matching the ECDSA ID only made a
+      // correct expectation read as a failed check, which teaches people to ignore the check.
+      var want = String(opts.expectedKeyId).toLowerCase();
+      var ecdsaId = String(sg.key_id || '').toLowerCase();
+      var pqId = pqDeclared ? pqDeclared.toLowerCase() : '';
+      var which = want && want === ecdsaId ? 'ecdsa' : (want && pqId && want === pqId ? 'pq' : '');
+      add('expected-key-id', !!which, which ? which.toUpperCase() + ' ' + String(opts.expectedKeyId).slice(0, 16) + '...' : String(opts.expectedKeyId).slice(0, 16) + '...');
+    }
     var ok = checks.every(function (c) { return c.ok; });
     var bytes = null; try { bytes = signedBytes(doc); } catch (e) { bytes = null; }
     return { ok: ok, checks: checks, keyId: kid, statement: statement, bytes: bytes, smallGroups: smallGroups };
@@ -5871,7 +5892,8 @@ globalThis.TAHSIN_DSA = {
     signedBytes: signedBytes, verifyCommitment: verifyCommitment, sigToDer: sigToDer, pubToDer: pubToDer, pubToPem: pubToPem };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TahsinCommit = api;
 })(typeof window !== 'undefined' ? window : globalThis);
-</script><script>// Small helpers shared by the two commitment pages (inlined into each page by commit-build.js).
+</script><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+// Small helpers shared by the two commitment pages (inlined into each page by commit-build.js).
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function B(ar, en) { return '<span class="ar">' + esc(ar) + '</span><span class="en">' + esc(en) + '</span>'; }
@@ -5894,6 +5916,7 @@ function copy(text, btn) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { });
 }
 
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Selective disclosure page logic. Runs only in the browser; no network, no storage.
 (function () {
   var C = TahsinCommit, st = { tree: null, proof: null, bundleRoot: null };
