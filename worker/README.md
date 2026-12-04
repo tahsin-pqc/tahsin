@@ -1,5 +1,11 @@
 # Tahsin handshake probe: a Worker you deploy yourself
 
+> **This route does not work, and the site no longer offers it.** Tested on a live deployment: the
+> Workers runtime throws "not implemented" on `getPeerCertificate()`, `getProtocol()` and `getCipher()`
+> return null, and a Worker cannot open a socket to a host that sits behind Cloudflare at all. The file
+> and its reasoning stay here so the attempt is on the record. The full handshake runs locally in the
+> CLI (`pqcheck serve`); the Node-runtime alternative is in [`vercel/`](vercel/README.md).
+
 The public site is static. A static page cannot open a TLS connection to another host, so the
 handshake section on the deep scan page has always said so and sent the reader to the command
 line. This Worker closes that gap: it opens the connection from Cloudflare's edge and returns
