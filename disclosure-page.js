@@ -36,7 +36,11 @@
     msg($('pmsg'), 'ok', 'الدليل جاهز، والتحقق الذاتي منه نجح. يكشف هذا السجل وحده.', 'The proof is ready and its self-check passed. It discloses this one record only.');
   }
   $('bfile').addEventListener('change', function () { readFile($('bfile'), function (t, e) { if (e) msg(bm, 'err', 'تعذّرت قراءة الملف.', 'Could not read the file.'); else { $('bin').value = t; loadBundle(t); } }); });
-  $('bload').addEventListener('click', function () { if ($('bin').value.trim()) loadBundle($('bin').value); });
+  $('bload').addEventListener('click', function () {
+    var t = $('bin').value.trim();
+    if (!t) { msg(bm, 'err', 'ألصق ملف الالتزام أو افتحه أولًا.', 'Paste the commitment bundle or open its file first.'); $('proofout').hidden = true; return; }
+    loadBundle(t);
+  });
   $('q').addEventListener('input', list); $('sel').addEventListener('change', showrec); $('mk').addEventListener('click', make);
   $('dlp').addEventListener('click', function () { if (st.proof) dl('tahsin-proof.json', JSON.stringify(st.proof, null, 2)); });
   $('cpp').addEventListener('click', function () { if (st.proof) copy(JSON.stringify(st.proof, null, 2), $('cpp')); });
@@ -110,7 +114,7 @@
       '<div><b>' + B('ما لا يثبته', 'What it does not establish') + '</b><ul><li>' + B('أن السجل صحيح أو حديث أو مملوك لمن أرسله.', 'That the record is true, current, or belongs to whoever sent it.') + '</li><li>' + B('أن القائمة كاملة: قد يكون هناك سجل آخر لم يُذكر.', 'That the list is complete: another record may exist that was never committed to.') + '</li><li>' + B('هوية الموقّع، إلا إذا قارنت معرّف المفتاح بقناة تثق بها.', 'The signer identity, unless you compared the key ID over a channel you trust.') + '</li><li>' + B('أن هذا الجذر هو الجذر المنشور، إلا إذا حصلت عليه من مصدر مستقل.', 'That this root is the published root, unless you got it from an independent source.') + '</li></ul></div></div>';
     out.innerHTML = '<div class="verdict ' + state + '">' + verdict + '</div>' +
       '<ul class="checks">' + rows + '</ul>' +
-      '<div class="kpis"><div class="kpi"><span class="k">' + B('السجلات في الشجرة', 'Records in the tree') + '</span><b dir="ltr">' + esc(String(proof.count)) + '</b></div><div class="kpi"><span class="k">' + B('موضع السجل', 'Record position') + '</span><b dir="ltr">' + esc(String(proof.index)) + '</b></div></div>' + rec +
+      '<div class="kpis"><div class="kpi"><span class="k">' + B('السجلات في الشجرة', 'Records in the tree') + '</span><b dir="ltr">' + esc(String(proof.count)) + '</b></div><div class="kpi"><span class="k">' + B('موضع السجل (0 = أول سجل)', 'Record position (0 = first record)') + '</span><b dir="ltr">' + esc(String(proof.index)) + '</b></div></div>' + rec +
       establishes +
       ((r.steps || []).length ? '<details class="gd"><summary>' + B('خطوات حساب المسار', 'Path steps') + '</summary><div class="tw ranks">' + tr + '</div></details>' : '') +
       '<div class="row"><button class="qb ghost" id="vreport" type="button">' + B('تنزيل تقرير التحقق (JSON)', 'Download the verification report (JSON)') + '</button></div>';

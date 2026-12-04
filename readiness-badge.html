@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ft6M7Lm/QE/tHAP36xT8vCSMfF/UY7R3olxkatrGRsM=' 'sha256-9Mc1jwjlBbqlU7brHizcV5mq3R+JLxj4P/Fp832fIaw=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-cHiCowEixGv3yYlFcBncvfajzjruNDZB3BUqwrXdXog='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>شارة الجاهزية | تحصين</title><script>/* tahsin-i18n-runtime */
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ft6M7Lm/QE/tHAP36xT8vCSMfF/UY7R3olxkatrGRsM=' 'sha256-9Mc1jwjlBbqlU7brHizcV5mq3R+JLxj4P/Fp832fIaw=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-fY1ko5P4nayz3+qjchJXQWZfabAvng3yIyC1V3Nr2hQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>شارة الجاهزية | تحصين</title><script>/* tahsin-i18n-runtime */
 /* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
    every page at build time, so the CSP script hash covers it like every other inline block.
    No library, no build step in the browser, no network beyond this site's own i18n/*.json files,
@@ -470,8 +470,8 @@ function badgeSvg(o){
 /*PURE-END*/
 function lang(){return document.body.dataset.lang==='en'?'en':'ar'}
 var vd=document.getElementById('vdate'),vc=document.getElementById('vcount'),vh=document.getElementById('vhash');
-vd.value=new Date().toISOString().slice(0,10);
-var cur='',pmode='manual';
+vd.value=new Date().toISOString().slice(0,10);dateTouched=false;
+var cur='',pmode='manual',dateTouched=false;
 var VMSG={
  date:['لم تُدخل تاريخ التقييم.','No assessment date.'],
  future:['التاريخ في المستقبل؛ الشارة تصف تقييمًا جرى فعلًا.','The date is in the future; a badge describes an assessment that already happened.'],
@@ -482,7 +482,7 @@ function wholeNum(v){var n=Number(v);return Number.isInteger(n)&&n>0?n:null}
 function build(){
  var L=lang()==='ar'?0:1,today=new Date().toISOString().slice(0,10);
  var dv=(vd.value||'').trim(),cv=(vc.value||'').trim(),hv=vh.value.trim().toLowerCase();
- var pack=pmode==='pack'||pmode==='sample-pack',sample=!pack&&!hv,probs=[],n=null,h=null;
+ var pack=pmode==='pack'||pmode==='sample-pack',sample=!pack&&!hv&&!cv&&!dateTouched,probs=[],n=null,h=null;
  if(!pack){
   if(!dv){if(!sample)probs.push(VMSG.date)}else if(dv>today)probs.push(VMSG.future);
   n=wholeNum(cv);if(cv&&!n)probs.push(VMSG.count);else if(!cv&&!sample)probs.push(VMSG.count);
@@ -514,16 +514,17 @@ function build(){
  var pn=document.getElementById('packnote');pn.hidden=(mode!=='pack');document.getElementById('manualnote').hidden=mode==='pack';document.getElementById('hashhint').hidden=(mode==='pack'||mode==='sample-pack');document.getElementById('selfnote').hidden=(mode==='pack'||mode==='sample-pack');
 }
 [vd,vc,vh].forEach(function(i){i.addEventListener('input',build);i.addEventListener('change',build)});
+vd.addEventListener('input',function(){dateTouched=true});
 build();
 function lock(on){[vd,vc,vh].forEach(function(i){i.disabled=on})}
 var pstate=null,preLoad=null;
 function snap(){preLoad={d:vd.value,c:vc.value,h:vh.value,m:pmode}}
 function resetDerived(){
- pstate=null;var msg=document.getElementById('pmsg');msg.hidden=true;msg.textContent='';msg.style.borderColor='';msg.style.background='';
+ pstate=null;dateTouched=false;var msg=document.getElementById('pmsg');msg.hidden=true;msg.textContent='';msg.style.borderColor='';msg.style.background='';
  pmode='manual';lock(false);build();
 }
 function restorePre(){if(!preLoad){resetDerived();return}vd.value=preLoad.d;vc.value=preLoad.c;vh.value=preLoad.h;pmode=preLoad.m;lock(preLoad.m==='pack');build()}
-function clearDerived(){vd.value=new Date().toISOString().slice(0,10);vc.value='';vh.value='';vh.classList.remove('bad');pmode='manual';lock(false);build()}
+function clearDerived(){vd.value=new Date().toISOString().slice(0,10);dateTouched=false;vc.value='';vh.value='';vh.classList.remove('bad');pmode='manual';lock(false);build()}
 // A failed load leaves nothing behind: what a pack put on the page is dropped, not kept beside an error.
 // Values the reader typed themselves are theirs, so those are put back instead.
 function fail(t,d){pmsg(false,t,d);if(preLoad&&preLoad.m==='pack')clearDerived();else restorePre()}

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ft6M7Lm/QE/tHAP36xT8vCSMfF/UY7R3olxkatrGRsM=' 'sha256-9Mc1jwjlBbqlU7brHizcV5mq3R+JLxj4P/Fp832fIaw=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-vmpz9hteo2IxOt5owkyHe734Xn2SZTdrS7KDHUKX8as=' 'sha256-E5JoYQRN28qSrLMmnled689bzWhYI2AwEaEN4QBDuzw=' 'sha256-etKyB5w6fhs+7FQ6WieOJT+yoqPj5ldgHkJTP1Jn3cI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>حزمة الأدلة | تحصين</title><script>/* tahsin-i18n-runtime */
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ft6M7Lm/QE/tHAP36xT8vCSMfF/UY7R3olxkatrGRsM=' 'sha256-9Mc1jwjlBbqlU7brHizcV5mq3R+JLxj4P/Fp832fIaw=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-vmpz9hteo2IxOt5owkyHe734Xn2SZTdrS7KDHUKX8as=' 'sha256-E5JoYQRN28qSrLMmnled689bzWhYI2AwEaEN4QBDuzw=' 'sha256-Fc3jeI7IbyUmxQToFpvIwmr2FJDgtTr6a6MtvLYdsPU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>حزمة الأدلة | تحصين</title><script>/* tahsin-i18n-runtime */
 /* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
    every page at build time, so the CSP script hash covers it like every other inline block.
    No library, no build step in the browser, no network beyond this site's own i18n/*.json files,
@@ -376,6 +376,7 @@
 .sealout code{overflow-wrap:anywhere}
 #vres,.sealout,.sealout *,#opqf,#ofp,.card .mono,.card code{overflow-wrap:anywhere;word-break:break-word;min-width:0;max-width:100%}
 #vres,.sealout code,.mono{unicode-bidi:isolate}
+#vres .lt{white-space:nowrap}#vres .lw{display:inline-block;max-width:100%;word-break:break-all;direction:ltr;text-align:left;unicode-bidi:isolate}
 .card{min-width:0}
 .delrow{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:3px 10px;font-size:.75rem;cursor:pointer}
 .delrow:hover{color:#ff9a5a;border-color:var(--acc)}[hidden]{display:none!important}</style></head>
@@ -5958,7 +5959,8 @@ document.getElementById('dl').onclick=function(){
 document.getElementById('pr').onclick=function(){if(pack)window.print()};
 
 var vstate=null;
-function vrender(){var r=document.getElementById('vres');if(!vstate){r.hidden=true;return}r.hidden=false;r.textContent='';var b=el('b',null,L(vstate.t));r.appendChild(b);if(vstate.d)r.appendChild(document.createTextNode(L(vstate.d)));r.style.borderColor=vstate.ok?'rgba(138,217,164,.5)':'rgba(242,106,27,.65)';r.style.background=vstate.ok?'rgba(138,217,164,.1)':'rgba(242,106,27,.12)'}
+function bidiText(parent,s){var re=/[A-Za-z0-9][A-Za-z0-9:._+\/-]*[A-Za-z0-9]|[A-Za-z0-9]/g,last=0,m;while((m=re.exec(s))){if(m.index>last)parent.appendChild(document.createTextNode(s.slice(last,m.index)));var n=document.createElement('bdi');n.setAttribute('dir','ltr');n.className=m[0].length<=32?'lt':'lw';n.textContent=m[0];parent.appendChild(n);last=re.lastIndex}if(last<s.length)parent.appendChild(document.createTextNode(s.slice(last)))}
+function vrender(){var r=document.getElementById('vres');if(!vstate){r.hidden=true;return}r.hidden=false;r.textContent='';var b=el('b',null,L(vstate.t));r.appendChild(b);if(vstate.d)bidiText(r,L(vstate.d));r.style.borderColor=vstate.ok?'rgba(138,217,164,.5)':'rgba(242,106,27,.65)';r.style.background=vstate.ok?'rgba(138,217,164,.1)':'rgba(242,106,27,.12)'}
 var MAX_PACK_BYTES=5*1024*1024; // the message below prints this, not a typed number
 function vset(ok,t,d){vstate={ok:ok,t:t,d:d||null};vrender()}
 document.getElementById('vfile').onchange=function(e){var f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>MAX_PACK_BYTES){vset(false,['الملف كبير جدًا','File too large'],['الحد 5 ميغابايت.','The limit is 5 MB.']);return}var rd=new FileReader();rd.onload=function(){document.getElementById('vtext').value=String(rd.result);vstate=null;vrender()};rd.readAsText(f);e.target.value=''};
