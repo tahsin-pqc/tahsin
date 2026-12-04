@@ -1,8 +1,8 @@
 {
   "schema": "tahsin-proof-1",
   "release": "v1.24.20",
-  "commit": "e8c8be13935a33d6648c87a85df50d5e1764d269",
-  "built_at": "2026-12-04T00:41:02.948Z",
+  "commit": "1ee4bfa3b07e78f0c7e02eb206b75259ddb122d2",
+  "built_at": "2026-12-04T00:45:05.850Z",
   "algorithm": "ML-DSA-65",
   "count": 128,
   "files": [
@@ -13,7 +13,7 @@
     },
     {
       "path": "SHA256SUMS.txt",
-      "sha256": "21d27bc8413d71f3d9155f8c979839fa1b3ce2c87feea8ed29fab810fd48e25b",
+      "sha256": "cdb54b3889c91e91690aac0fb0ce6e73aa3e7a371fb93c76c4512efab1222f22",
       "bytes": 11057
     },
     {
@@ -58,8 +58,8 @@
     },
     {
       "path": "deep.html",
-      "sha256": "d3d464c34164148f48ec3dc6284fdd1393a2243b5caa15160c0e7b89e7c6c4e5",
-      "bytes": 54087
+      "sha256": "2986d872b45ab79080825ead54b2575713ea81841b097cb33454e94b087d7d0e",
+      "bytes": 55352
     },
     {
       "path": "design.css",
@@ -647,5 +647,5 @@
       "bytes": 688280
     }
   ],
-  "root": "ee0593af38ed38d71f12e2ce738f2da79a94312254eb247250b10388ef50e32c"
+  "root": "ef1f596256ebeeadf9cc7045c13c61d80dde61edebd38be8c9d685238d5172a2"
 }
