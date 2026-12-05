@@ -42,11 +42,13 @@
       "title": "UAE: National Encryption Policy (Cyber Security Council)",
       "title_ar": "الإمارات: سياسة التشفير الوطنية (مجلس الأمن السيبراني)",
       "source_urls": [
+        "https://uaelegislation.gov.ae/en/policy/details/national-encryption-policy",
         "https://u.ae/en/about-the-uae/strategies-initiatives-and-awards/policies/cyber-activities/National-Encryption-Policy"
       ],
       "status": "unverified",
       "last_checked": "2026-12-05",
       "facts_en": [
+        "The policy text is published on the official legislation portal uaelegislation.gov.ae with an issue date of 17 Sep 2025: it sets mandatory encryption controls the entities shall apply, defines key management requirements, lists Post Quantum Cryptography as a component under key management, and says the policy paves the way for quantum-safe computing. The policy text published on the portal was read; the whole document and its annexes were not.",
         "The official page (dated 2 Jul 2026) says the policy defines requirements for key management, post-quantum cryptography, implementation and monitoring.",
         "UNVERIFIED: articles say UAE banks must file a board-approved migration plan within 180 days or have roadmaps by early 2027. I found no official CBUAE text confirming it."
       ]
