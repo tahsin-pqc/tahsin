@@ -31,7 +31,8 @@ function build() {
   if (!/<footer>[\s\S]*?<\/footer>/.test(s)) throw new Error('migration-plan.html: no <footer> block found');
   s = s.replace(/<footer>[\s\S]*?<\/footer>/, () => footerHtml('migration-plan.html'));
 
-  // script-src: 'self' for the two external files plus the hash of every inline script, in order.
+  // script-src: the hash of every inline script, plus the pin of each external file (added below). No
+  // 'self': every file this page loads is named by its bytes, which is stricter than an origin allowance.
   const hashes = [];
   s.replace(/<script(?![^>]*\ssrc=)(?:\s[^>]*)?>([\s\S]*?)<\/script>/g, (m, body) => {
     const h = "'sha256-" + crypto.createHash('sha256').update(body, 'utf8').digest('base64') + "'";
@@ -39,7 +40,7 @@ function build() {
     return m;
   });
   if (!/script-src [^;"]*/.test(s)) throw new Error('migration-plan.html: no CSP script-src');
-  s = s.replace(/script-src [^;"]*/, () => "script-src 'self' " + hashes.join(' '));
+  s = s.replace(/script-src [^;"]*/, () => 'script-src ' + hashes.join(' '));
 
   // The page's own two script files are pinned by their bytes, the same way scripts/pin-scripts.js
   // does it for the hand-written pages: sha384 on the tag and in script-src. Done here as well so

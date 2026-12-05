@@ -18,7 +18,7 @@ module.exports = function addCsp(html, opts) {
     hashes.push("'sha256-" + crypto.createHash('sha256').update(body, 'utf8').digest('base64') + "'"); return m;
   });
   // An external script is pinned by its own bytes: sha384 over the file, on the tag and in script-src,
-  // so a swapped file on the same origin is refused. 'self' stays as the fallback the reviewer asked for.
+  // so a swapped file on the same origin is refused.
   const sri = [];
   html = html.replace(/<script\s+src="([^"]+)"\s*><\/script>/g, (m, src) => {
     const h = 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(src)).digest('base64');
@@ -29,7 +29,13 @@ module.exports = function addCsp(html, opts) {
   // worker needs worker-src 'self' (worker-src falls back to script-src, which here holds only hashes).
   // Both are opt-in per page, so the pages that need neither keep the tighter policy.
   const extra = (opts.scriptExtra && opts.scriptExtra.length) ? opts.scriptExtra : [];
-  const scriptSrc = (external ? ["'self'"] : []).concat(sri, hashes, extra).join(' ') || "'none'";
+  // Every external script is pinned, so script-src needs no 'self': naming the exact file is stricter
+  // than allowing any same-origin file that ever lands in the tree. A page that references a script this
+  // pass could not pin is an error, never a fallback to 'self': a silent fallback is how the widening got
+  // there in the first place.
+  const referenced = (html.match(/<script[^>]*\ssrc=/g) || []).length;
+  if (referenced !== sri.length) throw new Error('csp: ' + (referenced - sri.length) + ' external script tag(s) could not be pinned; refusing to fall back to \'self\'');
+  const scriptSrc = sri.concat(hashes, extra).join(' ') || "'none'";
     // connect-src always carries 'self': the language runtime fetches this site's own i18n/*.json.
     const connect = ["'self'"].concat(opts.connect || []);
   const csp = ["default-src 'none'", 'script-src ' + scriptSrc, opts.worker ? "worker-src 'self'" : null, "style-src 'self' 'unsafe-inline'", "font-src 'self'",

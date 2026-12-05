@@ -23,15 +23,19 @@ for (const f of process.argv.slice(2)) {
     pins.push("'" + h + "'");
     return '<script src="' + src + '" integrity="' + h + '"></script>';
   });
-  // Keep 'self' when the page loads its own src/ scripts, and never list the same hash twice.
+  // Never list the same hash twice.
   const uniq = [...new Set(hashes)];
-  const self = /<script[^>]*\ssrc=/.test(s) ? "'self' " : '';
+  // Every external script is pinned above, so script-src needs no 'self': naming the exact bytes is
+  // stricter than allowing any same-origin file that ever lands in the tree. A tag this pass could not
+  // pin is an error, never a fallback to 'self'.
+  const referenced = (s.match(/<script[^>]*\ssrc="/g) || []).length;
+  if (referenced !== pins.length) throw new Error(f + ': ' + (referenced - pins.length) + ' external script tag(s) could not be pinned; refusing to fall back to \'self\'');
   // Keywords the page's own policy carries for a reason csp-hash cannot see from the markup: a page that
   // compiles WebAssembly needs 'wasm-unsafe-eval', and dropping it here silently breaks sql.js at runtime.
   // Only keyword tokens are kept; every hash is recomputed above, and 'self'/'none' are rebuilt below.
   const cur = (s.match(/script-src ([^;"]*)/) || ['', ''])[1].split(/\s+/).filter(Boolean);
   const keep = cur.filter(t => /^'[a-z-]+'$/.test(t) && t !== "'self'" && t !== "'none'");
   const body = [...new Set(pins)].concat(uniq, [...new Set(keep)]).join(' ');
-  const out = s.replace(/script-src [^;"]*/, 'script-src ' + self + (body || (self ? '' : "'none'")).trim());
+  const out = s.replace(/script-src [^;"]*/, 'script-src ' + (body || "'none'"));
   if (out !== s) { fs.writeFileSync(f, out); console.log(f, 'updated', hashes.length); } else console.log(f, 'unchanged', hashes.length);
 }

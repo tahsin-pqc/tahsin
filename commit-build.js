@@ -152,10 +152,10 @@ for (const f of ['commitment.html', 'disclosure.html']) {
     return m;
   });
   if (!/script-src [^;"]*/.test(html)) throw new Error(f + ': no CSP script-src to re-stamp');
-  // 'self' only where the page loads a script by src. These two pages carry every line of their code
-  // inline, so 'self' bought nothing and let any same-origin file run if a sink ever appeared.
-  const external = /<script[^>]*\ssrc=/.test(html);
-  html = html.replace(/script-src [^;"]*/, () => 'script-src ' + (external ? "'self' " : '') + hashes.join(' '));
+  // These two pages carry every line of their code inline and must load no external script at all: a
+  // signing page that loads a file can be changed by changing that file. A src here is an error.
+  if (/<script[^>]*\ssrc=/.test(html)) throw new Error(f + ': a signing page must load no external script');
+  html = html.replace(/script-src [^;"]*/, () => 'script-src ' + hashes.join(' '));
   fs.writeFileSync(file, html);
   console.log('re-stamped the CSP in ' + f + ' (' + hashes.length + ' inline scripts)');
 }

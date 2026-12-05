@@ -85,7 +85,13 @@ function check(file) {
     // A page that starts a same-origin worker needs 'self' in script-src even when it loads no script by
     // tag: the worker's own importScripts() calls are checked against script-src, not against worker-src.
     const workerSelf = /worker-src ([^;]*)/.test(csp[1]) && /\bself\b/.test((/worker-src ([^;]*)/.exec(csp[1]) || [, ''])[1]);
-    if (external && !bare.includes('self')) problems.push("the page loads src/ scripts but script-src has no 'self'");
+    // An external script must be approved by script-src in one of two ways, and the strict way is the
+    // one to prefer: every external file named by its own sha384, with no 'self' and no wildcard beside
+    // it, because 'self' allows any same-origin script that ever lands in the tree. 'self' alone is
+    // allowed while no pin is present, so a page can be tightened one at a time rather than all at once.
+    const wildcard = bare.includes('*');
+    if (external && !pinned.size && !bare.includes('self')) problems.push("the page loads an external script that script-src approves neither by 'self' nor by a sha384 pin of its bytes");
+    if (external && pinned.size && (bare.includes('self') || wildcard)) problems.push("script-src approves external scripts by 'self' or a wildcard beside a sha384 pin, so the pin adds nothing: drop the wider allowance");
     // every external script is pinned by its own bytes, and the pin is admitted by the CSP
     (s.match(/<script\s+src="[^"]+"[^>]*>/g) || []).forEach(tag => {
       const src = /src="([^"]+)"/.exec(tag)[1], int = /integrity="(sha384-[^"]+)"/.exec(tag);
