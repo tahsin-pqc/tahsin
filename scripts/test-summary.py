@@ -9,7 +9,7 @@ says so and exits 0: the readiness file then says the count was not measured, wh
 
 Usage: python3 scripts/test-summary.py --commit SHA [--repo owner/name] [--token TOKEN] > tests.txt
 """
-import argparse, io, json, os, sys, urllib.request, zipfile
+import argparse, io, json, os, sys, time, urllib.request, zipfile
 
 API = "https://api.github.com"
 
@@ -30,17 +30,25 @@ def main():
     ap.add_argument("--commit", required=True)
     ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "tahsin-pqc/tahsin"))
     ap.add_argument("--token", default=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))
+    ap.add_argument("--wait-seconds", type=int, default=0,
+                    help="wait this long for the test workflow run on the commit to finish")
     a = ap.parse_args()
     if not a.token:
         print("test count: not measured (no token to read the run list)")
         return 0
-    try:
-        runs = get("%s/repos/%s/actions/workflows/test.yml/runs?head_sha=%s&per_page=5"
-                   % (API, a.repo, a.commit), a.token).get("workflow_runs", [])
-    except Exception as e:
-        print("test count: not measured (%s)" % e)
-        return 0
-    done = [r for r in runs if r.get("status") == "completed"]
+    deadline = time.time() + a.wait_seconds
+    done = []
+    while True:
+        try:
+            runs = get("%s/repos/%s/actions/workflows/test.yml/runs?head_sha=%s&per_page=5"
+                       % (API, a.repo, a.commit), a.token).get("workflow_runs", [])
+        except Exception as e:
+            print("test count: not measured (%s)" % e)
+            return 0
+        done = [r for r in runs if r.get("status") == "completed"]
+        if done or time.time() >= deadline:
+            break
+        time.sleep(20)
     if not done:
         print("test count: not measured (the test workflow has no completed run on this commit)")
         return 0
