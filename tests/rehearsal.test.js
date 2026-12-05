@@ -103,3 +103,36 @@ test('protocol refuses a broken plan instead of rehearsing it', () => {
   const res = A.protocol({ error: 'cycle' });
   assert.strictEqual(res.error, 'cycle');
 });
+
+test('verifyLog never calls an empty input intact and names the first failing check', async () => {
+  const empty = await A.verifyLog('', sha);
+  assert.strictEqual(empty.empty, true, 'empty input is reported as empty, not as an intact chain');
+  assert.strictEqual(empty.checked, 0);
+  assert.strictEqual((await A.verifyLog('   \n\n  ', sha)).empty, true, 'whitespace only is still empty');
+
+  const pl = planOf(SAMPLE);
+  const rows = P.parseInput(JSON.stringify({ assets: SAMPLE })).rows;
+  const log = await A.buildLog(A.protocol(pl), A.simulate(rows, pl), {}, {}, sha);
+  const lines = A.logToJSONL(log).trim().split('\n');
+  assert.strictEqual((await A.verifyLog(lines.join('\n'), sha)).empty, false);
+
+  const head = JSON.parse(lines[0]);
+  head.body.note = 'edited head';
+  const vHead = await A.verifyLog([JSON.stringify(head)].concat(lines.slice(1)).join('\n'), sha);
+  assert.ok(!vHead.ok && vHead.bad_line === 0, 'a tampered head is line 1, not an unreadable log');
+  assert.strictEqual(vHead.reason, 'hash');
+  assert.strictEqual(vHead.checked, 0);
+
+  const vJson = await A.verifyLog(['not json'].concat(lines.slice(1)).join('\n'), sha);
+  assert.ok(!vJson.ok && vJson.reason === 'json' && vJson.bad_line === 0);
+
+  const wrongLane = JSON.parse(lines[1]);
+  wrongLane.lane = 'pretend';
+  const vLane = await A.verifyLog([lines[0], JSON.stringify(wrongLane)].concat(lines.slice(2)).join('\n'), sha);
+  assert.ok(!vLane.ok && vLane.reason === 'lane' && vLane.bad_line === 1);
+
+  const badPrev = JSON.parse(lines[2]);
+  badPrev.prev_hash = 'f'.repeat(64);
+  const vPrev = await A.verifyLog([lines[0], lines[1], JSON.stringify(badPrev)].concat(lines.slice(3)).join('\n'), sha);
+  assert.ok(!vPrev.ok && vPrev.reason === 'prev' && vPrev.bad_line === 2);
+});

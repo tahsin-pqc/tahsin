@@ -125,10 +125,18 @@
   function verify() {
     var r = $('vresult');
     A.verifyLog($('vsrc').value, sha).then(function (v) {
-      if (!v.checked && !v.ok) { r.innerHTML = '<b>' + S('تعذّرت القراءة.', 'Could not read the log.') + '</b>'; return; }
-      r.innerHTML = (v.ok
-        ? '<b>' + S('السلسلة سليمة: ', 'Chain intact: ') + '</b>'
-        : '<b>' + S('السلسلة مكسورة عند السطر ', 'Chain broken at line ') + (v.bad_line + 1) + '. ' + '</b>') +
+      if (v.empty) { r.innerHTML = '<b>' + S('لا أسطر في المدخل: الصق سجل JSONL نزّلته من هذه الصفحة.', 'No lines in the input: paste a JSONL log you downloaded from this page.') + '</b>'; return; }
+      if (!v.ok) {
+        var head = (v.reason === 'json' || v.reason === 'lane')
+          ? S('السطر ' + (v.bad_line + 1) + ' ليس سطر سجل صالحًا (JSON أو مسار غير مقروء).', 'Line ' + (v.bad_line + 1) + ' is not a valid record (unreadable JSON or lane).')
+          : S('السلسلة مكسورة عند السطر ' + (v.bad_line + 1) + '.', 'Chain broken at line ' + (v.bad_line + 1) + '.');
+        r.innerHTML = '<b>' + head + '</b> ' + S(
+          'فُحص ' + v.checked + ' سطر سليم قبل هذا الموضع: ' + v.lanes.simulation + ' محاكاة، ' + v.lanes.staging + ' staging، ' + v.lanes.production + ' production.',
+          v.checked + ' valid lines checked before that point: ' + v.lanes.simulation + ' simulation, ' + v.lanes.staging + ' staging, ' + v.lanes.production + ' production.') +
+          ' <span class="muted">' + S('السطر المكسور لا يثبت شيئًا عن أي خدمة.', 'A broken line proves nothing about any service.') + '</span>';
+        return;
+      }
+      r.innerHTML = '<b>' + S('السلسلة سليمة: ', 'Chain intact: ') + '</b>' +
         S(v.checked + ' سطر فُحص: ' + v.lanes.simulation + ' محاكاة، ' + v.lanes.staging + ' staging، ' + v.lanes.production + ' production.',
           v.checked + ' lines checked: ' + v.lanes.simulation + ' simulation, ' + v.lanes.staging + ' staging, ' + v.lanes.production + ' production.') +
         ' <span class="muted">' + S('السلامة تعني أن السجل لم يُحرَّر بعد الختم؛ لا تثبت شيئًا عن أي خدمة.', 'Integrity means the record was not edited after sealing; it proves nothing about any service.') + '</span>';
@@ -166,7 +174,22 @@
     rd.readAsText(f);
   });
   $('xjsonl').addEventListener('click', function () { if (curLog) download('tahsin-rehearsal-' + today() + '.jsonl', A.logToJSONL(curLog)); });
-  $('xprint').addEventListener('click', function () { window.print(); });
+  $('xprint').addEventListener('click', function () {
+    // Print carries the whole protocol: open every step so its reason and six checks print,
+    // then put the page back the way the visitor had it.
+    var ds = Array.prototype.slice.call(document.querySelectorAll('#steps details'));
+    var was = ds.map(function (d) { return d.open; });
+    ds.forEach(function (d) { d.open = true; });
+    var done = false;
+    function restore() {
+      if (done) return; done = true;
+      ds.forEach(function (d, i) { d.open = was[i]; });
+      window.removeEventListener('afterprint', restore);
+    }
+    window.addEventListener('afterprint', restore);
+    window.print();
+    setTimeout(restore, 1000);
+  });
   $('bverify').addEventListener('click', verify);
   $('brecord').addEventListener('click', record);
 })();

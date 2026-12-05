@@ -249,20 +249,22 @@
   }
 
   // Verify a JSONL log. Returns per-lane counts so a caller can show the three
-  // worlds separately; ok covers chain integrity only.
+  // worlds separately; ok covers chain integrity only. reason names the first
+  // failing check (json, lane, prev, hash) and empty says the input had no lines,
+  // so a caller never reports "intact" over nothing.
   function verifyLog(text, sha256hex) {
     var raw = String(text || '').trim().split(/\r?\n/).filter(Boolean);
     var prev = '0'.repeat(64), p = Promise.resolve();
-    var result = { ok: true, checked: 0, head: null, bad_line: -1, lanes: { simulation: 0, staging: 0, production: 0 } };
+    var result = { ok: true, checked: 0, head: null, bad_line: -1, reason: null, empty: raw.length === 0, lanes: { simulation: 0, staging: 0, production: 0 } };
     raw.forEach(function (line, i) {
       p = p.then(function () {
         var rec;
-        function fail() { result.ok = false; if (result.bad_line < 0) result.bad_line = i; }
-        try { rec = JSON.parse(line); } catch (e) { fail(); return; }
-        if (LANES.indexOf(rec.lane) < 0) { fail(); return; }
-        if (rec.prev_hash !== prev) { fail(); return; }
+        function fail(why) { result.ok = false; if (result.bad_line < 0) { result.bad_line = i; result.reason = why; } }
+        try { rec = JSON.parse(line); } catch (e) { fail('json'); return; }
+        if (LANES.indexOf(rec.lane) < 0) { fail('lane'); return; }
+        if (rec.prev_hash !== prev) { fail('prev'); return; }
         return Promise.resolve(sha256hex(prev + '|' + rec.lane + '|' + canon(rec.body))).then(function (h) {
-          if (h !== rec.line_hash) { fail(); return; }
+          if (h !== rec.line_hash) { fail('hash'); return; }
           prev = rec.line_hash; result.checked++; result.head = h;
           result.lanes[rec.lane]++;
         });
