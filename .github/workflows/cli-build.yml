@@ -167,6 +167,11 @@ jobs:
         include:
           - { os: ubuntu-latest, name: linux-x64, exe: '' }
           - { os: windows-latest, name: win-x64, exe: '.exe' }
+          # GitHub-hosted macOS runners are free on a public repository. The build path below already
+          # handles the Mach-O case (codesign --remove-signature, the SEA Mach-O segment, ad-hoc sign);
+          # it simply had no runner. Until a run here is green the install page documents the Node route
+          # for Mac and claims nothing else.
+          - { os: macos-latest, name: macos-arm64, exe: '' }
     runs-on: ${{ matrix.os }}
     defaults: { run: { shell: bash } }
     steps:
