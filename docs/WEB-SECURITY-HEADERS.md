@@ -1,5 +1,8 @@
 # Web security headers: what is in place, what cannot be, and what that costs
 
+Status: TAH-014 is a documented limitation, not applied headers. Nothing in this repository sets a
+response header; what follows is what GitHub Pages allows and what that costs.
+
 TAH-014. The brief asks for CSP enforce, `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`,
 `Referrer-Policy`, `Permissions-Policy`, HSTS only after HTTPS and subdomains are settled, and a real
 response check after deploy.

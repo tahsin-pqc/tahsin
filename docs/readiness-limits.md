@@ -13,7 +13,9 @@ cannot drive from here.
 - ASan or any memory-safety tooling on the C++ code. No speed claim is made.
 - macOS on Apple Silicon, Windows on a clean device, and Kali installed on a real VM or device. The CLI build workflow produces archives for those platforms, which shows a path exists; it is not evidence that the last run succeeded or that the artifacts were published.
 - Ad-hoc signing is not Developer ID and not notarization. A build that runs after an ad-hoc signature is not a build a Mac trusts.
-- HTTP response headers. GitHub Pages does not let this repository set them; see `docs/WEB-SECURITY-HEADERS.md`.
+- HTTP response headers. GitHub Pages does not let this repository set them; see `docs/WEB-SECURITY-HEADERS.md`. TAH-014 is a documented limitation, not applied headers.
+- A host-network cut. The island test loads the ruleset inside a throwaway network namespace on a GitHub-hosted runner. That is a real kernel and a real nft, but it is not the host's own network stack, not a real device, and not a Kali VM.
+- Independent review of the daemon. `docs/DAEMON-REVIEW-v1.md` is a structural comparison written by the same agent that made the merge it reviews.
 
 ## Features: used on the site vs not integrated
 - Used: the JS classifier and report (AR/EN), the CBOM / openssl / testssl / plain-list parsers, the readiness indicator, the Mosca risk estimate (assumptions editable), the migration plan, the regulation mapping, CSV/JSON export, the print report, scan history (aggregate numbers only, in localStorage; no file contents), the Shor toy simulator, and the recorded Quantum Inspire Bell run (Tuna-17, job 1775008, 8192 shots; Bell is not Shor).

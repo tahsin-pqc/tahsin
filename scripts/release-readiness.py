@@ -150,7 +150,7 @@ def render(commit, runs, note, payload, tests):
     add("")
     add("## Limits that this document does not change")
     add("")
-    add("- island-verify runs the island ruleset in a throwaway network namespace on a GitHub-hosted runner. It does not cut the host's own stack and says nothing about any other kernel, IPv6, or connections that were already open.")
+    add("- island-verify runs the island ruleset in a throwaway network namespace on a GitHub-hosted runner. This is not a host-network cut: it does not touch the host's own network stack, and it says nothing about any other kernel, IPv6, or connections that were already open.")
     add("- macOS on Apple Silicon, Kali on a real VM or device, and Windows on a clean device are not tested here. A green run on ubuntu-latest is not evidence about them.")
     add("- Ad-hoc signing is not Developer ID or notarization.")
     add("- GitHub Pages does not let this repository set response headers; `docs/WEB-SECURITY-HEADERS.md` states what that costs and what is in place instead.")
