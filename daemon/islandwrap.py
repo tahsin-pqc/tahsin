@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 """Tahsin · تحصين | Island layer 2: wrap data-encryption keys (DEKs) to an ML-KEM-768 public key.
 
 Verified tooling on the build host: Python `cryptography` 50.0.2 (mlkem module).
@@ -74,10 +73,25 @@ def unwrap_bytes(seed_raw, rec):
     return AESGCM(_key(ss, HKDF, hashes)).decrypt(unb64(rec["nonce"]), unb64(rec["wrapped"]), aad)
 
 
-def wrap_file(pub_path, dek_path, out_path):
-    """Wrap, write, fsync, then overwrite and delete the plaintext DEK. Returns evidence."""
+def _fsync_dir(path):
+    fd = os.open(os.path.dirname(os.path.abspath(path)) or ".", os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def wrap_file(pub_path, dek_path, out_path, expected_pub_sha256=None):
+    """Wrap, write, fsync file and directory, read back, then overwrite and delete the plaintext DEK. Returns evidence.
+    Refuses if the public key bytes do not match expected_pub_sha256 (the same bytes are used to wrap: no race),
+    and refuses to replace an existing wrapped file."""
     with open(pub_path, "rb") as f:
         pub = f.read()
+    got = hashlib.sha256(pub).hexdigest()
+    if expected_pub_sha256 and got != expected_pub_sha256:
+        raise ValueError("public key sha256 %s does not match the pinned %s: refusing to wrap" % (got[:16], expected_pub_sha256[:16]))
+    if os.path.exists(out_path):
+        raise FileExistsError("wrapped file already exists, refusing to overwrite: %s" % out_path)
     with open(dek_path, "rb") as f:
         dek = f.read()
     rec = wrap_bytes(pub, dek, os.path.abspath(dek_path))
@@ -86,15 +100,18 @@ def wrap_file(pub_path, dek_path, out_path):
         json.dump(rec, f)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(tmp, out_path)
+    os.link(tmp, out_path)            # link, not rename: fails if the name appeared since the check, never replaces
+    os.unlink(tmp)
+    _fsync_dir(out_path)              # the new name must be durable BEFORE the plaintext is destroyed
     chk = json.load(open(out_path))
-    assert chk["kem_ct"] == rec["kem_ct"], "wrapped file did not read back"
+    assert chk["kem_ct"] == rec["kem_ct"] and chk["pub_sha256"] == got, "wrapped file did not read back"
     size = os.path.getsize(dek_path)
     with open(dek_path, "r+b") as f:
         f.write(b"\0" * size)
         f.flush()
         os.fsync(f.fileno())
     os.remove(dek_path)
+    _fsync_dir(dek_path)
     return {"dek": dek_path, "wrapped_file": out_path, "pub_sha256": rec["pub_sha256"], "bytes": size,
             "caveat": "overwrite-then-delete is best effort: SSD wear levelling, journals, snapshots "
                       "and copy-on-write filesystems may keep old copies"}
