@@ -293,6 +293,28 @@ def apply_backups(st, plan):
     return backups
 
 
+def undo_backups(cfg, st, plan):
+    """Put the DNS files back the way they were before a cutover that did not finish.
+
+    apply_backups() copies the originals aside and write_dns_files() rewrites them, and that happens
+    BEFORE nft loads the ruleset. When the load then fails, the host was left with island-shaped DNS
+    and no rules: the resolver pointing at an address it cannot reach, while nothing was blocked.
+    That is the worst of both, so the files are put back here (TAH-006)."""
+    undone = {}
+    for w, p, c in plan:
+        bk = os.path.join(st.dir, w + ".backup")
+        if w == "hosts":
+            if os.path.exists(p):
+                with open(p, "w") as f:
+                    f.write(strip_block(open(p).read()))
+                undone["hosts"] = "island block removed"
+        elif os.path.exists(bk):
+            shutil.copy2(bk, p)
+            os.remove(bk)
+            undone[w] = "restored from backup"
+    return undone
+
+
 def write_dns_files(plan):
     for w, p, c in plan:
         if w == "resolv":
@@ -408,7 +430,12 @@ def cutover(cfg, st, log, reason, evidence, kind, apply):
     backups = apply_backups(st, plan)
     rc, out = run_nft(cfg, ["-f", rule_path])
     if rc != 0:
-        log.write("cutover_failed", "deterministic", dict(ev, nft_output=out), applied=False)
+        undone = undo_backups(cfg, st, plan)
+        st.d["phase"] = "returned"
+        st.d["cut"] = False
+        st.save()
+        log.write("cutover_failed", "deterministic", dict(ev, nft_output=out, dns_undone=undone), applied=False,
+                  note="nft refused to load the ruleset. The DNS files were put back, so the host is not left with island DNS and no rules.")
         print("FAILED: " + out)
         return False
     # The rules are now in the kernel. Nothing below may stop the daemon from finishing the job.
