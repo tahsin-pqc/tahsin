@@ -1,0 +1,226 @@
+# Builds and tests the pqcheck command-line tool: the Kali .deb (in a real Kali container, with the real nmap, sslyze,
+# testssl.sh and tshark), and a standalone executable on Linux, Windows and macOS runners. Free runners only.
+# Executables are NOT code-signed: signing certificates cost money. See cli/README.md.
+name: cli-build
+on:
+  push:
+    tags: ['v*']
+    branches: [main]
+    paths: ['cli/**', 'packaging/**', 'tests/cli.test.js', '.github/workflows/cli-build.yml', 'src/**', 'pqsign.js', 'vendor/noble/**']
+  pull_request:
+    paths: ['cli/**', 'packaging/**', 'tests/cli.test.js', '.github/workflows/cli-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: '22' }
+      - run: node --test tests/cli.test.js
+
+  kali-deb:
+    runs-on: ubuntu-latest
+    container:
+      image: kalilinux/kali-rolling
+      options: --cap-add=NET_ADMIN --cap-add=NET_RAW
+    steps:
+      - name: tools
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq git ca-certificates nodejs openssl jq nmap sslyze testssl.sh tshark dpkg-dev libcap2-bin
+          # the Kali nmap binary carries file capabilities; a container that cannot grant them makes exec fail with 'Operation not permitted' (seen in run 47164184325)
+          if ! nmap --version >/dev/null 2>&1; then echo "nmap did not start; capabilities on the binary: $(getcap /usr/lib/nmap/nmap 2>&1)"; setcap -r /usr/lib/nmap/nmap && echo 'removed file capabilities from /usr/lib/nmap/nmap (CI container only)'; fi
+          # the Kali package installs testssl.sh as 'testssl' (run 47164184325: 'testssl.sh: not found')
+          command -v testssl || command -v testssl.sh
+          echo "node $(node -v)"; nmap --version | head -1; sslyze --help | head -1; (testssl --version 2>&1 || testssl.sh --version 2>&1) | head -3; tshark --version | head -1
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: build the .deb
+        run: sh packaging/build-deb.sh
+      - name: install it the way a user does
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y -qq ./dist/pqcheck_*_all.deb
+          command -v pqcheck; pqcheck version; man -w pqcheck || true; ls /usr/share/bash-completion/completions/pqcheck /usr/share/zsh/vendor-completions/_pqcheck
+          pqcheck doctor
+      - name: real target, real Kali tools, one signed report
+        run: |
+          set -eu
+          cd "$(mktemp -d)"
+          S="$GITHUB_STEP_SUMMARY"; FAILS=0
+          say() { echo "$*" | tee -a "$S"; }
+          fail() { echo "::error title=kali-deb::$*"; say "FAIL: $*"; FAILS=$((FAILS+1)); }
+          # run NAME CMD... : prints the command and its output in a fold, records the exit code
+          # ann TITLE FILE: public annotation with the first 1800 bytes of FILE (annotations are readable through the API without a login)
+          ann() { printf '::notice title=%s::%s\n' "$1" "$(head -c 1800 "$2" 2>/dev/null | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}')"; }
+          run() { n="$1"; shift; echo "::group::\$ $*"; set +e; "$@" >"$n.out" 2>"$n.err"; rc=$?; set -e; cat "$n.out" "$n.err"; echo "::endgroup::"; echo "$n exit=$rc"; { echo "exit=$rc"; echo "--- stderr"; head -c 600 "$n.err"; echo "--- stdout"; head -c 600 "$n.out"; } >"$n.diag"; ann "diag-$n" "$n.diag"; return 0; }
+          say "## pqcheck on Kali: real nmap, sslyze, testssl.sh, tshark against a local openssl s_server"
+          say "node $(node -v); $(nmap --version | head -1); sslyze $(sslyze --help | head -1 | cut -c1-60); $(tshark --version | head -1)"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -days 2 -subj /CN=localhost 2>/dev/null
+          openssl s_server -accept 4443 -key k.pem -cert c.pem -www -tls1_2 -cipher 'ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-SHA' >s.log 2>&1 &
+          sleep 2
+          pqcheck scope add 127.0.0.1 --by ci
+          pqcheck scope consent 127.0.0.1 --person 'CI runner' --email ci@example.invalid --note 'own local test server'
+          run nmap nmap -p 4443 --script ssl-enum-ciphers,ssl-cert -oX nmap.xml 127.0.0.1
+          run sslyze sslyze --json_out=sslyze.json 127.0.0.1:4443
+          TESTSSL=$(command -v testssl || command -v testssl.sh)
+          run testssl "$TESTSSL" --warnings off --color 0 --jsonfile testssl.json -p -S -E 127.0.0.1:4443
+          run tshark sh -c "tshark -r '$GITHUB_WORKSPACE/cli/test/fixtures/tls12-server.pcap' -Y 'tls.handshake.type == 2' -T json > tshark.json"
+          for f in nmap.xml sslyze.json testssl.json tshark.json; do ls -l "$f" >>files.diag 2>&1 || echo "$f missing" >>files.diag; head -c 700 "$f" >"$f.head" 2>/dev/null || true; ann "head-$f" "$f.head"; done; ann files files.diag
+          for f in nmap.xml sslyze.json testssl.json tshark.json; do [ -s "$f" ] || fail "$f was not produced by the real tool"; done
+          # Each tool's file is imported on its own, and must yield the findings that target is known to have.
+          check() { # file host expected-asset...
+            f="$1"; h="$2"; shift 2; out="r-$f.json"
+            if [ "$f" = tshark.json ]; then pqcheck import "$f" --own "$h" --out "$out" >"imp-$f.txt" 2>&1 || [ $? -eq 1 ] || fail "$f: import failed"
+            else pqcheck import "$f" --host "$h" --out "$out" >"imp-$f.txt" 2>&1 || [ $? -eq 1 ] || fail "$f: import failed"; fi
+            ann "import-$f" "imp-$f.txt"
+            n=$(jq '.report.findings|length' "$out" 2>/dev/null || echo 0)
+            say "- $f -> $n finding(s)"
+            [ "$n" -gt 0 ] || fail "$f produced zero findings: the importer does not understand this tool's real output"
+            for want in "$@"; do jq -e --arg w "$want" '.report.findings|any(.asset==$w)' "$out" >/dev/null || fail "$f: expected finding '$want' is missing"; done
+            pqcheck verify "$out" >/dev/null || fail "$f: report does not verify"
+          }
+          check nmap.xml 127.0.0.1 "rsaEncryption 2048"
+          check sslyze.json 127.0.0.1 "rsaEncryption 2048" "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+          check testssl.json 127.0.0.1 "rsaEncryption 2048"
+          check tshark.json 10.0.0.9 "TLSv1.2"
+          run probe pqcheck host 127.0.0.1 --ports 4443 --out probe.json
+          jq -e '.report.findings|any(.asset=="rsaEncryption 2048")' probe.json >/dev/null || fail "probe report lacks rsaEncryption 2048"
+          run all pqcheck import nmap.xml sslyze.json testssl.json --host 127.0.0.1 --out all.json
+          pqcheck verify all.json --inputs nmap.xml sslyze.json testssl.json >verify-all.txt 2>&1 || { ann verify-all verify-all.txt; fail "combined report or its input hashes do not verify"; }
+          sed 's/"risk_level": "[a-z]*"/"risk_level": "x"/' all.json > tampered.json
+          if pqcheck verify tampered.json >/dev/null; then fail "a tampered report verified"; fi
+          pqcheck export --to msf all.json --out all.rc && say "- msf resource script: $(grep -c '^notes' all.rc) notes"
+          pqcheck host example.org >/dev/null 2>&1 && fail "an undeclared host was accepted" || true
+          kill %1 || true
+          mkdir -p "$GITHUB_WORKSPACE/out"; cp ./*.json ./*.xml ./*.rc ./*.out ./*.err ./*.diag ./*.txt ./*.log "$GITHUB_WORKSPACE/out/" 2>/dev/null || true
+          say ""; say "findings in all.json:"; jq -r '.report.findings[]|"  \(.priority) \(.status) \(.asset) \(.where|join(","))"' all.json | tee -a "$S"
+          if [ "$FAILS" -ne 0 ]; then say "**$FAILS check(s) FAILED**"; exit 1; fi
+          say "**all checks passed**"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: kali-deb-evidence
+          path: |
+            dist/pqcheck_*_all.deb
+            out/*
+
+  kali-clean:
+    # A clean Kali: only what apt needs to build the package, then the install lines a user types. apt pulls the Recommends
+    # (nmap, tshark, sslyze, testssl.sh) because it installs recommended packages by default. Then every command runs once,
+    # then the optional tools are removed and the commands run again to show how the tool behaves without them.
+    runs-on: ubuntu-latest
+    container:
+      image: kalilinux/kali-rolling
+      options: --cap-add=NET_ADMIN --cap-add=NET_RAW
+    steps:
+      - name: build prerequisites only
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq git ca-certificates nodejs openssl dpkg-dev libcap2-bin
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: build the .deb
+        run: sh packaging/build-deb.sh
+      - name: install it the way a user does (apt install ./file.deb)
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y ./dist/pqcheck_*_all.deb 2>&1 | tail -n 25
+          for p in nodejs nmap tshark sslyze testssl.sh; do printf '%-12s %s\n' "$p" "$(dpkg-query -W -f='${Version}' "$p" 2>/dev/null || echo NOT-INSTALLED)"; done
+          # the Kali nmap binary carries file capabilities this container may not grant; the same fix as the kali-deb job
+          if command -v nmap >/dev/null && ! nmap --version >/dev/null 2>&1; then setcap -r /usr/lib/nmap/nmap && echo 'removed file capabilities from /usr/lib/nmap/nmap (CI container only)'; fi
+          command -v pqcheck pqcheck-scan pqcheck-web pqcheck-selftest pqcheck-verify-install
+          man -w pqcheck || true
+      - name: every command once, with the optional tools installed
+        run: |
+          pqcheck-verify-install 2>&1 | tee with-tools.txt || true
+          { echo '## kali-clean, optional tools installed'; tail -n 40 with-tools.txt; } >> "$GITHUB_STEP_SUMMARY"
+          printf '::notice title=verify-install-with-tools::%s\n' "$(tail -n 45 with-tools.txt | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}' | head -c 3800)"
+          grep -q ' 0 failed' with-tools.txt
+      - name: optional tools removed, every command once more
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get remove -y -qq nmap tshark sslyze testssl.sh >/dev/null 2>&1 || true
+          for p in nmap tshark sslyze testssl.sh; do command -v "$p" >/dev/null 2>&1 && echo "STILL PRESENT: $p"; done; true
+          pqcheck doctor 2>&1 | tee doctor-without.txt
+          pqcheck-verify-install 2>&1 | tee without-tools.txt || true
+          { echo '## kali-clean, optional tools removed'; head -n 8 doctor-without.txt; tail -n 40 without-tools.txt; } >> "$GITHUB_STEP_SUMMARY"
+          printf '::notice title=verify-install-without-tools::%s\n' "$(tail -n 45 without-tools.txt | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}' | head -c 3800)"
+          grep -q ' 0 failed' without-tools.txt
+      - name: the install.sh route on the same clean machine
+        run: |
+          apt-get remove -y -qq pqcheck >/dev/null 2>&1
+          if command -v pqcheck; then echo 'pqcheck still on PATH after apt remove'; exit 1; fi
+          PREFIX=/opt/pq PQCHECK_FILE="$PWD/dist/pqcheck.js" sh packaging/install.sh
+          ls /opt/pq/bin | tr '\n' ' '
+          PATH=/opt/pq/bin:$PATH PQCHECK=/opt/pq/bin/pqcheck sh packaging/verify-install.sh 2>&1 | tee installsh.txt || true
+          printf '::notice title=verify-install-installsh::%s\n' "$(tail -n 45 installsh.txt | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}' | head -c 3800)"
+          grep -q ' 0 failed' installsh.txt
+
+  executables:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: linux-x64, exe: '' }
+          - { os: windows-latest, name: win-x64, exe: '.exe' }
+          # GitHub-hosted macOS runners are free on a public repository. The build path below already
+          # handles the Mach-O case (codesign --remove-signature, the SEA Mach-O segment, ad-hoc sign);
+          # it simply had no runner. Until a run here is green the install page documents the Node route
+          # for Mac and claims nothing else.
+          - { os: macos-latest, name: macos-arm64, exe: '' }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: '22' }
+      - name: build the single file and the executable (Node single-executable application)
+        run: |
+          set -eux
+          node cli/build.js
+          echo '{"main":"dist/pqcheck.js","output":"dist/sea-prep.blob","disableExperimentalSEAWarning":true}' > dist/sea.json
+          node --experimental-sea-config dist/sea.json
+          OUT="dist/pqcheck-${{ matrix.name }}${{ matrix.exe }}"
+          cp "$(node -p 'process.execPath')" "$OUT"
+          if [ "$RUNNER_OS" = "macOS" ]; then codesign --remove-signature "$OUT"; npx --yes postject@1.0.0-alpha.6 "$OUT" NODE_SEA_BLOB dist/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 --macho-segment-name NODE_SEA; codesign --sign - "$OUT"
+          else npx --yes postject@1.0.0-alpha.6 "$OUT" NODE_SEA_BLOB dist/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2; fi
+          chmod +x "$OUT" || true
+      - name: smoke test the executable on this OS
+        run: |
+          X="$PWD/dist/pqcheck-${{ matrix.name }}${{ matrix.exe }}"
+          cd "$(mktemp -d)"; FAILS=0
+          # step NAME WANT_EXIT_REGEX CMD... : runs it, shows its output, and records it as a public annotation when it is not what was expected
+          step() { n="$1"; want="$2"; shift 2; set +e; "$@" >"$n.out" 2>&1; rc=$?; set -e; echo "::group::\$ $*"; cat "$n.out"; echo "::endgroup::"; echo "$n exit=$rc"
+            if ! echo "$rc" | grep -Eq "^($want)$"; then FAILS=$((FAILS+1)); printf '::error title=smoke-%s::exit=%s (wanted %s) %s\n' "$n" "$rc" "$want" "$(head -c 1500 "$n.out" | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}')"; fi; }
+          step version 0 "$X" version
+          step doctor 0 "$X" doctor
+          step import '0|1' "$X" import "$GITHUB_WORKSPACE/cli/test/fixtures/tls12-server.pcap" --own 10.0.0.9 --key ./key.json --out r.json
+          step verify 0 "$X" verify r.json --key ./key.json
+          step scope-refused 2 "$X" scan 127.0.0.1 --own example.org --ports 1
+          [ "$FAILS" -eq 0 ] || exit 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: 'pqcheck-${{ matrix.name }}', path: 'dist/pqcheck-${{ matrix.name }}${{ matrix.exe }}' }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [unit, kali-deb, kali-clean, executables]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with: { path: artifacts }
+      - name: collect and hash
+        run: |
+          set -eux
+          mkdir -p rel; find artifacts -type f \( -name 'pqcheck-*' -o -name '*.deb' \) ! -name 'pqcheck-scope.json' ! -name 'pqcheck-report*.json' -exec cp {} rel/ \;
+          node cli/build.js; cp dist/pqcheck.js rel/pqcheck.js
+          cp packaging/install.sh packaging/install.ps1 rel/
+          (cd rel && sha256sum * > SHA256SUMS-cli.txt && cat SHA256SUMS-cli.txt)
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with: { files: rel/* }
