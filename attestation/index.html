@@ -66,6 +66,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;padding:24px 20px}
 <section id="pgA">
   <div class="limit" data-i="limit"></div>
 
+  <p data-i="what" style="font-size:1.02rem;color:var(--ink);margin:0 0 14px"></p>
   <div class="card"><h2 data-i="h1"></h2>
     <label for="org" data-i="org"></label><input type="text" id="org" maxlength="120" autocomplete="off">
     <label for="scope" data-i="scope"></label><input type="text" id="scope" maxlength="200" autocomplete="off">
@@ -143,7 +144,8 @@ const LIMIT_EN="This signature proves only that this file is the one that was si
 const LIMIT_AR="يثبت هذا التوقيع فقط أن هذا الملف هو الذي جرى توقيعه وأنه لم يتغيّر منذ ذلك الحين. ولا يثبت أن ما فيه من ادعاءات صحيح. والشهادة الموقّعة ذاتياً لا تزيد موثوقيتها عن موثوقية من وقّعها. تحقق ممن يملك المفتاح، واعتبر ادعاء الجاهزية قديماً بعد تاريخ انتهائه.";
 const T={en:{
 title:"Readiness attestation",offline:"Runs entirely in this page. No server, no network, no account. Your answers and files stay on this device.",
-tabA:"Create",tabV:"Verify",limit:"Honest limit: "+LIMIT_EN,
+tabA:"Create",tabV:"Verify",what:"What this is: an attestation you fill in and sign in your own browser, then hand to someone else. It carries a date, and the signature proves the file is the one you signed and has not changed since. It does not prove the claims are true, and nothing you type here leaves the page.",
+limit:"Honest limit: "+LIMIT_EN,
 h1:"1. Organisation",org:"Organisation name",scope:"Scope (systems or business unit covered)",
 h2:"2. Assessment",h2d:"Self-reported answers. They are signed as given and are not checked by anyone.",
 h3:"3. Inventory file (optional)",h3d:"Attach the crypto-inventory or scan output you used. Only its SHA-256 digest, name and size go into the attestation. The file is not stored or sent anywhere.",
@@ -170,7 +172,8 @@ cAns:"Answers",foot:"Tahsin. Self-contained verification page. Signature: ECDSA 
 yes:"Yes",partial:"Partly",no:"No",unknown:"Don't know"},
 ar:{
 title:"شهادة الجاهزية",offline:"تعمل بالكامل داخل هذه الصفحة. بلا خادم ولا شبكة ولا حساب. تبقى إجاباتك وملفاتك على هذا الجهاز.",
-tabA:"إنشاء",tabV:"تحقق",limit:"حدّ صريح: "+LIMIT_AR,
+tabA:"إنشاء",tabV:"تحقق",what:"ما هذه الصفحة: شهادة تعبّئها وتوقّعها في متصفحك ثم تسلمها لغيرك. تحمل تاريخًا، والتوقيع يثبت أن الملف هو الذي وقّعته ولم يتغيّر بعده، ولا يثبت أن ما فيه صحيح. ولا يخرج من صفحتك شيء تكتبه فيها.",
+limit:"حدّ صريح: "+LIMIT_AR,
 h1:"١. الجهة",org:"اسم الجهة",scope:"النطاق (الأنظمة أو الوحدة المشمولة)",
 h2:"٢. التقييم",h2d:"إجابات ذاتية. تُوقَّع كما هي ولا يتحقق منها أحد.",
 h3:"٣. ملف الجرد (اختياري)",h3d:"أرفق ملف جرد التشفير أو ناتج الفحص الذي استخدمته. يدخل في الشهادة فقط بصمته SHA-256 واسمه وحجمه. لا يُخزَّن الملف ولا يُرسل إلى أي مكان.",

@@ -662,6 +662,7 @@
     "kPHHT9M3HIPsR": "Where these numbers come from",
     "kPKtev3SyJ4Wt": "<b>DES, 3DES, RC4 and Blowfish:</b> not NIST-approved. Replace with AES-256-GCM or ChaCha20-Poly1305.",
     "kPLY9HZvG1Ax3": "A free command-line tool that runs on your machine: a public view of any domain, and a deep scan only of domains you declare with a recorded consent. No scanning from the site.",
+    "kPMM4bHX7kDHH": "If you want to sign an assessment of your own rather than read this site's signature, the <a href=\"attestation/\">readiness attestation</a> page generates a key in your browser and signs a dated attestation you can hand to someone else to check on their side. The signature proves the file, not that what it says is true.",
     "kPPSYIZIbMw2f": "Generate a new key now",
     "kPTtvhTUIFFuB": "Yes. The module is MIT-licensed: import it from the version-pinned URL, or copy and modify it as long as you keep the licence notice. Steps and the hash are on the <a href=\"developers.html\">Developers page</a>.",
     "kPYkK2TPvtPHJ": "The <b>private bundle</b> holds every record and its salt, and you need it to issue any proof later. The <b>key</b> lets anyone sign as you.",
