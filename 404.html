@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZnUPR1Rly0IOikR6b8YFGCUs0XQS3JXnBqqJXW03JnM=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'self'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><base href="/tahsin/"><meta name="robots" content="noindex"><title>الصفحة غير موجودة | تحصين</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SnF8wCYrMPpEcpSrN6UNameQJMy8kOYRRQErCI18DKQ=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'self'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><base href="/tahsin/"><meta name="robots" content="noindex"><title>الصفحة غير موجودة | تحصين</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 /* tahsin-i18n-runtime */
 /* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
    every page at build time, so the CSP script hash covers it like every other inline block.
@@ -136,10 +136,50 @@
     });
   }
 
+  // A browser draws its own file control in its own language, so an Arabic page shows "Choose File"
+  // in English. Put a label the page can translate in front of every file input that has none, keep
+  // the input in the tab order but out of sight, and show the chosen file's name beside it. Pages that
+  // already ship this pattern (label.fbtn with the input's id) are left alone.
+  function fileLabels() {
+    var txt = cur === 'ar'
+      ? { pick: 'اختر ملفًا', none: 'لم يتم اختيار ملف', many: 'ملفات' }
+      : { pick: 'Choose a file', none: 'No file chosen', many: 'files' };
+    var els = doc.querySelectorAll('input[type=file]');
+    for (var i = 0; i < els.length; i++) {
+      var inp = els[i];
+      if (!inp.getAttribute('data-fup')) {
+        if (inp.id && doc.querySelector('label.fbtn[for="' + inp.id + '"]')) { inp.setAttribute('data-fup', '1'); continue; }
+        if (!inp.id) inp.id = 'f' + Math.random().toString(36).slice(2, 8);
+        inp.setAttribute('data-fup', '1');
+        var lab = doc.createElement('label');
+        lab.className = 'btn s sm fbtn'; lab.setAttribute('for', inp.id); lab.setAttribute('data-fup-auto', '1');
+        lab.textContent = txt.pick;
+        var nm = doc.createElement('span'); nm.className = 'fname'; nm.setAttribute('data-fup-auto', '1');
+        nm.textContent = txt.none;
+        inp.parentNode.insertBefore(lab, inp);
+        inp.parentNode.insertBefore(nm, inp.nextSibling);
+        inp.classList.add('vh');
+        inp.addEventListener('change', function () {
+          var f = this.files, n = (f && f.length) || 0, nx = this.nextSibling;
+          if (!nx || nx.className !== 'fname') return;
+          var T = cur === 'ar' ? { none: 'لم يتم اختيار ملف', many: 'ملفات' } : { none: 'No file chosen', many: 'files' };
+          nx.textContent = n ? (n === 1 ? f[0].name : n + ' ' + T.many) : T.none;
+        });
+      }
+    }
+    // The language may have changed since the labels were written.
+    var auto = doc.querySelectorAll('[data-fup-auto]');
+    for (var j = 0; j < auto.length; j++) {
+      var el = auto[j];
+      if (el.classList.contains('fbtn')) el.textContent = txt.pick;
+      else if (!el.textContent || el.textContent === 'لم يتم اختيار ملف' || el.textContent === 'No file chosen') el.textContent = txt.none;
+    }
+  }
+
   function present() {
     de.lang = cur; de.dir = dirFor(cur);
     if (doc.body) doc.body.dataset.lang = cur;
-    apply(doc); setTitle(); buildSwitcher();
+    apply(doc); setTitle(); buildSwitcher(); fileLabels();
     de.classList.remove('iw');
     try { window.dispatchEvent(new CustomEvent('tahsin:lang', { detail: { lang: cur, dir: dirFor(cur) } })); } catch (e) {}
   }

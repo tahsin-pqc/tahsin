@@ -136,10 +136,50 @@
     });
   }
 
+  // A browser draws its own file control in its own language, so an Arabic page shows "Choose File"
+  // in English. Put a label the page can translate in front of every file input that has none, keep
+  // the input in the tab order but out of sight, and show the chosen file's name beside it. Pages that
+  // already ship this pattern (label.fbtn with the input's id) are left alone.
+  function fileLabels() {
+    var txt = cur === 'ar'
+      ? { pick: 'اختر ملفًا', none: 'لم يتم اختيار ملف', many: 'ملفات' }
+      : { pick: 'Choose a file', none: 'No file chosen', many: 'files' };
+    var els = doc.querySelectorAll('input[type=file]');
+    for (var i = 0; i < els.length; i++) {
+      var inp = els[i];
+      if (!inp.getAttribute('data-fup')) {
+        if (inp.id && doc.querySelector('label.fbtn[for="' + inp.id + '"]')) { inp.setAttribute('data-fup', '1'); continue; }
+        if (!inp.id) inp.id = 'f' + Math.random().toString(36).slice(2, 8);
+        inp.setAttribute('data-fup', '1');
+        var lab = doc.createElement('label');
+        lab.className = 'btn s sm fbtn'; lab.setAttribute('for', inp.id); lab.setAttribute('data-fup-auto', '1');
+        lab.textContent = txt.pick;
+        var nm = doc.createElement('span'); nm.className = 'fname'; nm.setAttribute('data-fup-auto', '1');
+        nm.textContent = txt.none;
+        inp.parentNode.insertBefore(lab, inp);
+        inp.parentNode.insertBefore(nm, inp.nextSibling);
+        inp.classList.add('vh');
+        inp.addEventListener('change', function () {
+          var f = this.files, n = (f && f.length) || 0, nx = this.nextSibling;
+          if (!nx || nx.className !== 'fname') return;
+          var T = cur === 'ar' ? { none: 'لم يتم اختيار ملف', many: 'ملفات' } : { none: 'No file chosen', many: 'files' };
+          nx.textContent = n ? (n === 1 ? f[0].name : n + ' ' + T.many) : T.none;
+        });
+      }
+    }
+    // The language may have changed since the labels were written.
+    var auto = doc.querySelectorAll('[data-fup-auto]');
+    for (var j = 0; j < auto.length; j++) {
+      var el = auto[j];
+      if (el.classList.contains('fbtn')) el.textContent = txt.pick;
+      else if (!el.textContent || el.textContent === 'لم يتم اختيار ملف' || el.textContent === 'No file chosen') el.textContent = txt.none;
+    }
+  }
+
   function present() {
     de.lang = cur; de.dir = dirFor(cur);
     if (doc.body) doc.body.dataset.lang = cur;
-    apply(doc); setTitle(); buildSwitcher();
+    apply(doc); setTitle(); buildSwitcher(); fileLabels();
     de.classList.remove('iw');
     try { window.dispatchEvent(new CustomEvent('tahsin:lang', { detail: { lang: cur, dir: dirFor(cur) } })); } catch (e) {}
   }
