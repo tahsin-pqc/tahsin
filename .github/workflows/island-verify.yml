@@ -49,8 +49,10 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y nftables
 
-      - name: Install ML-KEM capable cryptography (best effort, wrap is reported SKIPPED if this fails)
-        run: python3 -m pip install --user --upgrade cryptography || echo "cryptography install failed; the wrap step will say SKIPPED"
+      - name: Install ML-KEM capable cryptography, pinned (best effort; the wrap is reported SKIPPED if this fails)
+        # TAH-009: a floating version means the evidence for a run cannot be reproduced later. 50.0.2 is
+        # the version daemon/islandwrap.py's selftest passes against; bump it deliberately, never by drift.
+        run: python3 -m pip install --user "cryptography==50.0.2" || echo "cryptography install failed; the wrap step will say SKIPPED"
 
       - name: Record the machine
         run: |
