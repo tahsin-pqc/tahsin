@@ -75,7 +75,7 @@ test('the four regulation registries list the same sources', () => {
 
 test('no regulation entry cites a secondary source', () => {
   // A regulator's own document only. Anything else is a lead to go and find the document, not a citation.
-  const ok = [/sama\.gov\.sa$/, /nca\.gov\.sa$/, /u\.ae$/, /cbk\.gov\.kw$/, /ncsc\.gov\.bh$/, /cbb\.gov\.bh$/, /cbe\.org\.eg$/, /nist\.gov$/, /nvlpubs\.nist\.gov$/];
+  const ok = [/sama\.gov\.sa$/, /nca\.gov\.sa$/, /u\.ae$/, /cbk\.gov\.kw$/, /ncsc\.gov\.bh$/, /cbb\.gov\.bh$/, /cbe\.org\.eg$/, /nist\.gov$/, /nvlpubs\.nist\.gov$/, /ncsa\.gov\.qa$/, /cbo\.gov\.om$/];
   for (const [file, load] of Object.entries(sources)) {
     for (const [id, urls] of Object.entries(load())) {
       for (const u of urls) {
