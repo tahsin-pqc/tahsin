@@ -79,9 +79,9 @@ MANIFEST=""
 for c in islandd.py islandwrap.py islanddiscover.py vhelper.py; do
   if [ -f "$W/$c" ]; then
     h=$(python3 -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "$W/$c")
-    MANIFEST="$MANIFEST$h  $c\n"
+    MANIFEST="$MANIFEST$h  $c"$'\n'
   else
-    MANIFEST="$MANIFEST$(printf '%064d' 0)  $c  MISSING\n"
+    MANIFEST="$MANIFEST$(printf '%064d' 0)  $c  MISSING"$'\n'
   fi
 done
 printf '%s' "$MANIFEST" > "$W/island-manifest.txt"
@@ -116,7 +116,7 @@ SHA_W=$(python3 -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb
 PYV=$(python3 -c 'import sys;print("%d.%d.%d"%sys.version_info[:3])')
 say "mode: $MODE | kernel: $KERNEL | nft: $NFTVER | compiled binary: $NFT_ELF | root: $ISROOT"
 say "components (sha256, from the payload this file carries):"
-printf '%s' "$MANIFEST" | while IFS= read -r line; do [ -n "$line" ] && say "  $line"; done
+while IFS= read -r line; do [ -n "$line" ] && say "  $line"; done < "$W/island-manifest.txt"
 say "daemon islandd sha256 (short): $SHA_D | islandwrap sha256 (short): $SHA_W"
 [ "$NFT_ELF" = yes ] || say "WARNING: shim nft (test hook). This run is NOT evidence about any kernel."
 
