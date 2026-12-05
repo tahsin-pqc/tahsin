@@ -262,8 +262,11 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
       if (r.items.length) {
         if (S.length >= 10) lines.push(esc(errText('too-many')));
         else {
-          const src = newSrc('Code: ' + (files[0].name || 'snippet').slice(0, 80), '');
-          src.items = r.items; src.mode = 'code'; src.streamed = true;
+          // A pasted snippet is kept so the printed report can carry the code it was computed from;
+          // a file is still streamed and its content is not held in the page.
+          const pasted = files.length === 1 && files[0].name === 'pasted.js';
+          const src = newSrc('Code: ' + (files[0].name || 'snippet').slice(0, 80), pasted ? files[0].text : '');
+          src.items = r.items; src.mode = 'code'; src.streamed = !pasted;
           src.note = T('من كود: ' + r.items.length + ' خوارزمية مكتوبة حرفيًا. تلميحات لمراجعتها، لا إثبات.', 'From code: ' + r.items.length + ' algorithm(s) written literally. Hints to check, not proof.');
           S.push(src); renderSources();
           lines.push(T('<b>أُضيف مصدر.</b> تابع إلى الافتراضات.', '<b>Source added.</b> Continue to the assumptions step.'));
@@ -466,11 +469,29 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
   }
 
   // ---------- report ----------
+  // The report is only worth what its paper can reproduce. Step 1 is hidden by the time the report
+  // exists, so its boxes cannot print themselves: this builds a print-only section from the stored
+  // source values, carrying each input whole under the input label, never under the output label.
+  function printInputs() {
+    const rows = S.map((s, i) => {
+      const name = esc(s.label || (T('مصدر ', 'Source ') + (i + 1)));
+      const head = `<h3 class="print-in-head">${T('المدخل: ', 'Input: ')}<span dir="ltr">${name}</span></h3>`;
+      if (s.streamed) {
+        return head + `<p class="print-in-note">${T('ملف كبير قُرئ بتدفق (' + s.items.length + ' أصل)، ولا يُحفظ محتواه في الصفحة، ولا بصمة له. أعد الملف نفسه لتكرر القراءة.', 'Large file streamed (' + s.items.length + ' assets); its content is not kept in the page and neither is a fingerprint of it. Re-supply the same file to repeat the read.')}</p>`;
+      }
+      const text = s.text || '';
+      if (!text.trim()) return '';
+      return head + `<p class="print-in-note">${T('المدخل كما أعطيته للأداة، بنصه الكامل. ليس مخرجات الأداة.', 'The input as you gave it to the tool, in full. Not the tool\'s output.')}</p><pre class="print-in" dir="ltr">${esc(text)}</pre>`;
+    }).filter(Boolean);
+    if (!rows.length) return '';
+    return `<section class="print-only" id="printin"><h2>${T('المدخلات التي حُسب منها هذا التقرير', 'The inputs this report was computed from')}</h2>${rows.join('')}</section>`;
+  }
+
   function syncRep() {
     document.querySelectorAll('.r1').forEach(b => b.classList.toggle('on', b.dataset.v === rlang));
     if (!last) { $('out').innerHTML = `<p class="muted">${T('شغّل التحليل لعرض التقرير.', 'Run the analysis to see the report.')}</p>`; return; }
     const d = today(), R = M.report.report;
-    $('out').innerHTML = rlang === 'both' ? R(last, 'ar', d) + R(last, 'en', d) : R(last, rlang, d);
+    $('out').innerHTML = (rlang === 'both' ? R(last, 'ar', d) + R(last, 'en', d) : R(last, rlang, d)) + printInputs();
   }
   document.querySelectorAll('.r1').forEach(b => b.onclick = () => { rlang = b.dataset.v; syncRep(); });
   $('pr').onclick = () => { document.body.classList.add('printing'); window.print(); setTimeout(() => document.body.classList.remove('printing'), 500); };

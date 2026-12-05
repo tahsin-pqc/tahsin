@@ -194,7 +194,13 @@ footer .sp{flex:1}
   .print-in-note{font-size:8.5pt;font-weight:600;margin:7pt 0 3pt;break-after:avoid;page-break-after:avoid}
   .print-in{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #bbb;border-radius:2pt;padding:5pt;margin:0 0 8pt;font:8pt/1.35 ui-monospace,Menlo,monospace;direction:ltr;text-align:left;background:#fff!important;color:#111!important;max-height:none!important;overflow:visible!important}
   .card:has(.print-in),.side:has(.print-in),section:has(.print-in){break-inside:auto!important;page-break-inside:auto!important}
+  /* the report prints the inputs it was computed from: on screen that section is not there at all,
+     so the page a reader works with stays the page they already know */
+  .print-only{display:block!important}
+  .print-in-head{font-size:9pt;font-weight:700;margin:9pt 0 2pt;break-after:avoid;page-break-after:avoid}
 }
+/* a section that exists only on paper */
+.print-only{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* top menu: one icon, one panel, both directions */
