@@ -65,6 +65,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;padding:24px 20px}
 <main>
 <section id="pgA">
   <div class="limit" data-i="limit"></div>
+  <div class="limit" data-i="alg"></div>
 
   <p data-i="what" style="font-size:1.02rem;color:var(--ink);margin:0 0 14px"></p>
   <div class="card"><h2 data-i="h1"></h2>
@@ -113,6 +114,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;padding:24px 20px}
 
 <section id="pgV" class="hide">
   <div class="limit" data-i="limit"></div>
+  <div class="limit" data-i="alg"></div>
   <div class="card"><h2 data-i="v1"></h2>
     <div class="drop" id="drop" data-i="drop"></div>
     <input type="file" id="vfile" class="hide">
@@ -186,7 +188,7 @@ x_nv_json:"This is not valid JSON, so it cannot be checked.",x_nv_fmt:"This is n
 expired:"EXPIRED",expiredD:"The attestation expired on",valid:"Valid until",
 fpMatch:"The key matches the fingerprint you entered.",fpMiss:"The key does NOT match the fingerprint you entered. Do not rely on this file as coming from that signer.",fpNone:"Key identity is not confirmed. Anyone can sign with their own key, so compare this fingerprint with one you got from the signer by another channel.",
 invOk:"Inventory file matches the signed digest.",invNo:"No inventory digest in this attestation.",
-cAns:"Answers",foot:"Tahsin. Self-contained verification page. Signature: ECDSA P-256 with SHA-256 over canonical JSON.",
+cAns:"Answers",alg:"Signature algorithm: ECDSA P-256 with SHA-256. Not a post-quantum signature, and this page does not present it as one. As of December 2026 only Chromium provides ML-DSA through WebCrypto; Firefox and Safari do not, so a page that signed with it would fail for every visitor on those browsers. This page has no server, so it signs with the strongest algorithm that every browser it supports provides. What the signature still does is its real job: it shows this file is the one that was signed and has not changed since.",foot:"Tahsin. Self-contained verification page. Signature: ECDSA P-256 with SHA-256 over canonical JSON. That is not post-quantum, and the note at the top of the page says why.",
 yes:"Yes",partial:"Partly",no:"No",unknown:"Don't know"},
 ar:{
 title:"شهادة الجاهزية",offline:"تعمل بالكامل داخل هذه الصفحة. بلا خادم ولا شبكة ولا حساب. تبقى إجاباتك وملفاتك على هذا الجهاز.",
@@ -225,7 +227,7 @@ x_nv_json:"هذا ليس JSON صالحاً، لذلك لا يمكن فحصه.",x
 expired:"منتهية",expiredD:"انتهت صلاحية الشهادة في",valid:"صالحة حتى",
 fpMatch:"المفتاح يطابق البصمة التي أدخلتها.",fpMiss:"المفتاح لا يطابق البصمة التي أدخلتها. لا تعتمد على هذا الملف على أنه من ذلك الموقّع.",fpNone:"هوية المفتاح غير مؤكدة. يستطيع أي شخص التوقيع بمفتاحه الخاص، فقارن هذه البصمة ببصمة حصلت عليها من الموقّع عبر قناة أخرى.",
 invOk:"ملف الجرد يطابق البصمة الموقّعة.",invNo:"لا توجد بصمة جرد في هذه الشهادة.",
-cAns:"الإجابات",foot:"تحصين. صفحة تحقق مستقلة. التوقيع: ECDSA P-256 مع SHA-256 على JSON موحّد الصيغة.",
+cAns:"الإجابات",alg:"خوارزمية التوقيع: ECDSA P-256 مع SHA-256. ليست توقيعًا مقاومًا للكمّ، والصفحة لا تقدّمها على أنها كذلك. حتى ديسمبر 2026، لا يوفّر ML-DSA عبر WebCrypto إلا Chromium، ولا يوفّره Firefox ولا Safari، فصفحة توقّع به كانت ستفشل عند كل من يستخدم هذين المتصفحين. ولا خادم لهذه الصفحة، فالتوقيع يُنفَّذ بأقوى خوارزمية يوفّرها كل متصفح تدعمه. وما يفعله التوقيع يبقى وظيفته الحقيقية: يبيّن أن هذا الملف هو الذي جرى توقيعه وأنه لم يتغيّر بعده.",foot:"تحصين. صفحة تحقق مستقلة. التوقيع: ECDSA P-256 مع SHA-256 على JSON موحّد الصيغة. وهو ليس مقاومًا للكمّ، والملاحظة في أعلى الصفحة تبيّن السبب.",
 yes:"نعم",partial:"جزئياً",no:"لا",unknown:"لا أعرف"}};
 let lang=(navigator.language||"").toLowerCase().startsWith("ar")?"ar":"en";
 const t=k=>T[lang][k]??k;
