@@ -1,8 +1,8 @@
 {
   "file": "tahsin.mjs",
-  "pinned": "tahsin-1.29.6.mjs",
-  "version": "1.29.6",
-  "sha256": "ddf3399e8cf3736d0bdc79377b905679a5542a9078045a035b2677cc4f5f09a7",
-  "sha384": "sha384-ppx+opZcDat0A52KhjxjbUZvpkDAAGPnCddT6XW/W9khtCaUrXzvuRdsmIluc0uV",
+  "pinned": "tahsin-1.29.7.mjs",
+  "version": "1.29.7",
+  "sha256": "1bd88cfaac7e861b8bd6942dbfd9ec3f8ed9053601b99d8e0726e978b28c9f2a",
+  "sha384": "sha384-a31g+BA9bdViSnn5F9wJ4Eo0mBrTYGuu+alE9ELi3BDJ/GYRZB46UG18KWZwW2ZX",
   "bytes": 343050
 }

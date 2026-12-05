@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ft6M7Lm/QE/tHAP36xT8vCSMfF/UY7R3olxkatrGRsM=' 'sha256-9Mc1jwjlBbqlU7brHizcV5mq3R+JLxj4P/Fp832fIaw=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-vmpz9hteo2IxOt5owkyHe734Xn2SZTdrS7KDHUKX8as=' 'sha256-E5JoYQRN28qSrLMmnled689bzWhYI2AwEaEN4QBDuzw=' 'sha256-Fc3jeI7IbyUmxQToFpvIwmr2FJDgtTr6a6MtvLYdsPU=' 'sha256-VYUY4RopdaWKuoT/FW90lAJoMJaXVwcU+zejleBcq28='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>حزمة الأدلة | تحصين</title><script>/* tahsin-i18n-runtime */
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ft6M7Lm/QE/tHAP36xT8vCSMfF/UY7R3olxkatrGRsM=' 'sha256-9Mc1jwjlBbqlU7brHizcV5mq3R+JLxj4P/Fp832fIaw=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-vmpz9hteo2IxOt5owkyHe734Xn2SZTdrS7KDHUKX8as=' 'sha256-E5JoYQRN28qSrLMmnled689bzWhYI2AwEaEN4QBDuzw=' 'sha256-Fc3jeI7IbyUmxQToFpvIwmr2FJDgtTr6a6MtvLYdsPU=' 'sha256-0K9CWMK84yuBxHBxJG9i6BBbxfp10QmnQP1eG1Qb04g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>حزمة الأدلة | تحصين</title><script>/* tahsin-i18n-runtime */
 /* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
    every page at build time, so the CSP script hash covers it like every other inline block.
    No library, no build step in the browser, no network beyond this site's own i18n/*.json files,
@@ -6071,11 +6071,16 @@ window.addEventListener('tahsin:lang',function(){fillRegs();fillStates();renderR
   'use strict';
   var made = [];
 
-  function note() {
+  // Two labels, never swapped: the reader's input and the tool's own output print whole, and each says
+  // which one it is. An auditor reading a printed page must be able to tell them apart at a glance.
+  function note(out) {
     var p = document.createElement('p');
     p.className = 'print-in-note';
-    p.innerHTML = '<span class="ar">المدخل كما لصقته أنت، بنصه الكامل. ليس مخرجات الأداة.</span>' +
-      '<span class="en">The input as you pasted it, in full. Not the tool\'s output.</span>';
+    p.innerHTML = out
+      ? '<span class="ar">المخرجات كما أنتجتها الأداة، بنصها الكامل.</span>' +
+        '<span class="en">The output as the tool produced it, in full.</span>'
+      : '<span class="ar">المدخل كما لصقته أنت، بنصه الكامل. ليس مخرجات الأداة.</span>' +
+        '<span class="en">The input as you pasted it, in full. Not the tool\'s output.</span>';
     return p;
   }
 
@@ -6086,8 +6091,10 @@ window.addEventListener('tahsin:lang',function(){fillRegs();fillStates();renderR
       if (ta.getAttribute('data-print-block') === '1') continue;
       // A result box is not the reader's input: labelling its contents as pasted input would be a
       // new lie in place of the old one. A box inside a closed panel prints nothing, so skip it too.
-      if (ta.readOnly || ta.disabled) continue;
-      if (ta.hasAttribute && ta.hasAttribute('data-print-out')) continue;   // the page's own output, not the reader's input
+      if (ta.disabled) continue;   // a disabled box is neither the reader's input nor usable output
+      // A result box is not the reader's input, and it is not dropped either: it prints whole under its
+      // own label. Labelling it as pasted input would be a lie, and leaving it out would hide the result.
+      var out = !!ta.readOnly || (ta.hasAttribute && ta.hasAttribute('data-print-out'));
       if (!ta.getClientRects().length) continue;
       var v = ta.value;
       if (!v || !v.replace(/\s+/g, '')) continue;   // an empty box prints as nothing at all
@@ -6095,7 +6102,7 @@ window.addEventListener('tahsin:lang',function(){fillRegs();fillStates();renderR
       pre.className = 'print-in';
       pre.setAttribute('dir', ta.getAttribute('dir') || 'ltr');
       pre.textContent = v;
-      var n = note();
+      var n = note(out);
       ta.parentNode.insertBefore(n, ta.nextSibling);
       ta.parentNode.insertBefore(pre, n.nextSibling);
       ta.setAttribute('data-print-block', '1');

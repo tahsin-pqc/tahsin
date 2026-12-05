@@ -94,14 +94,17 @@ test('the shared print helper and the four inline copies behave identically', ()
   }
 });
 
-test('the helper prints the whole input, labels it as the reader\'s, and never prints a result box', () => {
+test('the helper prints input and output whole, each under its own label', () => {
   const shared = blockOf(fs.readFileSync(path.join(ROOT, 'print-input.js'), 'utf8'), 'print-input.js');
   const r = observe(shared, CASES[0]);
   assert.equal(r.blocks[0], 'BEGIN-INPUT\nline two\n  indented\n', 'the block must carry every character the reader pasted');
   assert.ok(/المدخل كما لصقته أنت/.test(r.labels[0]) && /The input as you pasted it/.test(r.labels[0]), 'the label must say the block is the reader\'s input in both languages');
   assert.equal(r.blocks[1], null, 'an empty box prints nothing at all');
   const ro = observe(shared, CASES[1]);
-  assert.equal(ro.blocks[0], null, 'a read-only result box must not be printed as the reader\'s input');
+  assert.equal(ro.blocks[0], 'result box that must not be labelled as input', 'an output box prints whole');
+  assert.ok(/المخرجات كما أنتجتها الأداة/.test(ro.labels[0]) && /The output as the tool produced it/.test(ro.labels[0]), 'an output box carries the output label, never the input one');
+  assert.ok(!/المدخل كما لصقته/.test(ro.labels[0]), 'an output box must never say it is input the reader pasted');
   assert.equal(ro.blocks[1], 'plain input');
+  assert.ok(/المدخل كما لصقته/.test(ro.labels[1]), 'an input box keeps the input label');
   assert.equal(ro.leftOver, 0, 'printing must leave the page exactly as it was');
 });

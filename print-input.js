@@ -14,11 +14,16 @@
   'use strict';
   var made = [];
 
-  function note() {
+  // Two labels, never swapped: the reader's input and the tool's own output print whole, and each says
+  // which one it is. An auditor reading a printed page must be able to tell them apart at a glance.
+  function note(out) {
     var p = document.createElement('p');
     p.className = 'print-in-note';
-    p.innerHTML = '<span class="ar">المدخل كما لصقته أنت، بنصه الكامل. ليس مخرجات الأداة.</span>' +
-      '<span class="en">The input as you pasted it, in full. Not the tool\'s output.</span>';
+    p.innerHTML = out
+      ? '<span class="ar">المخرجات كما أنتجتها الأداة، بنصها الكامل.</span>' +
+        '<span class="en">The output as the tool produced it, in full.</span>'
+      : '<span class="ar">المدخل كما لصقته أنت، بنصه الكامل. ليس مخرجات الأداة.</span>' +
+        '<span class="en">The input as you pasted it, in full. Not the tool\'s output.</span>';
     return p;
   }
 
@@ -29,8 +34,10 @@
       if (ta.getAttribute('data-print-block') === '1') continue;
       // A result box is not the reader's input: labelling its contents as pasted input would be a
       // new lie in place of the old one. A box inside a closed panel prints nothing, so skip it too.
-      if (ta.readOnly || ta.disabled) continue;
-      if (ta.hasAttribute && ta.hasAttribute('data-print-out')) continue;   // the page's own output, not the reader's input
+      if (ta.disabled) continue;   // a disabled box is neither the reader's input nor usable output
+      // A result box is not the reader's input, and it is not dropped either: it prints whole under its
+      // own label. Labelling it as pasted input would be a lie, and leaving it out would hide the result.
+      var out = !!ta.readOnly || (ta.hasAttribute && ta.hasAttribute('data-print-out'));
       if (!ta.getClientRects().length) continue;
       var v = ta.value;
       if (!v || !v.replace(/\s+/g, '')) continue;   // an empty box prints as nothing at all
@@ -38,7 +45,7 @@
       pre.className = 'print-in';
       pre.setAttribute('dir', ta.getAttribute('dir') || 'ltr');
       pre.textContent = v;
-      var n = note();
+      var n = note(out);
       ta.parentNode.insertBefore(n, ta.nextSibling);
       ta.parentNode.insertBefore(pre, n.nextSibling);
       ta.setAttribute('data-print-block', '1');
