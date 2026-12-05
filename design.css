@@ -187,6 +187,13 @@ footer .sp{flex:1}
   select{appearance:none!important;-webkit-appearance:none!important;border:0!important;background:transparent!important;padding:0!important;color:#111!important}
   input::placeholder,textarea::placeholder{color:transparent!important}
   .fname,.fbtn{display:none!important}
+  /* a pasted input prints whole. A textarea on paper shows only the lines that happened to be
+     scrolled into view, so half an input could print and read as if it were all of it. The
+     control stays off the page and a labelled block carries every line, flowing across pages. */
+  textarea[data-print-block="1"]{display:none!important}
+  .print-in-note{font-size:8.5pt;font-weight:600;margin:7pt 0 3pt;break-after:avoid;page-break-after:avoid}
+  .print-in{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #bbb;border-radius:2pt;padding:5pt;margin:0 0 8pt;font:8pt/1.35 ui-monospace,Menlo,monospace;direction:ltr;text-align:left;background:#fff!important;color:#111!important;max-height:none!important;overflow:visible!important}
+  .card:has(.print-in),.side:has(.print-in),section:has(.print-in){break-inside:auto!important;page-break-inside:auto!important}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
