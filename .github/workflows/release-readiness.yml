@@ -1,0 +1,31 @@
+# Generates RELEASE_READINESS.md for the tagged commit from the runs on that commit, and attaches it
+# to the run. The file then describes its own release instead of the one before it.
+name: release-readiness
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with: { python-version: "3.12" }
+      - name: Release readiness for this commit
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eux
+          python3 scripts/test-summary.py --commit "$GITHUB_SHA" --wait-seconds 900 > /tmp/tests.txt || true
+          cat /tmp/tests.txt
+          python3 scripts/release-readiness.py --commit "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" \
+            --token "$GITHUB_TOKEN" --tests-file /tmp/tests.txt --out RELEASE_READINESS.md
+          cat RELEASE_READINESS.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: release-readiness, path: RELEASE_READINESS.md }
