@@ -1,10 +1,10 @@
 {
   "schema": "tahsin-proof-1",
-  "release": "v1.29.20",
-  "commit": "c4611066b388dceed1fa65a8724fba2dfb52feee",
-  "built_at": "2026-12-05T11:04:06.370Z",
+  "release": "v1.29.21",
+  "commit": "9382190fd7d57788d36d8343c531a34e472922be",
+  "built_at": "2026-12-05T11:12:57.542Z",
   "algorithm": "ML-DSA-65",
-  "count": 210,
+  "count": 211,
   "files": [
     {
       "path": "404.html",
@@ -13,8 +13,8 @@
     },
     {
       "path": "SHA256SUMS.txt",
-      "sha256": "d669d025a2048cdb7ca0bdcdbbaf4037335d9efedd93e68573b5081db06306cf",
-      "bytes": 17951
+      "sha256": "770446022b30e6d7979483c9fe4233c0ef22560910109b4aa3af0fb260e402f4",
+      "bytes": 18036
     },
     {
       "path": "about.html",
@@ -48,7 +48,7 @@
     },
     {
       "path": "blast.html",
-      "sha256": "a6815d2e43b797418efcd3cbbff7ec21f9f19197e8c69966b28ef365c4ba9e70",
+      "sha256": "b3f27562041d60a06749b9124fdfe1f1454c84f58a9b0de183e9b0ea6ae13617",
       "bytes": 60905
     },
     {
@@ -78,7 +78,7 @@
     },
     {
       "path": "deep.html",
-      "sha256": "726ab798f24cc891e5288957e7d022142804c6cf1960891791c11bd8b25f21e3",
+      "sha256": "e09e3354d928397c6dda513330da3d3612fb0d7f76dd8370370dbc571e024be9",
       "bytes": 58251
     },
     {
@@ -88,7 +88,7 @@
     },
     {
       "path": "developers.html",
-      "sha256": "6cec8d87e2291c33e00380f4e7a88d21e2615b1e94a55dda1d7f8daa93c01f08",
+      "sha256": "210e9a744615c6dfe4ce1f02959ade93e3093b88ae7f70618c39415a2aa78d46",
       "bytes": 38988
     },
     {
@@ -198,12 +198,12 @@
     },
     {
       "path": "i18n/ar.json",
-      "sha256": "f012f2f4bbf27de5444607c05dc16c8ad49576e56e80c4d0c56b4630a3a41468",
+      "sha256": "340ca418daa7b35be9fe683964ab893baf31747504509ce95ecbb510d8bc8aaa",
       "bytes": 293709
     },
     {
       "path": "i18n/en.json",
-      "sha256": "781742e51606e71acb7637d097f2b5afea746ae81cc970d712182344a6d2477e",
+      "sha256": "73f5603ba4a4f5b17dff2ace3561d1048f652abc9a25bd79a1603028d0a7d84d",
       "bytes": 229091
     },
     {
@@ -213,8 +213,8 @@
     },
     {
       "path": "index.html",
-      "sha256": "83c8e2746d2c6c837e9f8a809389f815d6732fcdb6673b1c8a420efedb6c10b1",
-      "bytes": 563035
+      "sha256": "d03f76285e26a39bc2bb588f5a863fc7d483f4adb1881e5094748668d80ac49c",
+      "bytes": 563423
     },
     {
       "path": "island.html",
@@ -248,7 +248,7 @@
     },
     {
       "path": "pqcheck.html",
-      "sha256": "30dbcfadc063fdef580d1800951ddb75a3fc104fe5f18f1a2f91aeb06b8275b3",
+      "sha256": "e3921abaa20b632f51f631f0ea74e53749d13c8d9882fd7f33ca0d74c50b3e68",
       "bytes": 38570
     },
     {
@@ -293,7 +293,7 @@
     },
     {
       "path": "scan-diff.html",
-      "sha256": "7b702ea5f8ecfccbd393c07adabdfa441f24b41248700bec77cd1d9fdcfd9c76",
+      "sha256": "fa46bdf2aaed9f8086d6fd9dbfc69a5c1425d0d061b3c24343a2e2a77c85e4bb",
       "bytes": 48192
     },
     {
@@ -403,8 +403,8 @@
     },
     {
       "path": "src/regs.js",
-      "sha256": "190bd254507db8c1b5755df1fbe86c21e6ca2741cebd11a5cf1e9b57c9d237cd",
-      "bytes": 32809
+      "sha256": "f712cee87c8b043e553febe22e6b16b6e3e0ddb1d6435a9b9a92447f0a166faa",
+      "bytes": 33197
     },
     {
       "path": "src/shor.js",
@@ -887,6 +887,11 @@
       "bytes": 348547
     },
     {
+      "path": "tahsin-1.29.21.mjs",
+      "sha256": "abcac999cb58d55c399dfac3d80f731f07364ed0750128a606b24c49acdcbc05",
+      "bytes": 348935
+    },
+    {
       "path": "tahsin-1.29.3.mjs",
       "sha256": "fd66bfd7db26b92ff695d8f899a4f2829e3de31677785dc4b48ae5c0fd9b0e7a",
       "bytes": 343050
@@ -923,8 +928,8 @@
     },
     {
       "path": "tahsin.mjs",
-      "sha256": "d7646d1c1369e5b1fd4cc5826eb867f8f644c0c6e28a0e868d9d4aadaa3132d1",
-      "bytes": 348547
+      "sha256": "abcac999cb58d55c399dfac3d80f731f07364ed0750128a606b24c49acdcbc05",
+      "bytes": 348935
     },
     {
       "path": "terms.html",
@@ -1057,5 +1062,5 @@
       "bytes": 109103
     }
   ],
-  "root": "319b6a02e17f632de244744a4a1e0ecdbb54e5c1ac50853baa97dc9515bd9070"
+  "root": "d352287b5a8c17a8eaae3cabd3e5e14b42f524a84f58e2567381bab7d8cdf22c"
 }
