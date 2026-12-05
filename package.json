@@ -1,7 +1,7 @@
 {
   "name": "tahsin-pqc-ready",
   "author": "Osama Mohamed",
-  "version": "1.29.5",
+  "version": "1.29.6",
   "description": "Free, browser-only post-quantum cryptography readiness planning aid (Arabic/English).",
   "license": "MIT",
   "private": true,

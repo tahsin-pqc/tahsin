@@ -45,7 +45,17 @@ const pqBundle = rd('vendor/noble/tahsin-dsa.bundle.js'), pqsign = rd('pqsign.js
 // request and the CSP pins each inline script by hash. It is the same bundle /verify uses.
 // The language switch is the shared one from the runtime i18n-lib.js inlines into <head>; these pages
 // no longer carry a private copy of it.
-const tail = (js) => `<script>${pqBundle}</script><script>${pqsign}</script><script>${core}</script><script>${ui}\n${js}</script></body></html>`;
+// The print helper, inlined here rather than loaded from print-input.js: a signing page must load no
+// external script, so the file cannot be shared with it. The block is copied out of print-input.js at
+// build time, so these two pages cannot drift from it; tests/print-inline.test.js checks the pages that
+// are hand-written and have to carry their own copy.
+const PRINT_INLINE = (() => {
+  const B = '/* print-input-inline:begin */', E = '/* print-input-inline:end */';
+  const src = rd('print-input.js'), i = src.indexOf(B), j = src.indexOf(E);
+  if (i < 0 || j < i) throw new Error('print-input.js: no marked block to inline');
+  return src.slice(i, j + E.length);
+})();
+const tail = (js) => `<script>${pqBundle}</script><script>${pqsign}</script><script>${core}</script><script>${ui}\n${js}</script><script>${PRINT_INLINE}</script></body></html>`;
 const cryptoErr = '<div id="cryptoerr" class="msg err" hidden></div>';
 
 // ---------------- Signed commitment ----------------

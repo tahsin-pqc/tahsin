@@ -5,6 +5,11 @@
 // reader's own input, and the control itself stays off the page. The page is put back as it was
 // when printing ends, so nothing changes on screen.
 // The label matters: a block of scan text under a heading could be read as the tool's output.
+//
+// The code between the two markers below is also carried inline in the pages that must load no
+// external script (commitment, disclosure, evidence-pack, readiness-badge). tests/print-inline.test.js
+// fails if the two copies ever differ, so edit them together or not at all.
+/* print-input-inline:begin */
 (function () {
   'use strict';
   var made = [];
@@ -22,6 +27,11 @@
     for (var i = 0; i < tas.length; i++) {
       var ta = tas[i];
       if (ta.getAttribute('data-print-block') === '1') continue;
+      // A result box is not the reader's input: labelling its contents as pasted input would be a
+      // new lie in place of the old one. A box inside a closed panel prints nothing, so skip it too.
+      if (ta.readOnly || ta.disabled) continue;
+      if (ta.hasAttribute && ta.hasAttribute('data-print-out')) continue;   // the page's own output, not the reader's input
+      if (!ta.getClientRects().length) continue;
       var v = ta.value;
       if (!v || !v.replace(/\s+/g, '')) continue;   // an empty box prints as nothing at all
       var pre = document.createElement('pre');
@@ -58,3 +68,4 @@
     else if (mq.addListener) mq.addListener(onMedia);
   }
 })();
+/* print-input-inline:end */
