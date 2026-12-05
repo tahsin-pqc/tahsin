@@ -1,0 +1,154 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Tahsin · تحصين | island config",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "state_dir": {
+   "type": "string",
+   "default": "/var/lib/tahsin-island"
+  },
+  "log_file": {
+   "type": "string",
+   "default": "/var/log/tahsin-island/decisions.jsonl"
+  },
+  "proc_root": {
+   "type": "string",
+   "default": "/proc",
+   "description": "Where /proc/net/tcp and /proc/net/dev are read. Change for tests only."
+  },
+  "nft_bin": {
+   "type": "string",
+   "default": "nft"
+  },
+  "systemd_run_bin": {
+   "type": "string",
+   "default": "systemd-run"
+  },
+  "resolv_path": {
+   "type": "string",
+   "default": "/etc/resolv.conf"
+  },
+  "hosts_path": {
+   "type": "string",
+   "default": "/etc/hosts"
+  },
+  "poll_seconds": {
+   "type": "number",
+   "minimum": 1,
+   "default": 5
+  },
+  "inside_cidrs": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "REQUIRED for a cutover. Subnets that stay reachable. Include your admin network. Never guessed; an empty list makes cutover refuse."
+  },
+  "allow_egress": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "Normal outbound destinations. Used only to silence triggers. NOT kept open during a cut."
+  },
+  "local_resolver": {
+   "type": "string",
+   "description": "IP written to resolv.conf during a cut. Empty = untouched."
+  },
+  "hosts_entries": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "'ip name' lines added inside a marked block of the hosts file."
+  },
+  "watched_files": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "Files for the integrity trigger. Run `islandd baseline` to record hashes."
+  },
+  "advisory_file": {
+   "type": "string",
+   "description": "Local file. A line starting 'ISLAND:' fires the advisory trigger. The daemon never fetches anything; what writes this file is yours."
+  },
+  "auto_restore_minutes": {
+   "type": "integer",
+   "minimum": 0,
+   "default": 0,
+   "description": "Optional safety net after a real cut. Not the return policy."
+  },
+  "dry_run_cooldown_seconds": {
+   "type": "number",
+   "default": 300
+  },
+  "arm_default_hours": {
+   "type": "number",
+   "default": 24
+  },
+  "wrap": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean",
+     "default": false
+    },
+    "pub_key": {
+     "type": "string",
+     "description": "PUBLIC ML-KEM-768 key file. The private seed must not be on this host."
+    },
+    "deks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "path",
+       "out"
+      ],
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "out": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "return_checks": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "description": "argv lists. All must exit 0. Empty = no automatic return."
+  },
+  "return_consecutive": {
+   "type": "integer",
+   "minimum": 1,
+   "default": 3
+  },
+  "return_check_seconds": {
+   "type": "number",
+   "default": 60
+  },
+  "return_builtin_integrity": {
+   "type": "boolean",
+   "default": true
+  },
+  "triggers": {
+   "type": "object",
+   "description": "Each of egress_unlisted, beacon, volume, integrity, advisory has enabled plus thresholds; see DEFAULTS in islandd.py."
+  },
+  "_tahsin": {
+   "type": "string",
+   "description": "Signature field. Ignored."
+  }
+ }
+}

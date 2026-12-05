@@ -1,0 +1,33 @@
+{
+ "_tahsin": "Tahsin · تحصين | island config",
+ "inside_cidrs": [
+  "10.20.0.0/24"
+ ],
+ "local_resolver": "10.20.0.2",
+ "hosts_entries": [
+  "10.20.0.10 db.example.internal"
+ ],
+ "allow_egress": [
+  "198.51.100.0/24"
+ ],
+ "watched_files": [
+  "/etc/ssh/sshd_config"
+ ],
+ "advisory_file": "/var/lib/tahsin-island/advisory.txt",
+ "wrap": {
+  "enabled": false,
+  "pub_key": "/etc/tahsin-island/island.pub",
+  "deks": [
+   {
+    "path": "/var/lib/archive/archive.dek",
+    "out": "/var/lib/archive/archive.dek.wrapped"
+   }
+  ]
+ },
+ "return_checks": [
+  [
+   "/usr/local/bin/my-health-check"
+  ]
+ ],
+ "return_consecutive": 3
+}

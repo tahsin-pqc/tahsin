@@ -1,0 +1,25 @@
+# UNTESTED on a real systemd host. Reviewed with systemd-analyze verify only.
+[Unit]
+Description=Tahsin · تحصين | Island daemon (heuristic triggers, deterministic cutover)
+Documentation=file:///usr/local/lib/tahsin-island/README.md
+After=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/tahsin-island/islandd.py --config /etc/tahsin-island/config.json run
+Restart=on-failure
+RestartSec=5
+# Must be root to load nftables rules and edit resolv.conf/hosts.
+# The daemon never stops, restarts or signals any other unit or process.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+# AF_INET/AF_INET6 are not allowed: the daemon itself cannot open an internet socket.
+StateDirectory=tahsin-island
+LogsDirectory=tahsin-island
+
+[Install]
+WantedBy=multi-user.target
