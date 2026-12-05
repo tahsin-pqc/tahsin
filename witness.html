@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZnUPR1Rly0IOikR6b8YFGCUs0XQS3JXnBqqJXW03JnM=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-lf5WyX4zJFIvzisVlWJjWbpRwurjMVMLiAIxlqE1+Zs=' 'sha256-gvOBFnKQ+i98vv4JtgSG409GjzxEW3EIok4N6fT2cw8=' 'sha256-zBMp/RogljV55g3SyWv0yIZ+n5vOsPih1dwgMMYCYxo=' 'sha256-Iez2//+IbuYsGUG5O+qIUgJo5VIYgYEVtyYGe4WJdrA=' 'sha256-2n1zzN9XLbvuLbC67P0J2dNqxUtqeq7qrpo6TyRMCSA='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.certspotter.com https://crt.sh https://cloudflare-dns.com https://dns.google; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="author" content="Osama Mohamed">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZnUPR1Rly0IOikR6b8YFGCUs0XQS3JXnBqqJXW03JnM=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-lf5WyX4zJFIvzisVlWJjWbpRwurjMVMLiAIxlqE1+Zs=' 'sha256-gvOBFnKQ+i98vv4JtgSG409GjzxEW3EIok4N6fT2cw8=' 'sha256-lxANjEZK+/ol9BXEbWuOiftqTt3fHFjNgbVlCdjn2wI=' 'sha256-Iez2//+IbuYsGUG5O+qIUgJo5VIYgYEVtyYGe4WJdrA=' 'sha256-0ZgVpxt/oSUJaJC5/t+nJCqXukHbjuOlD8VV4C18yJU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.certspotter.com https://crt.sh https://cloudflare-dns.com https://dns.google; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="author" content="Osama Mohamed">
 <meta name="author" content="Osama Mohamed">
 <title>وثيقة شاهد · Witness document | تحصين Tahsin</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 /* tahsin-i18n-runtime */
@@ -977,14 +977,20 @@ body *{color:#111!important;text-shadow:none!important;box-shadow:none!important
     };
     if (!domain) { res.notes.push('bad-domain'); return res; }
     const o = { fetch: opts.fetch, ms: opts.ms, resolver: opts.resolver };
+    // Progress, so a slow source is named while it is slow rather than after it gives up.
+    const prog = typeof opts.progress === 'function' ? opts.progress : function () {};
+    const tap = function (label, p) {
+      return p.then(function (r) { try { prog(label, r); } catch (e) {} return r; },
+                    function (e) { try { prog(label, { ok: false, error: String((e && e.message) || e) }); } catch (e2) {} throw e; });
+    };
     const [ct, caa, mx, txt, dmarcTxt, ds, dnskey] = await Promise.all([
-      ctCerts(domain, o),
-      doh(domain, 'CAA', o),
-      doh(domain, 'MX', o),
-      doh(domain, 'TXT', o),
-      doh('_dmarc.' + domain, 'TXT', o),
-      doh(domain, 'DS', o),
-      doh(domain, 'DNSKEY', o)
+      tap('Certificates (Cert Spotter)', ctCerts(domain, o)),
+      tap('CAA', doh(domain, 'CAA', o)),
+      tap('MX', doh(domain, 'MX', o)),
+      tap('SPF (TXT)', doh(domain, 'TXT', o)),
+      tap('DMARC (_dmarc TXT)', doh('_dmarc.' + domain, 'TXT', o)),
+      tap('DS', doh(domain, 'DS', o)),
+      tap('DNSKEY', doh(domain, 'DNSKEY', o))
     ]);
 
     res.sources.push({ name: 'Cert Spotter (Certificate Transparency)', ok: ct.ok, error: ct.error || '', ms: ct.ms || null, count: ct.certs.length, url: ct.url });
@@ -998,7 +1004,9 @@ body *{color:#111!important;text-shadow:none!important;box-shadow:none!important
       res.failed.push('ct');
       // The reader still deserves to see that certificates exist: crt.sh is slower and carries no key
       // type, and the page says exactly that rather than filling the gap with a zero.
+      try { prog('crt.sh (fallback)', null); } catch (e) {}
       const fb = await crtFallback(domain, { fetch: opts.fetch, ms: opts.crtMs });
+      try { prog('crt.sh (fallback)', fb); } catch (e) {}
       res.sources.push({ name: 'crt.sh (fallback: names, issuers and dates only)', ok: fb.ok, error: fb.error || '', ms: fb.ms || null, count: fb.entries, url: fb.url });
       if (fb.ok) { res.certs.fallback = fb; res.certs.from = 'crt.sh'; res.certs.read = true; }
       else res.notes.push('crt-failed:' + fb.error);
@@ -1299,20 +1307,37 @@ async function run() {
   var dom = D.cleanDomain($('dom').value);
   if (!dom) { setMsg($('dmsg'), 'err', 'اكتب نطاقًا مثل example.com، بلا https وبلا مسار.', 'Type a domain such as example.com, without https and without a path.'); return; }
   S.running = true; $('go').disabled = true;
-  setMsg($('dmsg'), 'warn', 'يُقرأ الآن من الخدمات العامة، ثم تُختم الوثيقة. لا شيء يُرسل إلى النطاق نفسه.', 'Reading from the public services, then sealing the document. Nothing is sent to the domain itself.');
+  var t0 = Date.now(), waiting = '', answered = {}, timer = null;
+  var paint = function () {
+    var secs = Math.round((Date.now() - t0) / 1000), n = Object.keys(answered).length;
+    var slow = /crt\.sh/.test(waiting);
+    var el = $('dmsg');
+    el.className = 'msg warn'; el.hidden = false;
+    el.innerHTML = B('يُقرأ الآن من الخدمات العامة: ردّت ' + n + ' من 7، وننتظر ' + (waiting || 'البداية') + '. مرّت ' + secs + ' ثانية.' + (slow ? ' crt.sh قد يستغرق حتى 12 ثانية؛ وإن لم يجب فتقول الوثيقة ذلك بدل أن ننتظر أكثر.' : ''),
+      'Reading public records: ' + n + ' of 7 answered, waiting on ' + (waiting || 'the first answer') + '. ' + secs + 's elapsed.' + (slow ? ' crt.sh can take up to 12 seconds; if it does not answer, the document says so instead of waiting longer.' : ''));
+  };
+  timer = setInterval(paint, 500); paint();
   try {
-    var res = await D.check(dom, {});
+    var pending = ['Certificates (Cert Spotter)', 'CAA', 'MX', 'SPF (TXT)', 'DMARC (_dmarc TXT)', 'DS', 'DNSKEY'];
+    var res = await D.check(dom, { crtMs: 12000, progress: function (label, r) {
+      if (r === null) { waiting = label; }
+      else if (/crt\.sh/.test(label)) { waiting = ''; }
+      else { answered[label] = 1; pending = pending.filter(function (x) { return x !== label; }); waiting = pending.length ? pending[0] : ''; }
+      paint();
+    } });
     if (!res.ok && !(res.certs && res.certs.read)) throw new Error('no public source answered');
     var rec = await W.seal(W.recordFromCheck(res, Date.now(), (navigator.userAgent || '').slice(0, 120)));
     S.rec = rec; S.line = W.toLine(rec);
     var v = await W.verifyLines([S.line]);
     if (!v[0]) throw new Error('self-check failed: ' + v[1]);
+    clearInterval(timer);
     $('dmsg').hidden = true;
     var out = $('out'); out.innerHTML = docHtml(rec); out.hidden = false;
     $('wdl').addEventListener('click', download);
     $('wpr').addEventListener('click', function () { window.print(); });
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
+    clearInterval(timer);
     setMsg($('dmsg'), 'err', 'تعذّر إصدار الوثيقة: ' + (e && e.message ? e.message : 'خطأ غير معروف'), 'The document could not be made: ' + (e && e.message ? e.message : 'unknown error'));
   }
   $('go').disabled = false; S.running = false;
