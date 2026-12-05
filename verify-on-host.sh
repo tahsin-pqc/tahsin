@@ -71,6 +71,20 @@ chmod 700 "$W"
 mkdir -p "$W/state" "$W/etc" "$W/app" "$W/keys"
 sed '1,/^__PAYLOAD__$/d' "$0" | base64 -d | tar xzf - --no-same-owner -C "$W" 2>/dev/null || { rm -rf "$W"; refuse "this file is damaged: the embedded daemon would not unpack. Download it again."; }
 [ -f "$W/islandd.py" ] && [ -f "$W/vhelper.py" ] || { rm -rf "$W"; refuse "embedded daemon incomplete."; }
+# ---- what is inside this file, by hash (TAH-003) ----
+# The verifier ships a copy of the daemon. This prints the sha256 of every component it carries, so a
+# run can be tied to exact bytes and a drift between this copy and the repository can be seen and
+# named instead of assumed absent. scripts/check-island-bundle.py compares these same bytes.
+MANIFEST=""
+for c in islandd.py islandwrap.py islanddiscover.py vhelper.py; do
+  if [ -f "$W/$c" ]; then
+    h=$(python3 -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "$W/$c")
+    MANIFEST="$MANIFEST$h  $c\n"
+  else
+    MANIFEST="$MANIFEST$(printf '%064d' 0)  $c  MISSING\n"
+  fi
+done
+printf '%s' "$MANIFEST" > "$W/island-manifest.txt"
 LISTENER_PID=""; WATCHDOG_PID=""; NS_PID=""; NSX=""; VETH_H="tvh$$"; HOSTLISTEN_PID=""; CUT_STARTED=0; DONE=0; RESTORE_NOTE="not applicable (dry-run)"; RESTORE_OK=""
 
 cleanup() {
@@ -101,6 +115,9 @@ SHA_D=$(python3 -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb
 SHA_W=$(python3 -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()[:16])" "$W/islandwrap.py")
 PYV=$(python3 -c 'import sys;print("%d.%d.%d"%sys.version_info[:3])')
 say "mode: $MODE | kernel: $KERNEL | nft: $NFTVER | compiled binary: $NFT_ELF | root: $ISROOT"
+say "components (sha256, from the payload this file carries):"
+printf '%s' "$MANIFEST" | while IFS= read -r line; do [ -n "$line" ] && say "  $line"; done
+say "daemon islandd sha256 (short): $SHA_D | islandwrap sha256 (short): $SHA_W"
 [ "$NFT_ELF" = yes ] || say "WARNING: shim nft (test hook). This run is NOT evidence about any kernel."
 
 # ---- namespace scope: a throwaway netns joined by a veth pair; everything below runs inside it ----
