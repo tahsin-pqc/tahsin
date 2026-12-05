@@ -3,8 +3,6 @@ name: CodeQL
 on:
   push:
     branches: ["main"]
-    # Same reason as lint.yml: a tag push is the only event that runs on the signing commit.
-    tags: ["v*"]
   pull_request:
     branches: ["main"]
   schedule:

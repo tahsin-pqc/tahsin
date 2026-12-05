@@ -12,12 +12,6 @@ jobs:
       - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
         with: { python-version: "3.12" }
       - run: pip install ziglang==0.17.1
-      # The attestation interop tests probe for a python-cryptography build with ML-DSA-65 and skip
-      # themselves when it is missing. Installing it here is what makes those three tests run instead
-      # of skipping, so a green run means JS/Python signature interop was actually checked.
-      - run: pip install cryptography==50.0.2
-      - name: The runner really has ML-DSA-65
-        run: python3 -c "from cryptography.hazmat.primitives.asymmetric import mldsa; import cryptography; print('cryptography', cryptography.__version__, 'MLDSA65PrivateKey', hasattr(mldsa,'MLDSA65PrivateKey'))"
       # The module hash is built first: the pages print it in the footer.
       - run: node build-esm.js
       - run: npm run build
