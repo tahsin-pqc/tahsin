@@ -80,7 +80,7 @@
       "facts_en": [
         "The official text was read in full (54 pages, IAP-NAT-INFA, v2.1, May 2023) from the agency own site on 5 Dec 2026. The word quantum appears zero times in the whole file, and there is no post-quantum requirement.",
         "Section 10, Cryptographic Security [CY] (printed pages 31-32): control CY 1 requires algorithms, key management systems and signatures to comply with the Approved Encryption/Cryptographic Algorithms specified by the competent authority under Law No. 16 of 2010.",
-        "Control CY 5 refers approved algorithms to the Qatar National Cryptographic Standard - English v1.0 (or higher). That standard was not read. Every category of the agency publications was checked on 5 Dec 2026 (laws, strategies, policies, standards and frameworks, guidelines and forms, presentations) and holds no copy, and the certification portal qcert.ncsa.gov.qa does not respond at all, over http or https, from a real browser or from the command line. Whether it requires post-quantum is unknown."
+        "Control CY 5 refers approved algorithms to the Qatar National Cryptographic Standard - English v1.0 (or higher). That standard was not read. Every category of the agency publications was checked on 5 Dec 2026 (laws, strategies, policies, standards and frameworks, guidelines and forms, presentations) and holds no copy, The certification portal qcert.ncsa.gov.qa did not answer our check on 5 Dec 2026: over http it timed out, and over https the connection was reset after the handshake. A different fetch path did return its TLS Guideline v1.0 and its advisory feed, so the host appears to answer some origins and not others. Whether it requires post-quantum is unknown."
       ]
     },
     {
