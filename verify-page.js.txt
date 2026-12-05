@@ -278,7 +278,7 @@
     sha256(enc(txt)).then(function (h) {
       var i = findHash(h);
       if (i < 0) { out('pasteOut', T('لا يطابق أي بصمة في قائمة هذه النسخة الموقّعة.', 'It matches no hash in this release\'s signed manifest.')); return; }
-      close(i); out('pasteOut', T('مطابق لقائمة هذه النسخة: ', 'Matches this release\'s manifest: ') + M.files[i].path);
+      close(i); out('pasteOut', T('مطابق لقائمة هذه النسخة: ', 'Matches this release\'s manifest: ') + M.files[i].path + T('، والبصمة التي قُورنت: ', ', the hash that was compared: ') + h);
     });
   });
   var hb = document.getElementById('hashGo');

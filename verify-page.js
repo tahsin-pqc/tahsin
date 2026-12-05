@@ -108,7 +108,11 @@ const script = bundle + '\n' + fs.readFileSync('verify-page.js.txt', 'utf8')
   .replace('"__MANIFEST__"', JSON.stringify(M))
   .replace('"__SIGNATURE__"', JSON.stringify(S))
   .replace('"__PUBKEY__"', JSON.stringify(K))
-  .replace('"__LOG__"', JSON.stringify(LOG));
+  .replace('"__LOG__"', JSON.stringify(LOG))
+  // The page loads no external script, so the print helper is inlined here from the shared file: the
+  // paste box sits inside a closed panel, and when it is open the pasted text must print whole under
+  // the input label instead of the four lines that fitted the control.
+  + '\n' + fs.readFileSync('print-input.js', 'utf8');
 
 module.exports = {
   t: ['التحقق من التوقيع', 'Verify the signature'],
