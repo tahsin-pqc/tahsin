@@ -10,13 +10,19 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "island/**"                           # the island daemon and the live view
+      - "daemon/**"                           # the canonical island daemon (source of the embedded payload)
+      - "island/**"                           # the live view, when present
       - "verify-on-host.sh"                   # the verifier this job runs
+      - "scripts/check-island-bundle.py"      # the payload-vs-source check
+      - "scripts/build-island-verifier.py"    # the generator, when present
       - ".github/workflows/island-verify.yml" # a change to this file is a change to the evidence
   pull_request:
     paths:
+      - "daemon/**"
       - "island/**"
       - "verify-on-host.sh"
+      - "scripts/check-island-bundle.py"
+      - "scripts/build-island-verifier.py"
       - ".github/workflows/island-verify.yml"
 permissions:
   contents: read
