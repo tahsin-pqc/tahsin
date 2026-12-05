@@ -85,3 +85,28 @@ test('no regulation entry cites a secondary source', () => {
     }
   }
 });
+
+test('every source URL prints in full on the pages that carry evidence', () => {
+  // A source address cut to fit a column is useless on paper: nobody can type an ellipsis. Every
+  // page that shows a source carries the whole address, and no renderer shortens one for layout.
+  const truth = fromRegs();
+  // The evidence pack lists the jurisdictions only, so it is held to the entries it actually shows.
+  const shown = { 'index.html': Object.keys(truth), 'evidence-pack.html': Object.keys(fromEvidencePack()) };
+  for (const [f, ids] of Object.entries(shown)) {
+    const h = fs.readFileSync(path.join(root, f), 'utf8');
+    assert.ok(!/u\.length\s*>\s*\d+\s*\?\s*u\.slice/.test(h), f + ' shortens a source URL to fit its column');
+    for (const id of ids) {
+      for (const u of truth[id]) {
+        assert.ok(h.includes(u), f + ' does not carry the full source URL for ' + id + ': ' + u);
+      }
+    }
+  }
+});
+
+test('the printed report prints the source address, not only its name', () => {
+  // On paper a citation with a link label and no address cannot be followed. The report row carries
+  // the whole URL as text beside the label, and the class that wraps it instead of clipping it.
+  const h = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(/class="srcu"[^`]{0,40}esc\(w\.cite\.url\)|esc\(w\.cite\.url\)/.test(h), 'the report row no longer prints the cited URL as text');
+  assert.ok(/\.srcu\{overflow-wrap:anywhere/.test(h), 'the printed URL has no wrap rule, so it will clip or overflow');
+});

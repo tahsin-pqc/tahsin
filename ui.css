@@ -51,6 +51,8 @@ details.reg2>summary .more{font-size:.8rem;color:var(--acc2);font-weight:600}
 details.reg2[open]>summary .more:after{content:" ▲"}details.reg2:not([open])>summary .more:after{content:" ▼"}
 details.reg2 .inner{padding:0 18px 18px;font-size:.88rem}
 details.reg2 .inner ul{padding-inline-start:18px;margin:6px 0}
+details.reg2 .inner a{overflow-wrap:anywhere;hyphens:none}
+.srcu{overflow-wrap:anywhere;word-break:normal;hyphens:none}
 .unv{display:inline-block;background:rgba(214,72,60,.16);color:#ffb0a6;border-radius:6px;padding:0 6px;font-size:.78rem;font-weight:700;margin-inline-end:6px}
 table.meta{margin:8px 0;font-size:.82rem}table.meta th{background:transparent;white-space:normal;width:18%}
 .hist{display:grid;gap:10px}.hrow{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}

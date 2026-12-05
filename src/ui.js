@@ -452,7 +452,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
         const gain = g.gain ? `<div class="gain"><b>${T('إن سقط هذا الأصل:', 'If this asset falls:')}</b> ${esc((g.gain[I() === 0 ? 'ar' : 'en'] || []).join(' · '))}</div>` : '';
         const edit = editable ? ctxBox(g) : '';
         if (!w && !why && !gain && !edit) return '';
-        return `<tr class="whyrow"><td colspan="8" class="small muted" style="padding-top:0;border-top:0">${w ? (I() === 0 ? M.util.ltrRuns(w.text) : esc(w.text)) + (w.cite ? ' — <a href="' + esc(w.cite.url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.cite.label) + '</a>' : '') : ''}${why}${gain}${edit}</td></tr>`;
+        return `<tr class="whyrow"><td colspan="8" class="small muted" style="padding-top:0;border-top:0">${w ? (I() === 0 ? M.util.ltrRuns(w.text) : esc(w.text)) + (w.cite ? ' — <a href="' + esc(w.cite.url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.cite.label) + '</a> <small class="srcu" dir="ltr">' + esc(w.cite.url) + '</small>' : '') : ''}${why}${gain}${edit}</td></tr>`;
       })();
     }).join('') || `<tr><td>${T('لا نتائج.', 'No results.')}</td></tr>`;
     // Changing a context field re-runs the analysis so the order and the reason line follow it.
@@ -581,9 +581,9 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
 <p>${esc((r.scope || [''])[ix] || '')}</p>
 <table class="meta"><tbody>${row(T('الجهة', 'Official body'), esc(pick(m.body)))}${row(T('الوثيقة', 'Document'), esc(pick(m.doc)))}${row(T('تاريخ النشر', 'Published'), esc(pick(m.published)))}${row(T('تاريخ السريان', 'Effective'), esc(pick(m.effective)))}${row(T('البند', 'Clause'), esc(pick(m.clause)))}${row(T('آخر تحقق', 'Last checked'), esc(m.verified || M.regs.CHECKED))}${row(T('وظيفة الأداة', 'What the tool does'), esc(pick(m.fn)))}</tbody></table>
 ${(r.facts || []).length ? `<b>${T('ما يقوله المصدر', 'What the source says')}</b><ul>${r.facts.map(f => `<li>${esc(f[ix])}</li>`).join('')}</ul>` : ''}
-<b>${T('غير موثّق', 'Unverified')}</b><p><span class="unv">${T('تنبيه', 'Note')}</span>${esc((r.note || [''])[ix] || '')}</p>
+<p><span class="unv">${T('ملاحظة التحقق', 'Verification note')}</span>${esc((r.note || [''])[ix] || '')}</p>
 ${(r.tool || []).length ? `<b>${T('ماذا تغطي الأداة', 'Tool coverage')}</b><ul>${r.tool.map(f => `<li>${esc(f[ix])}</li>`).join('')}</ul>` : ''}
-<p class="small"><b>${T('المصادر', 'Sources')}:</b> ${(r.urls || []).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(u.length > 70 ? u.slice(0, 70) + '…' : u)}</a>`).join('<br>') || '—'}</p></div></details>`; };
+<p class="small"><b>${T('المصادر', 'Sources')}:</b> ${(r.urls || []).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(u)}</a>`).join('<br>') || '—'}</p></div></details>`; };
     $('regboard').innerHTML = M.regs.REG.concat([M.regs.NIST]).map(card).join('');
   }
 
