@@ -16,7 +16,7 @@ test('every external script on every page is pinned by its own bytes and nothing
     if (!tags.length) continue;
     const csp = /Content-Security-Policy" content="([^"]*)"/.exec(html);
     if (!csp) { offenders.push(page + ': no CSP'); continue; }
-    const list = (/script-src ([^;]*)/.exec(csp[1]) || [, ''])[1].trim().split(/\s+/).filter(Boolean);
+    const list = (/script-src ([^;]*)/.exec(csp[1]) || ['', ''])[1].trim().split(/\s+/).filter(Boolean);
     const bare = list.map(x => x.replace(/^'|'$/g, ''));
     for (const tag of tags) {
       const src = /src="([^"]+)"/.exec(tag)[1];
