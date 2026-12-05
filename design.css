@@ -181,6 +181,12 @@ footer .sp{flex:1}
   body *{color:#111!important;text-shadow:none!important;box-shadow:none!important}
   .card,.p-note,.msg,.p-badge,pre,code{background:#fff!important}
   a{text-decoration:underline}
+  /* paper carries values, not widgets: a dropdown prints its chosen value as plain
+     text, a placeholder never prints as if it were a value, and the "no file chosen"
+     label stays off the page. */
+  select{appearance:none!important;-webkit-appearance:none!important;border:0!important;background:transparent!important;padding:0!important;color:#111!important}
+  input::placeholder,textarea::placeholder{color:transparent!important}
+  .fname,.fbtn{display:none!important}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
