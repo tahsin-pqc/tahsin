@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 export default [
   {
-    files: ["src/**/*.js", "build.js", "build-esm.js", "cli.js", "gen-pages.js", "dev-page.js", "csp.js", "check-repro.js", "tests/**/*.js"],
+    files: ["src/**/*.js", "build.js", "build-esm.js", "cli.js", "gen-pages.js", "dev-page.js", "csp.js", "check-repro.js", "attestation-core.js", "attestation-build.js", "tests/**/*.js"],
     ignores: ["tahsin.mjs", "tahsin-0.4.0.mjs", "index.html", "tests/fixtures/**"],
     languageOptions: {
       ecmaVersion: 2023,

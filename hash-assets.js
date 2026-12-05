@@ -47,6 +47,8 @@ const RUNTIME_LOADED = [
 // has to decide what it is before the release can be signed.
 const EXCLUDED = {
   'gulf-page.js': 'generator: writes measurement.html from data/gulf-2026-12-04.csv at build time',
+  'attestation-build.js': 'generator: writes attestation/index.html from attestation/page.html',
+  'attestation-core.js': 'build library: the attestation signing and verification core, inlined into attestation/index.html at build time',
   'board.js': 'build library: computes the dashboard sample tables at build time, inlined into dashboard.html',
   'build-esm.js': 'build tool: generates the developer module from src/',
   'build.js': 'build tool: assembles the engine bundle the pages inline',

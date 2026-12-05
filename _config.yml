@@ -68,6 +68,9 @@ exclude:
   - witness-ui.js
   - commit-build.js
   - cli.js
+  - attestation-build.js
+  - attestation-core.js
+  - attestation/page.html
   - commit-core.js
   - pqsign.js
   - eslint.config.mjs

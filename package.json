@@ -1,7 +1,7 @@
 {
   "name": "tahsin-pqc-ready",
   "author": "Osama Mohamed",
-  "version": "1.29.18",
+  "version": "1.29.19",
   "description": "Free, browser-only post-quantum cryptography readiness planning aid (Arabic/English).",
   "license": "MIT",
   "private": true,
@@ -11,7 +11,7 @@
     "test:py": "python3 -m unittest discover -s scanner && cd python && python3 -m unittest discover -s tests",
     "pretest": "node scripts/build-wasm.mjs",
     "test": "node --test tests/*.test.js",
-    "verify": "node build-esm.js && node build.js && node gen-pages.js && node scripts/check-i18n.js && node hash-assets.js --check && node check-repro.js && node scripts/build-wasm.mjs && node scripts/make-examples.mjs && node scripts/proof.mjs verify && node --test tests/*.test.js",
+    "verify": "node build-esm.js && node build.js && node gen-pages.js && node attestation-build.js && node scripts/check-i18n.js && node hash-assets.js --check && node check-repro.js && node scripts/build-wasm.mjs && node scripts/make-examples.mjs && node scripts/proof.mjs verify && node --test tests/*.test.js",
     "bundle": "node scripts/make-bundle.mjs"
   },
   "engines": {
