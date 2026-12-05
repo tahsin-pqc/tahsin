@@ -1,0 +1,111 @@
+{
+  "format": "tahsin-attestation/1",
+  "algorithm": "ECDSA-P256-SHA256",
+  "payload": {
+    "organisation": "Example Holdings (sample data)",
+    "scope": "Sample scope: two internal services",
+    "issuedAt": "2026-11-05T10:27:32Z",
+    "expiresAt": "2027-05-04T10:27:32Z",
+    "score": {
+      "points": 12,
+      "max": 20,
+      "percent": 60,
+      "selfReported": true
+    },
+    "answers": [
+      {
+        "id": "inventory",
+        "answer": "yes",
+        "question": {
+          "en": "We have an inventory of where cryptography is used (TLS, SSH, certificates, code, keys).",
+          "ar": "لدينا جرد لأماكن استخدام التشفير (TLS وSSH والشهادات والشيفرة والمفاتيح)."
+        }
+      },
+      {
+        "id": "owner",
+        "answer": "partial",
+        "question": {
+          "en": "A named person or team owns the post-quantum migration.",
+          "ar": "يوجد شخص أو فريق محدد مسؤول عن الانتقال إلى التشفير ما بعد الكمّي."
+        }
+      },
+      {
+        "id": "classify",
+        "answer": "yes",
+        "question": {
+          "en": "Algorithms in use are classified by quantum risk (for example RSA, ECC and DH versus AES-256 and SHA-2/3).",
+          "ar": "صُنّفت الخوارزميات المستخدمة حسب الخطر الكمّي (مثل RSA وECC وDH مقابل AES-256 وSHA-2/3)."
+        }
+      },
+      {
+        "id": "longlived",
+        "answer": "partial",
+        "question": {
+          "en": "We identified data that must stay confidential for 10 years or more.",
+          "ar": "حددنا البيانات التي يجب أن تبقى سرّية لمدة 10 سنوات أو أكثر."
+        }
+      },
+      {
+        "id": "vendors",
+        "answer": "no",
+        "question": {
+          "en": "We asked critical vendors for their post-quantum roadmap.",
+          "ar": "طلبنا من الموردين الحرجين خارطة طريقهم للتشفير ما بعد الكمّي."
+        }
+      },
+      {
+        "id": "agility",
+        "answer": "partial",
+        "question": {
+          "en": "Systems can change algorithms through configuration, without a rebuild.",
+          "ar": "يمكن للأنظمة تغيير الخوارزميات عبر الإعدادات دون إعادة بناء."
+        }
+      },
+      {
+        "id": "hybrid",
+        "answer": "no",
+        "question": {
+          "en": "We tested hybrid or post-quantum key exchange (for example ML-KEM) outside production.",
+          "ar": "اختبرنا تبادل المفاتيح الهجين أو ما بعد الكمّي (مثل ML-KEM) خارج بيئة الإنتاج."
+        }
+      },
+      {
+        "id": "plan",
+        "answer": "yes",
+        "question": {
+          "en": "A written, dated migration plan has been approved by management.",
+          "ar": "توجد خطة انتقال مكتوبة ومؤرخة اعتمدتها الإدارة."
+        }
+      },
+      {
+        "id": "regulator",
+        "answer": "partial",
+        "question": {
+          "en": "We mapped the regulator requirements that apply to us.",
+          "ar": "حدّدنا متطلبات الجهة التنظيمية التي تنطبق علينا."
+        }
+      },
+      {
+        "id": "review",
+        "answer": "yes",
+        "question": {
+          "en": "The plan was reviewed in the last 12 months.",
+          "ar": "روجعت الخطة خلال آخر 12 شهراً."
+        }
+      }
+    ],
+    "inventory": null,
+    "prev": null,
+    "limits": {
+      "en": "This signature proves only that this file is the one that was signed and has not changed since. It does not prove that the claims in it are true. A self-signed attestation is only as trustworthy as the person or organisation that signed it. Check who holds the key, and treat a readiness claim as stale after its expiry date.",
+      "ar": "يثبت هذا التوقيع فقط أن هذا الملف هو الذي جرى توقيعه وأنه لم يتغيّر منذ ذلك الحين. ولا يثبت أن ما فيه من ادعاءات صحيح. والشهادة الموقّعة ذاتياً لا تزيد موثوقيتها عن موثوقية من وقّعها. تحقق ممن يملك المفتاح، واعتبر ادعاء الجاهزية قديماً بعد تاريخ انتهائه."
+    }
+  },
+  "publicKey": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "qzpn9CDp6CXfhC1tTTWAHaDG9N9omAzYSaSXvVgrKVI",
+    "y": "OUJfDwhF_4rhMS-mIMgRFkhYk3vBALj5ADe9AblPNpQ"
+  },
+  "signature": "0vpnABrYCC-MxSZwkP4IC5jcCBi8qBfTbRViNJzLXo2DZ8bEvLXbEr5Gz2exnEsKK50io4BIDuimYBwl7DqMmg"
+}

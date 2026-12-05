@@ -130,9 +130,9 @@ summary,a{color:var(--acc2)}
  @page{size:A4;margin:14mm}
  body{background:var(--card);font-size:11pt}nav.top,.hero,#how,#reg,footer,.tool,.noprint{display:none!important}
  /* print only the report (#out): hide every element that is neither inside #out nor an ancestor of it */
- body *:not(#out):not(#out *):not(:has(#out)){display:none!important}
+ body *:not(#out):not(#out *):not(:has(#out)):not(.printnote){display:none!important}
  #tool,#tool .wrap,#sp3,.tp,#tp-report{display:block!important;background:#fff!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}
- #out{display:block!important}.rep{border:0;padding:0;margin:0;box-shadow:none;page-break-after:always}.rep:last-child{page-break-after:auto}
+ #out{display:block!important}.printnote{display:block!important;font-size:9pt;line-height:1.5;margin:0 0 10pt;padding:6pt 8pt;border:1px solid #bbb;border-radius:2pt;color:#111!important;background:#fff!important;break-inside:avoid}.rep{border:0;padding:0;margin:0;box-shadow:none;page-break-after:always}.rep:last-child{page-break-after:auto}
  .reg,.card,tr{break-inside:avoid}.pill,.card,.ring{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  /* results table: wide Asset column, names wrap at hyphens, small print font so 10+ rows fit a page */
  .res table{table-layout:fixed;font-size:7.4pt}.res th,.res td{padding:2px 3px;vertical-align:top;overflow-wrap:break-word}.res th:nth-child(1){width:8%}.res th:nth-child(2){width:22%}.res th:nth-child(3){width:8%}.res th:nth-child(4){width:4%}.res th:nth-child(5){width:8%}.res th:nth-child(6){width:26%}.res th:nth-child(7){width:19%}.res th:nth-child(8){width:5%}.res td,.res td *{line-height:1.18!important}.res td{font-size:7pt}.res .mono{font-size:7pt;overflow-wrap:break-word}.res .muted,.res small{font-size:6.2pt!important}.res td:nth-child(6),.res td:nth-child(7){font-size:6.6pt}.res td:nth-child(6) small,.res td:nth-child(7) small{font-size:5.9pt!important}.res .pill{overflow-wrap:normal;word-break:normal;font-size:5.9pt;padding:0 4px;white-space:normal;display:block;max-width:100%;box-sizing:border-box;text-align:center;border-radius:7px}.res details.whyx{display:none}.res tr{break-inside:avoid}
@@ -160,3 +160,4 @@ input[type=file]{max-width:100%;min-width:0}
   .hero p.sub{margin-bottom:18px}
   .chips{margin-bottom:18px}
 }
+.printnote{display:block}

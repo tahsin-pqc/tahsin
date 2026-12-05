@@ -79,6 +79,10 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;padding:24px 20px}
     <div id="invInfo" class="mono" style="margin-top:8px"></div>
   </div>
 
+  <div class="card"><h2 data-i="h7"></h2><p style="color:var(--mut);margin-top:0" data-i="h7d"></p>
+    <input type="file" id="prev" accept=".json,application/json">
+    <div id="prevInfo" class="mono" style="margin-top:8px"></div>
+  </div>
   <div class="card"><h2 data-i="h4"></h2><p style="color:var(--mut);margin-top:0" data-i="h4d"></p>
     <div id="keyInfo" class="mono"></div>
     <label><input type="checkbox" id="exportable"> <span data-i="exportable"></span></label>
@@ -117,10 +121,13 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;padding:24px 20px}
     <label for="vinv" data-i="vinv"></label><input type="file" id="vinv">
     <div id="vinvInfo" class="mono"></div>
     <label for="vfp" data-i="vfp"></label><input type="text" id="vfp" class="mono" autocomplete="off" dir="ltr">
+    <label for="vchain" data-i="vchain"></label><input type="file" id="vchain" multiple accept=".json,application/json">
     <div class="row"><button id="verify" class="pri" data-i="verify"></button><button id="vclear" data-i="clear"></button></div>
   </div>
   <div id="vres"></div>
+  <div id="chainres"></div>
 </section>
+<div id="demo-chain" hidden>["{\n  \"format\": \"tahsin-attestation/1\",\n  \"algorithm\": \"ECDSA-P256-SHA256\",\n  \"payload\": {\n    \"organisation\": \"Example Holdings (sample data)\",\n    \"scope\": \"Sample scope: two internal services\",\n    \"issuedAt\": \"2026-11-05T10:27:32Z\",\n    \"expiresAt\": \"2027-05-04T10:27:32Z\",\n    \"score\": {\n      \"points\": 12,\n      \"max\": 20,\n      \"percent\": 60,\n      \"selfReported\": true\n    },\n    \"answers\": [\n      {\n        \"id\": \"inventory\",\n        \"answer\": \"yes\",\n        \"question\": {\n          \"en\": \"We have an inventory of where cryptography is used (TLS, SSH, certificates, code, keys).\",\n          \"ar\": \"لدينا جرد لأماكن استخدام التشفير (TLS وSSH والشهادات والشيفرة والمفاتيح).\"\n        }\n      },\n      {\n        \"id\": \"owner\",\n        \"answer\": \"partial\",\n        \"question\": {\n          \"en\": \"A named person or team owns the post-quantum migration.\",\n          \"ar\": \"يوجد شخص أو فريق محدد مسؤول عن الانتقال إلى التشفير ما بعد الكمّي.\"\n        }\n      },\n      {\n        \"id\": \"classify\",\n        \"answer\": \"yes\",\n        \"question\": {\n          \"en\": \"Algorithms in use are classified by quantum risk (for example RSA, ECC and DH versus AES-256 and SHA-2/3).\",\n          \"ar\": \"صُنّفت الخوارزميات المستخدمة حسب الخطر الكمّي (مثل RSA وECC وDH مقابل AES-256 وSHA-2/3).\"\n        }\n      },\n      {\n        \"id\": \"longlived\",\n        \"answer\": \"partial\",\n        \"question\": {\n          \"en\": \"We identified data that must stay confidential for 10 years or more.\",\n          \"ar\": \"حددنا البيانات التي يجب أن تبقى سرّية لمدة 10 سنوات أو أكثر.\"\n        }\n      },\n      {\n        \"id\": \"vendors\",\n        \"answer\": \"no\",\n        \"question\": {\n          \"en\": \"We asked critical vendors for their post-quantum roadmap.\",\n          \"ar\": \"طلبنا من الموردين الحرجين خارطة طريقهم للتشفير ما بعد الكمّي.\"\n        }\n      },\n      {\n        \"id\": \"agility\",\n        \"answer\": \"partial\",\n        \"question\": {\n          \"en\": \"Systems can change algorithms through configuration, without a rebuild.\",\n          \"ar\": \"يمكن للأنظمة تغيير الخوارزميات عبر الإعدادات دون إعادة بناء.\"\n        }\n      },\n      {\n        \"id\": \"hybrid\",\n        \"answer\": \"no\",\n        \"question\": {\n          \"en\": \"We tested hybrid or post-quantum key exchange (for example ML-KEM) outside production.\",\n          \"ar\": \"اختبرنا تبادل المفاتيح الهجين أو ما بعد الكمّي (مثل ML-KEM) خارج بيئة الإنتاج.\"\n        }\n      },\n      {\n        \"id\": \"plan\",\n        \"answer\": \"yes\",\n        \"question\": {\n          \"en\": \"A written, dated migration plan has been approved by management.\",\n          \"ar\": \"توجد خطة انتقال مكتوبة ومؤرخة اعتمدتها الإدارة.\"\n        }\n      },\n      {\n        \"id\": \"regulator\",\n        \"answer\": \"partial\",\n        \"question\": {\n          \"en\": \"We mapped the regulator requirements that apply to us.\",\n          \"ar\": \"حدّدنا متطلبات الجهة التنظيمية التي تنطبق علينا.\"\n        }\n      },\n      {\n        \"id\": \"review\",\n        \"answer\": \"yes\",\n        \"question\": {\n          \"en\": \"The plan was reviewed in the last 12 months.\",\n          \"ar\": \"روجعت الخطة خلال آخر 12 شهراً.\"\n        }\n      }\n    ],\n    \"inventory\": null,\n    \"prev\": null,\n    \"limits\": {\n      \"en\": \"This signature proves only that this file is the one that was signed and has not changed since. It does not prove that the claims in it are true. A self-signed attestation is only as trustworthy as the person or organisation that signed it. Check who holds the key, and treat a readiness claim as stale after its expiry date.\",\n      \"ar\": \"يثبت هذا التوقيع فقط أن هذا الملف هو الذي جرى توقيعه وأنه لم يتغيّر منذ ذلك الحين. ولا يثبت أن ما فيه من ادعاءات صحيح. والشهادة الموقّعة ذاتياً لا تزيد موثوقيتها عن موثوقية من وقّعها. تحقق ممن يملك المفتاح، واعتبر ادعاء الجاهزية قديماً بعد تاريخ انتهائه.\"\n    }\n  },\n  \"publicKey\": {\n    \"kty\": \"EC\",\n    \"crv\": \"P-256\",\n    \"x\": \"qzpn9CDp6CXfhC1tTTWAHaDG9N9omAzYSaSXvVgrKVI\",\n    \"y\": \"OUJfDwhF_4rhMS-mIMgRFkhYk3vBALj5ADe9AblPNpQ\"\n  },\n  \"signature\": \"0vpnABrYCC-MxSZwkP4IC5jcCBi8qBfTbRViNJzLXo2DZ8bEvLXbEr5Gz2exnEsKK50io4BIDuimYBwl7DqMmg\"\n}", "{\n  \"format\": \"tahsin-attestation/1\",\n  \"algorithm\": \"ECDSA-P256-SHA256\",\n  \"payload\": {\n    \"organisation\": \"Example Holdings (sample data)\",\n    \"scope\": \"Sample scope: two internal services\",\n    \"issuedAt\": \"2026-12-03T10:27:32Z\",\n    \"expiresAt\": \"2027-06-01T10:27:32Z\",\n    \"score\": {\n      \"points\": 13,\n      \"max\": 20,\n      \"percent\": 65,\n      \"selfReported\": true\n    },\n    \"answers\": [\n      {\n        \"id\": \"inventory\",\n        \"answer\": \"yes\",\n        \"question\": {\n          \"en\": \"We have an inventory of where cryptography is used (TLS, SSH, certificates, code, keys).\",\n          \"ar\": \"لدينا جرد لأماكن استخدام التشفير (TLS وSSH والشهادات والشيفرة والمفاتيح).\"\n        }\n      },\n      {\n        \"id\": \"owner\",\n        \"answer\": \"partial\",\n        \"question\": {\n          \"en\": \"A named person or team owns the post-quantum migration.\",\n          \"ar\": \"يوجد شخص أو فريق محدد مسؤول عن الانتقال إلى التشفير ما بعد الكمّي.\"\n        }\n      },\n      {\n        \"id\": \"classify\",\n        \"answer\": \"yes\",\n        \"question\": {\n          \"en\": \"Algorithms in use are classified by quantum risk (for example RSA, ECC and DH versus AES-256 and SHA-2/3).\",\n          \"ar\": \"صُنّفت الخوارزميات المستخدمة حسب الخطر الكمّي (مثل RSA وECC وDH مقابل AES-256 وSHA-2/3).\"\n        }\n      },\n      {\n        \"id\": \"longlived\",\n        \"answer\": \"partial\",\n        \"question\": {\n          \"en\": \"We identified data that must stay confidential for 10 years or more.\",\n          \"ar\": \"حددنا البيانات التي يجب أن تبقى سرّية لمدة 10 سنوات أو أكثر.\"\n        }\n      },\n      {\n        \"id\": \"vendors\",\n        \"answer\": \"no\",\n        \"question\": {\n          \"en\": \"We asked critical vendors for their post-quantum roadmap.\",\n          \"ar\": \"طلبنا من الموردين الحرجين خارطة طريقهم للتشفير ما بعد الكمّي.\"\n        }\n      },\n      {\n        \"id\": \"agility\",\n        \"answer\": \"partial\",\n        \"question\": {\n          \"en\": \"Systems can change algorithms through configuration, without a rebuild.\",\n          \"ar\": \"يمكن للأنظمة تغيير الخوارزميات عبر الإعدادات دون إعادة بناء.\"\n        }\n      },\n      {\n        \"id\": \"hybrid\",\n        \"answer\": \"partial\",\n        \"question\": {\n          \"en\": \"We tested hybrid or post-quantum key exchange (for example ML-KEM) outside production.\",\n          \"ar\": \"اختبرنا تبادل المفاتيح الهجين أو ما بعد الكمّي (مثل ML-KEM) خارج بيئة الإنتاج.\"\n        }\n      },\n      {\n        \"id\": \"plan\",\n        \"answer\": \"yes\",\n        \"question\": {\n          \"en\": \"A written, dated migration plan has been approved by management.\",\n          \"ar\": \"توجد خطة انتقال مكتوبة ومؤرخة اعتمدتها الإدارة.\"\n        }\n      },\n      {\n        \"id\": \"regulator\",\n        \"answer\": \"partial\",\n        \"question\": {\n          \"en\": \"We mapped the regulator requirements that apply to us.\",\n          \"ar\": \"حدّدنا متطلبات الجهة التنظيمية التي تنطبق علينا.\"\n        }\n      },\n      {\n        \"id\": \"review\",\n        \"answer\": \"yes\",\n        \"question\": {\n          \"en\": \"The plan was reviewed in the last 12 months.\",\n          \"ar\": \"روجعت الخطة خلال آخر 12 شهراً.\"\n        }\n      }\n    ],\n    \"inventory\": null,\n    \"prev\": {\n      \"sha256\": \"fc2e7054cde003e692747e78f9c0a77cc2fc6285a143c14e03a459c7ec453898\",\n      \"issuedAt\": \"2026-11-05T10:27:32Z\",\n      \"organisation\": \"Example Holdings (sample data)\",\n      \"keyFingerprint\": \"8a05b9119b49b52d1f1d3e4ad38248362c60d67a262b860ae45f8d59141f8e32\"\n    },\n    \"limits\": {\n      \"en\": \"This signature proves only that this file is the one that was signed and has not changed since. It does not prove that the claims in it are true. A self-signed attestation is only as trustworthy as the person or organisation that signed it. Check who holds the key, and treat a readiness claim as stale after its expiry date.\",\n      \"ar\": \"يثبت هذا التوقيع فقط أن هذا الملف هو الذي جرى توقيعه وأنه لم يتغيّر منذ ذلك الحين. ولا يثبت أن ما فيه من ادعاءات صحيح. والشهادة الموقّعة ذاتياً لا تزيد موثوقيتها عن موثوقية من وقّعها. تحقق ممن يملك المفتاح، واعتبر ادعاء الجاهزية قديماً بعد تاريخ انتهائه.\"\n    }\n  },\n  \"publicKey\": {\n    \"kty\": \"EC\",\n    \"crv\": \"P-256\",\n    \"x\": \"se-jFpY-z5jAWZGX7WgZf64O8yKU_BOMd12OQvjfdSw\",\n    \"y\": \"3PxJGh18IHbUm3kZmFZ-62YhB5YAoPABIoW_Eugayt8\"\n  },\n  \"signature\": \"U31GFTmEgEDrUAAJgEeKjM_jGGm1CA284kARnR83vQPRxx8llCJDcmIBWeUYOeap3P_SerxbjXbCdAmqMPRKzg\"\n}"]</div>
 </main>
 <footer data-i="foot"></footer>
 
@@ -153,6 +160,17 @@ h4:"4. Signing key",h4d:"The key is created in this browser by WebCrypto. The pr
 exportable:"Allow exporting the private key (otherwise it cannot be exported at all)",genKey:"Generate new key",expKey:"Export private key…",impKey:"Import private key…",delKey:"Delete key from this browser",
 noKey:"No key yet.",keyOk:"Key ready. Public key fingerprint (SHA-256):",keyNoExp:"Private key is non-exportable and stored only in this browser.",keyExp:"Private key is exportable. Handle it like a password.",
 h5:"5. Validity and signing",exp:"Expires on",expd:"A readiness claim goes stale. The expiry date is inside the signed file and cannot be extended without re-signing. Maximum two years.",sign:"Sign attestation",
+h7:"5. Previous attestation (optional)",h7d:"Attach the attestation this one continues. Its SHA-256, date and key fingerprint are signed into this file as its predecessor. A file that does not verify cannot be a predecessor, and nothing is chained.",
+prevNone:"No previous attestation: this one starts a chain.",prevOk:"Continues:",prevBad:"That file does not verify, so it cannot be a predecessor. Nothing was chained.",
+sPrev:"Continues (organisation, date)",sPrevFp:"Predecessor file SHA-256",
+vchain:"A chain of attestations (optional: choose several files at once)",
+chainTitle:"The chain",chainUnbroken:"Unbroken chain: ",chainUnbrokenD:" links. Every signature verifies and every link names the file before it.",
+chainMissing:"Link ",chainMissingD:" is missing: this attestation names no predecessor, so one may have been dropped between the links.",
+chainBroken:"Link ",chainBrokenD:" does not match: the attestation before it has changed since it was signed, or the chain was rebuilt by hand.",
+chainSig:"Link ",chainSigD:": the signature does not verify, so nothing after it can be trusted.",
+chainNote:"A chain proves nothing was edited and nothing was dropped between the links. It proves nothing about whether the claims are true.",
+chainGapD:"names a predecessor that is not among the files you gave, so the chain is incomplete.",chainFirst:"first link",chainOk:"names the file before it",chainBad:"bad signature",
+chainDemo:"A demonstration chain, two sample attestations with sample answers. Nothing in it describes a real organisation.",
 h6:"Signed attestation",signed:"Signed. Save this file and share it. Anyone can check it on the Verify tab.",artLbl:"Attestation file (JSON)",dl:"Download file",cp:"Copy",toV:"Check it on the Verify tab",
 expWarn:"WARNING: the private key lets anyone sign attestations as you. Anyone who gets this file can impersonate your organisation. Store it offline, never email it, and never paste it into a website. Export it anyway?",
 delWarn:"Delete the signing key from this browser? You will not be able to sign again with this key unless you saved a copy.",
@@ -181,6 +199,17 @@ h4:"٤. مفتاح التوقيع",h4d:"يُنشأ المفتاح في هذا ا
 exportable:"السماح بتصدير المفتاح الخاص (وإلا فلا يمكن تصديره إطلاقاً)",genKey:"إنشاء مفتاح جديد",expKey:"تصدير المفتاح الخاص…",impKey:"استيراد مفتاح خاص…",delKey:"حذف المفتاح من هذا المتصفح",
 noKey:"لا يوجد مفتاح بعد.",keyOk:"المفتاح جاهز. بصمة المفتاح العام (SHA-256):",keyNoExp:"المفتاح الخاص غير قابل للتصدير ومخزَّن في هذا المتصفح فقط.",keyExp:"المفتاح الخاص قابل للتصدير. تعامل معه كما تتعامل مع كلمة المرور.",
 h5:"٥. الصلاحية والتوقيع",exp:"تاريخ الانتهاء",expd:"ادعاء الجاهزية يقدم مع الوقت. تاريخ الانتهاء داخل الملف الموقّع ولا يمكن تمديده دون إعادة التوقيع. الحد الأقصى سنتان.",sign:"وقّع الشهادة",
+h7:"5. الشهادة السابقة (اختياري)",h7d:"أرفق الشهادة التي تكملها هذه. تُوقَّع بصمة الملف وتاريخه وبصمة مفتاحه داخل هذا الملف كسلف له. والملف الذي لا يتحقق لا يصلح سلفًا، ولا يُربَط شيء.",
+prevNone:"لا شهادة سابقة: هذه تبدأ سلسلة.",prevOk:"تكمل:",prevBad:"هذا الملف لا يتحقق، فلا يصلح سلفًا. لم يُربَط شيء.",
+sPrev:"تكمل (الجهة والتاريخ)",sPrevFp:"بصمة ملف السلف (SHA-256)",
+vchain:"سلسلة شهادات (اختياري: اختر عدة ملفات معًا)",
+chainTitle:"السلسلة",chainUnbroken:"سلسلة متصلة: ",chainUnbrokenD:" حلقات. كل توقيع يتحقق وكل حلقة تسمّي الملف الذي قبلها.",
+chainMissing:"الحلقة ",chainMissingD:" ناقصة: هذه الشهادة لا تسمّي سلفًا، فقد تكون شهادة أُسقطت بين الحلقتين.",
+chainBroken:"الحلقة ",chainBrokenD:" لا تطابق: الشهادة التي قبلها تغيّرت بعد توقيعها، أو أن السلسلة أُعيد بناؤها يدويًا.",
+chainSig:"الحلقة ",chainSigD:": التوقيع لا يتحقق، فلا يُوثق بشيء بعده.",
+chainNote:"السلسلة تثبت أنه لم يُعدَّل شيء ولم يُسقَط شيء بين الحلقات، ولا تثبت أن ما فيها صحيح.",
+chainGapD:"تسمّي سلفًا غير موجود بين الملفات التي أعطيتها، فالسلسلة غير كاملة.",chainFirst:"أول حلقة",chainOk:"تسمّي الملف الذي قبلها",chainBad:"توقيع غير صحيح",
+chainDemo:"سلسلة توضيحية: شهادتان بعينتين وإجابات عيّنة. لا تصف أي جهة حقيقية.",
 h6:"الشهادة الموقّعة",signed:"تم التوقيع. احفظ هذا الملف وشاركه. يمكن لأي شخص فحصه في تبويب «تحقق».",artLbl:"ملف الشهادة (JSON)",dl:"تنزيل الملف",cp:"نسخ",toV:"افحصه في تبويب «تحقق»",
 expWarn:"تحذير: المفتاح الخاص يتيح لأي شخص التوقيع باسمك. من يحصل على هذا الملف يستطيع انتحال صفة جهتك. احفظه دون اتصال، ولا ترسله بالبريد، ولا تلصقه في أي موقع. هل تريد التصدير؟",
 delWarn:"حذف مفتاح التوقيع من هذا المتصفح؟ لن تستطيع التوقيع بهذا المفتاح مجدداً ما لم تحفظ نسخة.",
@@ -225,7 +254,13 @@ function applyLang(){
 const answers={};
 function buildQs(){const box=$("#qs");box.textContent="";QS.forEach(([id,en,ar],i)=>{const q=el("div",null,"q");q.appendChild(el("p",(i+1)+". "+(lang==="ar"?ar:en)));const o=el("div",null,"opts");OPTS.forEach(([v,,e,a])=>{const l=el("label");const r=document.createElement("input");r.type="radio";r.name="q_"+id;r.value=v;r.checked=answers[id]===v;r.addEventListener("change",()=>answers[id]=v);l.appendChild(r);l.appendChild(el("span",lang==="ar"?a:e));o.appendChild(l)});q.appendChild(o);box.appendChild(q)})}
 // ---------- inventory
-let inv=null;
+let inv=null,prevDoc=null;
+$("#prev").addEventListener("change",async e=>{const f=e.target.files[0];const b=$("#prevInfo");prevDoc=null;b.textContent=t("prevNone");if(!f)return;
+  const text=await f.text();const r=await check(text);
+  if(r.st!=="ok"){b.textContent=t("prevBad");return}
+  prevDoc={sha256:await sha256(enc.encode(text)),issuedAt:r.p.issuedAt,organisation:r.p.organisation,keyFingerprint:r.fp};
+  b.textContent=t("prevOk")+" "+r.p.organisation+" · "+fmtDate(r.p.issuedAt)+" · "+prevDoc.sha256.slice(0,16)+"…"});
+$("#vchain").addEventListener("change",async e=>{const fs=[...(e.target.files||[])];if(fs.length)await doChain(fs);e.target.value=""});
 $("#inv").addEventListener("change",async e=>{const f=e.target.files[0];inv=null;if(f){inv={name:f.name,size:f.size,sha256:await sha256(await f.arrayBuffer())}}renderInv()});
 function renderInv(){const b=$("#invInfo");b.textContent="";if(!inv){b.textContent=t("invNone");return}b.appendChild(dl([[t("sInv"),inv.name+" ("+inv.size+" B)"],[t("sSha"),inv.sha256,1]]))}
 // ---------- key storage (IndexedDB, falls back to memory)
@@ -269,7 +304,7 @@ $("#sign").addEventListener("click",async()=>{
   let pts=0;const list=QS.map(([id,en,ar])=>{const o=OPTS.find(x=>x[0]===answers[id]);pts+=o[1];return{id,answer:o[0],question:{en,ar}}});
   const payload={organisation:org,scope:$("#scope").value.trim(),issuedAt:now.toISOString().replace(/\.\d+Z$/,"Z"),expiresAt:exp.toISOString().replace(/\.\d+Z$/,"Z"),
     score:{points:pts,max:QS.length*2,percent:Math.round(pts/(QS.length*2)*100),selfReported:true},answers:list,
-    inventory:inv?{name:inv.name,size:inv.size,sha256:inv.sha256}:null,
+    inventory:inv?{name:inv.name,size:inv.size,sha256:inv.sha256}:null,prev:prevDoc,
     limits:{en:LIMIT_EN,ar:LIMIT_AR}};
   try{const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},KEY.priv,enc.encode(canon(payload)));
     lastArt={format:FORMAT,algorithm:ALG,payload,publicKey:KEY.jwk,signature:b64u(sig)};
@@ -278,7 +313,7 @@ $("#sign").addEventListener("click",async()=>{
 });
 function renderOut(){if(!lastArt){$("#out").classList.add("hide");return}
   $("#out").classList.remove("hide");$("#signedMsg").textContent=t("signed");
-  const p=lastArt.payload;const s=$("#outSum");s.replaceWith(Object.assign(dl([[t("sOrg"),p.organisation],[t("sScope"),p.scope||t("none")],[t("sScore"),p.score.percent+"% ("+p.score.points+"/"+p.score.max+")"],[t("sIssued"),fmtDate(p.issuedAt)],[t("sExp"),fmtDate(p.expiresAt)],[t("sInv"),p.inventory?p.inventory.name:t("none")],[t("sFp"),"",0]]),{id:"outSum"}));
+  const p=lastArt.payload;const s=$("#outSum");s.replaceWith(Object.assign(dl([[t("sOrg"),p.organisation],[t("sScope"),p.scope||t("none")],[t("sScore"),p.score.percent+"% ("+p.score.points+"/"+p.score.max+")"],[t("sIssued"),fmtDate(p.issuedAt)],[t("sExp"),fmtDate(p.expiresAt)],[t("sInv"),p.inventory?p.inventory.name:t("none")],[t("sFp"),"",0]].concat(p.prev?[[t("sPrev"),String(p.prev.organisation)+" · "+fmtDate(p.prev.issuedAt)],[t("sPrevFp"),p.prev.sha256,1]]:[])),{id:"outSum"}));
   const dd=$("#outSum").lastChild;dd.appendChild(el("span",null,"mono"));dd.firstChild.textContent=fpFmt(lastFp());
   $("#art").value=JSON.stringify(lastArt,null,2)}
 let _fpc="";function lastFp(){return KEY?KEY.fp:_fpc}
@@ -339,6 +374,53 @@ function renderVerify(){const box=$("#vres");box.textContent="";if(!vres)return;
     p.answers.forEach((a,i)=>{const tr=el("tr");const q=a.question&&a.question[lang]||a.id;tr.appendChild(el("td",(i+1)+". "+q));tr.appendChild(el("td",t(a.answer)||a.answer));tb.appendChild(tr)});c2.appendChild(tb);box.appendChild(c2)}
   const l=el("div",null,"limit");l.textContent=(p.limits&&p.limits[lang])||t("limit");box.appendChild(l);
 }
+// ---------- chain
+async function doChain(files){
+  const docs=[];
+  for(const f of files){const text=await f.text();const r=await check(text);
+    docs.push({name:f.name,text,r,fp:await sha256(enc.encode(text))})}
+  docs.sort((a,b)=>Date.parse(a.r.p?a.r.p.issuedAt:0)-Date.parse(b.r.p?b.r.p.issuedAt:0));
+  const links=docs.map((d,i)=>{
+    const p=d.r.p||null;const prev=p&&p.prev?p.prev:null;
+    let link="first",gap=false;
+    if(i===0&&prev){link="missing";gap=true}
+    else if(i>0){const before=docs[i-1];
+      if(!prev)link="missing";
+      else if(prev.sha256!==before.fp)link="broken";
+      else link="ok"}
+    return {n:i+1,name:d.name,org:p?p.organisation:null,issued:p?p.issuedAt:null,sig:d.r.st==="ok",sigWhy:d.r.why||null,link,gap,fp:d.fp,prev};
+  });
+  renderChain(links);return links}
+
+function renderChain(links){
+  const box=$("#chainres");box.textContent="";if(!links||!links.length)return;
+  const bad=links.find(l=>!l.sig), hole=links.find(l=>l.link==="missing"||l.link==="broken");
+  let st="ok",head=t("chainUnbroken")+links.length+t("chainUnbrokenD");
+  if(bad){st="bad";head=t("chainSig")+bad.n+t("chainSigD")}
+  else if(hole){st="bad";head=(hole.link==="missing"?t("chainMissing"):t("chainBroken"))+hole.n+(hole.link==="missing"?(hole.gap?t("chainGapD"):t("chainMissingD")):t("chainBrokenD"))}
+  const s=el("div",null,"status "+({ok:"s-ok",bad:"s-bad"}[st]));s.setAttribute("role","status");
+  s.appendChild(document.createTextNode((st==="ok"?"✔ ":"✖ ")+head));box.appendChild(s);
+  const c=el("div",null,"card");c.appendChild(el("h2",t("chainTitle")));
+  const tb=el("table");
+  links.forEach(l=>{const tr=el("tr");
+    tr.appendChild(el("td",String(l.n)));
+    tr.appendChild(el("td",(l.org||"?")+" · "+(l.issued?fmtDate(l.issued):"?")));
+    const tdl=el("td",l.link==="first"?t("chainFirst"):l.link==="ok"?t("chainOk"):l.link==="missing"?(l.gap?t("chainGapD"):t("chainMissingD")):t("chainBrokenD"));
+    tr.appendChild(tdl);
+    tr.appendChild(el("td",l.sig?"✔":("✖ "+(l.sigWhy?t(l.sigWhy):t("chainBad")))));
+    tb.appendChild(tr)});
+  c.appendChild(tb);c.appendChild(el("p",t("chainOrder")||"","small"));
+  box.appendChild(c);
+  const n=el("div",null,"limit");n.textContent=t("chainNote");box.appendChild(n)}
+
+async function loadDemoChain(){
+  // The page loads nothing from the network, so the demonstration chain is carried in the page.
+  const raw=JSON.parse(document.getElementById("demo-chain").textContent);
+  const names=["chain-1.json","chain-2.json"];
+  const files=raw.map((txt,i)=>new File([txt],names[i],{type:"application/json"}));
+  await doChain(files);
+  const note=el("p",t("chainDemo"),"small");$("#chainres").appendChild(note)}
+
 // ---------- tabs / lang
 function tab(w){$("#pgA").classList.toggle("hide",w!=="A");$("#pgV").classList.toggle("hide",w!=="V");$("#tabA").setAttribute("aria-selected",w==="A");$("#tabV").setAttribute("aria-selected",w==="V");window.scrollTo(0,0)}
 $("#tabA").addEventListener("click",()=>tab("A"));$("#tabV").addEventListener("click",()=>tab("V"));
@@ -347,6 +429,7 @@ $("#langBtn").addEventListener("click",()=>{lang=lang==="ar"?"en":"ar";applyLang
   if(!(window.crypto&&crypto.subtle)){document.addEventListener("DOMContentLoaded",()=>showErr(t("eCrypto")))}
   const q=new URLSearchParams(location.search);if(q.get("lang")==="ar"||q.get("lang")==="en")lang=q.get("lang");
   applyLang();tab(location.hash==="#verify"?"V":"A");
+  if(q.get("chain")==="demo"){tab("V");loadDemoChain().catch(()=>{const b=$("#chainres");b.textContent="";const d=el("p",t("prevBad"),"small");b.appendChild(d)})}
   const s=await idbGet();if(s&&s.priv){KEY={priv:s.priv,jwk:s.jwk,fp:await fingerprint(s.jwk),exportable:s.exportable};renderKey()}
 })();
 </script>

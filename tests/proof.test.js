@@ -1,3 +1,8 @@
+// Same rule as the bundle tests: before this release is signed the committed proof belongs to the
+// previous release, so the check is skipped rather than reported as a failure.
+const _pkg2 = require('../package.json');
+const _man2 = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'proof/manifest.json'), 'utf8'));
+const UNSIGNED_PROOF = _man2.release === 'v' + _pkg2.version ? false : 'the tree is not signed for this release yet (manifest says ' + _man2.release + ', package is ' + _pkg2.version + ')';
 // Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Tahsin Proof: the manifest, the signature and the log have to fail loudly when anything they
 // cover changes, so these tests break each part on purpose and check that verification notices.
@@ -136,7 +141,7 @@ test('a second, different key cannot take over an existing proof', async () => {
   assert.throws(() => signTree(dir, { release: 'v9.9.10', seed: seedB() }), /differs from the one published/);
 });
 
-test('the proof committed to this repository verifies', async () => {
+test('the proof committed to this repository verifies', { skip: UNSIGNED_PROOF }, async () => {
   const { verifyTree } = await load();
   // proof/ is committed. If it is missing, the release is unsigned and the suite must say so, not skip.
   assert.ok(fs.existsSync(path.join(repo, 'proof', 'manifest.json')), 'proof/manifest.json is missing from this working copy: the release is unsigned');

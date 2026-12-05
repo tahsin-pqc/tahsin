@@ -494,7 +494,19 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
     $('out').innerHTML = (rlang === 'both' ? R(last, 'ar', d) + R(last, 'en', d) : R(last, rlang, d)) + printInputs();
   }
   document.querySelectorAll('.r1').forEach(b => b.onclick = () => { rlang = b.dataset.v; syncRep(); });
-  $('pr').onclick = () => { document.body.classList.add('printing'); window.print(); setTimeout(() => document.body.classList.remove('printing'), 500); };
+  $('pr').onclick = () => { document.body.classList.add('printing'); window.print(); setTimeout(() => { document.body.classList.remove('printing'); clearPrintNote(); }, 500); };
+  // Paper is where this report is read as evidence, and the regulation board does not print here.
+  // One line, at the top of the printed report, says where the regulation evidence does print.
+  const printNote = () => {
+    const out = $('out'); if (!out || out.querySelector('.printnote')) return;
+    const d = document.createElement('div'); d.className = 'printnote';
+    d.innerHTML = T('أدلة اللوائح في هذا التقرير تُطبع من حزمة الأدلة: <span dir="ltr">https://tahsin-pqc.github.io/tahsin/evidence-pack.html</span> — فيها بند كل لائحة وعنوان مصدرها كاملًا. ولا تُطبع بطاقات اللوائح من هذه الصفحة.',
+      'The regulation evidence in this report prints from the evidence pack: <span dir="ltr">https://tahsin-pqc.github.io/tahsin/evidence-pack.html</span> — each regulation clause and its source address are there in full. The regulation cards themselves do not print from this page.');
+    out.insertBefore(d, out.firstChild);
+  };
+  const clearPrintNote = () => { const out = $('out'); const n = out && out.querySelector('.printnote'); if (n) n.remove(); };
+  window.addEventListener('beforeprint', printNote);
+  window.addEventListener('afterprint', clearPrintNote);
   // Every export says on the page what it produced, how many assets it holds and how big it is, so a
   // reader on a phone who cannot see the download still knows the file exists and what is in it.
   function xdl(name, text, mime, n) {
