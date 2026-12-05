@@ -1,0 +1,26 @@
+# Release readiness: what was not tested, and what is not integrated
+
+This file is written by hand and appended to the generated `RELEASE_READINESS.md`. The generated part
+holds numbers that come from CI and from the repository. This part holds the limits, which no script
+can derive: they are things nobody ran, on machines this project does not have, or in browsers it
+cannot drive from here.
+
+## Not tested
+- sslscan output, Open Quantum Safe samples, CBOM output from scanners other than CBOMkit, and testssl.sh versions other than 3.3dev.
+- Printing in browsers other than Chrome (the print CSS uses `:has()`).
+- The LinkedIn link preview: its scraper cannot be run from here.
+- Real phones. Layout was checked at 390 px and 1280 px in a cloud Chrome, both languages, every page listed in `sitemap.xml` (39 URLs at the time of writing): no horizontal overflow. A cloud Chrome at a phone's width is not a phone.
+- ASan or any memory-safety tooling on the C++ code. No speed claim is made.
+- macOS on Apple Silicon, Windows on a clean device, and Kali installed on a real VM or device. The CLI build workflow produces archives for those platforms, which shows a path exists; it is not evidence that the last run succeeded or that the artifacts were published.
+- Ad-hoc signing is not Developer ID and not notarization. A build that runs after an ad-hoc signature is not a build a Mac trusts.
+- HTTP response headers. GitHub Pages does not let this repository set them; see `docs/WEB-SECURITY-HEADERS.md`.
+
+## Features: used on the site vs not integrated
+- Used: the JS classifier and report (AR/EN), the CBOM / openssl / testssl / plain-list parsers, the readiness indicator, the Mosca risk estimate (assumptions editable), the migration plan, the regulation mapping, CSV/JSON export, the print report, scan history (aggregate numbers only, in localStorage; no file contents), the Shor toy simulator, and the recorded Quantum Inspire Bell run (Tuna-17, job 1775008, 8192 shots; Bell is not Shor).
+- Not integrated: the C++/WASM classifier is a standalone experiment with parity tests only; the Python scanner is a separate command-line tool that lists what it finds and does not classify; `src/engine.js` is legacy and unused.
+- Planned, not built: a crypto dependency graph, and a scan-to-scan comparison view (history stores only aggregates).
+
+## Claims this project does not make
+- It does not claim FIPS conformance. Passing standard vectors and round-trip tests is functional compatibility evidence, not a conformance claim, and the scope of any such claim would have to be defined and tested separately.
+- It does not claim that a pattern match in a scanned file is confirmed usage of an algorithm.
+- It does not claim that any regulation status was verified unless the official source was read and cited; where it was not, the page says the official text was not read.
