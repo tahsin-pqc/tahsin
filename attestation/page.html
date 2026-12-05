@@ -50,6 +50,14 @@ td,th{border-top:1px solid var(--line);padding:6px;text-align:start;vertical-ali
 .hide{display:none}
 footer{color:var(--mut);font-size:.8rem;text-align:center;padding:24px 20px}
 .badge{display:inline-block;border-radius:6px;padding:0 8px;font-size:.8rem;border:1px solid var(--warn);color:var(--warn);margin-inline-start:8px}
+/* a file input behind a styled label: the browser draws its own grey button in its own language,
+   which is English on an Arabic page. Keep the input in the tab order but out of sight, and let a
+   label the page translates stand in for it. */
+input[type=file].vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+label.fbtn{display:inline-block;font:inherit;font-size:.9rem;font-weight:600;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;cursor:pointer;margin:6px 0}
+label.fbtn:hover{border-color:var(--ac)}
+label.fbtn:has(+input[type=file]:focus-visible){outline:2px solid var(--ac);outline-offset:2px}
+.fname{display:inline-block;margin-inline-start:10px;color:var(--mut);font-size:.85rem}
 @media(max-width:520px){main{padding:12px}dl{grid-template-columns:1fr}dt{margin-top:6px}header{padding:10px 12px}.card{padding:14px}}
 </style>
 </head>
@@ -232,8 +240,32 @@ fpMatch:"المفتاح يطابق البصمة التي أدخلتها.",fpMiss
 invOk:"ملف الجرد يطابق البصمة الموقّعة.",invNo:"لا توجد بصمة جرد في هذه الشهادة.",
 cAns:"الإجابات",alg:"التوقيعات: ECDSA P-256 مع SHA-256 من المتصفح، وML-DSA-65 (FIPS 204) على البايتات نفسها من نسخة هذه الصفحة من مكتبة @noble لما بعد الكمّ، فينتج كل متصفح الملف نفسه ولا يُطلب من أي متصفح أن يوفّر ML-DSA بنفسه. ولم تخضع تلك المكتبة لتدقيق طرف ثالث مستقل. وما فُحص بدلًا من ذلك هو المطابقة: تحققت توقيعاتها ML-DSA-65 في الاتجاهين مقابل ML-DSA-65 في python-cryptography، وهو تنفيذ مستقل. والملفات التي أُنشئت قبل هذا الإصدار تحمل ECDSA فقط، وهي tahsin-attestation/1، وغير موقّعة توقيعًا مقاومًا للكمّ، وكل فحص لواحد منها يقول ذلك.",foot:"تحصين. صفحة تحقق مستقلة. كل ملف يحمل ECDSA P-256 مع SHA-256، وملفات tahsin-attestation/2 تحمل ML-DSA-65 أيضًا. والملاحظة في أعلى الصفحة تبيّن ما يثبته كل توقيع.",
 r_ok2:"سليم، وموقّع بتوقيعين: ECDSA P-256 وML-DSA-65",r_ok1:"سليم، وموقّع بـECDSA P-256 فقط: غير موقّع توقيعًا مقاومًا للكمّ",sigRow1:"التوقيع ١",sigRow2:"التوقيع ٢",sigOk:"صحيح",sigBad:"لا يتحقق",sigAbsent:"غير موجود، فالملف غير موقّع توقيعًا مقاومًا للكمّ",x_pq:"توقيع ML-DSA-65 لا يطابق المحتوى. تغيّر الملف بعد التوقيع، أو أن ذلك التوقيع تالف. وتوقيع ECDSA ما زال يتحقق، وهذا لا يكفي: لا تعتمد هذا الملف.",x_pq_stripped:"هذا الملف يسمّي مفتاح توقيع ما بعد كمّي لكنه لا يحمل توقيع ML-DSA-65. أُزيل ذلك التوقيع بعد التوقيع، فالملف ليس ما جرى توقيعه. لا تعتمد عليه.",x_pq_key:"المفتاح العام أو التوقيع ML-DSA-65 مفقود أو غير مقروء، أو أن معرّف المفتاح داخل الملف لا يطابق المفتاح.",pqKeyOk:"مفتاح ML-DSA-65 جاهز. معرّف المفتاح (SHA-256 للمفتاح العام بصيغة DER):",pqKeyNone:"هذا المفتاح بلا نصف ML-DSA-65. الملف الموقّع به هو tahsin-attestation/1: ECDSA فقط، وغير موقّع توقيعًا مقاومًا للكمّ. أنشئ مفتاحًا جديدًا لتوقيع الاثنين.",pqMaking:"الملف الموقّع بهذا المفتاح هو tahsin-attestation/2: التوقيعان يُنفَّذان في مرة واحدة على البايتات نفسها.",ePqLoad:"لم تُحمَّل شيفرة ML-DSA-65 في هذه الصفحة، فلا يمكن إنشاء مفتاح بنصفين هنا. أعد تحميل الصفحة.",vpq:"معرّف مفتاح ML-DSA-65 المتوقع (اختياري، من الموقّع عبر قناة أخرى)",fpPqMatch:"معرّف مفتاح ML-DSA-65 يطابق الذي أدخلته.",fpPqMiss:"معرّف مفتاح ML-DSA-65 لا يطابق الذي أدخلته. لا تعتمد على هذا الملف على أنه من ذلك الموقّع.",yes:"نعم",partial:"جزئياً",no:"لا",unknown:"لا أعرف"}};
-let lang=(navigator.language||"").toLowerCase().startsWith("ar")?"ar":"en";
+// The site stores the reader's language under tahsin.lang. This page used to read only the browser's
+// own language, so someone reading the site in Arabic and clicking through landed in English. The
+// site's choice wins; ?lang= still overrides it; the browser is only the last resort.
+let lang=(function(){try{const v=new URLSearchParams(location.search).get("lang");if(v==="ar"||v==="en")return v;
+const s=localStorage.getItem("tahsin.lang");if(s==="ar"||s==="en")return s;}catch(e){}
+return (navigator.language||"").toLowerCase().startsWith("ar")?"ar":"en";})();
 const t=k=>T[lang][k]??k;
+// Put a translated label in front of every file input the reader can see, and show the chosen
+// file's name beside it. The browser's own control draws "Choose File" in the browser's language,
+// which stays English on the Arabic page; it is hidden from view but still in the tab order.
+function fileUp(){document.querySelectorAll('input[type=file]').forEach(function(inp){
+  if(inp.classList.contains('hide'))return;
+  if(inp.getAttribute('data-fup'))return;
+  if(inp.id&&document.querySelector('label.fbtn[for="'+inp.id+'"]')){inp.setAttribute('data-fup','1');return}
+  if(!inp.id)inp.id='f'+Math.random().toString(36).slice(2,8);
+  inp.setAttribute('data-fup','1');
+  const lab=document.createElement('label');lab.className='fbtn';lab.setAttribute('for',inp.id);
+  lab.textContent=lang==='ar'?'اختر ملفًا':'Choose a file';
+  const nm=document.createElement('span');nm.className='fname';
+  nm.textContent=lang==='ar'?'لم يتم اختيار ملف':'No file chosen';
+  inp.parentNode.insertBefore(lab,inp);inp.parentNode.insertBefore(nm,inp.nextSibling);
+  inp.classList.add('vh');
+  inp.addEventListener('change',function(){const f=inp.files,n=(f&&f.length)||0;
+    if(!n){nm.textContent=lang==='ar'?'لم يتم اختيار ملف':'No file chosen';return}
+    nm.textContent=n===1?f[0].name:(lang==='ar'?n+' ملفات':n+' files');});
+})}
 // ---------- helpers
 const enc=new TextEncoder();
 const b64u=buf=>{let s="";new Uint8Array(buf).forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
@@ -252,7 +284,7 @@ function applyLang(){
   document.querySelectorAll("[data-i]").forEach(n=>n.textContent=t(n.dataset.i));
   $("#langBtn").textContent=lang==="ar"?"English":"العربية";
   document.title=lang==="ar"?"شهادة جاهزية تحصين":"Tahsin readiness attestation";
-  buildQs();renderKey();renderInv();renderOut();renderVerify();
+  buildQs();renderKey();renderInv();renderOut();renderVerify();fileUp();
 }
 // ---------- questions
 const answers={};
@@ -437,7 +469,9 @@ async function loadDemoChain(){
 // ---------- tabs / lang
 function tab(w){$("#pgA").classList.toggle("hide",w!=="A");$("#pgV").classList.toggle("hide",w!=="V");$("#tabA").setAttribute("aria-selected",w==="A");$("#tabV").setAttribute("aria-selected",w==="V");window.scrollTo(0,0)}
 $("#tabA").addEventListener("click",()=>tab("A"));$("#tabV").addEventListener("click",()=>tab("V"));
-$("#langBtn").addEventListener("click",()=>{lang=lang==="ar"?"en":"ar";applyLang()});
+$("#langBtn").addEventListener("click",()=>{lang=lang==="ar"?"en":"ar";
+  try{localStorage.setItem("tahsin.lang",lang)}catch(e){}
+  applyLang()});
 (async function init(){
   if(!(window.crypto&&crypto.subtle)){document.addEventListener("DOMContentLoaded",()=>showErr(t("eCrypto")))}
   const q=new URLSearchParams(location.search);if(q.get("lang")==="ar"||q.get("lang")==="en")lang=q.get("lang");
