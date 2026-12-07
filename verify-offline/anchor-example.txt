@@ -1,0 +1,10 @@
+# An example anchor for the offline verifier, so a reader can see the file format.
+# An anchor is one key per line. Nothing here is a signature or a trust root: an anchor only
+# says which dependency list the reader expects. Generate your own with --make-anchor, or take
+# these lines from the release you are checking.
+format: tahsin-anchor-1
+version: 1.29.31
+commit: 2d8589186fcd5187b2993959b3267f579d7a4c4b
+core: d494cb92ccac1f40c54c016517866b6c71c3b5ea5c3ce4f5b1434b984e6a9e8a
+from-repo: tahsin-pqc/tahsin
+from-site: https://tahsin-pqc.github.io/tahsin/
