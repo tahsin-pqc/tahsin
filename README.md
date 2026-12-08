@@ -168,24 +168,17 @@ proof files match the files on disk.
 **A green run does not mean** the site you are looking at is the tree you verified, that the analysis
 is correct, or that the release was signed by a person. It does not re-sign anything (that needs the
 release key), it does not run the pages in a browser, and it does not run the Python tests
-(`npm run test:py`). Before a release re-signs, step 7 fails by design when a published file has
+(`npm run test:py`). Before a release re-signs, step 12 fails by design when a published file has
 changed: that failure is the signal to re-sign, not a bug to patch around.
 
-**Where the chain stops today.** Measured on 2026-12-08 on `main` at `6c85377`. `npm run verify` runs
-thirteen steps. Steps 1 to 11 pass, including `check-i18n` (46 pages keyed, 2075 keys in use) and
-`hash-assets.js --check` (`SHA256SUMS.txt` matches 235 published files). Step 12, `node
-scripts/proof.mjs verify`, passes the manifest root, the 234 listed files, the key id, the signature,
-the log chain of 137 entries and the signed head, then fails on one line that names the published
-files which no longer match the manifest the signature covers. At that commit it was 12:
-`RELEASE-MANIFEST.json`, `SHA256SUMS.txt`, `SHA256SUMS-cli.txt`, `tahsin.mjs`, `index.html`,
-`deep.html`, `developers.html`, `pqcheck.html`, `security.html`, `trust.html`, `i18n/en.json` and
-`i18n/ar.json`. The tree is at 1.29.34 and the signature covers v1.29.33: those are the files that
-have changed since it, and the next release re-signs the set. The list is a snapshot, not a number to
-quote: any commit that touches a published file adds to it. Step 13, `node --test tests/*.test.js`,
-runs 854 tests, 848 pass, 5 skip, and the one failure is `tests/proof.test.js`, "the proof committed
-to this repository verifies", which runs the same comparison. That step is **BLOCKED**, not failed:
-it cannot pass until the owner signs this tree with the release key, which is a release action. The
-BLOCKED label is the one the tests use for a check that depends on a signature this tree does not
+**Where the chain stands.** At v1.29.34 the signature covers this tree. `node scripts/proof.mjs verify`
+reports 236 files verified against the manifest, the log chain of 138 entries, and the signature over
+the head it extends; `hash-assets.js --check` matches `SHA256SUMS.txt` to all 235 published files;
+`check-i18n` reports 46 pages keyed and 2075 keys in use; and `node --test tests/*.test.js` runs 858
+tests with 858 passing and none skipped. Any commit that touches a published file moves the tree
+ahead of the signature: step 12 then fails on one line naming the files that no longer match the
+manifest the signature covers, and that failure is the signal to re-sign, not a bug to patch around.
+The BLOCKED label is the one the tests use for a check that depends on a signature this tree does not
 have yet.
 
 **Node versions actually tested:** Node v22.23.5 on Linux, the version this was written and run on.
