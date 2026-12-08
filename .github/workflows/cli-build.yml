@@ -348,7 +348,10 @@ jobs:
             if (j.version !== v) { console.error("cli/release-build.json says " + j.version + ", cli/VERSION says " + v); process.exit(1); }
             console.log("prepared build: run " + j.run_id + " for " + j.version);
           '
-          node -p 'require("./cli/release-build.json").run_id' >> "$GITHUB_ENV"
+          # The env file takes NAME=value lines. A bare number here fails the runner with
+          # "Invalid format", which is how v1.29.34 shipped without its attestation: the job died on
+          # this line before the step that attests the attached bytes ever ran.
+          echo "RUN_ID=$(node -p 'require("./cli/release-build.json").run_id')" >> "$GITHUB_ENV"
       # The tag names a version, and the checksum list in that tag has to name that version's package. A
       # list inherited from a previous tag describes bytes this tag does not carry, and one shipped: the
       # v1.29.33 tree served and signed a list naming pqcheck_1.29.32_all.deb while the site linked the
@@ -361,6 +364,19 @@ jobs:
           [ "$GITHUB_REF" = "refs/tags/v$V" ] || { echo "::error title=tag-mismatch::this run is $GITHUB_REF but the tree is version $V: a release carries the version its own tag names"; exit 1; }
           grep -q "  pqcheck_${V}_all\.deb$" SHA256SUMS-cli.txt || { echo "::error title=stale-list::SHA256SUMS-cli.txt in this tag does not name pqcheck_${V}_all.deb: it describes another release's package"; exit 1; }
           echo "tag v$V, package.json, cli/VERSION and the .deb line in the list all name $V"
+      # This job attaches assets to the release for the tag. It may create the draft or fill one, but
+      # it must not add files to a release a person has already published: that is a public change to a
+      # live release, made by a workflow, minutes after the owner decided what that release was.
+      - name: the release for this tag is absent or still a draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          state="$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft' 2>/dev/null || echo missing)"
+          case "$state" in
+            missing|true) echo "release $GITHUB_REF_NAME is $state: this run may create or fill it" ;;
+            *) echo "::error title=release-already-published::a release for $GITHUB_REF_NAME is already published; this job attaches assets and would change a live release, which is the owner's decision and not a workflow's"; exit 1 ;;
+          esac
       - name: fetch the prepared bytes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
