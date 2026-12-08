@@ -25,6 +25,7 @@ exclude:
   - dev-page.js
   - package.json
   - RELEASE_READINESS.md
+  - REVIEW-SECRETS.md
   - Gemfile
   - Gemfile.lock
   - node_modules
