@@ -8,12 +8,27 @@ const root = path.join(__dirname, '..');
 const verifier = path.join(root, 'verify-offline', 'tahsin-verify.mjs');
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 
-// The release in proof/ belongs to v1.29.31 and this tree is 1.29.32, unsigned: a test that needs the
+// The release in proof/ belongs to v1.29.32 and this tree is 1.29.33, unsigned: a test that needs the
 // signature is BLOCKED on that signing action, not skipped by choice, and it says so in the report.
 const _man = JSON.parse(fs.readFileSync(path.join(root, 'proof', 'manifest.json'), 'utf8'));
 const _pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const _sig = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'proof', 'signature.json'), 'utf8'));
-const UNSIGNED = (_sig.release === _man.release && _sig.root === _man.root) ? false : 'BLOCKED on a signing action, not skipped by choice: the tree is not signed for this release yet (manifest says ' + _man.release + ', the signature covers ' + _sig.release + ')';
+const UNSIGNED = (_sig.release === _man.release && _sig.root === _man.root && (() => {
+  // A tree that changed after it was signed is not a signed release: it is a tree waiting for the next
+  // signature. The manifest still describes the previous bytes, so the checks that need a signed
+  // release are BLOCKED on that signing, and they say so instead of failing as if the tree were wrong.
+  try {
+    const sums = fs.readFileSync(path.join(root, 'SHA256SUMS.txt'), 'utf8').split('\n').filter(l => l.trim() && !l.startsWith('#'));
+    if (sums.length !== _man.files.length - 1) return false;
+    for (const line of sums) {
+      const [h, f] = line.trim().split(/\s+/);
+      const abs = path.join(root, f);
+      if (!fs.existsSync(abs) || sha(fs.readFileSync(abs)) !== h) return false;
+    }
+    const sumsHash = sha(fs.readFileSync(path.join(root, 'SHA256SUMS.txt')));
+    return _man.files.some(x => x.path === 'SHA256SUMS.txt' && x.sha256 === sumsHash);
+  } catch (e) { return false; }
+})()) ? false : 'BLOCKED on a signing action, not skipped by choice: this tree is not the signed release (manifest ' + _man.release + ', signature ' + _sig.release + ', and the files on disk are not the ones that were signed)';
 
 const VENDOR = [
   'vendor/noble/curves/abstract/fft.js', 'vendor/noble/curves/abstract/modular.js', 'vendor/noble/curves/utils.js',
@@ -35,8 +50,27 @@ function fixture() {
     fs.copyFileSync(path.join(root, p), path.join(dir, p));
   }
   const listed = ['index.html', 'docs.html', 'tahsin.mjs', ...VENDOR];
+  // The release manifest is generated before signing and is listed in the sums, so the signature covers
+  // the file that declares the set. A tree without one is refused, so every fixture carries one, built
+  // from the files it describes.
+  const rows = listed.map(f => ({ path: f, sha256: sha(fs.readFileSync(path.join(dir, f))), bytes: fs.statSync(path.join(dir, f)).size }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  fs.writeFileSync(path.join(dir, 'RELEASE-MANIFEST.json'), JSON.stringify({
+    schema: 'tahsin-release-manifest-1',
+    release: 'v9.9.9',
+    algorithm: 'SHA-256',
+    count: rows.length,
+    root: sha(JSON.stringify(rows)),
+    files: rows,
+    not_listed_here: [
+      { path: 'RELEASE-MANIFEST.json', reason: 'this file: no file can carry its own hash' },
+      { path: 'SHA256SUMS.txt', reason: 'it lists this file, so a hash of it written here would change it again' },
+    ],
+    not_signed: [],
+  }, null, 2) + '\n');
+  const sumsList = [...listed, 'RELEASE-MANIFEST.json'];
   fs.writeFileSync(path.join(dir, 'SHA256SUMS.txt'),
-    listed.map(f => sha(fs.readFileSync(path.join(dir, f))) + '  ' + f).join('\n') + '\n');
+    sumsList.map(f => sha(fs.readFileSync(path.join(dir, f))) + '  ' + f).join('\n') + '\n');
   // The verification set: the two implementations and the README, with the table that pins them.
   // A tree without it is refused now, so every fixture carries one, built from the files themselves.
   fs.mkdirSync(path.join(dir, 'verify-offline'), { recursive: true });
@@ -57,9 +91,10 @@ function writeDeps(dir, rows) {
   fs.writeFileSync(path.join(dir, 'verify-offline', 'DEPS.tsv'), 'path\tbytes\tsha256\n' + body.join('\n') + '\n');
 }
 // A signed release tree plus an anchor that lives outside it, the way a reader keeps one.
-async function signed() {
+async function signed(mutate) {
   const { signTree } = await import('../scripts/proof.mjs');
   const dir = fixture();
+  if (mutate) mutate(dir);
   signTree(dir, { release: 'v9.9.9', seed: new Uint8Array(32).fill(7), at: '2026-01-01T00:00:00.000Z' });
   // package.json is a build input, not a published file: a real release tree does not carry it.
   fs.unlinkSync(path.join(dir, 'package.json'));
@@ -414,4 +449,90 @@ test('the shipped anchor example carries the origin fields the documented comman
   // The README must document the same two values the file carries, or the reader passes something else.
   const readme = fs.readFileSync(path.join(root, 'verify-offline', 'README.md'), 'utf8');
   assert.ok(readme.includes('from-repo: tahsin-pqc/tahsin') && readme.includes('from-site: https://tahsin-pqc.github.io/tahsin/'), 'the README no longer shows the origin values the example carries');
+});
+
+// ---- the release manifest: the file that says what the release contains ----------------------
+// It is generated before signing and is inside the signed set, so a signature can cover a manifest
+// whose contents are wrong. These three tests are the rule that makes that impossible to ship: the
+// manifest is checked against the same tree the signature covers, not merely against its own bytes.
+const tamperReleaseManifest = fn => dir => {
+  const p = path.join(dir, 'RELEASE-MANIFEST.json');
+  const rm = JSON.parse(fs.readFileSync(p, 'utf8'));
+  fn(rm);
+  fs.writeFileSync(p, JSON.stringify(rm, null, 2) + '\n');
+  // Keep the sums describing the file, so the signature covers the tampered bytes and the only
+  // disagreement left is the one under test. Signing refuses a stale sums list, which is why a real
+  // tree cannot reach this state by accident.
+  const sumsPath = path.join(dir, 'SHA256SUMS.txt');
+  const lines = fs.readFileSync(sumsPath, 'utf8').split('\n').filter(l => l.trim()).map(l => {
+    const f = l.trim().split(/\s+/)[1];
+    return f === 'RELEASE-MANIFEST.json' ? sha(fs.readFileSync(p)) + '  ' + f : l.trim();
+  });
+  fs.writeFileSync(sumsPath, lines.join('\n') + '\n');
+};
+const reseal = rm => {
+  const rows = rm.files.map(f => ({ path: f.path, sha256: f.sha256, bytes: f.bytes }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  rm.root = sha(JSON.stringify(rows));
+};
+
+const stripReleaseManifest = d => {
+  fs.unlinkSync(path.join(d, 'RELEASE-MANIFEST.json'));
+  const sumsPath = path.join(d, 'SHA256SUMS.txt');
+  const kept = fs.readFileSync(sumsPath, 'utf8').split('\n').filter(l => l.trim() && !l.trim().endsWith('RELEASE-MANIFEST.json'));
+  fs.writeFileSync(sumsPath, kept.join('\n') + '\n');
+};
+
+test('a release that predates the release manifest is GREEN and says what it did not check', async () => {
+  // v1.29.32 and everything before it shipped without this file, and their signatures are still good.
+  // A verifier that refused them would invalidate every earlier release the day it shipped, so the
+  // honest answer is GREEN plus a NOT-TESTED line naming what was not checked.
+  const { dir, anchor } = await signed(stripReleaseManifest);
+  const r = run(['--tree', dir, '--anchor', anchor]);
+  assert.equal(verdict(r.out), 'GREEN', r.out);
+  assert.match(r.out, /NOT-TESTED\] release manifest/, 'the run does not say the release manifest was not checked');
+  clean(r.out);
+});
+
+test('a release manifest the signature does not cover is REFUSED', async () => {
+  // The same tree, with the file put back after signing: a manifest the signature does not cover is
+  // an unrecorded file, and a reader cannot tell a declared release from a patched one.
+  const { dir, anchor } = await signed(stripReleaseManifest);
+  fs.copyFileSync(path.join(root, 'RELEASE-MANIFEST.json'), path.join(dir, 'RELEASE-MANIFEST.json'));
+  const r = run(['--tree', dir, '--anchor', anchor]);
+  assert.equal(verdict(r.out), 'REFUSED', r.out);
+  assert.match(r.out, /unrecorded files/, 'no FAIL line names the unrecorded file');
+  assert.match(r.out, /RELEASE-MANIFEST\.json/, 'the refusal does not name the file');
+  clean(r.out);
+});
+
+test('a release manifest whose root does not match its own list is REFUSED', async () => {
+  const { dir, anchor } = await signed(tamperReleaseManifest(rm => { rm.root = '0'.repeat(64); }));
+  const r = run(['--tree', dir, '--anchor', anchor]);
+  assert.equal(verdict(r.out), 'REFUSED', r.out);
+  assert.match(r.out, /release manifest root/, 'the refusal does not name the root');
+  clean(r.out);
+});
+
+test('a release manifest that lists a hash the tree does not have is REFUSED', async () => {
+  // The root is recomputed, so the only disagreement left is a file hash — which is exactly the state
+  // that shipped at v1.29.32 for verify.html, signed and unnoticed.
+  const { dir, anchor } = await signed(tamperReleaseManifest(rm => {
+    rm.files.find(f => f.path === 'index.html').sha256 = '0'.repeat(64);
+    reseal(rm);
+  }));
+  const r = run(['--tree', dir, '--anchor', anchor]);
+  assert.equal(verdict(r.out), 'REFUSED', r.out);
+  assert.match(r.out, /release manifest index\.html/, 'the refusal does not name the file that disagrees');
+  clean(r.out);
+});
+
+test('a release manifest that declares a signed file unsigned is REFUSED', async () => {
+  const { dir, anchor } = await signed(tamperReleaseManifest(rm => {
+    rm.not_signed = [{ path: 'docs.html', reason: 'a scope entry that contradicts the signed set' }];
+  }));
+  const r = run(['--tree', dir, '--anchor', anchor]);
+  assert.equal(verdict(r.out), 'REFUSED', r.out);
+  assert.match(r.out, /release manifest scope/, 'the refusal does not name the scope contradiction');
+  clean(r.out);
 });

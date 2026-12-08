@@ -22,7 +22,8 @@ test('every flag the CLI reads appears in the reference', () => {
 
 test('every command the CLI dispatches appears in the reference', () => {
   const src = read('cli/main.js');
-  const aliases = (/const ALIASES = '([^']+)'\.split\(' '\)/.exec(src) || [, ''])[1].split(/\s+/).filter(Boolean);
+  const aliasesM = /const ALIASES = '([^']+)'\.split\(' '\)/.exec(src);
+  const aliases = (aliasesM ? aliasesM[1] : '').split(/\s+/).filter(Boolean);
   const doc = read('docs/CLI.md');
   const missing = aliases.filter(c => !doc.includes('`pqcheck ' + c + '`'));
   assert.deepStrictEqual(missing, [], 'commands in ALIASES but missing from docs/CLI.md: ' + missing.join(', '));

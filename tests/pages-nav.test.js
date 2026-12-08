@@ -70,7 +70,8 @@ test('every Arabic span on a hand-written page has its English sibling, and the 
       }
       const attrs = m[1];
       if (/\sdata-i18n(-ph|-tip|-title)?=/.test(attrs)) { open.push(null); continue; }
-      const cls = (/\sclass="([^"]*)"/.exec(attrs) || [, ''])[1].split(/\s+/);
+      const clsM = /\sclass="([^"]*)"/.exec(attrs);
+      const cls = (clsM ? clsM[1] : '').split(/\s+/);
       open.push({ lang: cls.includes('ar') ? 'ar' : cls.includes('en') ? 'en' : null, depth: open.length });
     }
     const real = spans.filter(Boolean);

@@ -3,7 +3,7 @@
 // hold it to the tree, so the file cannot describe code the repository does not ship or a hash the
 // files no longer have.
 const test = require('node:test'), assert = require('node:assert');
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), os = require('os'), cp = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const BOM = JSON.parse(fs.readFileSync(path.join(ROOT, 'tahsin.cdx.json'), 'utf8'));
 const sha256 = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
@@ -51,12 +51,45 @@ test('every third-party file in the tree is in tahsin.cdx.json', () => {
 test('tahsin.cdx.json is what scripts/make-sbom.mjs writes for this tree', () => {
   // A hand edit to the file would pass every check above; this one fails unless the generator produces
   // these exact bytes. SBOM_OUT points the generator at a temporary file, so the tree is not written.
-  const cp = require('child_process'), os = require('os');
   const out = path.join(os.tmpdir(), 'sbom-check-' + process.pid + '.json');
   try {
     cp.execFileSync(process.execPath, ['scripts/make-sbom.mjs'], { cwd: ROOT, env: { ...process.env, SBOM_OUT: out }, stdio: ['ignore', 'ignore', 'pipe'] });
     assert.equal(fs.readFileSync(out, 'utf8'), fs.readFileSync(path.join(ROOT, 'tahsin.cdx.json'), 'utf8'), 'tahsin.cdx.json is not what the generator writes: re-run node scripts/make-sbom.mjs');
   } finally {
     if (fs.existsSync(out)) fs.unlinkSync(out);
+  }
+});
+
+test('the pinned SBOM epoch is the one packaging/build-deb.sh stamps the package with', () => {
+  // One release date, two artefacts. If these ever drift, the .deb and the bill of materials would
+  // describe the same tree on different days, and each would still look right on its own.
+  const sh = fs.readFileSync(path.join(ROOT, 'packaging', 'build-deb.sh'), 'utf8');
+  const shM = /SOURCE_DATE_EPOCH:=(\d+)/.exec(sh);
+  assert.ok(shM, 'packaging/build-deb.sh no longer pins SOURCE_DATE_EPOCH');
+  const gen = fs.readFileSync(path.join(ROOT, 'scripts', 'make-sbom.mjs'), 'utf8');
+  const genM = /SOURCE_DATE_EPOCH = (\d+)/.exec(gen);
+  assert.ok(genM, 'scripts/make-sbom.mjs no longer pins SOURCE_DATE_EPOCH');
+  assert.equal(genM[1], shM[1], 'the bill of materials and the .deb would carry different release dates');
+  assert.equal(BOM.metadata.timestamp, new Date(Number(genM[1]) * 1000).toISOString().replace(/\.000Z$/, 'Z'),
+    'tahsin.cdx.json does not carry the pinned date');
+});
+
+test('the generator writes the committed bytes in a copy with no .git', () => {
+  // The failure this measures: the timestamp used to come from `git log -1`, so a copy without .git
+  // wrote a different file, and a tree with .git wrote the previous commit's date, which is stale the
+  // moment the file is committed. The bill of materials is a claim about files, so it has to be
+  // computable from the files alone. This runs the generator in a directory that holds only the
+  // inputs it reads, and no version-control metadata at all.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tahsin-sbom-nogit-'));
+  try {
+    for (const p of ['package.json', 'vendor', 'fonts', path.join('scripts', 'make-sbom.mjs')]) {
+      fs.cpSync(path.join(ROOT, p), path.join(dir, p), { recursive: true });
+    }
+    assert.equal(fs.existsSync(path.join(dir, '.git')), false, 'the copy under test has git metadata');
+    cp.execFileSync(process.execPath, ['scripts/make-sbom.mjs'], { cwd: dir, stdio: ['ignore', 'ignore', 'pipe'] });
+    assert.equal(fs.readFileSync(path.join(dir, 'tahsin.cdx.json'), 'utf8'), fs.readFileSync(path.join(ROOT, 'tahsin.cdx.json'), 'utf8'),
+      'the bill of materials is not computable from the files alone: a copy with no .git writes different bytes');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

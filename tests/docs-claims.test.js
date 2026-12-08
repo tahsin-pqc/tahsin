@@ -10,6 +10,9 @@ const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const manifest = JSON.parse(read('proof/manifest.json'));
 const release = String(manifest.release || '').replace(/^v/, '');
+// The tree version, for the sentences a page writes about the release it is building. The signed
+// release and the tree are two different numbers between a bump and a re-signing.
+const treeVersion = JSON.parse(read('package.json')).version;
 
 test('the signed release names a version, and the install docs use that package name', () => {
   assert.match(release, /^\d+\.\d+\.\d+$/, 'proof/manifest.json must name its release');
@@ -82,7 +85,7 @@ test('the SBOM sentence says what is true today, in both languages', () => {
   assert.ok(ar[key], 'the SBOM sentence has no Arabic');
   for (const [lang, text] of [['en', en[key]], ['ar', ar[key]]]) {
     assert.match(text, /v1\.29\.21/, lang + ': the last release that carries an SBOM is not named');
-    assert.match(text, /v1\.29\.32/, lang + ': this release is not named');
+    assert.ok(text.includes('v' + treeVersion), lang + ': this release (' + treeVersion + ') is not named');
     assert.match(text, /make-sbom\.mjs/, lang + ': the generator is not named');
   }
   // The only release link is one that exists; it is pinned to v1.29.21, never to "latest".

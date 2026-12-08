@@ -25,24 +25,27 @@ jobs:
           PROOF_KEY: ${{ secrets.PROOF_KEY }}
         run: node scripts/proof.mjs sign --version "${{ inputs.version }}"
       # verify.html prints the manifest, so it cannot be inside it: sign first, then rebuild the page
-      # from the manifest that was just signed. The page and the signature are then in step in the same
-      # commit, and no release can publish a verify page that describes the previous one.
-      - name: Rebuild the verify page from the manifest just signed
+      # from the manifest that was just signed. The anchor example is rebuilt after the page, because its
+      # page: line pins the page's bytes: at v1.29.32 the anchor was written before the page was rebuilt
+      # and shipped naming a page that no longer existed. The page and the anchor are the two published
+      # files that cannot be in the signed set, and the release manifest declares both as such.
+      - name: Rebuild the verify page and the anchor example from what was just signed
         run: |
           node gen-pages.js
+          node verify-offline/tahsin-verify.mjs --tree . --make-anchor verify-offline/anchor-example.txt --from-repo tahsin-pqc/tahsin --from-site https://tahsin-pqc.github.io/tahsin/
           node hash-assets.js --check
       # The bug this guard exists for: the rebuild above used to add new strings to i18n/en.json and
       # i18n/ar.json, both of which are inside the signed set, so the job changed signed files after
-      # signing and the next check refused. Only the signature itself and verify.html (which cannot be
-      # inside the manifest it prints) may change after a sign.
+      # signing and the next check refused. Only the signature itself, verify.html and the anchor example
+      # (the two files that cannot be inside the manifest) may change after a sign.
       - name: Fail if signing changed a published file
         run: |
-          if git status --porcelain | grep -vE '^( M|M |MM|\?\?) (proof/|verify\.html$)' | grep -q .; then
+          if git status --porcelain | grep -vE '^( M|M |MM|\?\?) (proof/|verify\.html$|verify-offline/anchor-example\.txt$)' | grep -q .; then
             echo "a published file changed after it was signed:"
-            git status --porcelain | grep -vE '^( M|M |MM|\?\?) (proof/|verify\.html$)'
+            git status --porcelain | grep -vE '^( M|M |MM|\?\?) (proof/|verify\.html$|verify-offline/anchor-example\.txt$)'
             exit 1
           fi
-          echo "no published file changed after signing"
+          echo "no signed file changed after signing: only proof/, verify.html and the anchor example did"
 
       - name: Verify what was signed
         run: node scripts/proof.mjs verify
@@ -50,7 +53,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add proof verify.html
+          git add proof verify.html verify-offline/anchor-example.txt
           git diff --cached --quiet || git commit -m "Sign the published pages with ML-DSA-65 (proof manifest, signature, key, log)"
           git push
       # The reader's check, in the workflow rather than only in a habit: ask the served site, not the

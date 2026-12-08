@@ -506,6 +506,99 @@ def check_manifest(tree):
     return m
 
 
+def check_release_manifest(tree, m):
+    """RELEASE-MANIFEST.json is generated before signing and is inside the signed set, so the signature
+    covers its bytes. That is not enough on its own: a manifest can be signed while listing hashes that
+    no longer describe the tree. This checks the contents against the same tree the signature covers,
+    and refuses a manifest whose scope disagrees with the signed list."""
+    p = os.path.join(tree, 'RELEASE-MANIFEST.json')
+    if 'RELEASE-MANIFEST.json' not in set(f['path'] for f in m['files']):
+        # Releases before v1.29.33 did not carry one, and their signature still covers every file they
+        # published. Refusing here would make a shipped verifier retroactively invalidate every earlier
+        # release, so a signed set without it is a note about what was not checked. A manifest that sits
+        # in the tree unsigned is refused by the unrecorded-files check, which names the file.
+        note('release manifest', 'not carried by this release: the signed manifest lists no RELEASE-MANIFEST.json, so it predates that file')
+        return None
+    if not os.path.exists(p):
+        fail('REFUSED', 'release manifest', 'RELEASE-MANIFEST.json is missing: the release does not declare what it contains')
+        return None
+    try:
+        rm = json.loads(read(p).decode('utf-8'))
+    except (ValueError, UnicodeDecodeError) as e:
+        fail('REFUSED', 'release manifest', 'RELEASE-MANIFEST.json cannot be read as JSON: ' + str(e))
+        return None
+    if not isinstance(rm, dict):
+        fail('REFUSED', 'release manifest', 'it is not a JSON object')
+        return None
+    if rm.get('schema') != 'tahsin-release-manifest-1':
+        fail('REFUSED', 'release manifest', 'unknown schema ' + json.dumps(rm.get('schema')))
+        return None
+    if rm.get('release') != m.get('release'):
+        fail('REFUSED', 'release manifest', 'it names %s, the signed manifest names %s' % (rm.get('release'), m.get('release')))
+    files = rm.get('files')
+    if not isinstance(files, list):
+        fail('REFUSED', 'release manifest', 'files is not a list')
+        return None
+    listed = {}
+    for f in files:
+        if (not isinstance(f, dict) or not isinstance(f.get('path'), str) or not f.get('path')
+                or not HEX64.match(str(f.get('sha256'))) or not isinstance(f.get('bytes'), int)):
+            fail('REFUSED', 'release manifest', 'an entry is not path, sha256, bytes: ' + json.dumps(f)[:80])
+            return None
+        listed[f['path']] = f
+    if len(listed) != len(files):
+        fail('REFUSED', 'release manifest', 'it lists the same path twice')
+    if rm.get('count') != len(files):
+        fail('REFUSED', 'release manifest', 'count says %s, the list holds %d' % (rm.get('count'), len(files)))
+    rows = sorted(({'path': f['path'], 'sha256': f['sha256'], 'bytes': f['bytes']} for f in listed.values()),
+                  key=lambda f: f['path'])
+    recomputed = sha256(canonical(rows).encode())
+    if recomputed != rm.get('root'):
+        fail('REFUSED', 'release manifest root', 'the list hashes to %s, the file claims %s' % (recomputed, rm.get('root')))
+    else:
+        passed('release manifest root', recomputed)
+    self_paths = ('RELEASE-MANIFEST.json', 'SHA256SUMS.txt')
+    signed = set(f['path'] for f in m['files'])
+    expect = sorted(x for x in signed if x not in self_paths)
+    missing = [x for x in expect if x not in listed]
+    extra = [x for x in listed if x not in signed]
+    if missing or extra:
+        fail('REFUSED', 'release manifest set',
+             'it does not list exactly the signed set: %d missing (%s), %d not in the signed set (%s)'
+             % (len(missing), ', '.join(missing[:3]) or 'none', len(extra), ', '.join(extra[:3]) or 'none'))
+    else:
+        passed('release manifest set', '%d files, the signed set less itself and SHA256SUMS.txt' % len(listed))
+    bad = 0
+    for rel in sorted(listed):
+        f = listed[rel]
+        abs_path = os.path.join(tree, rel)
+        if not os.path.exists(abs_path):
+            bad += 1
+            if bad <= 3:
+                fail('REFUSED', 'release manifest ' + rel, 'listed here and missing from the tree')
+            continue
+        try:
+            buf = read(abs_path)
+        except OSError as e:
+            bad += 1
+            if bad <= 3:
+                fail('REFUSED', 'release manifest ' + rel, 'cannot be read: ' + str(e))
+            continue
+        if sha256(buf) != f['sha256'] or len(buf) != f['bytes']:
+            bad += 1
+            if bad <= 3:
+                fail('REFUSED', 'release manifest ' + rel, 'does not match the bytes in the tree')
+    if not bad:
+        passed('release manifest files', '%d files agree with the tree' % len(listed))
+    else:
+        fail('REFUSED', 'release manifest files', '%d of %d disagree with the tree' % (bad, len(listed)))
+    ns = rm.get('not_signed')
+    for e in (ns if isinstance(ns, list) else []):
+        if isinstance(e, dict) and isinstance(e.get('path'), str) and e['path'] in signed:
+            fail('REFUSED', 'release manifest scope', e['path'] + ' is declared not signed and is inside the signed set')
+    return rm
+
+
 def check_extra(tree, m, allow_extra):
     if allow_extra:
         note('unrecorded files', 'not checked: --allow-extra (a source checkout, not a release)')
@@ -986,6 +1079,7 @@ def main():
     if not m:
         print_report()
         return exit_code()
+    check_release_manifest(opt['tree'], m)
     check_extra(opt['tree'], m, opt.get('allowExtra'))
     s = check_signature(opt['tree'], m)
     if not s:

@@ -22,17 +22,19 @@ jobs:
       - run: node build-esm.js
       - run: npm run build
       - run: node gen-pages.js
-      # Same reason as the reproducibility check: the manifest describes the rebuilt pages,
-      # so it is only meaningful on the rebuild commit or a tag.
+      # These two run on every push, with no condition. They used to run only on a commit whose message
+      # said "Rebuild" or on a tag, which is how v1.29.32 shipped a verify.html that disagreed with the
+      # files beside it: the commit that changed the verification set did not say "Rebuild", so the two
+      # checks that would have caught it were skipped. A generated file is either what the generators
+      # produce from this tree or it is wrong, and that is true of every commit, not of some of them.
       - name: The published hash manifest matches the published files
-        if: contains(github.event.head_commit.message, 'Rebuild') || startsWith(github.ref, 'refs/tags/')
         run: node hash-assets.js --check
-      # Source-only commits land before the rebuild commit, so the generated pages are
-      # legitimately stale there. Run the reproducibility check where it means something:
-      # the rebuild commit itself, or a tag.
       - name: Published pages are reproducible from the generators
-        if: contains(github.event.head_commit.message, 'Rebuild') || startsWith(github.ref, 'refs/tags/')
         run: node check-repro.js
+      # The page and the anchor beside it cannot be inside the signed set (the page prints the manifest
+      # root, the anchor pins the page), so the tree holds them to each other here, on every push.
+      - name: The verify page and the anchor example agree with this tree
+        run: node --test tests/verify-agreement.test.js
       - run: npm run build:wasm
       - run: npm test
       - run: npm run test:py

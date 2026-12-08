@@ -11,12 +11,11 @@
 // Run: node scripts/make-sbom.mjs        (writes tahsin.cdx.json; SBOM_OUT names another path, which
 //                                        the test uses to check the committed file against this script)
 // The output is deterministic for a given tree: the serial number is derived from the components and
-// their hashes, and the timestamp is the commit's date, never the wall clock, so a rebuild on the same
-// commit writes the same bytes.
+// their hashes, and the timestamp is a pinned value in this repository, never the wall clock and never
+// a reading of git history, so any copy of this tree writes the same bytes whether or not it has .git.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import cp from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -106,14 +105,18 @@ const component = c => {
 
 const built = components.map(component);
 
-// The timestamp is the commit's own date, so two builds of one commit write one file. A tree with no
-// history gets no timestamp rather than the wall clock.
-const gitDate = () => {
-  try {
-    const d = cp.execFileSync('git', ['log', '-1', '--format=%cI'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    return /^\d{4}-\d{2}-\d{2}T/.test(d) ? d : null;
-  } catch (e) { return null; }
-};
+// The timestamp is a value in this tree, not a reading of the machine and not a reading of git history.
+// A date taken from `git log -1` records the commit the tree is checked out from, so a bill of
+// materials committed in commit N can only carry N-1's date (the file has to exist before the commit
+// that contains it), and every later commit makes the committed file stale: the generator and the
+// file it wrote can never agree. A copy with no .git is a third answer again, because the same call
+// fails and the field is dropped. So the date is pinned here, and the pinned value is the same epoch
+// packaging/build-deb.sh stamps the package with (SOURCE_DATE_EPOCH), so the bill of materials and the
+// .deb describe one release date. Bumping it is part of cutting a release: it is a source change, so
+// it travels with the bytes it dates and a rebuild reproduces it. A test fails if the two numbers
+// disagree.
+export const SOURCE_DATE_EPOCH = 1796688000; // 2026-12-08T00:00:00Z
+const treeDate = () => new Date(SOURCE_DATE_EPOCH * 1000).toISOString().replace(/\.000Z$/, 'Z');
 
 // The serial number identifies this bill of materials and must change when it changes. Deriving it from
 // the components and their hashes keeps the file reproducible: the same tree writes the same serial.
@@ -128,7 +131,7 @@ const bom = {
   serialNumber: serial(),
   version: 1,
   metadata: {
-    timestamp: gitDate() || undefined,
+    timestamp: treeDate(),
     tools: { components: [{ type: 'application', name: 'make-sbom.mjs', group: 'tahsin' }] },
     component: {
       type: 'application',
@@ -143,7 +146,6 @@ const bom = {
   },
   components: built,
 };
-if (!bom.metadata.timestamp) delete bom.metadata.timestamp;
 
 const OUT = process.env.SBOM_OUT || path.join(ROOT, 'tahsin.cdx.json');
 fs.writeFileSync(OUT, JSON.stringify(bom, null, 2) + '\n');

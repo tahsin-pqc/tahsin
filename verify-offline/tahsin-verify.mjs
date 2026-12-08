@@ -238,6 +238,73 @@ function checkManifest(tree) {
   return m;
 }
 
+// ---- 1b. the release manifest: the tree's own declaration of what a release contains ---------
+// RELEASE-MANIFEST.json is generated before signing and is inside the signed set, so the signature
+// covers its bytes. That is not enough on its own: a manifest can be signed while listing hashes that
+// no longer describe the tree, and then the signature would vouch for a contradiction. This checks the
+// contents against the same tree the signature covers, and refuses a manifest whose scope disagrees
+// with the signed list — a file cannot be declared outside the signed set and be inside it.
+function checkReleaseManifest(tree, m) {
+  const p = join(tree, 'RELEASE-MANIFEST.json');
+  if (!new Set(m.files.map(f => f.path)).has('RELEASE-MANIFEST.json')) {
+    // Releases before v1.29.33 did not carry one, and their signature still covers every file they
+    // published. Refusing here would make a shipped verifier retroactively invalidate every earlier
+    // release, so a signed set without it is a note about what was not checked. A manifest that sits
+    // in the tree unsigned is refused by the unrecorded-files check below, which names the file.
+    return note('release manifest', 'not carried by this release: the signed manifest lists no RELEASE-MANIFEST.json, so it predates that file'), null;
+  }
+  if (!existsSync(p)) {
+    return fail('REFUSED', 'release manifest', 'RELEASE-MANIFEST.json is missing: the release does not declare what it contains'), null;
+  }
+  let rm;
+  try { rm = JSON.parse(readFileSync(p, 'utf8')); }
+  catch (e) { return fail('REFUSED', 'release manifest', 'RELEASE-MANIFEST.json cannot be read as JSON: ' + e.message), null; }
+  if (!rm || typeof rm !== 'object' || Array.isArray(rm)) return fail('REFUSED', 'release manifest', 'it is not a JSON object'), null;
+  if (rm.schema !== 'tahsin-release-manifest-1') return fail('REFUSED', 'release manifest', 'unknown schema ' + JSON.stringify(rm.schema)), null;
+  if (rm.release !== m.release) fail('REFUSED', 'release manifest', `it names ${rm.release}, the signed manifest names ${m.release}`);
+  if (!Array.isArray(rm.files)) return fail('REFUSED', 'release manifest', 'files is not a list'), null;
+  const listed = new Map();
+  for (const f of rm.files) {
+    if (!f || typeof f !== 'object' || typeof f.path !== 'string' || !f.path || !HEX64.test(String(f.sha256)) || !Number.isInteger(f.bytes)) {
+      return fail('REFUSED', 'release manifest', 'an entry is not path, sha256, bytes: ' + JSON.stringify(f).slice(0, 80)), null;
+    }
+    listed.set(f.path, f);
+  }
+  if (listed.size !== rm.files.length) fail('REFUSED', 'release manifest', 'it lists the same path twice');
+  if (rm.count !== rm.files.length) fail('REFUSED', 'release manifest', `count says ${rm.count}, the list holds ${rm.files.length}`);
+  const recomputed = sha256(Buffer.from(canonical(
+    [...listed.values()].map(f => ({ path: f.path, sha256: f.sha256, bytes: f.bytes }))
+      .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))), 'utf8'));
+  if (recomputed !== rm.root) fail('REFUSED', 'release manifest root', `the list hashes to ${recomputed}, the file claims ${rm.root}`);
+  else pass('release manifest root', recomputed);
+  // The set it declares is the signed set minus the two files that cannot list themselves.
+  const self = new Set(['RELEASE-MANIFEST.json', 'SHA256SUMS.txt']);
+  const signed = new Set(m.files.map(f => f.path));
+  const expect = [...signed].filter(x => !self.has(x)).sort();
+  const missing = expect.filter(x => !listed.has(x));
+  const extra = [...listed.keys()].filter(x => !signed.has(x));
+  if (missing.length || extra.length) {
+    fail('REFUSED', 'release manifest set',
+      `it does not list exactly the signed set: ${missing.length} missing (${missing.slice(0, 3).join(', ') || 'none'}), ${extra.length} not in the signed set (${extra.slice(0, 3).join(', ') || 'none'})`);
+  } else pass('release manifest set', listed.size + ' files, the signed set less itself and SHA256SUMS.txt');
+  let bad = 0;
+  for (const [rel, f] of listed) {
+    const abs = join(tree, rel);
+    if (!existsSync(abs)) { bad++; if (bad <= 3) fail('REFUSED', 'release manifest ' + rel, 'listed here and missing from the tree'); continue; }
+    let buf;
+    try { buf = readFileSync(abs); } catch (e) { bad++; if (bad <= 3) fail('REFUSED', 'release manifest ' + rel, 'cannot be read: ' + e.message); continue; }
+    if (sha256(buf) !== f.sha256 || buf.length !== f.bytes) { bad++; if (bad <= 3) fail('REFUSED', 'release manifest ' + rel, 'does not match the bytes in the tree'); }
+  }
+  if (!bad) pass('release manifest files', listed.size + ' files agree with the tree');
+  else fail('REFUSED', 'release manifest files', `${bad} of ${listed.size} disagree with the tree`);
+  for (const e of (Array.isArray(rm.not_signed) ? rm.not_signed : [])) {
+    if (e && typeof e.path === 'string' && signed.has(e.path)) {
+      fail('REFUSED', 'release manifest scope', `${e.path} is declared not signed and is inside the signed set`);
+    }
+  }
+  return rm;
+}
+
 // A file the release carries but the manifest does not list is a refusal: a signed list that leaves
 // files out says nothing about them, so a reader cannot tell an added page from a published one.
 function checkExtra(tree, m, opt) {
@@ -541,6 +608,7 @@ async function main() {
   const ml = await import(pathToFileURL(join(opt.tree, 'vendor/noble/post-quantum/ml-dsa.js')).href);
   const m = checkManifest(opt.tree);
   if (!m) { print(); return exitCode(); }
+  checkReleaseManifest(opt.tree, m);
   checkExtra(opt.tree, m, opt);
   const s = await checkSignature(opt.tree, m, ml);
   if (!s) { print(); return exitCode(); }
