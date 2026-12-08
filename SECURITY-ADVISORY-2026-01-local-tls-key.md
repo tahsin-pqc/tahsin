@@ -1,13 +1,32 @@
-# Security advisory draft: the loopback private key in the v1.29.31 CLI artifacts
+# Security advisory draft: the loopback private key in the CLI artifacts, v1.21.1 through v1.29.31
 
-**Status: DRAFT, prepared for the owner's approval. Not published, not released, not sent to anyone.**
-Prepared 2026-12-07. Nothing in this document has been posted, and no published asset has been withdrawn.
+**Status: DRAFT, corrected 2026-12-08 with the measured affected range.** Prepared 2026-12-07. This is the
+repository's own copy of the facts; the statement that was published is the GitHub security advisory, and
+where the two differ the advisory is authoritative. The copy that shipped inside the v1.29.32 and v1.29.33
+source tarballs is the earlier draft and names v1.29.31 only.
 
 ## Summary
 
-The CLI artifacts of release **v1.29.31** contain an **RSA-2048 private key** and a matching self-signed
-certificate for `CN=localhost`. The key was hard-coded in `cli/lib/hygiene.js`, so every artifact built
-from that file carried it: the single-file CLI, the three platform executables, and the `.deb`.
+The CLI artifacts of releases **v1.21.1 through v1.29.31** contain an **RSA-2048 private key** and a
+matching self-signed certificate for `CN=localhost`. The key was hard-coded in `cli/lib/hygiene.js`, so
+every artifact built from that file carried it: the single-file CLI, the three platform executables, and
+the `.deb`.
+
+## Affected range, measured
+
+The key entered at commit `fb44408` (2026-12-03 18:22:21 +0200). The earliest tag whose history contains
+that commit is **v1.21.1**; v1.21.0 does not contain it, so no release at or before v1.21.0 has the key in
+its tree. The repository publishes 188 releases, and **105 of them fall in the span v1.21.1 through
+v1.29.31; all 105 publish both `pqcheck.js` and a `.deb`**. v1.21.1 is the first release that publishes a
+CLI artifact at all: v1.21.0, v1.20.0, v1.19.0 and v1.10.0 answer 404 for `pqcheck.js`.
+
+Measured with a 32-character slice of the key body on the downloaded `pqcheck.js` of v1.21.1 (796,975
+bytes), v1.22.0 (801,862), v1.24.5 (817,918), v1.29.30 (834,588) and v1.29.31 (834,588): present in every
+one. **The key and the certificate are byte-identical in every release checked.** One key, one
+certificate, one use, unchanged across the span.
+
+Patched in **v1.29.32**; v1.29.33 is current and clean. A CLI built by hand from any tag in the span
+contains the key, whether or not that tag published an artifact.
 
 The key has one job: let the CLI start a TLS server on `127.0.0.1` so it can tell "the target refused
 TLS 1.0" apart from "this Node build cannot speak TLS 1.0". It signs no report, protects no data, and
@@ -45,8 +64,10 @@ are what `openssl req -x509` produces by default with `-days 30`, and the commit
 this Node build can speak that version, so a refusal from a real target is the target's.
 
 The client at the time ran with `rejectUnauthorized: false`, so nothing ever checked the certificate: any
-certificate would have done, and the key's contents never mattered to the code. Nothing else in the tree
-reads it (`grep` for `LOOP_KEY`/`LOOP_CERT` finds only that file), the site bundle `tahsin-1.29.31.mjs`
+certificate would have done, and the key's contents never mattered to the code. Two files in the tree
+name the constants, not one: `cli/lib/hygiene.js`, which creates the server, and `cli/lib/selftest.js`,
+which imports them from it and starts the same loopback server on `127.0.0.1` to self-test the check.
+Neither is on a path that touches a user's target, report or key. The site bundle `tahsin-1.29.31.mjs`
 contains zero occurrences, and `https://tahsin-pqc.github.io/tahsin/cli/lib/hygiene.js` answers 404, so
 the site never served the source.
 
@@ -77,15 +98,16 @@ and why nobody should ever add it to a trust store.
 
 ## What a user should conclude
 
-If you downloaded a CLI artifact of v1.29.31 (`pqcheck.js`, `pqcheck-linux-x64`, `pqcheck-win-x64.exe`,
-`pqcheck-macos-arm64`, or `pqcheck_1.29.31_all.deb`), it contains a private key. That is what a scanner
-reports, and the scanner is correct.
+If you downloaded a CLI artifact of any release from v1.21.1 through v1.29.31 (`pqcheck.js`,
+`pqcheck-linux-x64`, `pqcheck-win-x64.exe`, `pqcheck-macos-arm64`, or that release's `.deb`), it contains
+a private key. That is what a scanner reports, and the scanner is correct.
 
 The key gives no access to your machine, your scans, your reports or any account. It is not a credential
 for any service, it does not sign your reports, and there is nothing for you to rotate or revoke. What you
 should do is what you should always do with a downloaded binary: check its SHA-256 against the release's
-list, and prefer an artifact built from a tree that does not contain the key. A rebuilt set is prepared and
-not released; until it is, the honest statement is that the published artifacts carry it.
+list, and prefer an artifact built from a tree that does not contain the key. Artifacts from v1.29.32 onward are built
+from a tree without the key; the artifacts of the affected releases remain downloadable and still carry
+it.
 
 Do not add the certificate to a trust store, for any reason.
 
@@ -100,8 +122,10 @@ Do not add the certificate to a trust store, for any reason.
 - `scripts/rebuild-cli-artifacts.sh` rebuilds the artifacts that carried the key, checks each one with the
   scanner, and writes a manifest. It refuses to stamp them with the released version, because two
   different files must never carry the same version string.
-- The owner decisions this draft waits on are listed in `REVIEW-SECRETS.md`: withdraw or re-release
-  v1.29.31, rewrite history or leave it, keep or remove the test fixture.
+- The owner decisions this draft waited on are recorded in `REVIEW-SECRETS.md`. Two were taken: the fix
+  shipped in v1.29.32, and the affected artifacts and the git history were left in place, because removing
+  the key from history means rewriting every tag and breaking every recorded hash for a key that protects
+  nothing.
 
 ## Evidence
 
