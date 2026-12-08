@@ -23,6 +23,26 @@ jobs:
       # themselves when it is missing. Installing it here is what makes those three tests run instead
       # of skipping, so a green run means JS/Python signature interop was actually checked.
       - run: 'pip install --require-hashes --only-binary :all: -r .github/requirements/cryptography.txt'
+      - name: Every workflow file parses
+        # A plain scalar that carries " :all: " is a YAML mapping separator, not an argument: the file
+        # stops parsing and every run of that workflow fails with zero jobs. No test in the suite can
+        # see it, because the suite never reads a workflow file. The tool-cache CPython that
+        # actions/setup-python installs has no PyYAML, so the parser is installed from the pinned file
+        # beside the other requirements.
+        run: |
+          python3 -m pip install --require-hashes --only-binary :all: -r .github/requirements/pyyaml.txt
+          python3 - <<'PY'
+          import glob, sys, yaml
+          files = sorted(glob.glob('.github/workflows/*.yml'))
+          for f in files:
+              try:
+                  yaml.safe_load(open(f, encoding='utf-8'))
+              except Exception as e:
+                  print('FAIL', f, '::', str(e).splitlines()[0])
+                  sys.exit(1)
+          print('parsed', len(files), 'workflow files')
+          PY
+
       - name: The runner really has ML-DSA-65
         run: python3 -c "from cryptography.hazmat.primitives.asymmetric import mldsa; import cryptography; print('cryptography', cryptography.__version__, 'MLDSA65PrivateKey', hasattr(mldsa,'MLDSA65PrivateKey'))"
       # The module hash is built first: the pages print it in the footer.
