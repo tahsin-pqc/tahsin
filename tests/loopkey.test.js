@@ -79,10 +79,17 @@ test('openssl accepts the certificate: chain, hostname, IP and dates', (t) => {
   const text = execFileSync('openssl', ['x509', '-in', cert, '-noout', '-text'], { encoding: 'utf8' });
   assert.match(text, /Version: 3 \(0x2\)/);
   assert.match(text, /Signature Algorithm: sha256WithRSAEncryption/);
-  assert.match(text, /Issuer: CN = localhost/);
-  assert.match(text, /Subject: CN = localhost/);
+  // Compare the distinguished-name value, not the spacing openssl happens to print. OpenSSL 3 here
+  // prints "CN = localhost"; the openssl on a GitHub runner prints "CN=localhost". Both are the same
+  // name, and a wrong name still fails.
+  const dn = (label) => {
+    const m = text.match(new RegExp('^\\s*' + label + ':[ \\t]*(.+)$', 'm'));
+    return m ? m[1].trim().replace(/\s*=\s*/g, '=') : '';
+  };
+  assert.equal(dn('Issuer'), 'CN=localhost', 'openssl reads the issuer as something else');
+  assert.equal(dn('Subject'), 'CN=localhost', 'openssl reads the subject as something else');
   assert.match(text, /CA:FALSE/);
-  assert.match(text, /DNS:localhost, IP Address:127\.0\.0\.1/);
+  assert.match(text, /DNS:localhost,\s*IP Address:127\.0\.0\.1/);
   const dates = text.match(/Not Before: (.+)\n\s+Not After : (.+)/);
   assert.ok(dates, text);
   assert.ok(Date.parse(dates[1]) < Date.now() && Date.now() < Date.parse(dates[2]), 'openssl dates do not bracket now');
