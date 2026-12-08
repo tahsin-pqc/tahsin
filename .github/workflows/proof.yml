@@ -29,11 +29,28 @@ jobs:
       # page: line pins the page's bytes: at v1.29.32 the anchor was written before the page was rebuilt
       # and shipped naming a page that no longer existed. The page and the anchor are the two published
       # files that cannot be in the signed set, and the release manifest declares both as such.
-      - name: Rebuild the verify page and the anchor example from what was just signed
+      #
+      # The pqcheck and deep pages print the release name they read from proof/manifest.json, so the first
+      # signature of a new release changes those two signed pages and makes the list signed a minute
+      # earlier stale. v1.29.32 only got past this by accident: an earlier run had signed and pushed, then
+      # failed later, and the second run found nothing left to change. So this step says what the flow
+      # needs: if rebuilding the pages made the signed list stale, rewrite the list and sign again, then
+      # rebuild once more. The second rebuild changes only verify.html (the manifest root it prints), which
+      # is not in the signed set, so the list stays correct. Two log entries for one release, which the
+      # append-only log allows and which is the honest record of two signing acts.
+      - name: Rebuild the pages from what was just signed, and sign again if that changed a signed file
+        env:
+          PROOF_KEY: ${{ secrets.PROOF_KEY }}
         run: |
           node gen-pages.js
+          if ! node hash-assets.js --check; then
+            echo "the pages now print this release, so the list signed a moment ago is stale: rewrite it and sign again"
+            node hash-assets.js
+            node scripts/proof.mjs sign --version "${{ inputs.version }}"
+            node gen-pages.js
+            node hash-assets.js --check
+          fi
           node verify-offline/tahsin-verify.mjs --tree . --make-anchor verify-offline/anchor-example.txt --from-repo tahsin-pqc/tahsin --from-site https://tahsin-pqc.github.io/tahsin/
-          node hash-assets.js --check
       # The bug this guard exists for: the rebuild above used to add new strings to i18n/en.json and
       # i18n/ar.json, both of which are inside the signed set, so the job changed signed files after
       # signing and the next check refused. Only the signature itself, verify.html and the anchor example
