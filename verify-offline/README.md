@@ -100,16 +100,14 @@ than ignored, so a typo cannot silently drop a rule.
     from-site: https://tahsin-pqc.github.io/tahsin/
     payload: <sha256 of the lines above>
 
-`anchor-example.txt` is such a file: the anchor made from release v1.29.31's tree. Its `version:`,
-`release:`, `root:`, `commit:`, `seq:`, `entry:` and `key:` lines are that release's, and its `page:`
-line is that tree's `verify.html`, so run against that release it checks that release's bytes. Its
-`core:` line is the verification set used to make it, which is the set shipped in this release:
-v1.29.31 shipped no verifier at all, so no core can describe that release, and any anchor made today
-carries this release's set. It is not an anchor for this tree and does not claim to be one: its root is
-v1.29.31's and this tree's manifest is staged for v1.29.32, so run against this tree the core check
-passes and the signature-target check refuses it, because the signature here still covers the root the
-example pins. An
-anchor for this release can only be made after this release is signed. Make your own with
+`anchor-example.txt` is such a file: the anchor made from this signed tree, release v1.29.32. Its
+`version:`, `release:`, `root:`, `commit:`, `seq:`, `entry:` and `key:` lines are this release's, its
+`page:` line pins this tree's `verify.html`, and run against this release it checks that release's
+bytes, page included. Its root is
+`ab2337929f6c00bb4cc4fca3eec7127512e1a02d8576e6e06f875e02ed9aca83` and its `page:` line is
+`190fdb796afaad9956da70f9c275128b69ecbdf2d10f783d1b1f3304cdeba425`. Its `core:` line is the
+verification set shipped beside it in this directory, and that set includes this README, so the core is
+whatever the verifier prints for this tree rather than a number written here. Make your own with
 `--make-anchor` (it prints the `core:` and `key:` values it wrote):
 
     node tahsin-verify.mjs --tree <release> --make-anchor my-anchor.txt --from-repo <owner/repo> --from-site <url>
