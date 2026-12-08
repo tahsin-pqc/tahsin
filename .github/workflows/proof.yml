@@ -44,17 +44,21 @@ jobs:
         run: |
           set -e
           node gen-pages.js
-          # Compare every file the list just signed against the tree. Nothing moved: one entry, stop here.
+          # Compare every signed file with the list that was just signed. Nothing moved: one entry.
           if node hash-assets.js --check; then
             echo "one signing entry: the pages did not change under the signature"
           else
-            echo "a signed page moved when the pages were rebuilt, so the list signed a moment ago is stale"
-            echo "rewriting the list, signing again, and rebuilding the page that is outside the signed set"
+            echo "a signed file moved when the pages were rebuilt, so the list signed a moment ago is stale"
+            echo "rewriting the release manifest and the list, signing again, then rebuilding the page outside the signed set"
+            # The release manifest lists the bytes of every published file, so the pages that just changed
+            # are stale in it too. It is rewritten before the second signature, never after.
+            node scripts/make-release-manifest.mjs
             node hash-assets.js
             node scripts/proof.mjs sign --version "${{ inputs.version }}"
+            # Only verify.html can differ now: the pages already name this release, and verify.html prints
+            # the manifest root, which is outside the signed set.
             node gen-pages.js
-            # The release name in the pages has not changed since the first rebuild, so this second pass
-            # can only differ in verify.html, which prints the manifest root and is outside the signed set.
+            node scripts/make-release-manifest.mjs --check
             if ! node hash-assets.js --check; then
               echo "a signed file still disagrees with the list after the second signature: refusing to publish this tree"
               git status --porcelain
@@ -64,26 +68,35 @@ jobs:
           fi
           node scripts/proof.mjs verify
           node verify-offline/tahsin-verify.mjs --tree . --make-anchor verify-offline/anchor-example.txt --from-repo tahsin-pqc/tahsin --from-site https://tahsin-pqc.github.io/tahsin/
+          git status --porcelain | sort > "$RUNNER_TEMP/after-sign.txt"
+          echo "recorded the tree as it stands at the last signature"
       # The bug this guard exists for: the rebuild above used to add new strings to i18n/en.json and
       # i18n/ar.json, both of which are inside the signed set, so the job changed signed files after
       # signing and the next check refused. Only the signature itself, verify.html and the anchor example
       # (the two files that cannot be inside the manifest) may change after a sign.
-      - name: Fail if signing changed a published file
+      # The guard has to compare the tree with itself as it stood at the last signature, not with the
+      # commit. Rebuilding the pages after a sign legitimately changes signed files (the pqcheck and deep
+      # pages print the release, and the generators add the language keys they use), and the second
+      # signature covers them. What must never happen is a file changing after that last signature, so
+      # the state is recorded there and compared here.
+      - name: Fail if anything changed after the last signature
         run: |
-          if git status --porcelain | grep -vE '^( M|M |MM|\?\?) (proof/|verify\.html$|verify-offline/anchor-example\.txt$)' | grep -q .; then
-            echo "a published file changed after it was signed:"
-            git status --porcelain | grep -vE '^( M|M |MM|\?\?) (proof/|verify\.html$|verify-offline/anchor-example\.txt$)'
+          git status --porcelain | sort > "$RUNNER_TEMP/now.txt"
+          if ! diff -u "$RUNNER_TEMP/after-sign.txt" "$RUNNER_TEMP/now.txt"; then
+            echo "a file changed after the last signature"
             exit 1
           fi
-          echo "no signed file changed after signing: only proof/, verify.html and the anchor example did"
+          echo "nothing changed after the last signature; the list, the tree and the signature agree"
 
       - name: Verify what was signed
         run: node scripts/proof.mjs verify
-      - name: Commit the proof
+      - name: Commit the proof and the pages it covers
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add proof verify.html verify-offline/anchor-example.txt
+          # Everything the run touched: the proof itself, the page it prints, the anchor that pins the page,
+          # and the pages the generators rebuilt so that they name this release.
+          git add -A
           git diff --cached --quiet || git commit -m "Sign the published pages with ML-DSA-65 (proof manifest, signature, key, log)"
           git push
       # The reader's check, in the workflow rather than only in a habit: ask the served site, not the
