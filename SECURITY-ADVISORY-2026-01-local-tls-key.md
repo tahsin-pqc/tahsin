@@ -1,8 +1,9 @@
 # Security advisory draft: the loopback private key in the CLI artifacts, v1.21.1 through v1.29.31
 
 **Status: DRAFT, corrected 2026-12-08 with the measured affected range.** Prepared 2026-12-07. This is the
-repository's own copy of the facts; the statement that was published is the GitHub security advisory, and
-where the two differ the advisory is authoritative. The copy that shipped inside the v1.29.32 and v1.29.33
+repository's own copy of the facts. The published advisory is GHSA-5qfq-96qp-h265
+(https://github.com/tahsin-pqc/tahsin/security/advisories/GHSA-5qfq-96qp-h265), and it is the authoritative
+statement of the range: where the two differ, the advisory wins. The copy that shipped inside the v1.29.32 and v1.29.33
 source tarballs is the earlier draft and names v1.29.31 only.
 
 ## Summary
@@ -16,8 +17,8 @@ the `.deb`.
 
 The key entered at commit `fb44408` (2026-12-03 18:22:21 +0200). The earliest tag whose history contains
 that commit is **v1.21.1**; v1.21.0 does not contain it, so no release at or before v1.21.0 has the key in
-its tree. The repository publishes 188 releases, and **105 of them fall in the span v1.21.1 through
-v1.29.31; all 105 publish both `pqcheck.js` and a `.deb`**. v1.21.1 is the first release that publishes a
+its tree. **105 releases fall in the span v1.21.1 through v1.29.31, and all 105 publish both
+`pqcheck.js` and a `.deb`**. v1.21.1 is the first release that publishes a
 CLI artifact at all: v1.21.0, v1.20.0, v1.19.0 and v1.10.0 answer 404 for `pqcheck.js`.
 
 Measured with a 32-character slice of the key body on the downloaded `pqcheck.js` of v1.21.1 (796,975
@@ -25,7 +26,7 @@ bytes), v1.22.0 (801,862), v1.24.5 (817,918), v1.29.30 (834,588) and v1.29.31 (8
 one. **The key and the certificate are byte-identical in every release checked.** One key, one
 certificate, one use, unchanged across the span.
 
-Patched in **v1.29.32**; v1.29.33 is current and clean. A CLI built by hand from any tag in the span
+Patched in **v1.29.32**; v1.29.33 and every release after it are clean. A CLI built by hand from any tag in the span
 contains the key, whether or not that tag published an artifact.
 
 The key has one job: let the CLI start a TLS server on `127.0.0.1` so it can tell "the target refused
