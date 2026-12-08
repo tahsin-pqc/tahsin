@@ -3,7 +3,7 @@
   "release": "v1.29.34",
   "algorithm": "SHA-256",
   "count": 234,
-  "root": "be8df2fbd78689d153706888ecd6ab6f9b61e1d3230510fdf8a0c6cee1701b02",
+  "root": "f0d1185da0acda24175389a486aae34a6749f5143bcf2a52f22790834a48fe01",
   "files": [
     {
       "path": "404.html",
@@ -212,13 +212,13 @@
     },
     {
       "path": "i18n/ar.json",
-      "sha256": "b1440e2619fd2324c1df781cd86aba48cd5d0c41bbd2662e37798e901c1f7bdd",
-      "bytes": 348785
+      "sha256": "6ac14a5bf0c0e7cb2e406bbcf981e55f73874d6075e2d8408dd561ad3627fe6f",
+      "bytes": 348741
     },
     {
       "path": "i18n/en.json",
-      "sha256": "c8831f4361e96ff04b4e98d93e71b54454bd53d066559695c3d77fe5ef50822f",
-      "bytes": 272255
+      "sha256": "6fbad5829fb1b9042d248dc2b7fe44f9471334fc6cbd672b73db6bdb46f41a77",
+      "bytes": 272201
     },
     {
       "path": "i18n/languages.json",
@@ -347,8 +347,8 @@
     },
     {
       "path": "security.html",
-      "sha256": "96533e05c5738c962ea902c7af5540fece593a8b88a3c5b15358299d17248716",
-      "bytes": 40800
+      "sha256": "beb1ba8bcca85437542f2f7fc1fb247f0dc180ce559c7b3c8de94ac6f6e8ffad",
+      "bytes": 40758
     },
     {
       "path": "services.html",
