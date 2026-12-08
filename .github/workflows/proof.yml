@@ -29,11 +29,33 @@ jobs:
       - name: Generate the pages for the release being signed
         run: |
           set -e
-          node gen-pages.js --release "${{ inputs.version }}"
-          # RELEASE-MANIFEST.json lists the bytes of every published file and SHA256SUMS.txt lists that
-          # manifest, so they are written in this order, before anything is signed.
+          # The pages print two counts that this run rewrites: one read from SHA256SUMS.txt and one from
+          # proof/manifest.json. Generating the pages first and the counts after leaves the signed pages
+          # carrying the previous numbers, and the rebuild after the signature then rewrites them, which
+          # is a signed file moving after it was signed. So the counts are written first and the pages
+          # are generated from them, and the whole trio is run until the tree stops moving.
+          trio() {
+            node scripts/make-release-manifest.mjs
+            node hash-assets.js
+            node gen-pages.js --release "${{ inputs.version }}"
+          }
+          trio
+          trio
           node scripts/make-release-manifest.mjs
           node hash-assets.js
+          # The counts this build actually saw, so a failure below says which number moved.
+          echo "sums files: $(grep -vc '^#' SHA256SUMS.txt) manifest count: $(node -p "require('./proof/manifest.json').count") release: ${{ inputs.version }}"
+          # The fixed point is asserted, not assumed: one more generation from the final counts must
+          # change nothing, because a tree that still moves cannot be signed and then left alone.
+          git status --porcelain | sort > "$RUNNER_TEMP/before-fixed-point.txt"
+          node gen-pages.js --release "${{ inputs.version }}"
+          git status --porcelain | sort > "$RUNNER_TEMP/after-fixed-point.txt"
+          if ! diff -u "$RUNNER_TEMP/before-fixed-point.txt" "$RUNNER_TEMP/after-fixed-point.txt"; then
+            echo "::error title=tree-not-a-fixed-point::generating the pages from the final counts still changes the tree, so a signature over it would go stale"
+            exit 1
+          fi
+          # RELEASE-MANIFEST.json lists the bytes of every published file and SHA256SUMS.txt lists that
+          # manifest, so they are written in this order, before anything is signed.
           node hash-assets.js --check
           node scripts/make-release-manifest.mjs --check
       - name: Sign the published files, the last writer of the signed set
