@@ -69,6 +69,12 @@ jobs:
         run: |
           set -e
           node gen-pages.js
+          # If a signed file still moves after the signature, print which bytes moved instead of leaving
+          # the next reader to infer them from the failure message.
+          echo "--- what the rebuild touched ---"
+          git status --porcelain
+          echo "--- the manifest sentence the page carries ---"
+          grep -o '<!--manifest-facts-->.*<!--/manifest-facts-->' security.html || true
           node scripts/make-release-manifest.mjs --check
           if ! node hash-assets.js --check; then
             echo "::error title=signed-file-moved::a file in the signed set changed after the signature; this tree cannot be published"

@@ -11,22 +11,18 @@ const gen = read('gen-pages.js');
 const en = JSON.parse(read('i18n/en.json')).strings || JSON.parse(read('i18n/en.json'));
 const release = JSON.parse(read('proof/manifest.json')).release.replace(/^v/, '');
 
-test('the count sentence the generator emits is in the generated page and the language layer', () => {
-  // The numbers are read from the files that hold them: a release that adds one file must not need this
-  // test edited, and a page that quotes the old number must fail here.
-  const sumsN = fs.readFileSync(path.join(ROOT, 'SHA256SUMS.txt'), 'utf8').split('\n').filter(l => l.trim() && !l.startsWith('#')).length;
-  const man = JSON.parse(read('proof/manifest.json'));
-  const manN = man.count;
-  // Before a re-signing the manifest is the previous release's, so it lists one file fewer than this
-  // tree's sums. Once it names this version, the only file it adds is the sums list itself.
-  if (man.release === 'v' + JSON.parse(read('package.json')).version) {
-    assert.equal(manN, sumsN + 1, 'the signed manifest should list the sums list itself and nothing else more');
-  }
-  const sentence = 'lists the ' + sumsN + ' signed site files; the manifest lists ' + manN + ' because it also lists';
-  assert.ok(gen.includes("' + SUMS_COUNT + ' signed site files"), 'gen-pages.js no longer emits the count sentence');
-  assert.ok(JSON.stringify(en).includes(sentence), 'the count sentence is not in i18n/en.json, so the page lost it');
-  assert.ok(read('pqcheck.html').includes('يسرد ' + sumsN + ' ملفًا من ملفات الموقع الموقّعة'),
-    'pqcheck.html lost the Arabic count sentence: a hand edit was reverted by a regeneration');
+test('the sentence about the signed set is the one the generator emits, and it quotes no number', () => {
+  // It used to print two counts, one read from SHA256SUMS.txt and one from proof/manifest.json. Signing
+  // rewrites the manifest, so a page that quotes its count changes after it was signed: the signing job
+  // found exactly that, twice. The sentence now states what is durably true of the set and quotes no
+  // number a signature can move, and this test fails if a count comes back or a hand edit is reverted.
+  const ar = '\u064a\u0633\u0631\u062f \u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0645\u0648\u0642\u0639 \u0627\u0644\u0645\u0648\u0642\u0651\u0639\u0629\u060c \u0648\u0643\u0644 \u0645\u0644\u0641 \u0645\u0646\u0634\u0648\u0631 \u0645\u062f\u0631\u062c \u0641\u064a\u0647 \u0628\u0628\u0635\u0645\u062a\u0647';
+  assert.ok(gen.includes(ar), 'gen-pages.js no longer emits the sentence about the signed set');
+  assert.ok(!/SUMS_COUNT|MAN_COUNT/.test(gen), 'gen-pages.js reads a count back into a signed page');
+  assert.ok(JSON.stringify(en).includes('every published file appears in it with its digest'),
+    'the sentence is not in i18n/en.json, so the page lost it');
+  assert.ok(read('pqcheck.html').includes(ar),
+    'pqcheck.html lost the sentence about the signed set: a hand edit was reverted by a regeneration');
 });
 
 test('the release sentence names the signed release, and the pages are generated for it', () => {
