@@ -1,8 +1,8 @@
 {
   "schema": "tahsin-proof-1",
   "release": "v1.29.32",
-  "commit": "",
-  "built_at": "2026-12-07T23:40:00.000Z",
+  "commit": "0c96307cbd5675f3a41a00a246cb1a55db18f8a0",
+  "built_at": "2026-12-08T01:58:56.780Z",
   "algorithm": "ML-DSA-65",
   "count": 232,
   "files": [
@@ -13,12 +13,12 @@
     },
     {
       "path": "SHA256SUMS-cli.txt",
-      "sha256": "c98a767dd561bbc302aeb6862c174cf227f2f84ad27552c542a99c9ee2ba4a01",
-      "bytes": 406
+      "sha256": "95d6ad38a3167a7aefecbd87b777ab35408cc2c8de93f39e3354570cdc2ff454",
+      "bytes": 578
     },
     {
       "path": "SHA256SUMS.txt",
-      "sha256": "722b529bb4a484a7eca487fb02ffeb0a1ab84fdded41deb6db9ee602dea71f6f",
+      "sha256": "932ce067d2ca8ba55f55624b15d42f344e97f5d986bea8b95cdd1d60cf9cd625",
       "bytes": 19768
     },
     {
@@ -98,8 +98,8 @@
     },
     {
       "path": "deep.html",
-      "sha256": "8912fb78ee8a977563bcb00af2922c7189e756d0985bb8521a3ca2d30a6df35b",
-      "bytes": 64084
+      "sha256": "26df548a8f2353ecf8a8731c261919c4490a05dc9bacffb5ba709647b63b3fb5",
+      "bytes": 64036
     },
     {
       "path": "design.css",
@@ -218,13 +218,13 @@
     },
     {
       "path": "i18n/ar.json",
-      "sha256": "c216f4a1cb4a8697fd4d18c272fc54ec298d32c431d3b962987bb69c4bc4b92c",
-      "bytes": 349326
+      "sha256": "4ccf191455c4efe9829cfed52a29b968a1473f9462cf3ab45fad86c0bbb67421",
+      "bytes": 348609
     },
     {
       "path": "i18n/en.json",
-      "sha256": "b0af4315c6b0e5bd4f3d56e4b8e917f711da11f23213d4afd7d758c9fde79a6c",
-      "bytes": 272687
+      "sha256": "d78caa175285ffa061f599239042636d3d61de3be9dcd8424d8c121c32633f42",
+      "bytes": 272124
     },
     {
       "path": "i18n/languages.json",
@@ -278,8 +278,8 @@
     },
     {
       "path": "pqcheck.html",
-      "sha256": "5e090cb9c2e0416ef9f413e62ae117a1edf3c69b0b5c31a30a92be215c1e21a3",
-      "bytes": 44731
+      "sha256": "ffba8035352f9c149326507ee9e0a43101a69ee63baa219f134f1547f99398b6",
+      "bytes": 44521
     },
     {
       "path": "presenter.html",
@@ -348,8 +348,8 @@
     },
     {
       "path": "security.html",
-      "sha256": "942cb83839cadaa5d5777a00f1a98e8d00af9704777096f4801625a96a68025c",
-      "bytes": 40855
+      "sha256": "0f67ee02ac142a999ee4c0d594b6dea39004125694d1986af282e1b5bcf2beb2",
+      "bytes": 40743
     },
     {
       "path": "services.html",
@@ -1167,5 +1167,5 @@
       "bytes": 113463
     }
   ],
-  "root": "fe8dcf154cfa344c765de801ce9e0e2a06e9927d260cc99f918a49c1a793254d"
+  "root": "ab2337929f6c00bb4cc4fca3eec7127512e1a02d8576e6e06f875e02ed9aca83"
 }
