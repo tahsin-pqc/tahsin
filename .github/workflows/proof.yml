@@ -21,6 +21,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with: { node-version: 20 }
+      # The bundle is built in the step after the signature, never here: it embeds a copy of every
+      # published file, so one built before the signature carries the previous manifest and the tag's own
+      # tests fail on it (v1.29.34 shipped exactly that). It is outside SHA256SUMS.txt by construction,
+      # because it carries that file, so rebuilding it after the signature moves nothing that was signed.
       # The signature has to be the last word over the signed set. The pages that print a release name
       # read it from proof/manifest.json, which this run rewrites, so they are generated for the release
       # being signed before anything is signed: a page cannot move under the signature because it already
@@ -69,6 +73,9 @@ jobs:
         run: |
           set -e
           node gen-pages.js
+          # Every published file, in one file, including the manifest and the proof this run just wrote.
+          # Built here and not before the signature: the copy it embeds has to be the signed one.
+          node scripts/make-bundle.mjs
           # If a signed file still moves after the signature, print which bytes moved instead of leaving
           # the next reader to infer them from the failure message.
           echo "--- what the rebuild touched ---"
@@ -82,6 +89,9 @@ jobs:
             exit 1
           fi
           node scripts/proof.mjs verify
+          # The bundle is outside the signed set, so hash-assets cannot speak for it; this is the check
+          # that it holds the signed manifest and not the one from before the signature.
+          node scripts/make-bundle.mjs --check
           node verify-offline/tahsin-verify.mjs --tree . --make-anchor verify-offline/anchor-example.txt --from-repo tahsin-pqc/tahsin --from-site https://tahsin-pqc.github.io/tahsin/
           git status --porcelain | sort > "$RUNNER_TEMP/after-sign.txt"
           echo "one signing entry, and nothing in the signed set moved after it"
