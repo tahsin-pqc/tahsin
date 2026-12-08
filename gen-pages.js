@@ -700,13 +700,12 @@ function stampManifestFacts() {
   // verify-page.js computes it from these same bytes and this page reads it, so the sentence here and
   // the sentences on /verify cannot disagree. Before the re-signing it is false, after it is true, and
   // no page edit sits between.
-  const signedNow = VERIFYPAGE.signedNow;
-  const ar = signedNow
-    ? n + " ملفًا في مجموعة الإصدار، موقّعة على هذا البيان، ولكل ملف منها بصمة SHA-256. " + (listed ? "هذه الصفحة واحدة من الملفات المدرجة." : "هذه الصفحة ليست من الملفات المدرجة في هذا الإصدار.")
-    : n + " ملفًا في مجموعة الإصدار، وهي غير موقّعة بعد: الشجرة مهيّأة للإصدار v" + RELEASE + " والبيان لا يحمل توقيعًا، فلا ملف فيه موقّع. آخر إصدار موقّع هو v" + PUBLISHED + ". " + (listed ? "هذه الصفحة واحدة من الملفات المدرجة." : "هذه الصفحة ليست من الملفات المدرجة في هذا الإصدار.");
-  const en = signedNow
-    ? n + " files in the release set, signed over this manifest, each with a SHA-256 digest. " + (listed ? "This page is one of the listed files." : "This page is not one of the listed files in this release.")
-    : n + " files in the release set, not signed yet: this tree is staged for v" + RELEASE + " and the manifest carries no signature, so no file in it is signed. The last signed release is v" + PUBLISHED + ". " + (listed ? "This page is one of the listed files." : "This page is not one of the listed files in this release.");
+  // The sentence states what the manifest holds and never whether this tree is signed: signing changes
+  // that fact, and this page is inside SHA256SUMS.txt, so a sentence that reported it would leave the
+  // sums describing bytes that no longer exist. The signing state lives on /verify, which is outside
+  // the list by construction.
+  const ar = n + " ملفًا في مجموعة الإصدار. بصمة SHA-256 لكل ملف منشور مدرجة في <code dir=\"ltr\">SHA256SUMS.txt</code>. " + (listed ? "هذه الصفحة واحدة من الملفات المدرجة." : "هذه الصفحة ليست من الملفات المدرجة في هذا الإصدار.");
+  const en = n + " files in the release set. Every published file's SHA-256 digest is listed in <code dir=\"ltr\">SHA256SUMS.txt</code>. " + (listed ? "This page is one of the listed files." : "This page is not one of the listed files in this release.");
   const html = fs.readFileSync(file, "utf8");
   const lib = require("./i18n-lib");
   const key = lib.addPair(ar, en);

@@ -16,12 +16,16 @@ test('the verify page states the size of the set it actually checks, signed or n
   const page = read('verify.html');
   // The count is data, not part of a translated sentence (b77a002): the label is a key, the number sits in its own element.
   assert.ok(page.includes('<b dir="ltr">' + manifest.files.length + '</b>'), 'the verify page does not show the manifest size (' + manifest.files.length + ') as data');
-  // The label follows the same signedNow boolean the page uses: an unsigned tree is a release set with
-  // nothing signed yet, and calling it a signed set is the defect this release exists to end.
-  const enLabel = signedNow ? 'files in the signed set' : 'files in the release set, not signed yet';
-  const arLabel = signedNow ? 'عدد الملفات في المجموعة الموقّعة' : 'عدد الملفات في مجموعة الإصدار، وهي غير موقّعة بعد';
+  // The label is the same in both signing states: signing changes none of the files this page counts,
+  // and a label that changed with it would put a new string in the language files, which are inside
+  // SHA256SUMS.txt, every time the tree was signed. The state is stated on the line below the count.
+  const enLabel = 'files in the release set';
+  const arLabel = 'عدد الملفات في مجموعة الإصدار';
   assert.ok(pageText('verify.html').includes(enLabel), 'the English label for the file count is missing: ' + enLabel);
   assert.ok(page.includes(arLabel), 'the Arabic label for the file count is missing: ' + arLabel);
+  // Calling an unsigned tree a signed set is the defect this release exists to end, so the page may
+  // only use that phrase once the signature names this manifest's root.
+  assert.ok(signedNow || !pageText('verify.html').includes('files in the signed set'), 'an unsigned tree is called a signed set');
   assert.equal(manifest.count, manifest.files.length, 'the manifest count field disagrees with its own file list');
 });
 
