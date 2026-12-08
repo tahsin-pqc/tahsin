@@ -47,11 +47,11 @@ Any Unix with Node 18+ (no root needed, installs to ~/.local; verifies a SHA-256
 ```
 curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.33/install.sh | sh
 ```
-Windows (PowerShell): a standalone executable from the Releases page, built by GitHub Actions on a free runner. macOS (Apple Silicon): a native arm64 executable, built and smoke-tested on a GitHub Apple Silicon runner and not run on a real Mac; the Node route above is the same program.
+Windows (PowerShell): a standalone executable from the Releases page, built by GitHub Actions on a free runner. macOS: not in v1.29.34. The current macOS build is the v1.29.33 arm64 executable, built and smoke-tested on a GitHub Apple Silicon runner and not run on a real Mac; the Node route above is the same program.
 ```
 irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.33/install.ps1 | iex
 ```
-**The Windows executable is not code-signed.** Code-signing certificates cost money and this project is free. Windows SmartScreen may warn. The installer scripts check the file against the release checksum list before keeping it. The Windows executable passed its smoke test on a GitHub runner only; we have not run it on a real Windows PC. The macOS executable passed its smoke test on an Apple Silicon runner only: nobody has run it on a real Mac, and it is neither code-signed nor notarised, so Gatekeeper will warn.
+**The Windows executable is not code-signed.** Code-signing certificates cost money and this project is free. Windows SmartScreen may warn. The installer scripts check the file against the release checksum list before keeping it. The Windows executable passed its smoke test on a GitHub runner only; we have not run it on a real Windows PC. v1.29.34 carries no macOS executable. The last macOS build is the v1.29.33 one: smoke-tested on an Apple Silicon runner only, never run on a real Mac, neither code-signed nor notarised, so Gatekeeper will warn, and the security advisory does not affect it.
 
 ## External tools and their licences
 

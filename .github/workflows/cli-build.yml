@@ -256,16 +256,26 @@ jobs:
       # The macOS arm64 executable is built by macos-executable.yml, in its own run, because that runner
       # pool fails for reasons outside this repository. It is downloaded from the run this dispatch names,
       # never rebuilt here: the list this job writes has to describe bytes that already exist.
-      - name: the macOS executable, from the run that built it
+      #
+      # It is optional, and its absence is announced rather than silent. v1.29.34 ships Linux and Windows
+      # only: the owner dropped macOS from that release on 2026-12-08 after the Apple Silicon pool refused
+      # fifteen dispatches in one day. Passing macos_run_id puts the platform back; leaving it empty makes
+      # this job describe two platform sets, and it says so in the step summary instead of leaving a
+      # message behind that claims it refuses anything but three.
+      - name: the macOS executable, when this release carries one
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MACOS_RUN: ${{ inputs.macos_run_id }}
         run: |
           set -eu
-          [ -n "${MACOS_RUN:-}" ] || { echo "::error title=no-macos-run::dispatch this workflow with macos_run_id set to a green macos-executable run: a release carries all four platform sets, and this job will not write a list that describes three"; exit 1; }
-          mkdir -p artifacts/macos
-          gh run download "$MACOS_RUN" -n pqcheck-macos-arm64 -D artifacts/macos
-          ls -l artifacts/macos
+          if [ -n "${MACOS_RUN:-}" ]; then
+            mkdir -p artifacts/macos
+            gh run download "$MACOS_RUN" -n pqcheck-macos-arm64 -D artifacts/macos
+            ls -l artifacts/macos
+            echo "macOS: included, from run $MACOS_RUN" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "macOS: not in this release (no macos_run_id). The checksum list will describe Linux and Windows only, and the release notes must say so." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: collect the bytes, and the list that describes them
         run: |
           set -eux
@@ -274,6 +284,8 @@ jobs:
           cp packaging/install.sh packaging/install.ps1 rel/
           (cd rel && sha256sum * > SHA256SUMS-cli.txt && cat SHA256SUMS-cli.txt)
       - name: the list describes these bytes, and names this version's package
+        env:
+          MACOS_RUN: ${{ inputs.macos_run_id }}
         run: |
           set -eu
           cd rel
@@ -283,13 +295,28 @@ jobs:
           [ "$V" = "$P" ] || { echo "::error title=version-mismatch::cli/VERSION is $V but package.json is $P"; exit 1; }
           test -f "pqcheck_${V}_all.deb" || { echo "::error title=wrong-package::the build produced no pqcheck_${V}_all.deb"; ls -l; exit 1; }
           grep -q "  pqcheck_${V}_all.deb$" SHA256SUMS-cli.txt || { echo "::error title=wrong-package::the list does not name pqcheck_${V}_all.deb"; exit 1; }
+          # The platform sets this release carries: Linux and Windows always, macOS only when a run was
+          # named. A file that should be here and is not fails the job now, not at the release.
+          for f in pqcheck-linux-x64 pqcheck-win-x64.exe pqcheck.js "pqcheck_${V}_all.deb" install.sh install.ps1; do
+            [ -f "$f" ] || { echo "::error title=missing-asset::$f is not in the prepared set"; ls -l; exit 1; }
+          done
+          if [ -n "${MACOS_RUN:-}" ]; then
+            [ -f pqcheck-macos-arm64 ] || { echo "::error title=missing-macos::macos_run_id was given but pqcheck-macos-arm64 is not in the set"; exit 1; }
+            echo "platform sets: linux-x64, win-x64, macos-arm64"
+          else
+            if [ -f pqcheck-macos-arm64 ]; then echo "::error title=unexpected-macos::pqcheck-macos-arm64 is in the set but no macos_run_id was given, so the list would name a file this release did not decide to carry"; exit 1; fi
+            echo "platform sets: linux-x64, win-x64 (macOS is not in this release)"
+          fi
           ls -l
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: cli-release-bytes, path: 'rel/*' }
       - name: what to commit before signing
+        env:
+          MACOS_RUN: ${{ inputs.macos_run_id }}
         run: |
           { echo '### CLI bytes prepared for release'; echo '```'; cat rel/SHA256SUMS-cli.txt; echo '```';
             echo "run id: ${{ github.run_id }}";
+            if [ -n "${MACOS_RUN:-}" ]; then echo 'Platforms: Linux, Windows, macOS (arm64).'; else echo 'Platforms: Linux and Windows. macOS is not in this release.'; fi;
             echo 'Commit the list above as SHA256SUMS-cli.txt and the run id in cli/release-build.json, then sign that commit.'; } >> "$GITHUB_STEP_SUMMARY"
 
   release:

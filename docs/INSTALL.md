@@ -67,7 +67,7 @@ does not match, treat the download as compromised and report it.
 | Kali / Debian / Ubuntu | `sudo apt install ./pqcheck_1.29.33_all.deb` (the package the published release carries) | Built and tested in a Kali container in CI; not yet installed by a person on a real Kali machine. This tree builds its own package locally: `sh packaging/build-deb.sh` writes `dist/pqcheck_1.29.34_all.deb`, which has no release page yet. |
 | Any Unix with Node | `curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.33/install.sh \| sh` | Installs under `~/.local` (or a prefix you choose) and checks SHA-256 before keeping the file. |
 | Windows 10/11 | `irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.33/install.ps1 \| iex`, or `node pqcheck.js selftest` with the script from the release | Smoke-tested on a GitHub runner; **not run by a person on a real Windows PC**. The executable is **not code-signed**; SmartScreen will warn. |
-| macOS | No native binary. Use the Node script: `node pqcheck.js selftest`. | Not run on a Mac at all. |
+| macOS | **No macOS file in v1.29.34.** Use the v1.29.33 build (`pqcheck-macos-arm64`, from that release page) or the Node script: `node pqcheck.js selftest`. | The v1.29.33 build was smoke-tested on an Apple Silicon runner only and has not been run on a real Mac. macOS is out of v1.29.34 because the Apple Silicon runner pool gave no machine in 15 attempts on 2026-12-08. The security advisory does not affect it. |
 | Termux (Android) | `pkg install nodejs`, then `PQCHECK_FILE=pqcheck.js sh install.sh` | Installer branch tested against a fake prefix; no real device. |
 
 `cli/INSTALL.md` has the per-system detail, including what the `.deb` depends on and what happens

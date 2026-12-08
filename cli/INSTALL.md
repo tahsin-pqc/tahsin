@@ -19,7 +19,7 @@ pqcheck selftest
 | Linux, Node script (`pqcheck.js`) | built and smoke-tested by the release workflow on a Linux runner; the run id is in the release notes, not in this tree |
 | Kali `.deb` | CI installs it in a Kali container and imports real nmap, sslyze, testssl and tshark output (same run, green). **Not yet installed by a person on a real Kali machine.** |
 | Windows `.exe` | built and smoke-tested by CI on a Windows runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Windows machine. Not code-signed.** |
-| macOS (arm64) | built and smoke-tested by CI on an Apple Silicon runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Mac, not code-signed and not notarised.** The Node script route below is the same program. |
+| macOS (arm64) | **Not in v1.29.34.** The current macOS build is the v1.29.33 one, built and smoke-tested by CI on an Apple Silicon runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Mac, not code-signed and not notarised**, and the security advisory does not affect it. The Node script route below is the same program. |
 | Termux (Android) | installer tested with a fake prefix only. **No real device.** |
 
 The Node route works on Linux, Windows and macOS with Node 18 or newer (Node 24 or newer also tests hybrid key exchange with its own OpenSSL).
@@ -57,7 +57,7 @@ No .deb? `sh install.sh` (from the same Releases page) installs the Node script 
 
 ## macOS
 
-There is a native arm64 executable, built and smoke-tested on a GitHub Apple Silicon runner and never run on a real Mac. It is unsigned and not notarised, so Gatekeeper will warn; compare its SHA-256 with the `pqcheck-macos-arm64` line in `SHA256SUMS-cli.txt` before you keep it. The Node script is the same program:
+v1.29.34 carries no macOS file. The last macOS build is the v1.29.33 `pqcheck-macos-arm64`, built and smoke-tested on a GitHub Apple Silicon runner and never run on a real Mac; the security advisory does not affect it. It is unsigned and not notarised, so Gatekeeper will warn; compare its SHA-256 with the `pqcheck-macos-arm64` line in the v1.29.33 `SHA256SUMS-cli.txt` before you keep it. The Node script is the same program:
 
 1. `brew install node` (free) or nodejs.org.
 2. Download `pqcheck.js` and `SHA256SUMS-cli.txt` from the release page, check it: `shasum -a 256 pqcheck.js` against the line for pqcheck.js.
