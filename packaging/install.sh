@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs the pqcheck command-line tool. Needs Node.js 18 or newer. Does not need root: without root it installs under ~/.local.
-#   curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.32/install.sh | sh
-# Options (environment): PQCHECK_VERSION=1.29.32  PREFIX=/usr/local  PQCHECK_FILE=/path/to/pqcheck.js (offline install from a file you already hold)
+#   curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.34/install.sh | sh
+# Options (environment): PQCHECK_VERSION=1.29.34  PREFIX=/usr/local  PQCHECK_FILE=/path/to/pqcheck.js (offline install from a file you already hold)
 # Remove it again: sh install.sh --uninstall   (through curl: curl -fsSL .../install.sh | sh -s -- --uninstall)
 # It removes only files this script wrote, and leaves any other file where it is, naming it in the output.
 set -eu
@@ -54,7 +54,7 @@ else
   command -v curl >/dev/null 2>&1 || die "curl is required to download (or set PQCHECK_FILE to a pqcheck.js you already have)"
   # The version is baked in, never "latest": between the signing push and the release publish, latest still names the
   # previous release, and a reader following the site's one-liner would install that build with a passing checksum.
-  V="${PQCHECK_VERSION:-1.29.32}"; BASE="https://github.com/$REPO/releases/download/v$V"
+  V="${PQCHECK_VERSION:-1.29.34}"; BASE="https://github.com/$REPO/releases/download/v$V"
   curl -fsSL "$BASE/pqcheck.js" -o "$TMP/pqcheck.js" || die "download failed from $BASE"
   curl -fsSL "$BASE/SHA256SUMS-cli.txt" -o "$TMP/SUMS" || die "could not download SHA256SUMS-cli.txt"
   WANT="$(grep ' pqcheck.js$' "$TMP/SUMS" | cut -d' ' -f1)"; [ -n "$WANT" ] || die "pqcheck.js is not listed in SHA256SUMS-cli.txt"

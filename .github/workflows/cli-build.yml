@@ -206,24 +206,93 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: 'pqcheck-${{ matrix.name }}', path: 'dist/pqcheck-${{ matrix.name }}${{ matrix.exe }}' }
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [unit, kali-deb, kali-clean, executables]
+  prepare:
+    # Builds the exact bytes a release will carry, and the checksum list that describes them, without
+    # publishing anything: no tag, no signature, no release. Run it by hand for the version being
+    # prepared. Its run id is committed in cli/release-build.json, and the release job attaches these
+    # bytes instead of building again, because the list has to be inside the signed tree and a build
+    # that happens at release time is a build nobody could sign in advance.
+    #
+    # The only difference between the tree these bytes are built from and the tree that gets signed is
+    # the checksum list itself, which is not an input to any of the builds.
+    if: github.event_name == 'workflow_dispatch'
+    needs: [unit, kali-deb, executables]
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: '22' }
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with: { path: artifacts }
-      - name: collect and hash
+      - name: collect the bytes, and the list that describes them
         run: |
           set -eux
           mkdir -p rel; find artifacts -type f \( -name 'pqcheck-*' -o -name '*.deb' \) ! -name 'pqcheck-scope.json' ! -name 'pqcheck-report*.json' -exec cp {} rel/ \;
           node cli/build.js; cp dist/pqcheck.js rel/pqcheck.js
           cp packaging/install.sh packaging/install.ps1 rel/
           (cd rel && sha256sum * > SHA256SUMS-cli.txt && cat SHA256SUMS-cli.txt)
-      # The release is created as a DRAFT: the assets land on it, the checks below and the owner's
+      - name: the list describes these bytes, and names this version's package
+        run: |
+          set -eu
+          cd rel
+          sha256sum -c SHA256SUMS-cli.txt
+          V="$(cat ../cli/VERSION)"
+          test -f "pqcheck_${V}_all.deb" || { echo "::error title=wrong-package::the build produced no pqcheck_${V}_all.deb"; ls -l; exit 1; }
+          grep -q "  pqcheck_${V}_all.deb$" SHA256SUMS-cli.txt || { echo "::error title=wrong-package::the list does not name pqcheck_${V}_all.deb"; exit 1; }
+          ls -l
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: cli-release-bytes, path: 'rel/*' }
+      - name: what to commit before signing
+        run: |
+          { echo '### CLI bytes prepared for release'; echo '```'; cat rel/SHA256SUMS-cli.txt; echo '```';
+            echo "run id: ${{ github.run_id }}";
+            echo 'Commit the list above as SHA256SUMS-cli.txt and the run id in cli/release-build.json, then sign that commit.'; } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    # Attaches the bytes the prepare run built. It does not build anything: the committed
+    # SHA256SUMS-cli.txt in the tagged tree is the authority, every attached file is checked against
+    # it, and a digest that disagrees fails this run instead of publishing a file the list describes
+    # wrongly. This is the defect v1.29.33 shipped: the site's signed list named the previous
+    # release's artifacts because the list was written by a build that ran after the signing.
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: which prepared build this release carries
+        run: |
+          set -eu
+          f=cli/release-build.json
+          [ -f "$f" ] || { echo "::error title=no-prepared-build::$f is missing: this tag has no prepared build, so there are no bytes its checksum list could describe"; exit 1; }
+          node -e '
+            const j = require("./cli/release-build.json"), fs = require("fs");
+            const v = fs.readFileSync("cli/VERSION", "utf8").trim();
+            if (!/^\d+$/.test(String(j.run_id))) { console.error("cli/release-build.json has no run_id"); process.exit(1); }
+            if (j.version !== v) { console.error("cli/release-build.json says " + j.version + ", cli/VERSION says " + v); process.exit(1); }
+            console.log("prepared build: run " + j.run_id + " for " + j.version);
+          '
+          node -p 'require("./cli/release-build.json").run_id' >> "$GITHUB_ENV"
+      - name: fetch the prepared bytes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ env.RUN_ID }}
+        run: |
+          set -eux
+          mkdir -p rel
+          gh run download "$RUN_ID" -n cli-release-bytes -D rel
+          ls -l rel
+      - name: the attached bytes are the bytes the committed list describes
+        run: |
+          set -eu
+          cp SHA256SUMS-cli.txt rel/SHA256SUMS-cli.txt
+          cd rel
+          sha256sum -c SHA256SUMS-cli.txt
+          # nothing missing, nothing extra: the list and the directory hold the same names
+          diff -u <(sed 's/^[0-9a-f]\{64\}  //' SHA256SUMS-cli.txt | sort) <(ls -1 | grep -v '^SHA256SUMS-cli.txt$' | sort)
+          echo "the release carries exactly the bytes SHA256SUMS-cli.txt in this tag describes"
+      # The release is created as a DRAFT: the assets land on it, the checks above and the owner's
       # checks run against them, and a person publishes it. A release that is public before its
       # assets are checked is published before anyone knows whether the two lists agree.
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2

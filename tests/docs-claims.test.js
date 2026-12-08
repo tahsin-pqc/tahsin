@@ -25,6 +25,24 @@ test('the signed release names a version, and the install docs use that package 
   }
 });
 
+// v1.29.33 shipped a signed SHA256SUMS-cli.txt that named the previous release's .deb, because the list
+// was written by a build that ran after the signing and could only describe the build before it. The
+// release job now attaches the bytes the list describes and refuses a digest that disagrees. This is the
+// check that catches the other half: a list that names a package this tree does not build.
+test('the committed CLI checksum list names the package this tree builds', () => {
+  const lines = read('SHA256SUMS-cli.txt').trim().split('\n');
+  assert.ok(lines.length >= 6, 'the list should name every CLI artifact, found ' + lines.length);
+  for (const line of lines) {
+    assert.match(line, /^[0-9a-f]{64}  [A-Za-z0-9._-]+$/, 'not a sha256sum line: ' + line);
+  }
+  const names = lines.map(l => l.slice(66));
+  const debs = names.filter(n => n.endsWith('.deb'));
+  assert.equal(debs.length, 1, 'exactly one .deb belongs in the list: ' + debs.join(', '));
+  assert.equal(debs[0], 'pqcheck_' + treeVersion + '_all.deb',
+    'the list names ' + debs[0] + ' but this tree builds pqcheck_' + treeVersion + '_all.deb: ' +
+    'regenerate it from the release build of this version');
+});
+
 test('VERIFY.md leaves the mismatch count to the tool instead of typing one', () => {
   const doc = read('docs/VERIFY.md');
   assert.ok(!/\b\d+ mismatched\b/.test(doc),

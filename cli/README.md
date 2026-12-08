@@ -38,18 +38,18 @@ Per-system steps, what has and has not been run on a real machine, and the `pqch
 
 Kali / Debian (package built in CI in a Kali container):
 ```
-sudo apt install ./pqcheck_1.29.33_all.deb     # this release's package (not published yet); needs nodejs >= 18; recommends nmap tshark sslyze testssl.sh
+sudo apt install ./pqcheck_1.29.34_all.deb     # this release's package (not published yet); needs nodejs >= 18; recommends nmap tshark sslyze testssl.sh
 pqcheck-verify-install                        # runs every command once; every command is also pqcheck-NAME
 ```
-That package is built by `sh packaging/build-deb.sh` as `dist/pqcheck_1.29.33_all.deb`; it is not published yet, and its `pqcheck version` reports 1.29.33.
+That package is built by `sh packaging/build-deb.sh` as `dist/pqcheck_1.29.34_all.deb`; it is not published yet, and its `pqcheck version` reports 1.29.34.
 
 Any Unix with Node 18+ (no root needed, installs to ~/.local; verifies a SHA-256 before installing):
 ```
-curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.33/install.sh | sh
+curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.34/install.sh | sh
 ```
 Windows (PowerShell): a standalone executable from the Releases page, built by GitHub Actions on a free runner. macOS (Apple Silicon): a native arm64 executable, built and smoke-tested on a GitHub Apple Silicon runner and not run on a real Mac; the Node route above is the same program.
 ```
-irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.33/install.ps1 | iex
+irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.34/install.ps1 | iex
 ```
 **The Windows executable is not code-signed.** Code-signing certificates cost money and this project is free. Windows SmartScreen may warn. The installer scripts check the file against the release checksum list before keeping it. The Windows executable passed its smoke test on a GitHub runner only; we have not run it on a real Windows PC. The macOS executable passed its smoke test on an Apple Silicon runner only: nobody has run it on a real Mac, and it is neither code-signed nor notarised, so Gatekeeper will warn.
 

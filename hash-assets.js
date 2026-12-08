@@ -14,6 +14,18 @@ const version = require('./package.json').version;
 // The ?v=<hash> cache-buster and any fragment are not part of the file a browser requests.
 const local = ref => String(ref).split('?')[0].split('#')[0];
 
+// Every page hands a social card to chat apps and search engines as an absolute URL on this site's own
+// origin, and the filter at the end of publishedFiles drops absolute URLs because they are not files
+// this repository serves. That was true of every one of them except og.png: it is a file in this tree
+// that the site serves, that 46 pages point at, and that nothing in the signed set covered, so a
+// swapped card would have changed what every share of this site looks like without failing any check.
+// Mapping our own origin back to the repository path keeps it inside the set.
+const SITE_ORIGIN = 'https://tahsin-pqc.github.io/tahsin/';
+const toLocal = ref => {
+  const r = local(ref).trim();
+  return r.startsWith(SITE_ORIGIN) ? r.slice(SITE_ORIGIN.length) : r;
+};
+
 // Files that only JavaScript loads at runtime. A file named in a fetch(), an import() or a new Worker()
 // appears in no tag, so the collector below cannot see it, and inferring it from the code would be a
 // guess: the code can build a path at runtime. So the ones this repository publishes are declared here
@@ -122,6 +134,9 @@ function publishedFiles() {
     // not name is a file the signature does not cover. Absolute URLs (canonical, og:image) are
     // dropped by the filter below, since they are not files this repository serves.
     for (const m of html.matchAll(/<link\b[^>]*\bhref="([^"]+)"[^>]*>/gi)) refs.add(local(m[1]));
+    // The social card, in either attribute order: a page that names one is served with it.
+    for (const m of html.matchAll(/<meta\b[^>]*\b(?:property|name)="(?:og:image|twitter:image)"[^>]*\bcontent="([^"]+)"/gi)) refs.add(toLocal(m[1]));
+    for (const m of html.matchAll(/<meta\b[^>]*\bcontent="([^"]+)"[^>]*\b(?:property|name)="(?:og:image|twitter:image)"/gi)) refs.add(toLocal(m[1]));
   }
   // The proof files are not here, and must not be: signing rewrites them, so a manifest that listed
   // them would be stale the moment it was signed and the signing job could never pass its own check.
@@ -156,7 +171,9 @@ function publishedFiles() {
     for (const m of text.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)) add(m[1]);
     for (const m of text.matchAll(/@import\s+(?:url\()?['"]?([^'")\s;]+)/gi)) add(m[1]);
   }
-  return [...new Set([...pages, ...refs, ...fixed, ...RUNTIME_LOADED.map(e => e[0]), ...vendorFiles()])]
+  // Deduplicate after mapping, not before: a canonical URL and the page it names are two entries that
+  // become one path, and a Set built before the map would keep both and list the page twice.
+  return [...new Set([...pages, ...refs, ...fixed, ...RUNTIME_LOADED.map(e => e[0]), ...vendorFiles()].map(toLocal))]
     .filter(f => f && f !== 'verify.html' && !/^(https?:)?\/\//i.test(f) && fs.existsSync(f))
     .sort();
 }
