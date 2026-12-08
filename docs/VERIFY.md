@@ -29,15 +29,28 @@ and whatever files you give it. That limit is printed on the page.
 
 `verify-offline/tahsin-verify.mjs` does the same work with no network and no packages outside Node.
 
-**It is not in any published release yet.** The newest release, v1.29.31, was cut before the
-verifier existed, so its download page, its source archive and its tag carry no `verify-offline/`.
-There is nothing to download from a release page. The verifier reaches you two ways today: from this
-repository (a clone of `main`), or as the five files listed on the `/verify` page
-(`tahsin-verify.mjs`, `DEPS.tsv`, `README.md`, `anchor-example.txt` and `tahsin-verify.py`), each with
-its published SHA-256 and size, which you can compare before you run them.
+**It is in every release since v1.29.32.** v1.29.31 was the last release cut before the verifier
+existed, so that tag, its source archive and its download page carry no `verify-offline/`. Releases from
+v1.29.32 on ship the verifier twice: as release assets (`tahsin-verify.mjs`, `tahsin-verify.py`,
+`DEPS.tsv`, `README.md`, `anchor-example.txt`, each with its published SHA-256 and size), and inside the
+release archive `tahsin-<version>.tar.gz` under `verify-offline/`.
 
-What you can check today is therefore the **v1.29.31 source tree**, not a downloaded release
-archive. It works and it ends GREEN, because that tag's published files are the ones the signature
+Run against a release archive. Tested 2026-12-08 on v1.29.32, which ends GREEN with exit 0:
+
+```
+mkdir tahsin-1.29.32
+curl -L -o r.tgz https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.32/tahsin-1.29.32.tar.gz
+tar xzf r.tgz -C tahsin-1.29.32
+cd tahsin-1.29.32
+node verify-offline/tahsin-verify.mjs --tree . --anchor verify-offline/anchor-example.txt
+# VERDICT GREEN, exit 0
+```
+
+No `--allow-extra` is needed there: a release archive's file set is the published one. The flag is for a
+source checkout, which carries files the manifest never lists, and that is the case below.
+
+A source checkout is the other way to run it, and it is the only way that existed before v1.29.32. The
+v1.29.31 tag predates the verifier, so its published files are the ones the signature
 covers:
 
 ```

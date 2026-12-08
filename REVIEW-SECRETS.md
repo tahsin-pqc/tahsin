@@ -1,8 +1,14 @@
 # Secrets review: the loopback key
 
+**Status: closed.** The finding is published as [GHSA-5qfq-96qp-h265](https://github.com/tahsin-pqc/tahsin/security/advisories/GHSA-5qfq-96qp-h265),
+the fix shipped in v1.29.32, and v1.29.33 is the current release. Two things remain open by decision and
+are named under "What is left for the owner": the key in the git history, and the test fixture.
+
 This file records what was found about key material in this repository and in the published
-release, what changed, and what is still exposed. Every sentence here was measured; the command that
-produced each number is named so a reader can repeat it.
+releases, what changed, and what is still exposed. Every sentence here was measured; the command that
+produced each number is named so a reader can repeat it. Corrected 2026-12-08: the earlier version of
+this file still described the state before the fix shipped, and said the CLI request paths ran with
+verification off when the code beside it had already closed them.
 
 ## What the key was
 
@@ -43,12 +49,14 @@ word too: the key was private. Both the key and that sentence are gone from the 
    (2026-12-03 18:22:21 +0200) and stayed until this change. The blob that holds it is
    `dae83239e5c6d56c340e962a5e631988707d93fc`.
    `git log --all -S MIIEuwIBADAN -- cli/lib/hygiene.js` still finds that commit, and
-   `git tag --contains fb44408` lists 106 of the repository's 187 tags. Removing the key from the
-   current tree does not remove it from history; only a history rewrite would, and that has not
-   been done.
-2. **The published release v1.29.31.** Every CLI artifact of the latest release contains it. Measured
-   on 2026-12-07 by downloading each asset from
-   `https://github.com/tahsin-pqc/tahsin/releases/latest/download/…` and searching for the key body:
+   `git tag --contains fb44408` lists 102 of the repository's 189 tags (measured 2026-12-08). Removing
+   the key from the current tree does not remove it from history; only a history rewrite would, and that
+   has not been done.
+2. **The published releases v1.21.1 through v1.29.31.** Every CLI artifact of every release in that span
+   contains it: 105 releases, and all 105 publish both `pqcheck.js` and a `.deb`. v1.29.31 was the last
+   one cut from the tree that carried the key; the span starts at v1.21.1, the first release that
+   publishes a CLI artifact at all. Measured on 2026-12-07 for v1.29.31 by downloading each asset and
+   searching for the key body:
 
    | asset | bytes | contains the key |
    | --- | --- | --- |
@@ -62,8 +70,9 @@ word too: the key was private. Both the key and that sentence are gone from the 
    (`dpkg-deb -x`) and searching the extracted tree finds it in `usr/lib/pqcheck/pqcheck.js`, the same
    single-file build as the `pqcheck.js` asset.
 3. **The repository's own test fixture.** `cli/test/fixtures/test-key.pem` holds the same key
-   material and stays there by the owner's decision. It is outside the product path, no build reads
-   it, and `tests/build-secrets.test.js` fails if its bytes ever reach a build.
+   material. Keeping it is the owner's decision and it is still open, not settled: removing it means
+   regenerating the fixtures that read it, which has not been done. It is outside the product path, no
+   build reads it, and `tests/build-secrets.test.js` fails if its bytes ever reach a build.
 
 Not exposed: the site bundle `tahsin-1.29.31.mjs` (0 occurrences), and
 `https://tahsin-pqc.github.io/tahsin/cli/lib/hygiene.js` answers 404. The site never served the
@@ -79,21 +88,28 @@ source file.
 - The probe client now verifies the peer: it pins the certificate this process just made
   (`ca: <that certificate>`, `rejectUnauthorized: true`), so a server presenting any other
   certificate is refused. Before this change the client ran with `rejectUnauthorized: false`.
-- Four requests in `cli/` still turn verification off, on purpose, and each says so in a
-  `tls-noverify:` comment: the declared-host GETs (`look.js`, `web.js`, `hygiene.js` HSTS) and the
-  raw TLS probe (`probe.js`). They inspect a host the operator declared, and a chain that does not
-  validate is one of the findings those checks report. `tests/loopkey.test.js` fails if any other
-  place in `cli/` turns verification off without that comment.
+- Every request that reads a response verifies the peer. `cli/lib/look.js:161`, `cli/lib/hygiene.js:77`,
+  `cli/lib/hygiene.js:101` and `cli/lib/web.js:44` all set `rejectUnauthorized: true`, and a host behind
+  a private CA is trusted by naming that CA with `--ca FILE`, never by switching verification off.
+- Three files still turn it off, on purpose, and each says why in a `tls-noverify:` comment: the raw TLS
+  handshake probe `cli/lib/probe.js:21-26`, `worker/handshake.js` and `worker/vercel/api/handshake.js`.
+  All three make one handshake and read no response, and for the probe a chain that does not validate is
+  itself one of the findings it reports. `tests/tls-noverify.test.js` holds that line: the allowlist of
+  three, and the list of files that read a response (`web.js`, `look.js`, `hygiene.js`,
+  `worker/vercel/api/headers.js`) which may never turn it off. `tests/loopkey.test.js` fails if any other
+  place turns verification off without the comment above it.
 - `tests/build-secrets.test.js` builds the single-file CLI in a temporary tree and fails if the build
   carries a private key in any form (PEM, PKCS#8, PKCS#1, SEC1, OpenSSH, or a bare base64 body), if
   the fixture's key material appears in it, or if two builds of the same tree differ.
 
 ## What is left for the owner
 
-- **Re-release the CLI artifacts.** The key in the published binaries is harmless in itself, but the
-  artifacts still contain a private key, and any scanner will flag them. A new release built from this
-  tree does not contain it. Whether to cut that release, and whether to withdraw v1.29.31, is the
-  owner's decision.
+- **Re-release the CLI artifacts. Done.** v1.29.32 was cut from the fixed tree and shipped on
+  2026-12-08, and v1.29.33 followed. Measured on 2026-12-08 on the published assets of both: `pqcheck.js`
+  849,018 bytes with no key, `pqcheck-linux-x64` 125,766,848 bytes with no key (SHA-256 `3cc29a0a…` in
+  v1.29.32, `c5c83f0a…` in v1.29.33), and both `.deb` payloads unpacked and scanned clean. The Windows and
+  macOS binaries of both releases were downloaded and scanned the same day: no key. Withdrawing v1.29.31
+  was decided against; the advisory records why, and the artifacts stay downloadable with the key in them.
 - **History.** The key stays in the public history unless the history is rewritten and force-pushed.
   That was deliberately not done: it breaks every clone, every tag and every recorded hash for a key
   that protects nothing. If the owner wants it gone, it is a separate, deliberate operation.
@@ -117,8 +133,9 @@ source file.
   every rule fires on a real sample of its own form, and fails if an allowlisted hit stops existing. Two
   hits are allowlisted with their reason: the fixture above, and two fake tokens plus one public example
   JWT in the tests that feed the product's own secret detector.
-- `SECURITY-ADVISORY-2026-01-local-tls-key.md` is a draft advisory, prepared and unpublished, stating what
-  the key is, what it is not, what it can do, and what a user should conclude.
+- `SECURITY-ADVISORY-2026-01-local-tls-key.md` states what the key is, what it is not, what it can do, and
+  what a user should conclude. It is published as GHSA-5qfq-96qp-h265. The copy inside the v1.29.32 and
+  v1.29.33 source tarballs is the earlier draft that names v1.29.31 only; the advisory is authoritative.
 - `scripts/rebuild-cli-artifacts.sh` rebuilds the artifacts that carried the key, checks each with the
   scanner, and refuses to stamp them with the released version string.
 
