@@ -58,8 +58,12 @@ test('no page prints a release number from an older series', () => {
     // actually download today, which is the last signed release (signed). Any other older number is a
     // stale pointer, which is what this test exists to catch.
     const signed = (read("proof/message.txt").match(/1\.2\d\.\d+/) || [])[0];
+    // The third number a page may print is the last macOS build, which the install document names and
+    // which stays on its own release when a release ships without macOS. It is read from that document
+    // rather than typed here, so the exception is the release's own statement of what it ships.
+    const mac = (read("cli/INSTALL.md").match(/last macOS build is the v(\d+\.\d+\.\d+)/) || [])[1];
     const older = [...new Set(read(page).match(/1\.2\d\.\d+/g) || [])]
-      .filter(v => v !== pkgVersion && v !== release && v !== signed);
+      .filter(v => v !== pkgVersion && v !== release && v !== signed && v !== mac);
     assert.deepStrictEqual(older, [], page + ' still prints an older release number: ' + older.join(', '));
   }
 });
