@@ -699,27 +699,21 @@ fs.writeFileSync('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
   MAP.map(f => '  <url><loc>' + (SITE || 'https://tahsin-pqc.github.io/tahsin/') + f + '</loc></url>').join('\n') +
   '\n</urlset>\n');
 console.log('generated sitemap.xml (' + MAP.length + ' urls)');
-// security.html is hand-written except for the sentence about the signed set. The count and whether
-// this page is in the set are facts about proof/manifest.json, so they are read from it here instead of
-// being typed: before a re-signing the sentence says 221 and "not listed", after it says the new count
-// and "one of the listed files", with no edit to the page. The bundle's own file count is a different
-// number and is named as the bundle's wherever it appears.
+// security.html is hand-written except for the sentence about the signed set. That sentence used to be
+// written from proof/manifest.json, and because signing rewrites that manifest the sentence moved after
+// the page was signed. It now states what is durably true of the set and is generated here so a hand
+// edit to the page is still discarded rather than shipped.
 function stampManifestFacts() {
   const file = "security.html";
   if (!fs.existsSync(file)) return;
-  const man = JSON.parse(fs.readFileSync("proof/manifest.json", "utf8"));
-  const n = man.files.length;
-  const listed = man.files.some(x => x.path === file);
-  // Signed or not is a fact about proof/, not about the manifest version, and it has one definition:
-  // verify-page.js computes it from these same bytes and this page reads it, so the sentence here and
-  // the sentences on /verify cannot disagree. Before the re-signing it is false, after it is true, and
-  // no page edit sits between.
-  // The sentence states what the manifest holds and never whether this tree is signed: signing changes
-  // that fact, and this page is inside SHA256SUMS.txt, so a sentence that reported it would leave the
-  // sums describing bytes that no longer exist. The signing state lives on /verify, which is outside
-  // the list by construction.
-  const ar = n + " ملفًا في مجموعة الإصدار. بصمة SHA-256 لكل ملف منشور مدرجة في <code dir=\"ltr\">SHA256SUMS.txt</code>. " + (listed ? "هذه الصفحة واحدة من الملفات المدرجة." : "هذه الصفحة ليست من الملفات المدرجة في هذا الإصدار.");
-  const en = n + " files in the release set. Every published file's SHA-256 digest is listed in <code dir=\"ltr\">SHA256SUMS.txt</code>. " + (listed ? "This page is one of the listed files." : "This page is not one of the listed files in this release.");
+  // Nothing here is read from proof/manifest.json. Signing rewrites that file, and this page is inside
+  // the signed set, so a sentence that quotes it changes after the signature and the next check refuses
+  // the tree. The signing job proved it three times: the sentence printed 234 files before the signature
+  // and 236 after, because the manifest the signer writes is built from SHA256SUMS.txt plus that list
+  // itself while the committed one is the previous release's. The sentence now states what is durably
+  // true of the set and quotes no number and no flag a signature can move.
+  const ar = "\u0643\u0644 \u0645\u0644\u0641 \u0645\u0646\u0634\u0648\u0631 \u0641\u064a \u0647\u0630\u0647 \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629 \u0645\u062f\u0631\u062c \u0628\u0628\u0635\u0645\u062a\u0647 \u0641\u064a <code dir=\"ltr\">SHA256SUMS.txt</code>\u060c \u0648\u0628\u064a\u0627\u0646 \u0627\u0644\u0625\u0635\u062f\u0627\u0631 <code dir=\"ltr\">proof/manifest.json</code> \u064a\u0633\u062c\u0644 \u0627\u0644\u0628\u0635\u0645\u0629 \u0646\u0641\u0633\u0647\u0627 \u0644\u0643\u0644 \u0645\u0644\u0641\u060c \u0648\u0627\u0644\u062a\u0648\u0642\u064a\u0639 \u064a\u063a\u0637\u064a \u0627\u0644\u0628\u064a\u0627\u0646 \u0648\u0642\u0627\u0626\u0645\u062a\u0647.";
+  const en = "Every published file in this set is listed with its digest in <code dir=\"ltr\">SHA256SUMS.txt</code>, and the release manifest at <code dir=\"ltr\">proof/manifest.json</code> records the same digest for each one; the signature covers the manifest and the list.";
   const html = fs.readFileSync(file, "utf8");
   const lib = require("./i18n-lib");
   const key = lib.addPair(ar, en);

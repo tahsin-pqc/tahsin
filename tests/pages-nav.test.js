@@ -104,14 +104,13 @@ test('contact.html states the Cairo offsets the time zone database gives, winter
   assert.ok(page.includes('UTC+2') && page.includes('UTC+3'), 'the page states one offset only, so it is wrong for part of the year');
 });
 
-// The sentence on security.html about the signed set is a fact about proof/manifest.json: how many
-// files it lists and whether this page is one of them. Typed by hand it said 230 files and "one of
-// the listed files" while the manifest listed 221 and did not list the page. gen-pages.js now writes
-// it from the manifest, so the check is that the page still agrees with the manifest it ships beside.
-test('security.html states the signed manifest\'s own file count and listing', () => {
-  const man = JSON.parse(read('proof/manifest.json'));
-  const n = man.files.length;
-  const listed = man.files.some(f => f.path === 'security.html');
+// The sentence on security.html about the signed set used to be written from proof/manifest.json: how
+// many files it lists and whether this page is one of them. Signing rewrites that manifest, so the
+// sentence changed after the page was signed and the signing job refused the tree - three times, the
+// last one with the bytes in the log: 234 files before the signature, 236 after. The sentence now
+// states what is durably true of the set and quotes nothing a signature can move, and this test fails
+// if a count or a listed flag comes back into it.
+test('security.html states what is durably true of the signed set, and quotes no count', () => {
   const m = /<!--manifest-facts-->([\s\S]*?)<!--\/manifest-facts-->/.exec(read('security.html'));
   assert.ok(m, 'security.html has no manifest-facts region for the signed-set sentence');
   // The sentence goes through the language layer, so the page carries the Arabic inline and names a
@@ -121,13 +120,12 @@ test('security.html states the signed manifest\'s own file count and listing', (
   const ar = arM[2];
   const en = JSON.parse(read('i18n/en.json')).strings[arM[1]];
   assert.ok(en, 'i18n/en.json has no English for the manifest-facts key ' + arM[1]);
-  assert.ok(ar.startsWith(n + ' ملفًا في مجموعة الإصدار'), 'the Arabic sentence does not state the manifest count ' + n + ': ' + ar.slice(0, 40));
-  assert.ok(en.startsWith(n + ' files in the release set'), 'the English sentence does not state the manifest count ' + n + ': ' + en.slice(0, 40));
-  const claim = listed ? 'one of the listed files' : 'not one of the listed files';
-  assert.ok(en.includes(claim), 'the English sentence disagrees with the manifest about whether this page is listed');
-  assert.ok(ar.includes(listed ? 'واحدة من الملفات المدرجة' : 'ليست من الملفات المدرجة'), 'the Arabic sentence disagrees with the manifest about whether this page is listed');
-  // Both wordings must come from the generator, so a re-signing flips them with no edit to the page.
+  assert.ok(!/^\d+/.test(ar) && !/^\d+/.test(en), 'the sentence opens with a count again: ' + ar.slice(0, 20));
+  assert.ok(!/\d+\s*(ملفًا|files)/.test(ar + ' ' + en), 'the sentence quotes a file count a signature can move');
+  assert.ok(ar.includes('مدرج ببصمته'), 'the Arabic sentence no longer states the durable fact');
+  assert.ok(en.includes('records the same digest for each one'), 'the English sentence no longer states the durable fact');
   const gen = read('gen-pages.js');
-  assert.ok(gen.includes("واحدة من الملفات المدرجة") && gen.includes("one of the listed files"), 'gen-pages.js no longer carries the listed wording');
-  assert.ok(gen.includes("ليست من الملفات المدرجة في هذا الإصدار") && gen.includes("not one of the listed files in this release"), 'gen-pages.js no longer carries the not-listed wording');
+  assert.ok(!/man\.files\.length|man\.files\.some/.test(gen),
+    'gen-pages.js reads the manifest count or its listing into a signed page again');
 });
+
