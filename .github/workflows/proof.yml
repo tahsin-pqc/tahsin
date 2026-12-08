@@ -38,18 +38,31 @@ jobs:
       # rebuild once more. The second rebuild changes only verify.html (the manifest root it prints), which
       # is not in the signed set, so the list stays correct. Two log entries for one release, which the
       # append-only log allows and which is the honest record of two signing acts.
-      - name: Rebuild the pages from what was just signed, and sign again if that changed a signed file
+      - name: Rebuild the pages from what was just signed, and sign again only if a signed file moved
         env:
           PROOF_KEY: ${{ secrets.PROOF_KEY }}
         run: |
+          set -e
           node gen-pages.js
-          if ! node hash-assets.js --check; then
-            echo "the pages now print this release, so the list signed a moment ago is stale: rewrite it and sign again"
+          # Compare every file the list just signed against the tree. Nothing moved: one entry, stop here.
+          if node hash-assets.js --check; then
+            echo "one signing entry: the pages did not change under the signature"
+          else
+            echo "a signed page moved when the pages were rebuilt, so the list signed a moment ago is stale"
+            echo "rewriting the list, signing again, and rebuilding the page that is outside the signed set"
             node hash-assets.js
             node scripts/proof.mjs sign --version "${{ inputs.version }}"
             node gen-pages.js
-            node hash-assets.js --check
+            # The release name in the pages has not changed since the first rebuild, so this second pass
+            # can only differ in verify.html, which prints the manifest root and is outside the signed set.
+            if ! node hash-assets.js --check; then
+              echo "a signed file still disagrees with the list after the second signature: refusing to publish this tree"
+              git status --porcelain
+              exit 1
+            fi
+            echo "two signing entries: the second one is over the tree this run will publish"
           fi
+          node scripts/proof.mjs verify
           node verify-offline/tahsin-verify.mjs --tree . --make-anchor verify-offline/anchor-example.txt --from-repo tahsin-pqc/tahsin --from-site https://tahsin-pqc.github.io/tahsin/
       # The bug this guard exists for: the rebuild above used to add new strings to i18n/en.json and
       # i18n/ar.json, both of which are inside the signed set, so the job changed signed files after
