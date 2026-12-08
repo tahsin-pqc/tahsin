@@ -1,6 +1,7 @@
-# Security advisory draft: the loopback private key in the CLI artifacts, v1.21.1 through v1.29.31
+# Security advisory: the loopback private key in the CLI artifacts, v1.21.1 through v1.29.31
 
-**Status: DRAFT, corrected 2026-12-08 with the measured affected range.** Prepared 2026-12-07. This is the
+**Status: corrected 2026-12-08 with the measured affected range; published as GHSA-5qfq-96qp-h265.**
+Prepared 2026-12-07. This is the
 repository's own copy of the facts. The published advisory is GHSA-5qfq-96qp-h265
 (https://github.com/tahsin-pqc/tahsin/security/advisories/GHSA-5qfq-96qp-h265), and it is the authoritative
 statement of the range: where the two differ, the advisory wins. The copy that shipped inside the v1.29.32 and v1.29.33
@@ -123,7 +124,7 @@ Do not add the certificate to a trust store, for any reason.
 - `scripts/rebuild-cli-artifacts.sh` rebuilds the artifacts that carried the key, checks each one with the
   scanner, and writes a manifest. It refuses to stamp them with the released version, because two
   different files must never carry the same version string.
-- The owner decisions this draft waited on are recorded in `REVIEW-SECRETS.md`. Two were taken: the fix
+- The owner decisions this document waited on are recorded in `REVIEW-SECRETS.md`. Two were taken: the fix
   shipped in v1.29.32, and the affected artifacts and the git history were left in place, because removing
   the key from history means rewriting every tag and breaking every recorded hash for a key that protects
   nothing.
