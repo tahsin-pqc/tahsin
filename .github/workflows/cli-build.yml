@@ -215,6 +215,7 @@ jobs:
     #
     # The only difference between the tree these bytes are built from and the tree that gets signed is
     # the checksum list itself, which is not an input to any of the builds.
+    needs: [unit, kali-deb, executables]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
