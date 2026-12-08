@@ -62,3 +62,30 @@ test('install.sh still keeps a foreign file, and --uninstall names it while remo
   assert.ok(!fs.existsSync(risky), 'uninstall left the key-bearing file on disk');
   assert.match(r.stdout, /carry the loopback private key named in GHSA-5qfq-96qp-h265/);
 });
+
+// The check in verify-install.sh looks for the loopback key in the install directory, and the checker itself
+// carries the same slice so it can look for it. The first version of that check counted itself and failed the
+// Kali clean-machine job on 08 Dec with "carries the loopback key ... /lib/pqcheck/verify-install". This test
+// runs the real checker against a prefix that holds only the checker, then adds a key-bearing backup.
+test('the install directory check does not count the checker itself', () => {
+  const { dir } = prefix();
+  const bin = path.join(dir, 'bin');
+  fs.writeFileSync(path.join(bin, 'pqcheck'), STUB.replace('#!/usr/bin/env node', '#!/usr/bin/env node'));
+  fs.chmodSync(path.join(bin, 'pqcheck'), 0o755);
+  const checker = path.join(lib(dir), 'verify-install');
+  fs.copyFileSync(path.join(__dirname, '..', 'packaging', 'verify-install.sh'), checker);
+  const run = () => cp.spawnSync('sh', [checker], {
+    encoding: 'utf8',
+    env: { ...process.env, PQCHECK: 'pqcheck', PATH: bin + ':' + process.env.PATH },
+  }).stdout;
+  const clean = run().split('\n').filter(l => l.includes('key-material'));
+  assert.equal(clean.length, 1, 'the checker printed no key-material line');
+  assert.match(clean[0], /^ok/, 'the checker counted itself: ' + clean[0]);
+  const risky = path.join(lib(dir), 'pqcheck.js.bak-20260101000002');
+  fs.writeFileSync(risky, '// ' + SLICE + '\n');
+  const after = run().split('\n').filter(l => l.includes('key-material'));
+  assert.equal(after.length, 1);
+  assert.match(after[0], /^FAIL/, 'a key-bearing backup beside the checker was not reported');
+  assert.ok(after[0].includes('pqcheck.js.bak-20260101000002'), 'the report does not name the file');
+  assert.ok(!after[0].includes('verify-install'), 'the checker is still counting itself');
+});

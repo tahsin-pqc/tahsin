@@ -27,7 +27,10 @@ t selftest 0 "$PQ" selftest
 KEY_SLICE='BKUwggShAgEAAoIBAQCUX1CQe7AbdGRB'
 LIBD="$(dirname "$(command -v "$PQ")")/../lib/pqcheck"
 if [ -d "$LIBD" ]; then
-  hits="$(grep -rlF -- "$KEY_SLICE" "$LIBD" 2>/dev/null || true)"
+  # This script carries the same slice in order to look for it, so it is never a hit: the file that does the
+  # looking is the one file in the directory whose presence proves nothing. The affected artifact is a build
+  # of pqcheck.js, and a backup an older installer left is named pqcheck.js.bak-<timestamp>.
+  hits="$(grep -rlF -- "$KEY_SLICE" "$LIBD" 2>/dev/null | grep -v -E '/verify-install(\.sh)?$' || true)"
   if [ -n "$hits" ]; then FAIL=$((FAIL+1)); printf '%-5s %-22s %s\n' FAIL key-material "carries the loopback key named in GHSA-5qfq-96qp-h265: $hits"
   else PASS=$((PASS+1)); printf '%-5s %-22s %s\n' ok key-material "no file under $LIBD carries the loopback key"; fi
 else skip key-material "no $LIBD on this machine"; fi
