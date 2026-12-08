@@ -1,8 +1,13 @@
 name: Release supply chain
 
+# Runs when a release is CREATED, which for this project means the draft the release job opens after
+# the tag. It used to run on [published], so every file below landed on a release the owner had already
+# published, minutes after he decided what that release was: v1.29.34 grew from 7 assets to 12 at
+# 20:45:57Z, 26 seconds after publish, and its body could not state what the release carried because
+# nobody knew yet. Filling the draft means the owner publishes once, over the finished set.
 on:
   release:
-    types: [published]
+    types: [created]
   workflow_dispatch:
     inputs:
       tag:
@@ -32,15 +37,18 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Build the site bundle from source
-        run: npm run build
-
+      # No rebuild here. index.html and tahsin.mjs are committed, and the committed bytes are the ones
+      # the signed manifest describes; regenerating them at release time can only introduce a difference
+      # between the asset and the signed file. tests and the proof workflow already prove the committed
+      # pages are reproducible from the generators, which is the fact a rebuild would be trying to check.
       - name: Collect release artifacts
         run: |
           mkdir -p release-artifacts
-          cp index.html release-artifacts/ 2>/dev/null || true
-          cp tahsin.mjs release-artifacts/ 2>/dev/null || true
-          cp classify.wasm release-artifacts/ 2>/dev/null || true
+          cp index.html release-artifacts/
+          cp tahsin.mjs release-artifacts/
+          # classify.wasm is published on the site and described by the signed manifest, but nothing on a
+          # page loads it from the release, so it is not an asset: v1.29.34 had it removed by hand after
+          # the fact and this line would have put it back on the next release.
           ls -l release-artifacts
 
       - name: Generate CycloneDX SBOM
@@ -54,11 +62,18 @@ jobs:
           upload-release-assets: false
 
       - name: Attest build provenance (SLSA)
-        uses: actions/attest-build-provenance@92c65d2898f1f53cfdc910b962cecff86e7f8fcc # v1
+        id: attest
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3.0.0
         with:
           subject-path: "release-artifacts/*"
 
-      - name: Attach SBOM and artifacts to the release
+      # The attestation is stored by GitHub whether or not this runs, but a reader of the release page,
+      # and Scorecard, see provenance only when the bundle is one of the assets. This is the difference
+      # between a release that is attested and a release that can be shown to be.
+      - name: Keep the provenance next to the files it covers
+        run: cp "${{ steps.attest.outputs.bundle-path }}" release-artifacts/tahsin.intoto.jsonl
+
+      - name: Attach SBOM, provenance and artifacts to the draft
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
