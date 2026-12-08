@@ -172,7 +172,11 @@ jobs:
           # A run here is green (run 47540945640 built pqcheck-macos-arm64 and smoke-tested it on the
           # runner), so the install page says the arm64 executable is built and smoke-tested there and
           # has not been run on a real Mac.
-          - { os: macos-latest, name: macos-arm64, exe: '' }
+          # macos-15, not macos-latest: on 2026-12-08 the macos-latest pool started no macOS job in this
+          # repository at all (run 48064693136 waited 40+ minutes while the Linux and Windows
+          # executables finished in under a minute), while the other labels draw on separate capacity.
+          # Same arm64 image family, so the executable this builds is the same platform as before.
+          - { os: macos-15, name: macos-arm64, exe: '' }
     runs-on: ${{ matrix.os }}
     defaults: { run: { shell: bash } }
     steps:
