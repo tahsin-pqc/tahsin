@@ -192,11 +192,14 @@ test('look (public view): stays within 13 operations, paces them, makes one GET 
     resolveTxt: async n => { seen.push(n); return n === 'pub.example.org' ? [['v=spf1 -all']] : n.startsWith('_dmarc.') ? [['v=DMARC1; p=none']] : (() => { throw Object.assign(new Error('x'), { code: 'ENODATA' }); })(); } };
   const t0 = Date.now(), out = await L.look('PUB.example.org', { lookup: async () => [{ address: '127.0.0.1', family: 4 }], allowNonPublic: true, resolver: res, port, gapMs: 20, timeout: 3000 });
   assert.ok(out.operations <= L.CEILING && out.operations === 13, 'operations ' + out.operations); assert.ok(Date.now() - t0 >= 12 * 20, 'not paced');
-  assert.equal(hits.length, 1); assert.equal(hits[0], 'GET / host=pub.example.org:' + port.toString().replace(/^.*$/, port));
+  // The one GET verifies the peer. This server's certificate covers neither pub.example.org nor a CA this
+  // machine trusts, so the request is refused and nothing is read over it: no page, no cookie finding.
+  assert.equal(hits.length, 0, 'a page was served to a request that should have been refused');
   assert.equal(out.requests_to_host, 6); assert.deepEqual(seen.sort(), ['_dmarc.pub.example.org', '_mta-sts.pub.example.org', 'pub.example.org']);
-  const by = id => out.checks.find(c => c.id === id); assert.equal(by('spf').status, 'ok'); assert.equal(by('dmarc').status, 'finding'); assert.equal(by('hsts').status, 'finding');
-  assert.ok(out.web && out.web.requests === 1 && out.web.tier === 'public-view' && out.web.findings.some(f => f.id === 'cookie-no-secure'));
-  assert.ok(out.web.findings.every(f => f.id !== 'exposed-path') && out.web.pages.length === 1);
+  const by = id => out.checks.find(c => c.id === id); assert.equal(by('spf').status, 'ok'); assert.equal(by('dmarc').status, 'finding');
+  assert.equal(by('chain-trust').status, 'finding', 'the untrusted chain is the finding the refusal rests on');
+  assert.equal(by('http').status, 'not-assessed'); assert.match(by('http').evidence, /certificate chain did not validate/);
+  assert.equal(out.web, null, 'a page was read over an unverified connection');
   srv.close();
 });
 

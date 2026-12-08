@@ -28,7 +28,7 @@ const head = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
 <meta name="description" content="Enter a domain and read what public records say: Certificate Transparency issuances with the algorithm and key inside each certificate, CAA, MX, SPF, DMARC and DNSSEC over DNS-over-HTTPS. Public data only, no contact with the domain, no scan.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين">
 <meta property="og:title" content="Domain check from public records | تحصين"><meta property="og:description" content="Certificate Transparency, CAA, MX, SPF, DMARC and DNSSEC read in your browser. Nothing is sent to the domain and nothing is scanned.">
-<meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/domain.html"><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/domain.html"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
 <style>${css}</style></head><body data-lang="ar" data-t-ar="فحص النطاق | تحصين" data-t-en="Domain check | Tahsin">

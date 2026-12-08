@@ -21,7 +21,7 @@ const TPL = fs.readFileSync('tpl-main.html', 'utf8')
   .replace(/%%MAXFILETEXT_AR%%/g, mb(LIMITS.maxFileText, 1)).replace(/%%MAXBYTES_AR%%/g, mb(LIMITS.maxBytes, 1))
   .replace(/%%MAXFILETEXT_EN%%/g, mb(LIMITS.maxFileText)).replace(/%%MAXBYTES_EN%%/g, mb(LIMITS.maxBytes));
 const MODHASH = require('./integrity').moduleInfo();
-const HASH = MODHASH ? `<div style="flex-basis:100%;margin-top:10px;font-size:.8rem;opacity:.8"><span class="ar">بصمة ملف <code dir="ltr">tahsin.mjs</code> (SHA-256، الإصدار ${MODHASH.version}): <code dir="ltr">${MODHASH.sha256}</code> — قارنها <a href="trust.html">بصفحة الثقة</a> وبصفحة الإصدار.</span><span class="en">SHA-256 of <code dir="ltr">tahsin.mjs</code> (release ${MODHASH.version}): <code dir="ltr">${MODHASH.sha256}</code> — compare it on the <a href="trust.html">trust page</a> and the release page.</span></div>` : '';
+const HASH = MODHASH ? `<div style="flex-basis:100%;margin-top:10px;font-size:.8rem;opacity:.8"><span class="ar">بصمة ملف <code dir="ltr">tahsin.mjs</code> (SHA-256، نسخة الشجرة ${MODHASH.version}): <code dir="ltr">${MODHASH.sha256}</code> — قارنها <a href="trust.html">بصفحة الثقة</a> وبصفحة الإصدار.</span><span class="en">SHA-256 of <code dir="ltr">tahsin.mjs</code> (tree version ${MODHASH.version}): <code dir="ltr">${MODHASH.sha256}</code> — compare it on the <a href="trust.html">trust page</a> and the release page.</span></div>` : '';
 const SITE = 'https://tahsin-pqc.github.io/tahsin/';
 function social(file, title, desc) {
   const url = SITE + (file === 'index.html' ? '' : file), img = SITE + 'og.png';

@@ -2,7 +2,10 @@
 // previous release, so the check is skipped rather than reported as a failure.
 const _pkg2 = require('../package.json');
 const _man2 = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'proof/manifest.json'), 'utf8'));
-const UNSIGNED_PROOF = _man2.release === 'v' + _pkg2.version ? false : 'the tree is not signed for this release yet (manifest says ' + _man2.release + ', package is ' + _pkg2.version + ')';
+const _sig2 = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'proof/signature.json'), 'utf8'));
+// The release name is not the question: a staged manifest for the next release is still unsigned, and
+// the only thing that makes these checks meaningful is a signature over the manifest in this tree.
+const UNSIGNED_PROOF = (_sig2.release === _man2.release && _sig2.root === _man2.root) ? false : 'BLOCKED on a signing action, not skipped by choice: the tree is not signed for this release yet (manifest says ' + _man2.release + ' root ' + _man2.root.slice(0, 16) + ', the signature covers ' + _sig2.release + ' root ' + String(_sig2.root).slice(0, 16) + ')';
 // Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Tahsin Proof: the manifest, the signature and the log have to fail loudly when anything they
 // cover changes, so these tests break each part on purpose and check that verification notices.
@@ -163,7 +166,7 @@ test('the vendored library is what MANIFEST.json says it is', async () => {
   }
 });
 
-test('the bundled verifier checks a real published signature', async () => {
+test('the bundled verifier checks a real published signature', { skip: UNSIGNED_PROOF }, async () => {
   // This is the exact code the /verify page will run: the vendored tree bundled into one script.
   const vm = require('node:vm');
   const bundlePath = path.join(repo, 'vendor', 'noble', 'tahsin-dsa.bundle.js');

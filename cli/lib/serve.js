@@ -129,7 +129,7 @@ async function runScan(fields, opts) {
   const origin = (opts && opts.origin) || 'https://' + host0;
   const maxPages = Math.min(200, Math.max(1, +(fields.maxpages || 50)));
   const delayMs = Math.min(5000, Math.max(0, +(fields.delay == null ? 500 : fields.delay)));
-  const webRes = await W.scan(origin, { maxPages, delayMs, ignoreRobots: false, paths: true, timeout: 6000, ports: null });
+  const webRes = await W.scan(origin, { maxPages, delayMs, ignoreRobots: false, paths: true, timeout: 6000, ca: opts && opts.ca, ports: null });
   webRes.not_covered = W.NOT_COVERED;
   webRes.dns_checks.concat(webRes.port_checks).forEach(c => { c.where = host0; });
   const chkRes = [...webRes.dns_checks, ...webRes.port_checks];
@@ -146,6 +146,9 @@ function start(opts) {
   const token = opts.token || crypto.randomBytes(16).toString('hex');
   const host = '127.0.0.1';
   const port = opts.port == null ? 0 : +opts.port;
+  // --lang: the language the page opens in. A ?lang= in the URL still wins, so the page's own switch keeps
+  // working, and the form carries the language forward in its hidden field, the same way the query does.
+  const initial = LANGS.includes(opts.lang) ? opts.lang : 'en';
   let last = null; // the signed report of the most recent scan, offered as a download
   const server = http.createServer(async (req, res) => {
     const send = (code, type, body, extra) => {
@@ -155,7 +158,7 @@ function start(opts) {
     const url = new URL(req.url, 'http://' + host + ':' + (server.address() ? server.address().port : port));
     const parts = url.pathname.split('/').filter(Boolean);
     if (parts[0] !== token) return send(404, 'text/plain; charset=utf-8', 'not here');
-    const lang = LANGS.includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
+    const lang = LANGS.includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : initial;
     if (req.method === 'GET' && parts.length === 1) return send(200, 'text/html; charset=utf-8', formPage(lang, token));
     if (req.method === 'GET' && parts[1] === 'report' && last) {
       return send(200, 'application/json; charset=utf-8', JSON.stringify(last.doc, null, 2) + '\n',
@@ -164,7 +167,7 @@ function start(opts) {
     if (req.method === 'POST' && parts[1] === 'scan') {
       let fields;
       try { fields = Object.fromEntries(new URLSearchParams(await readBody(req))); } catch (e) { return send(413, 'text/plain; charset=utf-8', 'too large'); }
-      const flang = LANGS.includes(fields.lang) ? fields.lang : 'en';
+      const flang = LANGS.includes(fields.lang) ? fields.lang : initial;
       if (busy) return send(429, 'text/html; charset=utf-8', errorPage(flang, flang === 'ar' ? 'فحص آخر يعمل الآن. انتظر انتهاءه.' : 'Another scan is running. Wait for it to finish.', { token }));
       busy = true;
       try {
@@ -181,7 +184,7 @@ function start(opts) {
     server.on('error', reject);
     server.listen(port, host, () => {
       const p = server.address().port;
-      resolve({ url: 'http://' + host + ':' + p + '/' + token + '/', port: p, token, server, close: () => new Promise(r => server.close(r)) });
+      resolve({ url: 'http://' + host + ':' + p + '/' + token + '/' + (opts.lang ? '?lang=' + initial : ''), port: p, token, server, close: () => new Promise(r => server.close(r)) });
     });
   });
 }

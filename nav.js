@@ -12,7 +12,7 @@ const moduleNote = () => {
   let m = null;
   try { m = require('./integrity').moduleInfo(); } catch (e) { m = null; }
   if (!m) return '';
-  return '<div style="flex-basis:100%;margin-top:10px;font-size:.8rem;opacity:.8"><span class="ar">بصمة ملف <code dir="ltr">tahsin.mjs</code> (SHA-256، الإصدار ' + m.version + '): <code dir="ltr">' + m.sha256 + '</code> — قارنها <a href="trust.html">بصفحة الثقة</a> وبصفحة الإصدار.</span><span class="en">SHA-256 of <code dir="ltr">tahsin.mjs</code> (release ' + m.version + '): <code dir="ltr">' + m.sha256 + '</code> — compare it on the <a href="trust.html">trust page</a> and the release page.</span></div>';
+  return '<div style="flex-basis:100%;margin-top:10px;font-size:.8rem;opacity:.8"><span class="ar">بصمة ملف <code dir="ltr">tahsin.mjs</code> (SHA-256، نسخة الشجرة ' + m.version + '): <code dir="ltr">' + m.sha256 + '</code> — قارنها <a href="trust.html">بصفحة الثقة</a> وبصفحة الإصدار.</span><span class="en">SHA-256 of <code dir="ltr">tahsin.mjs</code> (tree version ' + m.version + '): <code dir="ltr">' + m.sha256 + '</code> — compare it on the <a href="trust.html">trust page</a> and the release page.</span></div>';
 };
 const MARK = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg>';
 // Every page on the site, grouped so the menu panel and the footer sitemap read as sections.
@@ -31,6 +31,13 @@ const GROUPS = [
     ['trust.html', 'الثقة', 'Trust'], ['developers.html', 'للمطوّرين', 'Developers'], ['api.html', 'واجهة البرمجة', 'API'],
     ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright'],
     ['about.html', 'عن المشروع', 'About'], ['sitemap.html', 'خريطة الموقع', 'Sitemap']]],
+  // The pages that explain the product as a whole: the path in five steps, its stages, and the
+  // commercial and trust pages that belong to it. They were written before they had a place in the
+  // menu, so they were reachable only by direct link; this group is that place.
+  ['الموقع', 'Site', [
+    ['platform.html', 'المنصة', 'Platform'], ['assessment.html', 'التقييم', 'Assessment'], ['cbom.html', 'قائمة المواد', 'CBOM'],
+    ['risk.html', 'تقييم المخاطر', 'Risk scoring'], ['migration.html', 'الترحيل', 'Migration'], ['reports.html', 'التقارير', 'Reports'],
+    ['security.html', 'الأمان', 'Security'], ['pricing.html', 'الأسعار', 'Pricing'], ['contact.html', 'اتصل بنا', 'Contact']]],
 ];
 const NAV = GROUPS.flatMap(g => g[2]).filter(x => x[0] !== 'services.html');
 const MORE = GROUPS[1][2].concat(GROUPS[3][2].filter(x => x[0] !== 'sitemap.html'));

@@ -3,13 +3,16 @@
 Post-quantum cryptography readiness from evidence you already hold, as one dated, signed report you can verify offline.
 Part of [Tahsin](https://tahsin-pqc.github.io/tahsin/). MIT licence. Free. No server, no account, no telemetry.
 
+The complete command and flag reference is [../docs/CLI.md](../docs/CLI.md), generated from
+`cli/main.js`; installation from nothing to a verified report is [../docs/INSTALL.md](../docs/INSTALL.md).
+
 ```
 pqcheck scope add example.org                  # declare a domain
 pqcheck scope consent example.org              # record who agreed (name and email; date is automatic)
 pqcheck look example.org                       # public view of any domain, no declaration needed (labelled, not authorised)
 pqcheck host www.example.org                   # TLS handshakes against a declared host, then a signed report
 pqcheck import nmap.xml sslyze.json testssl.json capture.pcap --host www.example.org
-pqcheck verify pqcheck-report-2026-12-03.json  # anyone can run this, offline
+pqcheck verify pqcheck-report-2026-12-04.json  # anyone can run this, offline (the sample report shipped beside this file)
 ```
 
 ## What it does
@@ -35,18 +38,20 @@ Per-system steps, what has and has not been run on a real machine, and the `pqch
 
 Kali / Debian (package built in CI in a Kali container):
 ```
-sudo apt install ./pqcheck_1.24.2_all.deb      # needs nodejs >= 18; recommends nmap tshark sslyze testssl.sh
+sudo apt install ./pqcheck_1.29.32_all.deb     # this release's package (not published yet); needs nodejs >= 18; recommends nmap tshark sslyze testssl.sh
 pqcheck-verify-install                        # runs every command once; every command is also pqcheck-NAME
 ```
+That package is built by `sh packaging/build-deb.sh` as `dist/pqcheck_1.29.32_all.deb`; it is not published yet, and its `pqcheck version` reports 1.29.32.
+
 Any Unix with Node 18+ (no root needed, installs to ~/.local; verifies a SHA-256 before installing):
 ```
-curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.32/install.sh | sh
 ```
-Windows (PowerShell): a standalone executable from the Releases page, built by GitHub Actions on a free runner. macOS: no executable in v1.24.2 (not built or tested); use the Node route above.
+Windows (PowerShell): a standalone executable from the Releases page, built by GitHub Actions on a free runner. macOS (Apple Silicon): a native arm64 executable, built and smoke-tested on a GitHub Apple Silicon runner and not run on a real Mac; the Node route above is the same program.
 ```
-irm https://github.com/tahsin-pqc/tahsin/releases/latest/download/install.ps1 | iex
+irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.32/install.ps1 | iex
 ```
-**The Windows executable is not code-signed.** Code-signing certificates cost money and this project is free. Windows SmartScreen may warn. The installer scripts check the file against the release checksum list before keeping it. The Windows executable passed its smoke test on a GitHub runner only; we have not run it on a real Windows PC. No macOS executable exists yet.
+**The Windows executable is not code-signed.** Code-signing certificates cost money and this project is free. Windows SmartScreen may warn. The installer scripts check the file against the release checksum list before keeping it. The Windows executable passed its smoke test on a GitHub runner only; we have not run it on a real Windows PC. The macOS executable passed its smoke test on an Apple Silicon runner only: nobody has run it on a real Mac, and it is neither code-signed nor notarised, so Gatekeeper will warn.
 
 ## External tools and their licences
 

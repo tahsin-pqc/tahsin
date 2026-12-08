@@ -1,28 +1,82 @@
 // Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
-// One release number, in one place that matters: cli/VERSION.
-// The CLI prints it, the .deb is named from it, and gen-pages.js reads it for
-// every version shown on the site. package.json has to agree, and the pages
-// that name a version have to carry it, or a release ships a tag whose files
-// say a different number. v1.24.7 did exactly that: package.json was bumped,
-// cli/VERSION was not, so the release carried pqcheck_1.24.6_all.deb.
+// Two numbers, and each must be the right one for the thing it names.
+//
+// TREE_VERSION (package.json, and cli/VERSION generated from it) is the build you are holding: it
+// names the pinned developer module, the CLI build and the footer.
+// RELEASE (proof/manifest.json, field release) is the last release the repository signed: it names
+// the files a visitor can download, because those are the files that exist at that tag.
+//
+// The old version of this test required every page to print the package version as "the release".
+// That is true only in the hour before a release and false for every build in between: it made a
+// page advertise a download URL that does not exist yet. Now each page is held to the number that
+// describes what it is talking about, and the two are cross-checked against each other.
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, '..');
-const pkgVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
-const cliVersion = fs.readFileSync(path.join(root, 'cli', 'VERSION'), 'utf8').trim();
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const pkgVersion = JSON.parse(read('package.json')).version;
+const cliVersion = read('cli/VERSION').trim();
+const manifest = JSON.parse(read('proof/manifest.json'));
+const release = String(manifest.release || '').replace(/^v/, '');
 
 test('cli/VERSION and package.json carry the same release number', () => {
   assert.match(pkgVersion, /^\d+\.\d+\.\d+$/, 'package.json version must be x.y.z');
   assert.equal(cliVersion, pkgVersion,
-    'cli/VERSION must equal the package.json version: the CLI version, the .deb file name and every version printed on the site are read from cli/VERSION');
+    'cli/VERSION must equal the package.json version: the CLI version, the .deb file name and the tree version printed on every page are read from it');
 });
 
-test('the pages that name a release print the number this tree is released as', () => {
-  for (const page of ['deep.html', 'index.html']) {
-    const html = fs.readFileSync(path.join(root, page), 'utf8');
-    assert.ok(html.includes(pkgVersion), page + ' does not print ' + pkgVersion + ': regenerate the page after bumping cli/VERSION');
-    const older = html.match(new RegExp('1\\.24\\.(\\d+)', 'g')) || [];
-    const strays = [...new Set(older)].filter(v => v !== pkgVersion);
-    assert.deepEqual(strays, [], page + ' still prints an older release number: ' + strays.join(', '));
+test('the signed release comes from the manifest, not from a page', () => {
+  assert.match(release, /^\d+\.\d+\.\d+$/, 'proof/manifest.json must name a release as vX.Y.Z');
+  assert.equal(manifest.release, 'v' + release, 'the manifest spells its release with the v prefix');
+});
+
+test('the tree is never older than the release it descends from', () => {
+  const n = v => v.split('.').map(Number);
+  const [a, b, c] = n(pkgVersion), [x, y, z] = n(release);
+  assert.ok(a > x || (a === x && (b > y || (b === y && c >= z))),
+    'package.json says ' + pkgVersion + ' but the last signed release is ' + release +
+    ': a tree cannot ship an older version than the release it was built after');
+});
+
+test('the pages that name a download print the signed release', () => {
+  for (const page of ['deep.html', 'pqcheck.html']) {
+    assert.ok(read(page).includes(release),
+      page + ' must name the signed release ' + release + ' in its download commands: that is the release whose files exist at the tag it links to');
+  }
+});
+
+test('the home page and the verify page print the tree version', () => {
+  for (const page of ['index.html', 'verify.html']) {
+    assert.ok(read(page).includes(pkgVersion), page + ' must print the tree version ' + pkgVersion);
+  }
+  assert.ok(read('verify.html').includes(release), 'verify.html must also name the signed release it checks');
+});
+
+test('no page prints a release number from an older series', () => {
+  for (const page of ['deep.html', 'index.html', 'pqcheck.html']) {
+    // A page may print two versions: the one this tree builds (release), and the one a visitor can
+    // actually download today, which is the last signed release (signed). Any other older number is a
+    // stale pointer, which is what this test exists to catch.
+    const signed = (read("proof/message.txt").match(/1\.2\d\.\d+/) || [])[0];
+    const older = [...new Set(read(page).match(/1\.2\d\.\d+/g) || [])]
+      .filter(v => v !== pkgVersion && v !== release && v !== signed);
+    assert.deepStrictEqual(older, [], page + ' still prints an older release number: ' + older.join(', '));
+  }
+});
+
+test('the install documents name a .deb that exists, and the local build separately', () => {
+  // The earlier version of this test required the install command to name the package this tree builds.
+  // That passed on a document pointing at a file nobody can download: the release page carries the
+  // signed release, not the tree. So the install command must name the release's own package, and the
+  // tree's package must be named as a local build rather than as something to fetch.
+  for (const f of ['cli/INSTALL.md', 'cli/README.md']) {
+    const text = read(f);
+    assert.ok(text.includes('pqcheck_' + release + '_all.deb'),
+      f + ' must name pqcheck_' + release + '_all.deb, the package the signed release carries and a reader can download');
+    assert.ok(text.includes('pqcheck_' + pkgVersion + '_all.deb'),
+      f + ' must name pqcheck_' + pkgVersion + '_all.deb, the package this tree builds locally');
+    const others = [...new Set(text.match(/pqcheck_1\.\d+\.\d+_all\.deb/g) || [])]
+      .filter(x => x !== 'pqcheck_' + release + '_all.deb' && x !== 'pqcheck_' + pkgVersion + '_all.deb');
+    assert.deepStrictEqual(others, [], f + ' names a .deb from another version: ' + others.join(', '));
   }
 });

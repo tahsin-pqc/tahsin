@@ -6,16 +6,22 @@ const fs = require('fs'), path = require('path');
 const { root, read, pageText } = require('./helpers');
 
 const manifest = JSON.parse(read('proof/manifest.json'));
+// The page's own boolean, so the test asks the same question the page asks instead of a second copy.
+const { signedNow } = require('../verify-page.js');
 
-test('the verify page states the size of the signed set it actually checks', () => {
+test('the verify page states the size of the set it actually checks, signed or not', () => {
   const src = read('verify-page.js');
   // The number is generated from the manifest; a written-out number goes stale the moment a file is added.
   assert.equal(/twenty-one|الواحد والعشرون|واحدًا وعشرين/.test(src), false, 'verify-page.js writes the file count out by hand');
   const page = read('verify.html');
   // The count is data, not part of a translated sentence (b77a002): the label is a key, the number sits in its own element.
   assert.ok(page.includes('<b dir="ltr">' + manifest.files.length + '</b>'), 'the verify page does not show the manifest size (' + manifest.files.length + ') as data');
-  assert.ok(pageText('verify.html').includes('files in the signed set'), 'the English label for the file count is missing');
-  assert.ok(page.includes('عدد الملفات في المجموعة الموقّعة'), 'the Arabic label for the file count is missing');
+  // The label follows the same signedNow boolean the page uses: an unsigned tree is a release set with
+  // nothing signed yet, and calling it a signed set is the defect this release exists to end.
+  const enLabel = signedNow ? 'files in the signed set' : 'files in the release set, not signed yet';
+  const arLabel = signedNow ? 'عدد الملفات في المجموعة الموقّعة' : 'عدد الملفات في مجموعة الإصدار، وهي غير موقّعة بعد';
+  assert.ok(pageText('verify.html').includes(enLabel), 'the English label for the file count is missing: ' + enLabel);
+  assert.ok(page.includes(arLabel), 'the Arabic label for the file count is missing: ' + arLabel);
   assert.equal(manifest.count, manifest.files.length, 'the manifest count field disagrees with its own file list');
 });
 

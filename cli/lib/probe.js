@@ -18,6 +18,11 @@ function hs(host, port, opt, timeout) {
     let done = false, s;
     const end = r => { if (!done) { done = true; try { s && s.destroy(); } catch (e) {} res(r); } };
     try {
+      // tls-noverify: this is a handshake, not a request. The probe measures the peer's TLS configuration, and
+      // a chain that does not validate is itself a finding, so the handshake must complete either way. No
+      // payload, no HTTP request, no credentials: nothing here is trusted, and the verdict is recorded in
+      // authError below and reported by certChecks as chain-trust. This is the only place under cli/ that
+      // turns verification off, and tests/tls-noverify.test.js fails if another one appears.
       const o = Object.assign({ host, port, rejectUnauthorized: false, ciphers: 'ALL:@SECLEVEL=0' }, opt);
       if (!net.isIP(host)) o.servername = host;
       s = tls.connect(o, () => {
@@ -75,7 +80,7 @@ async function probeEndpoint(host, port, o) {
     try { checks = checks.concat(hyg.protocolChecks(supported, { TLSv1: await hyg.clientCanSpeak('TLSv1'), 'TLSv1.1': await hyg.clientCanSpeak('TLSv1.1') })); } catch (e) {}
     try { checks = checks.concat(hyg.certChecks(host, certR && certR.cert, certR && certR.chain ? certR.chain.length : 0, certR && certR.authError, o)); } catch (e) { notes.push('certificate checks failed on ' + where + ': ' + e.message); }
     try { checks = checks.concat(await hyg.downgrade(host, port, supported, to)); } catch (e) { notes.push('downgrade check failed on ' + where + ': ' + e.message); }
-    try { checks.push(await hyg.hsts(host, port, to)); } catch (e) {}
+    try { checks.push(await hyg.hsts(host, port, to, { ca: o.ca })); } catch (e) {}
     checks.forEach(c => { c.where = where; });
   }
   return { where, supported, items, notes, pq, checks };

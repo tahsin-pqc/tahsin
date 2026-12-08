@@ -180,8 +180,15 @@ const OLD_SNIPPET = /<script>\(function\(\)\{var l='ar';try\{var v=localStorage\
 function outsideScripts(html, fn) {
   return html.split(/(<script[\s\S]*?<\/script>)/i).map((part, i) => (i % 2 ? part : fn(part))).join('');
 }
+// A region the generator owns and the layer must not key: <!--i18n-keep--> … <!--/i18n-keep--> ships
+// both languages inline in the page. It exists for text that cannot go through the key files: on
+// /verify the two sections about the offline verifier carry their English in the page, and keying
+// them would write new strings into i18n/*.json, which is inside the signed set, every time the proof
+// job rebuilds the page after signing. The marker is the generator's, never a way to keep an old
+// copy of a page: the text itself lives in the generator, and the region is passed through verbatim.
+const KEEP_REGION = /(<!--i18n-keep-->[\s\S]*?<!--\/i18n-keep-->)/g;
 function convert(html) {
-  return outsideScripts(html, part => extractAttrs(extractTitle(extractSpans(part).html).html).html);
+  return html.split(KEEP_REGION).map((part, i) => i % 2 ? part : outsideScripts(part, p => extractAttrs(extractTitle(extractSpans(p).html).html).html)).join('');
 }
 
 function i18nFragment(html, opts) {
@@ -268,4 +275,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { i18nify, i18nFragment, stampCsp, prune, writeManifest, addPair, store, flush, pagesWithKeys, keysInPage };
+module.exports = { i18nify, i18nFragment, stampCsp, prune, writeManifest, addPair, keyFor, store, flush, pagesWithKeys, keysInPage };

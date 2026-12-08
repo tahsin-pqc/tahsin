@@ -16,7 +16,7 @@ async function withServer(fn) {
   });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const port = srv.address().port;
-  try { return await fn('https://127.0.0.1:' + port, hits); } finally { await new Promise(r => srv.close(r)); }
+  try { return await fn('https://127.0.0.1:' + port, hits, fs.readFileSync(fx('test-cert.pem'))); } finally { await new Promise(r => srv.close(r)); }
 }
 
 const post = (url, fields) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() });
@@ -47,9 +47,11 @@ test('serve: no scan without the declaration, the consent, or a usable domain', 
 });
 
 test('serve: a declared scan runs the same engine, renders the report, and offers the signed JSON', async () => {
-  await withServer(async origin => {
+  await withServer(async (origin, hits, ca) => {
     const fields = { domain: '127.0.0.1', declare: 'on', person: 'Osama Mohamed', email: 'o@example.com', note: 'test', maxpages: '2', delay: '0' };
-    const out = await SV.runScan(fields, { origin });
+    // The local server's certificate is not in any trust store, so the scan is given that CA: verification
+    // stays on and the peer still has to prove its chain (the same route a private CA takes, --ca FILE).
+    const out = await SV.runScan(fields, { origin, ca });
     assert.equal(out.doc.format, 'tahsin-signed-report/1');
     assert.equal(out.ver.ok, true, 'the report it renders verifies');
     assert.match(out.html, /Tahsin/);

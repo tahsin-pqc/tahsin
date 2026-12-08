@@ -1,0 +1,131 @@
+// Documentation must describe artifacts that exist today. Two defects came from these pages: an
+// install command naming a .deb no release carries, and a route pointing at a verifier that no
+// published release contains, next to a count that had drifted. These checks hold both.
+const { test } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const manifest = JSON.parse(read('proof/manifest.json'));
+const release = String(manifest.release || '').replace(/^v/, '');
+
+test('the signed release names a version, and the install docs use that package name', () => {
+  assert.match(release, /^\d+\.\d+\.\d+$/, 'proof/manifest.json must name its release');
+  for (const f of ['docs/INSTALL.md', 'cli/INSTALL.md', 'cli/README.md']) {
+    const doc = read(f);
+    assert.ok(!/pqcheck_<version>_all\.deb/.test(doc),
+      f + ' still uses a .deb placeholder: a reader cannot install a placeholder');
+    assert.ok(doc.includes('pqcheck_' + release + '_all.deb'),
+      f + ' must name pqcheck_' + release + '_all.deb, the package the signed release carries');
+  }
+});
+
+test('VERIFY.md leaves the mismatch count to the tool instead of typing one', () => {
+  const doc = read('docs/VERIFY.md');
+  assert.ok(!/\b\d+ mismatched\b/.test(doc),
+    'the mismatched count changes with every commit, so the document must not quote one');
+  assert.match(doc, /<n> mismatched, <m> missing of <count>/, 'the example must keep the shape the tool prints');
+  assert.ok(!/file \S+ — bytes do not match the manifest/.test(doc),
+    'the verifier prints no line per file: the manifest-files line carries the count');
+  assert.match(doc, /<n> file\(s\) the manifest does not list/,
+    'the unrecorded-file line the tool prints is not the one the example shows');
+});
+
+test('VERIFY.md says no published release carries the offline verifier', () => {
+  const doc = read('docs/VERIFY.md');
+  assert.match(doc, /not in any published release yet/i,
+    'route 2 must tell the reader where the verifier is today, not describe a download that does not exist');
+  assert.match(doc, /--allow-extra/, 'the source-checkout recipe needs the flag that makes it run');
+});
+
+test('every verify-offline path VERIFY.md names exists in this tree', () => {
+  const doc = read('docs/VERIFY.md');
+  const named = [...new Set(doc.match(/verify-offline\/[A-Za-z0-9._-]+/g) || [])];
+  assert.ok(named.length >= 3, 'the document should name the verifier, its dependency list and an anchor');
+  for (const p of named) {
+    assert.ok(fs.existsSync(path.join(ROOT, p)), p + ' is named in docs/VERIFY.md and does not exist');
+  }
+});
+
+test('the /verify page does not promise a download that no release carries', () => {
+  const html = read('verify.html');
+  assert.match(html, /no published release carries these five files yet/i,
+    'the page lists the five verifier files as downloads and must say they are not in a release');
+  assert.match(html, /--allow-extra/, 'the page must show the flag a source checkout needs');
+});
+
+const en = JSON.parse(read('i18n/en.json')).strings;
+const ar = JSON.parse(read('i18n/ar.json')).strings;
+const SURFACES = ['learn-pages.js', 'trust.html', 'i18n/en.json', 'i18n/ar.json'];
+
+test('no page links to the SBOM under releases/latest/download', () => {
+  // The file was never published there: the link answered 404 under a claim that every release had it.
+  const bad = SURFACES.filter(f => read(f).includes('releases/latest/download/tahsin.cdx.json'));
+  assert.deepEqual(bad, [], 'dead SBOM link is back in: ' + bad.join(', '));
+});
+
+test('nothing claims the SBOM is attached to every release', () => {
+  const claims = ['attached to every release', 'مرفق بكل إصدار', 'from the newest release', 'من أحدث إصدار'];
+  const bad = [];
+  for (const f of SURFACES) {
+    const text = read(f);
+    for (const c of claims) if (text.includes(c)) bad.push(f + ': ' + c);
+  }
+  assert.deepEqual(bad, [], bad.join(' | '));
+});
+
+test('the SBOM sentence says what is true today, in both languages', () => {
+  const key = Object.keys(en).find(k => en[k].startsWith('<b>CycloneDX 1.6 SBOM</b>'));
+  assert.ok(key, 'the SBOM sentence is missing from en.json');
+  assert.ok(ar[key], 'the SBOM sentence has no Arabic');
+  for (const [lang, text] of [['en', en[key]], ['ar', ar[key]]]) {
+    assert.match(text, /v1\.29\.21/, lang + ': the last release that carries an SBOM is not named');
+    assert.match(text, /v1\.29\.32/, lang + ': this release is not named');
+    assert.match(text, /make-sbom\.mjs/, lang + ': the generator is not named');
+  }
+  // The only release link is one that exists; it is pinned to v1.29.21, never to "latest".
+  const links = [...en[key].matchAll(/releases\/([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(links, ['download/v1.29.21/tahsin.cdx.json'], 'the SBOM link is not the pinned, published asset');
+});
+
+test('nothing claims a SLSA attestation exists for the release artifacts', () => {
+  // The API answers 404 for the digest of the released pqcheck.js, so the sentence may describe the
+  // workflow step and must not say an attestation backs what a reader downloads.
+  const bad = [];
+  for (const f of SURFACES) {
+    const text = read(f);
+    for (const c of ['إثبات بناء SLSA</b> موجود', 'SLSA build provenance</b> exists', 'exists for the release artifacts', 'موجود لمخرجات الإصدار']) {
+      if (text.includes(c)) bad.push(f + ': ' + c);
+    }
+  }
+  assert.deepEqual(bad, [], bad.join(' | '));
+  const key = Object.keys(en).find(k => en[k].startsWith('<b>SLSA build provenance</b>'));
+  assert.ok(key && ar[key], 'the SLSA sentence is missing from en.json or ar.json');
+  assert.match(en[key], /404/, 'the SLSA sentence does not say what the API answered');
+  assert.match(ar[key], /404/, 'the Arabic SLSA sentence does not say what the API answered');
+});
+
+test('the corrected sentences are the ones the page carries', () => {
+  // A key is derived from its English text, so a stale key means a page still shows the old sentence.
+  const trust = read('trust.html');
+  const sbomKey = Object.keys(en).find(k => en[k].startsWith('<b>CycloneDX 1.6 SBOM</b>'));
+  const slsaKey = Object.keys(en).find(k => en[k].startsWith('<b>SLSA build provenance</b>'));
+  assert.ok(trust.includes('data-i18n="' + sbomKey + '"'), 'trust.html does not carry the corrected SBOM key');
+  assert.ok(trust.includes('data-i18n="' + slsaKey + '"'), 'trust.html does not carry the corrected SLSA key');
+});
+
+test('no page says every release carries an SBOM or a build attestation', () => {
+  // The Scorecard paragraph said it two paragraphs below the corrected text on the same page: the page
+  // said the current release carries no SBOM, and then that every release carries one. Either language,
+  // anywhere on the site, is a failure: the release page is the evidence, and it disagrees.
+  const claims = ['every release carries', 'all releases carry', 'every release has a CycloneDX', 'كل إصدار يحمل', 'كل الإصدارات تحمل', 'كل إصدار فيه SBOM'];
+  const surfaces = fs.readdirSync(ROOT).filter(f => f.endsWith('.html')).concat(['learn-pages.js', 'gen-pages.js', 'i18n/en.json', 'i18n/ar.json']);
+  const bad = [];
+  for (const f of surfaces) {
+    const text = read(f);
+    for (const c of claims) if (text.includes(c)) bad.push(f + ': ' + c);
+  }
+  assert.deepEqual(bad, [], bad.join(' | '));
+});

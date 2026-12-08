@@ -6,7 +6,7 @@
 // no second page, no sensitive paths, no cipher or group enumeration, no SCSV, no PQ-only hello, no POST.
 // The limits are constants in this file. No flag and no config key changes them.
 const dns = require('dns'), net = require('net'), https = require('https'), tls = require('tls'), url = require('url');
-const { certInfo, certItems } = require('./asn1'), pqprobe = require('./pqprobe'), hyg = require('./hygiene'), W = require('./web'), P = require('./probe');
+const { certInfo, certItems } = require('./asn1'), pqprobe = require('./pqprobe'), hyg = require('./hygiene'), W = require('./web'), P = require('./probe'), C = require('./certfail');
 const CEILING = 14, MIN_GAP_MS = 1000, PORT = 443;
 const UA = 'pqcheck-look (public view, one request; https://github.com/tahsin-pqc/tahsin)';
 const STATEMENT = (n) => 'Public view, not an authorised assessment. ' + n + ' requests were made to a host the operator has not declared. Findings describe only what a public visitor can see.';
@@ -61,7 +61,8 @@ function cleanName(input) {
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-// o: { gapMs, lookup, resolver, port, allowNonPublic } are for the library API and tests only; the command line passes none of them.
+// o: { gapMs, lookup, resolver, port, allowNonPublic, ca } are for the library API and the command line
+// (--ca trusts a private CA for the one GET); the flags that change the shape of a run are not passed by it.
 async function look(input, o) {
   o = o || {}; const gap = o.gapMs == null ? MIN_GAP_MS : o.gapMs, port = o.port || PORT, to = o.timeout || 6000;
   const name = cleanName(input), log = o.log || (() => {}); let ops = 0, last = 0; const trail = [];
@@ -133,8 +134,8 @@ async function look(input, o) {
     } else out.notes.push('the browser-like post-quantum hello was not sent: the default handshake negotiated ' + def.protocol + ', and hybrid key exchange exists only in TLS 1.3');
     // 5. One GET /.
     await op('HTTPS GET / (no redirect followed)');
-    const g = await get(pin, port, name, to);
-    if (g.error) add(R('http', 'not-assessed', 'HTTP checks not assessed', 'GET / got no response: ' + g.error));
+    const g = await get(pin, port, name, to, o.ca);
+    if (g.error) add(R('http', 'not-assessed', 'HTTP checks not assessed', g.certError ? 'GET / was refused: ' + C.note(g.error) : 'GET / got no response: ' + g.error));
     else {
       const line = 'GET https://' + name + '/ answered HTTP ' + g.status, h = g.headers, hv = h['strict-transport-security'];
       if (!hv) add(R('hsts', 'finding', 'no Strict-Transport-Security header', line + ' without a Strict-Transport-Security header'));
@@ -150,12 +151,17 @@ async function look(input, o) {
   return out;
 }
 const crypto25519 = () => require('crypto').generateKeyPairSync('x25519').publicKey.export({ type: 'spki', format: 'der' }).subarray(-32);
-function get(ip, port, name, to) {
+function get(ip, port, name, to, ca) {
   return new Promise(res => {
     let done = false; const end = r => { if (!done) { done = true; res(r); } };
-    const opt = { host: ip, port, path: '/', method: 'GET', servername: name, rejectUnauthorized: false, headers: { Host: port === 443 ? name : name + ':' + port, 'User-Agent': UA, Accept: 'text/html,*/*;q=0.5', Connection: 'close' }, timeout: to };
+    // This GET verifies the peer, and the certificate findings above are what say a chain does not validate.
+    // Reading the home page's headers over an unverified connection would describe a page no browser would
+    // load, so when the chain fails the request is refused and the HTTP checks are reported not assessed.
+    // One GET /, no cookies, no body; a private CA is trusted with --ca FILE, not by switching this off.
+    const opt = { host: ip, port, path: '/', method: 'GET', servername: name, rejectUnauthorized: true, headers: { Host: port === 443 ? name : name + ':' + port, 'User-Agent': UA, Accept: 'text/html,*/*;q=0.5', Connection: 'close' }, timeout: to };
+    if (ca) opt.ca = ca;
     const rq = https.request(opt, r => { end({ status: r.statusCode, headers: r.headers }); r.destroy(); });
-    rq.on('timeout', () => { rq.destroy(); end({ error: 'no HTTP response within ' + to + ' ms' }); }); rq.on('error', e => end({ error: e.code || e.message })); rq.end();
+    rq.on('timeout', () => { rq.destroy(); end({ error: 'no HTTP response within ' + to + ' ms' }); }); rq.on('error', e => end({ error: e.code || e.message, certError: C.isCertError(e) })); rq.end();
   });
 }
 const NOT_COVERED_LOOK = [

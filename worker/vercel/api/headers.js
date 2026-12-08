@@ -119,6 +119,9 @@ function detectInterstitial(h) {
 }
 
 // One HTTPS GET to "/" with the certificate chain read off the same socket. No body is kept.
+// The request verifies the peer. A browser refuses a host whose chain does not validate, so headers read
+// over an unverified connection would not be what any visitor sees; when the chain fails this function
+// returns cert_refused and no header at all.
 function fetchOnce(host, address) {
   return new Promise((resolve) => {
     let settled = false;
@@ -127,7 +130,7 @@ function fetchOnce(host, address) {
     try {
       req = https.request({
         host: address, port: PORT, path: PATH, method: 'GET', servername: host, // pinned: the checked address, the name only as SNI
-        rejectUnauthorized: false, agent: false, timeout: TIMEOUT_MS,
+        rejectUnauthorized: true, agent: false, timeout: TIMEOUT_MS,
         headers: { 'user-agent': 'Tahsin-header-probe/1 (+https://tahsin-pqc.github.io/tahsin/)', accept: '*/*' },
       }, (res) => {
         const socket = res.socket || {};
@@ -163,7 +166,14 @@ function fetchOnce(host, address) {
       return;
     }
     req.on('timeout', () => { try { req.destroy(); } catch { /* gone */ } done({ error: 'timeout after ' + TIMEOUT_MS + ' ms' }); });
-    req.on('error', (e) => done({ error: String((e && (e.code || '')) + (e && e.message ? ': ' + e.message : '')) }));
+    req.on('error', (e) => {
+      const code = String((e && e.code) || '');
+      const detail = code + (e && e.message ? ': ' + e.message : '');
+      // A certificate failure is the finding, not a network fault. It is told apart here so the caller can
+      // refuse the whole probe instead of reporting an empty header set that reads like "no HSTS".
+      if (/^(CERT_|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|UNABLE_TO_VERIFY_LEAF_SIGNATURE|UNABLE_TO_GET_ISSUER_CERT|ERR_TLS_CERT_ALTNAME_INVALID)/.test(code)) return done({ error: detail, certError: true });
+      done({ error: detail });
+    });
     req.end();
   });
 }
@@ -186,7 +196,16 @@ async function probeHost(host, deps = {}) {
     const r = await fetchOnce(current, checked.address);
     if (r.error) {
       chain.push({ url: scheme + '://' + current + PATH, scheme, status: null, error: r.error });
-      last = r; stopped = hop === 0 ? 'no answer' : 'no answer after a redirect'; break;
+      last = r;
+      if (r.certError) {
+        // Nothing was read, so nothing may be presented as a finding about the site.
+        return {
+          cert_refused: true, observation: 'external', host: current, port: PORT, probed_at: new Date().toISOString(),
+          elapsed_ms: Date.now() - started, redirects: chain, error: r.error,
+          note: 'The certificate chain of ' + current + ' did not validate (' + r.error + '), so no response header was read and nothing here is a finding about the site: a browser refuses this host, and a header read over an unverified connection is not evidence. The handshake function reports the chain and the reason it did not validate.',
+        };
+      }
+      stopped = hop === 0 ? 'no answer' : 'no answer after a redirect'; break;
     }
     const entry = { url: scheme + '://' + current + PATH, scheme, status: r.status, location: r.location };
     chain.push(entry);
@@ -271,6 +290,7 @@ module.exports = async (req, res) => {
 
   const body = await probeHost(host);
   if (body.refused) return send(400, { error: body.reason, host: body.host });
+  if (body.cert_refused) return send(502, body);
   return send(200, { ...body, rate_limit_remaining: limit.remaining });
 };
 

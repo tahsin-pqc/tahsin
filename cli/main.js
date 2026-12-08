@@ -1,21 +1,45 @@
 #!/usr/bin/env node
+// Node 18 does not define globalThis.crypto for a script file, and the vendored ML-DSA signer reads it:
+// without this line keygen and every signing import fail with 'crypto.getRandomValues must be defined'.
+globalThis.crypto ??= require('crypto').webcrypto;
 // Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 'use strict';
 const fs = require('fs'), path = require('path');
 const { M, PQ, pkg } = require('./lib/engine');
 const { sha256, clean } = require('./lib/util');
 const S = require('./lib/scope'), R = require('./lib/report'), I = require('./lib/importers'), D = require('./lib/deps'), msf = require('./lib/msf');
-const VAL = new Set(['person', 'email', 'note', 'width', 'config', 'hours-per-site', 'out', 'scope', 'own', 'ports', 'host', 'by', 'org', 'max-hosts', 'key', 'previous', 'to', 'from', 'format', 'workspace', 'import', 'kind', 'trust-key-id', 'inputs', 'timeout', 'lang', 'secrecy-years', 'migration-years', 'max-pages', 'delay-ms', 'expiry-warn-days', 'max-chain', 'port', 'type']);
+const FLAGS = require('./lib/flags');
+const CMDS = require('./lib/commands');
+// One table, two views: which options take a value (VAL, used by the parser) and which are switches. A flag
+// that is not in the table is refused by name with exit 2, never ignored and never left to be read as a
+// target. tests/cli-flags.test.js holds the table to the help text and to every option the code reads.
+const VAL = new Set(Object.keys(FLAGS).filter(k => FLAGS[k] === 'value'));
 // every command that gets a pqcheck-NAME entry point; a test keeps this equal to packaging/commands.txt and to the help text
 const ALIASES = 'scan host web look osint import export verify scope selftest doctor keygen dash chain diff config report repo update-check serve'.split(' ');
 function args(argv) {
-  const pos = [], o = {};
+  const pos = [], o = {}, unknown = [];
   for (let i = 0; i < argv.length; i++) { const a = argv[i];
-    if (a.startsWith('--')) { const [k, v] = a.slice(2).split(/=(.*)/s); if (v !== undefined) (o[k] = o[k] || []).push(v); else if (VAL.has(k)) (o[k] = o[k] || []).push(argv[++i]); else o[k] = [true]; }
+    if (a === '--') { pos.push(...argv.slice(i + 1)); break; } // everything after it is a positional argument
+    if (a.startsWith('--')) { const [k, v] = a.slice(2).split(/=(.*)/s);
+      if (!(k in FLAGS)) { unknown.push('--' + k); continue; } // named and refused in main(); never ignored
+      if (v !== undefined) { if (o[k] && !CMDS.LIST.has(k)) die('--' + k + ' is given twice and takes one value; the second would be ignored'); (o[k] = o[k] || []).push(v); }
+      else if (FLAGS[k] === 'value') { const next = argv[i + 1];
+        if (next === undefined || (next.startsWith('--') && next.slice(2).split(/=(.*)/s)[0] in FLAGS)) die('--' + k + ' needs a value');
+        if (o[k] && !CMDS.LIST.has(k)) die('--' + k + ' is given twice and takes one value; the second would be ignored'); (o[k] = o[k] || []).push(argv[++i]); }
+      else o[k] = [true]; }
     else pos.push(a); }
-  return { pos, o, one: k => o[k] && o[k][0], all: k => o[k] || [], has: k => !!o[k] };
+  return { pos, o, unknown, one: k => o[k] && o[k][0], all: k => o[k] || [], has: k => !!o[k] };
 }
 const die = m => { console.error('pqcheck: ' + m); process.exit(2); };
+// --ca FILE trusts one extra CA for the requests that read a response (the deep web scan and the public
+// view's one GET). It is the supported way to scan a host behind a private CA: verification stays on and
+// the peer still has to prove its chain. A file that does not parse is a usage error, not a silent skip.
+function caOption(a) {
+  const f = a.one('ca'); if (!f) return undefined;
+  let pem; try { pem = fs.readFileSync(f); } catch (e) { die('cannot read --ca ' + f + ': ' + e.message); }
+  try { new (require('crypto').X509Certificate)(pem); } catch (e) { die('--ca ' + f + ' does not hold a PEM certificate: ' + e.message); }
+  return pem;
+}
 const HELP = `pqcheck ${pkg.version} (part of Tahsin) - post-quantum cryptography readiness, from evidence you already hold
 
 Usage: pqcheck <command> [options]
@@ -29,7 +53,7 @@ Usage: pqcheck <command> [options]
   selftest           check this install on this machine (loopback only, writes nothing); paste the output in a bug report
   look DOMAIN        PUBLIC VIEW of any one domain: DNS, TLS, home-page headers. 13 operations, 1 per second. Not an authorised assessment
   web DOMAIN         deep passive web checks (crawl, cookies, CSP, SRI, exposed files, DNS email auth; --check-ports for well-known ports) on a declared host
-  serve              a page on 127.0.0.1 for the same deep web scan, for a browser instead of a command (--port N, --open)
+  serve              a page on 127.0.0.1 for the same deep web scan, for a browser instead of a command (--port N, --open, --lang en|ar)
   repo PATH          count RSA/ECDSA/ECDH/DH in a source tree (code vs tests, docs, data), file:line for each
   dash REPORT...     terminal dashboard: one panel per tool, from what a signed report really collected
   update-check       tell me if a newer release exists (notify only; downloads and installs nothing)
@@ -46,6 +70,8 @@ Scope: nothing is scanned, probed or reported unless it is inside your declarati
 Common: --out FILE  --key FILE  --by NAME  --org NAME  --previous REPORT  --host NAME (for files that name no host)
         exposure: --secrecy-years N (how long your data must stay secret)  --migration-years N (how long you need to migrate)
         scan: --ports 443,8443 (default 443)  --max-hosts N (default 256)  --timeout MS
+        --ca FILE (trust a private CA for the web checks; certificate verification is never turned off)
+        unknown options are refused with exit 2 rather than ignored; each command's usage line lists the ones it takes
 Exit codes: 0 ok, 1 findings need action at P0, 2 usage or scope error, 3 verification failed.
 
 pqcheck is part of Tahsin, created and owned by Osama Mohamed, free under the MIT licence.
@@ -109,9 +135,22 @@ const dsum = async () => (await D.check());
 function missingFrom(dep, used) { return dep.filter(d => !d.found && !used.has(d.id)).map(d => ({ tool: d.id, would_add: d.adds })); }
 async function main() {
   const a = args(process.argv.slice(2));
+  if (a.unknown.length) die('unknown option' + (a.unknown.length > 1 ? 's ' : ' ') + a.unknown.join(', ') + '. Nothing is ignored silently: "pqcheck help" and each command\'s usage line list the options it takes.');
   // pqcheck-scan, pqcheck-web ... are symlinks to this file: the name they were started under picks the command
   const alias = /^pqcheck-([a-z-]+?)(\.js)?$/.exec(path.basename(process.argv[1] || '')); if (alias && ALIASES.includes(alias[1])) a.pos.unshift(alias[1]);
   let cmd = a.pos.shift();
+  // A flag the table accepts but this command never reads used to pass silently: the language flag on the
+  // version command printed the version and exited 0, and a repeated --out kept the first and dropped the
+  // second. Each command's usage line is its documentation, so a flag outside that line is a usage error.
+  if (cmd && CMDS.SUBSET[cmd]) {
+    const bad = Object.keys(a.o).filter(k => !CMDS.SUBSET[cmd].has(k));
+    if (bad.length) {
+      const f = bad[0], who = CMDS.takers(f);
+      die('--' + f + ' is not read by "' + cmd + '". ' + (who.length
+        ? 'Commands that take it: ' + who.join(', ') + '.'
+        : 'No command reads --' + f + '; the local page reads its language from the URL.'));
+    }
+  }
   const CFG = require('./lib/config'); let cfg; try { cfg = CFG.load(a.one('config')); } catch (e) { die(e.message); }
   if (!['config', 'version', 'help', undefined].includes(cmd)) Object.keys(cfg.values).forEach(k => { if (!a.has(k)) a.o[k] = [String(cfg.values[k])]; });
   if (cmd === 'config') {
@@ -172,9 +211,12 @@ async function main() {
     // The same deep web scan as `web`, driven from a page served on the loopback interface. Nothing is
     // scanned until the declaration and the consent are in the form, which is the same gate the CLI applies.
     const SV = require('./lib/serve');
-    const rawPort = a.one('port');
-    if (rawPort != null && (!/^[0-9]{1,5}$/.test(String(rawPort)) || +rawPort > 65535)) die('usage: pqcheck serve [--port N] [--open]   (N is 0-65535; 0 picks a free port)');
-    const s = await SV.start({ port: rawPort == null ? 0 : +rawPort });
+    const rawPort = a.one('port'), rawLang = a.one('lang');
+    if (rawPort != null && (!/^[0-9]{1,5}$/.test(String(rawPort)) || +rawPort > 65535)) die('usage: pqcheck serve [--port N] [--open] [--lang en|ar]   (N is 0-65535; 0 picks a free port)');
+    // --lang sets the language the page opens in; the page can still switch. Anything but en or ar is refused
+    // here, before a server starts, rather than accepted and quietly served as English.
+    if (rawLang != null && rawLang !== 'en' && rawLang !== 'ar') die('usage: pqcheck serve [--lang en|ar]   (the language the page opens in: en or ar; the page can switch afterwards)');
+    const s = await SV.start({ port: rawPort == null ? 0 : +rawPort, lang: rawLang || undefined });
     console.log('deep scan page: ' + s.url);
     console.log('bound to 127.0.0.1 only. Open it in a browser on this machine; Ctrl+C stops it.');
     if (a.has('open')) {
@@ -219,8 +261,10 @@ async function main() {
   if (cmd === 'look') {
     if (a.pos.length !== 1) die('usage: pqcheck look DOMAIN   (public view of one domain name; see "pqcheck help")');
     const LK = require('./lib/look'); let r;
+    // The flag is checked before anything is announced or contacted, so a bad --ca stops the run at once.
+    const ca = caOption(a);
     console.error('PUBLIC VIEW of ' + a.pos[0] + ': not an authorised assessment. At most ' + LK.CEILING + ' network operations, one per second, one name. Nothing is crawled, enumerated or probed beyond that.');
-    try { r = await LK.look(a.pos[0], { log: m => console.error('  ' + m) }); } catch (e) { die(e.message); }
+    try { r = await LK.look(a.pos[0], { log: m => console.error('  ' + m), ca }); } catch (e) { die(e.message); }
     const nReq = r.requests_to_host, scope = S.declaration([S.parseEntry(r.name)], '', true);
     scope.statement = LK.STATEMENT(nReq); scope.assessment = 'public-view'; scope.authorised = false; delete scope.inline;
     const items = r.items.map(i => Object.assign({ where: r.name + ':443' }, i));
@@ -291,11 +335,12 @@ async function main() {
         if (observer && isWeb && a.has('check-ports')) { delete a.o['check-ports']; console.error('external observer consent: the port scan is not run, whatever --check-ports says'); }
       } }
     const ports = (a.one('ports') || '443').split(',').map(Number).filter(p => p > 0 && p < 65536);
+    const ca = caOption(a);
     let ev = osintEv.slice(); let pqRes = [], chkRes = [], webRes = null;
     if (isWeb) { const W = require('./lib/web'), host0 = hosts[0], port0 = +(a.one('ports') || (a.has('http') ? 80 : 443)); if (!host0) die('nothing to crawl'); const origin = (a.has('http') ? 'http' : 'https') + '://' + host0 + ((a.has('http') ? port0 === 80 : port0 === 443) ? '' : ':' + port0);
       console.error('crawling ' + origin + ' (GET only; max ' + (a.one('max-pages') || 50) + ' pages, ' + (a.one('delay-ms') || 500) + ' ms between requests; robots.txt ' + (a.has('ignore-robots') ? 'IGNORED by your flag' : 'obeyed') + ') ...');
-      webRes = await W.scan(origin, { maxPages: +(a.one('max-pages') || 50), delayMs: +(a.one('delay-ms') || 500), ignoreRobots: a.has('ignore-robots'), paths: !a.has('no-paths'), timeout: +(a.one('timeout') || 6000), ports: a.has('check-ports') ? [21, 22, 23, 25, 53, 80, 110, 143, 443, 465, 587, 993, 995, 1433, 1521, 3306, 3389, 5432, 5900, 6379, 8000, 8080, 8081, 8443, 9200, 27017] : null }); webRes.not_covered = W.NOT_COVERED; webRes.dns_checks.concat(webRes.port_checks).forEach(c => c.where = host0); chkRes.push(...webRes.dns_checks, ...webRes.port_checks); }
-    if (hosts.length) { console.error('probing ' + hosts.length + ' host(s) on port(s) ' + ports.join(',') + ' ...'); const res = await probe.probeHosts(hosts, ports, { timeout: +(a.one('timeout') || 4000), warnDays: a.has('expiry-warn-days') ? +a.one('expiry-warn-days') : undefined, maxChain: a.has('max-chain') ? +a.one('max-chain') : undefined }); const items = []; const pn = []; let open = 0;
+      webRes = await W.scan(origin, { maxPages: +(a.one('max-pages') || 50), delayMs: +(a.one('delay-ms') || 500), ignoreRobots: a.has('ignore-robots'), paths: !a.has('no-paths'), timeout: +(a.one('timeout') || 6000), ca, ports: a.has('check-ports') ? [21, 22, 23, 25, 53, 80, 110, 143, 443, 465, 587, 993, 995, 1433, 1521, 3306, 3389, 5432, 5900, 6379, 8000, 8080, 8081, 8443, 9200, 27017] : null }); webRes.not_covered = W.NOT_COVERED; webRes.dns_checks.concat(webRes.port_checks).forEach(c => c.where = host0); chkRes.push(...webRes.dns_checks, ...webRes.port_checks); }
+    if (hosts.length) { console.error('probing ' + hosts.length + ' host(s) on port(s) ' + ports.join(',') + ' ...'); const res = await probe.probeHosts(hosts, ports, { timeout: +(a.one('timeout') || 4000), ca, warnDays: a.has('expiry-warn-days') ? +a.one('expiry-warn-days') : undefined, maxChain: a.has('max-chain') ? +a.one('max-chain') : undefined }); const items = []; const pn = []; let open = 0;
       res.forEach(r => { if (r.pq) pqRes.push(r.pq); if (r.checks) chkRes.push(...r.checks); if (!r.closed) open++; r.items.forEach(i => items.push(i)); r.notes.forEach(n => pn.push(n)); }); pn.unshift(open + ' of ' + res.length + ' host:port pair(s) answered'); ev.push({ label: 'tahsin-probe', kind: 'tahsin-probe', items, notes: [...new Set(pn)].slice(0, 30), sha256: null }); }
     if (a.has('import')) { const c = await collect(a, a.all('import'), sc, a.one('host')); ev.push(...c.ev); notes.push(...c.notes); }
     if (!ev.length) die('nothing to report');

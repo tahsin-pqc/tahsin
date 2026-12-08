@@ -28,7 +28,7 @@ function seal(count) {
   const lipA = 'M' + out.map(p => p.map(v => v.toFixed(1)).join(' ')).join(' L');
   const lipB = 'M' + inn.map(p => p.map(v => v.toFixed(1)).join(' ')).join(' L');
   return `<svg class="seal" id="seal" viewBox="0 0 420 420" role="img" aria-labelledby="sealtitle">
-<desc id="sealtitle">${'الختم: قطعة لكل ملف منشور'}</desc>
+<desc id="sealtitle">${'الختم: قطعة لكل ملف في مجموعة الإصدار'}</desc>
 <circle class="ring" cx="210" cy="210" r="196"/>
 <g id="segs">${segs.join('')}</g>
 <g class="tear" id="tear" transform="rotate(0 210 210)"><polygon class="cut" points="${poly}"/><path class="lip" d="${lipA}"/><path class="lip" d="${lipB}"/></g>
@@ -37,6 +37,32 @@ function seal(count) {
 }
 
 const M = proof('manifest.json'), S = proof('signature.json'), K = proof('public-key.json'), LOG = readLog();
+// The tree's own version, from package.json. It is not the release the signature covers, and the page
+// says both numbers instead of letting a reader assume they are the same: this tree is unsigned until
+// the owner signs it, and a signature over an older release says nothing about newer files.
+const TREE = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
+// The release the published signature covers, read from the bytes it signs: the message is
+// `<schema>|<release>|<root>|<head>`, or `<schema>|<release>|<root>` in the first format, so the
+// second field is the release. It is not M.release: the manifest in this tree is staged for the next
+// release, so M.release names what this tree builds, not what was signed.
+const SIGNED_RELEASE = (() => {
+  try {
+    const f = fs.readFileSync('proof/message.txt', 'utf8').trim().split('|');
+    return /^v\d+\.\d+\.\d+$/.test(f[1] || '') ? f[1] : '';
+  } catch { return ''; }
+})();
+// One definition of "this tree is signed", and every reader of it uses this one: this page, the
+// verifier section it includes, gen-pages.js (which requires this module for stampManifestFacts) and
+// the tests that hold these sentences. The signature is made over a root, so the tree counts as
+// signed only when a signature file exists and the message it signs names this manifest's root.
+// Before the owner signs that is false and every sentence below says so; after it is true, with no
+// edit to any page in between.
+const signedNow = (() => {
+  try {
+    const msg = fs.readFileSync('proof/message.txt', 'utf8');
+    return fs.existsSync('proof/signature.b64') && msg.includes(M.root);
+  } catch { return false; }
+})();
 const bundle = fs.readFileSync('vendor/noble/tahsin-dsa.bundle.js', 'utf8');
 
 const body = [
@@ -86,7 +112,7 @@ const body = [
 </ul></section>`,
   `<section class="card" id="outside"><h2>${B('ما هو خارج المجموعة الموقّعة', 'What is outside the signed set')}</h2>
 ${P('المجموعة الموقّعة هي الصفحات المنشورة والشيفرات والأنماط التي تحمّلها والوحدة التي تعمل عليها الأداة وكل ملف تحت vendor/، وهي ما تعدّه هذه الصفحة. والموقع يخدم غيرها، وهذه هي، ولماذا هي خارجه:', 'The signed set is the published pages, the scripts and stylesheets they load, the module the tool runs, and every file under vendor/, the ones this page counts. The site serves other files too; these are they, and why they are outside it:')}
-<p class="muted">${B('عدد الملفات في المجموعة الموقّعة', 'files in the signed set')}: <b dir="ltr">${M.files.length}</b></p>
+<p class="muted">${signedNow ? B('عدد الملفات في المجموعة الموقّعة', 'files in the signed set') : B('عدد الملفات في مجموعة الإصدار، وهي غير موقّعة بعد', 'files in the release set, not signed yet')}: <b dir="ltr">${M.files.length}</b></p>
 <ul>
 <li>${B('<b>هذه الصفحة نفسها:</b> <code dir="ltr">verify.html</code> والشيفرة التي تشغّلها <code dir="ltr">verify-page.js</code> و<code dir="ltr">verify-page.js.txt</code>. الصفحة لا تستطيع أن تحسب بصمة نفسها، وملفها محفوظ في تاريخ المستودع وفي وسم الإصدار.', '<b>This page itself:</b> <code dir="ltr">verify.html</code> and the code it runs, <code dir="ltr">verify-page.js</code> and <code dir="ltr">verify-page.js.txt</code>. A page cannot hash its own bytes; its file is kept by the repository history and the release tag.')}</li>
 <li>${B('<b>أدوات الإثبات نفسها:</b> <code dir="ltr">proof/manifest.json</code> و<code dir="ltr">proof/signature.json</code> و<code dir="ltr">proof/public-key.json</code> و<code dir="ltr">proof/log.jsonl</code>. القائمة لا تحمل بصمة نفسها، والتوقيع والسجل هما ما تتحقق منه الصفحة، لا ما تُثبّته القائمة.', '<b>The proof files themselves:</b> <code dir="ltr">proof/manifest.json</code>, <code dir="ltr">proof/signature.json</code>, <code dir="ltr">proof/public-key.json</code> and <code dir="ltr">proof/log.jsonl</code>. The list cannot carry its own hash, and the signature and the log are what the page checks against, not what the list pins.')}</li>
@@ -101,8 +127,11 @@ ${P('التوقيع يعني أن هذه البايتات نشرتها أتمت�
 ${P('وإن أردت أن توقّع أنت على تقييمك بدل أن تقرأ توقيع هذا الموقع، فصفحة <a href="attestation/">شهادة الجاهزية</a> تولّد مفتاحًا في متصفحك وتوقّع شهادة تحمل تاريخًا، وتسلمها لغيرك ليتحقق منها عنده. والتوقيع يثبت الملف لا صحة ما فيه.', 'If you want to sign an assessment of your own rather than read this site\'s signature, the <a href="attestation/">readiness attestation</a> page generates a key in your browser and signs a dated attestation you can hand to someone else to check on their side. The signature proves the file, not that what it says is true.')}
 ${P('هذه الصفحة تتحقق من الملفات التي تعطيها لها. ولا تحمّل إلا ملفات هذا الموقع نفسه: الخطوط وأيقونات الموقع، ولا شيء من نطاق آخر. وملفات الخطوط والأيقونات غير مثبّتة ببصمة، وما عداها في الصفحة نفسها.', 'This page checks the files you give it. It loads only the files of this site itself: the fonts and the site icons, nothing from another domain. The font files and icons are not pinned by a hash; everything else is in the page itself.')}
 ${P('حقل <code dir="ltr">commit</code> في القائمة هو الالتزام الذي بُنيت منه الملفات، قبل التزام التوقيع نفسه، فلا يطابق وسم الإصدار حرفيًا.', 'The <code dir="ltr">commit</code> field in the manifest is the commit the files were built from, before the signing commit itself, so it does not equal the release tag\'s commit.')}
-<p class="muted" dir="ltr">key id <code dir="ltr">${K.key_id}</code> · release <code dir="ltr">${M.release}</code></p></section>`,
-  require('./verify-offline.js')(),
+${signedNow
+  ? P('نسخة هذه الشجرة <code dir="ltr">' + TREE + '</code>، والإصدار الذي يغطيه التوقيع المنشور هنا هو <code dir="ltr">' + M.release + '</code>، فكل ملف في هذه الشجرة موقّع. وصفحة الأمان تقول كم ملفًا في المجموعة وكم خارجها.', 'This tree is version <code dir="ltr">' + TREE + '</code>, and the release the signature published here covers is <code dir="ltr">' + M.release + '</code>, so every file in this tree is signed. The security page states how many files are in the set and how many are outside it.')
+  : P('نسخة هذه الشجرة <code dir="ltr">' + TREE + '</code>، وهي مهيّأة للإصدار <code dir="ltr">v' + TREE + '</code> ولم تُوقَّع بعد: التوقيع المنشور هنا يغطي <code dir="ltr">' + (SIGNED_RELEASE || 'إصدارًا سابقًا') + '</code>، فكل ملف في هذه الشجرة غير موقّع حتى يوقّع المالك هذه الشجرة. وصفحة الأمان تقول كم ملفًا في مجموعة الإصدار وكم خارجها. فلا تقرأ توقيعًا على إصدار أقدم كأنه توقيع على هذه الشجرة.', 'This tree is version <code dir="ltr">' + TREE + '</code>, staged for <code dir="ltr">v' + TREE + '</code> and not signed: the signature published here covers <code dir="ltr">' + (SIGNED_RELEASE || 'an earlier release') + '</code>, so no file in this tree is signed until the owner signs it. The security page states how many files are in the release set and how many are outside it. Do not read a signature over an older release as a signature over this tree.')}
+<p class="muted" dir="ltr">key id <code dir="ltr">${K.key_id}</code> · ${signedNow ? 'signed release <code dir="ltr">' + M.release + '</code>' : 'staged, not signed: <code dir="ltr">' + M.release + '</code> · last signed release <code dir="ltr">' + (SIGNED_RELEASE || 'earlier') + '</code>'} · tree <code dir="ltr">${TREE}</code></p></section>`,
+  require('./verify-offline.js')(signedNow),
 ].join('');
 
 const script = bundle + '\n' + fs.readFileSync('verify-page.js.txt', 'utf8')
@@ -119,6 +148,7 @@ module.exports = {
   t: ['التحقق من التوقيع', 'Verify the signature'],
   lead: ['افحص توقيع هذا الموقع بنفسك: التوقيع، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه للصفحة. كل شيء داخل متصفحك.',
     'Check this site\'s signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser.'],
+  signedNow,
   icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="6"/><path d="M9 15.5 8 22l4-2 4 2-1-6.5"/></svg>',
   body,
   script,

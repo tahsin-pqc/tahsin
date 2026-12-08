@@ -116,6 +116,10 @@ function probe(host, address, version) {
       maxVersion: version.max,
       // The chain is reported, not enforced: refusing to show an untrusted chain would hide the finding
       // the visitor came for. authorized says whether it would have validated.
+      // tls-noverify: a handshake only, one per protocol version, with no HTTP request and no payload, so
+      // nothing here is trusted; the verdict travels in authorized / authorization_error. Every function that
+      // reads a response verifies the peer. tests/tls-noverify.test.js fails if a site appears without this
+      // marker.
       rejectUnauthorized: false,
       ALPNProtocols: ['h2', 'http/1.1'],
       timeout: TIMEOUT_MS,

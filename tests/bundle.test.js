@@ -3,7 +3,7 @@
 // on this repository should mean something is actually wrong.
 const _pkg = require('../package.json');
 const _man = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'proof/manifest.json'), 'utf8'));
-const UNSIGNED = _man.release === 'v' + _pkg.version ? false : 'the tree is not signed for this release yet (manifest says ' + _man.release + ', package is ' + _pkg.version + ')';
+const UNSIGNED = _man.release === 'v' + _pkg.version ? false : 'BLOCKED on a signing action, not skipped by choice: the tree is not signed for this release yet (manifest says ' + _man.release + ', package is ' + _pkg.version + ')';
 // Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // verify-bundle.json is the one file the verify page tells a reader to download, and the page calls it
 // complete only when it holds every published file at its path with the published hash. Nothing else

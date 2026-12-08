@@ -3,6 +3,7 @@
 // Passive, read-only web checks for ONE declared origin. GET only. Never POSTs, never submits a form, never runs page JavaScript, sends no payloads.
 // Every finding carries the URL and the evidence that proves it (a response header, a Set-Cookie line, or text found in the HTML).
 const http = require('http'), https = require('https'), net = require('net'), { URL } = require('url');
+const C = require('./certfail');
 const UA = 'pqcheck-web (passive check of a host its owner declared; see pqcheck.1)';
 const MAX_BODY = 1 << 20;
 const REF = {
@@ -36,7 +37,12 @@ function req(u, o) {
     let done = false; const end = r => { if (!done) { done = true; res(r); } };
     let url; try { url = new URL(u); } catch (e) { return end({ error: 'bad url' }); }
     const lib = url.protocol === 'https:' ? https : http;
-    const opt = { method: 'GET', headers: { 'User-Agent': UA, Accept: o.accept || 'text/html,*/*;q=0.5', Connection: 'close' }, timeout: o.timeout || 6000, rejectUnauthorized: false };
+    // Verification stays on for every page this scan reads. The scan reports what a visitor gets, and a
+    // browser refuses a host whose chain does not validate, so a page read over an unverified connection
+    // would not be what a visitor sees and its headers, cookies and file checks would not be evidence.
+    // A host behind a private CA is scanned by naming that CA (--ca FILE), never by switching this off.
+    const opt = { method: 'GET', headers: { 'User-Agent': UA, Accept: o.accept || 'text/html,*/*;q=0.5', Connection: 'close' }, timeout: o.timeout || 6000, rejectUnauthorized: true };
+    if (o.ca) opt.ca = o.ca;
     if (url.protocol === 'https:') { opt.minVersion = 'TLSv1'; opt.ciphers = 'ALL:@SECLEVEL=0'; }
     const rq = lib.request(url, opt, r => {
       const chunks = []; let n = 0, truncated = false; const limit = o.maxBody || MAX_BODY;
@@ -44,7 +50,7 @@ function req(u, o) {
       const fin = () => end({ url: u, status: r.statusCode, headers: r.headers, rawHeaders: r.rawHeaders, body: Buffer.concat(chunks), truncated });
       r.on('end', fin); r.on('close', fin); r.on('error', fin);
     });
-    rq.on('timeout', () => { rq.destroy(); end({ error: 'timeout' }); }); rq.on('error', e => end({ error: e.code || e.message })); rq.end();
+    rq.on('timeout', () => { rq.destroy(); end({ error: 'timeout' }); }); rq.on('error', e => end({ error: e.code || e.message, certError: C.isCertError(e) })); rq.end();
   });
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -145,7 +151,7 @@ function checkPage(F, p, isHttps, origin, headersOnly) {
 async function scan(origin, opts) {
   opts = Object.assign({ maxPages: 50, delayMs: 500, ignoreRobots: false, timeout: 6000, paths: true, onPage: null }, opts || {});
   const base = new URL(origin), self = base.origin, isHttps = base.protocol === 'https:', F = collector(), notes = [], pages = [], skipped = { robots: [], offOrigin: 0, errors: [], nonHtml: 0, over_cap: 0 };
-  let requests = 0; const get = async (u, o) => { if (requests++) await sleep(rules && rules.crawlDelay && !opts.ignoreRobots ? Math.max(opts.delayMs, rules.crawlDelay * 1000) : opts.delayMs); return req(u, Object.assign({ timeout: opts.timeout }, o)); };
+  let requests = 0; const get = async (u, o) => { if (requests++) await sleep(rules && rules.crawlDelay && !opts.ignoreRobots ? Math.max(opts.delayMs, rules.crawlDelay * 1000) : opts.delayMs); return req(u, Object.assign({ timeout: opts.timeout, ca: opts.ca }, o)); };
   let rules = null;
   const rb = await get(self + '/robots.txt', { accept: 'text/plain' }); let robotsInfo = { status: rb.status || rb.error, honoured: !opts.ignoreRobots };
   if (rb.status === 200 && /text|octet/i.test(rb.headers['content-type'] || 'text/plain') && !/<html/i.test(rb.body.toString('utf8', 0, 200))) { rules = parseRobots(rb.body.toString('utf8')); robotsInfo.disallow = rules.disallow.length; robotsInfo.crawl_delay = rules.crawlDelay; robotsInfo.sitemaps = rules.sitemaps.length;
@@ -161,7 +167,16 @@ async function scan(origin, opts) {
     const u = queue.shift();
     if (pages.length >= opts.maxPages) { skipped.over_cap = queue.length + 1; break; }
     if (!allowed(u)) { skipped.robots.push(u); continue; }
-    const p = await get(u); if (p.error) { skipped.errors.push(u + ' (' + p.error + ')'); continue; }
+    const p = await get(u); if (p.error) {
+      if (p.certError) {
+        // Nothing on this host can be read without trusting a certificate a browser would refuse. Stop
+        // rather than report headers, cookies or file hits that came from an unverified connection.
+        skipped.errors.push(u + ' (certificate: ' + p.error + ')');
+        notes.push(C.note(p.error));
+        break;
+      }
+      skipped.errors.push(u + ' (' + p.error + ')'); continue;
+    }
     pages.push({ url: u, status: p.status, content_type: (p.headers['content-type'] || '').split(';')[0] }); if (opts.onPage) opts.onPage(pages.length, u);
     if ([301, 302, 303, 307, 308].includes(p.status) && p.headers.location) { try { const t = new URL(p.headers.location, u); if (t.origin === self) { if (!seen.has(t.href)) { seen.add(t.href); queue.unshift(t.href); } } else skipped.offOrigin++; } catch (e) {} }
     const x = checkPage(F, p, isHttps, self); if (!x) { if (!/html/i.test(p.headers['content-type'] || '')) skipped.nonHtml++; continue; }

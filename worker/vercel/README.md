@@ -49,7 +49,7 @@ MIT, part of Tahsin. Copyright (c) 2026 Osama Mohamed.
 | Route | What it answers | Bounds |
 | --- | --- | --- |
 | `/api/handshake?host=<name>` | One TLS handshake per protocol version (1.3, 1.2, 1.1, 1.0), the chain, what each version did | port 443 only, no port parameter, 4 connections |
-| `/api/headers?host=<name>` | One HTTPS `GET /`, the redirect chain, the security headers, HSTS parsed, and the chain and protocol from the same connection | port 443 only, path `/` only, at most 5 redirect hops, no port or path parameter |
+| `/api/headers?host=<name>` | One HTTPS `GET /` on a connection whose certificate chain validated, the redirect chain, the security headers, HSTS parsed, and the chain and protocol from the same connection. When the chain does not validate the answer is `502` with the reason and no header at all: a browser refuses such a host, so a header read over an unverified connection would not be what any visitor sees | port 443 only, path `/` only, at most 5 redirect hops, no port or path parameter |
 
 Neither is a scanner. There is no port list and no file list: probing ports or well-known paths such as `.git` or
 `.env` is an attack on a site the visitor may not own, it breaks this host's terms, and it stays in the local tool

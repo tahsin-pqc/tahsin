@@ -23,4 +23,4 @@ let main = rd('cli/main.js').replace(/^#!.*\n/, '').replace(/require\('\.\/lib\/
 out += '__defs["main"] = function (module, exports, require) {\n' + main.replace(/require\('\.\/lib\//g, "require('lib/") + '\n};\n__req("main");\n';
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 const f = path.join(root, 'dist', 'pqcheck.js'); fs.writeFileSync(f, out, { mode: 0o755 });
-console.log('built ' + f + ' ' + out.length + ' bytes sha256 ' + crypto.createHash('sha256').update(out).digest('hex'));
+console.log('built ' + f + ' ' + Buffer.byteLength(out) + ' bytes sha256 ' + crypto.createHash('sha256').update(out).digest('hex'));

@@ -29,7 +29,7 @@ const head = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
 <meta name="description" content="Type your own domain and get a dated, hash-sealed document of what public records say about it, to download, print or verify. Public data only, nothing stored or published, no contact with the domain.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين">
 <meta property="og:title" content="Witness document | تحصين"><meta property="og:description" content="A sealed record of public data about your domain, made in your browser. Nothing is stored or published.">
-<meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/witness.html"><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/witness.html"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
 <style>${css}</style><style>

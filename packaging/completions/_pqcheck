@@ -10,6 +10,7 @@ _arguments -C \
   '--previous[previous report, for a chain]:file:_files' \
   '--host[host for files that name none]:host:' \
   '--ports[ports to probe]:ports:' \
+  '--ca[trust a private CA for the web checks]:file:_files' \
   '--max-hosts[CIDR size limit]:n:' \
   '--import[add an evidence file to scan]:file:_files' \
   '--inputs[evidence files to check]:file:_files' \

@@ -2,32 +2,35 @@
 // CI check: after running build-esm.js, build.js and gen-pages.js, every generated page must equal
 // the committed one (ignoring a trailing newline, which the GitHub web editor adds), and the published
 // hashes must match the files that actually ship. A hash that does not match is worse than none.
+//
+// verify.html is on the list because gen-pages.js writes it (verify-page.js and verify-offline.js are
+// its generators) and the proof job rebuilds it after signing. It was off the list while its two
+// verifier sections lived only in the committed file: a rebuild then deleted them, and nothing here
+// said so. A generated page that no check compares is a page that silently loses work.
 const fs = require('fs'), cp = require('child_process'), crypto = require('crypto');
-const pages = ['index', 'quantum', 'docs', 'api', 'privacy', 'terms', 'copyright', 'checklist', 'developers', 'playbook', 'glossary', 'faq', 'trust', '404'].map(x => x + '.html');
+const pages = ['index', 'quantum', 'docs', 'api', 'privacy', 'terms', 'copyright', 'checklist', 'developers', 'playbook', 'glossary', 'faq', 'trust', '404', 'verify'].map(x => x + '.html');
 let bad = 0;
-// This compares generated files with the committed ones, so it needs the commit: a git clone, not a source
-// ZIP. From a ZIP there is nothing to compare against, and saying so is better than failing with ENOENT.
-function gitHead(file) {
-  try {
-    return cp.execFileSync('git', ['show', 'HEAD:' + file], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch (e) {
-    if (e && (e.code === 'ENOENT' || /not a git repository/i.test(String(e.stderr || e.message || '')))) {
-      console.error('check-repro compares generated files with the commit and needs a git clone.');
-      console.error('From a source ZIP, verify the manifest instead: node scripts/proof.mjs verify');
-      process.exit(2);
-    }
-    throw e;
+// This compares generated files with a regeneration, not with HEAD. A tree that carries an
+// uncommitted patch cannot be compared with the commit: every file the patch touched would report
+// as "not reproducible" although the generators produce it exactly. So the generators are run in a
+// throwaway copy of the tree and their output must equal the working tree byte for byte. That is
+// the property this check exists for (the generated files are what the generators produce from
+// these sources), and it holds whether or not the tree has been committed.
+const os = require('os'), pathm = require('path');
+function regenerate() {
+  const tmp = fs.mkdtempSync(pathm.join(os.tmpdir(), 'tahsin-repro-'));
+  cp.execFileSync('bash', ['-c', 'tar -cf - --exclude=.git --exclude=node_modules --exclude=dist --exclude=verify-bundle.json --exclude=classify.wasm . | tar -xf - -C ' + JSON.stringify(tmp)], { stdio: ['ignore', 'ignore', 'inherit'] });
+  for (const g of ['build-esm.js', 'build.js', 'gen-pages.js', 'attestation-build.js']) {
+    cp.execFileSync('node', [g], { cwd: tmp, stdio: ['ignore', 'ignore', 'inherit'] });
   }
+  return { tmp, done: () => fs.rmSync(tmp, { recursive: true, force: true }) };
 }
-for (const f of pages) {
-  const committed = gitHead(f);
-  if (committed.trimEnd() !== fs.readFileSync(f, 'utf8').trimEnd()) { console.error('NOT reproducible from generators: ' + f); bad++; }
+const regen = regenerate();
+for (const f of pages.concat(['tahsin.mjs'])) {
+  const here = fs.readFileSync(f, 'utf8').trimEnd(), there = fs.readFileSync(pathm.join(regen.tmp, f), 'utf8').trimEnd();
+  if (here !== there) { console.error('NOT reproducible from generators: ' + f); bad++; }
 }
-// The ES module is generated too: build-esm.js must produce exactly the committed file.
-try {
-  const committed = gitHead('tahsin.mjs');
-  if (committed.trimEnd() !== fs.readFileSync('tahsin.mjs', 'utf8').trimEnd()) { console.error('NOT reproducible from generators: tahsin.mjs'); bad++; }
-} catch (e) { console.error('tahsin.mjs missing from HEAD'); bad++; }
+regen.done();
 // Integrity: every page pins the only local file it loads, the home page prints the hash of the
 // module that ships, and the manifest matches the files it lists.
 const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');

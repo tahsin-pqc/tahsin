@@ -126,7 +126,9 @@ function publishedFiles() {
   // The proof files are not here, and must not be: signing rewrites them, so a manifest that listed
   // them would be stale the moment it was signed and the signing job could never pass its own check.
   // What covers them is the signature chain itself, and verify.html says they are outside the set.
-  const fixed = ['sitemap.xml'];
+  // The CLI checksum list is published as a site file so the site signature covers it: a reader who
+  // verifies the site has verified the identity of every CLI asset it names.
+  const fixed = ['sitemap.xml', 'SHA256SUMS-cli.txt'];
   // verify.html prints the manifest, so it cannot be a file the manifest lists: its own bytes would
   // change the root it is showing. It is therefore the one page outside the signed set, and it says
   // so on the page. Its scripts and stylesheets are still collected above and stay in the set.

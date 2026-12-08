@@ -27,7 +27,11 @@ const { navHtml, footerHtml } = require(path.join(__dirname, '..', 'nav.js'));
 const NAV_PAGES = ['404.html', 'about.html', 'api.html', 'checklist.html', 'copyright.html', 'dashboard.html', 'developers.html',
   'docs.html', 'evidence-pack.html', 'faq.html', 'glossary.html', 'measurement.html', 'migration-plan.html', 'playbook.html',
   'domain.html', 'witness.html', 'deep.html', 'pqcheck.html', 'presenter.html', 'privacy.html', 'quantum.html', 'readiness-badge.html', 'scan-diff.html', 'blast.html', 'services.html', 'sitemap.html', 'sql.html',
-  'terms.html', 'tools.html', 'trust.html', 'verify.html'];
+  'terms.html', 'tools.html', 'trust.html', 'verify.html',
+  // The nine pages that explain the product as a whole were reachable only by direct link until they
+  // joined the menu; they are in the list now so a stale menu on one of them fails the build too.
+  'assessment.html', 'cbom.html', 'contact.html', 'migration.html', 'platform.html', 'pricing.html',
+  'reports.html', 'risk.html', 'security.html'];
 const PAGES = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html') && f !== 'tpl-main.html').sort();
 
 const sha = b => 'sha256-' + crypto.createHash('sha256').update(b, 'utf8').digest('base64');

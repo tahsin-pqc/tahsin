@@ -12,7 +12,51 @@ Live: https://tahsin-pqc.github.io/tahsin/
 
 تحصين: أداة مجانية تعمل بالكامل داخل المتصفح. تقرأ مخرجات ماسحات التشفير وتقدّر مدى التقدم نحو التشفير المقاوم للكمّي وتصدر تقريرًا بالعربية والإنجليزية. لا يُرفع أي ملف، وهي أداة تخطيط وليست تدقيقًا أو استشارة امتثال.
 
-Version: the one in package.json, and cli/VERSION carries the same string; the site footer prints it, so a reader can always tell which build they are looking at. See "Known limits" below before relying on any output.
+Version: the one in package.json, which cli/VERSION is generated from; the site footer prints it, so a reader can always tell which build they are looking at. That number is the tree's, and it is not the same as the last signed release, which proof/manifest.json names: the signature covers the published file set of that release, and a tree ahead of it is unsigned rather than implied to be signed. `npm run verify` fails if the two are confused. See "Known limits" below before relying on any output.
+
+## Documentation
+
+| What you want to do | Read |
+|---|---|
+| Install `pqcheck` and make a first signed report | [docs/INSTALL.md](docs/INSTALL.md) |
+| Look up any command or flag | [docs/CLI.md](docs/CLI.md) — generated from `cli/main.js` |
+| Check a release or a report | [docs/VERIFY.md](docs/VERIFY.md) |
+| Get past an error message | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
+
+`docs/CLI.md` is generated: `npm run docs:cli` rewrites it and `npm run verify` fails when it and
+`cli/main.js` disagree, so the reference cannot drift from the binary.
+
+## Verify a release, and what the signature covers
+
+The published files carry an ML-DSA-65 signature in `proof/`. There are two ways to check it:
+
+- **In a browser:** open `verify.html` on the site. It recomputes the manifest root, checks the
+  signature over `proof/message.txt`, walks the log chain, and hashes any file you hand it.
+- **Offline, with no network and no packages:** `verify-offline/tahsin-verify.mjs` does the same
+  checks plus the dependency pin and the anchor's acceptance rules:
+
+```
+node verify-offline/tahsin-verify.mjs --tree <unpacked release> --anchor <anchor>
+node verify-offline/tahsin-verify.mjs --tree . --anchor verify-offline/anchor-example.txt --allow-extra   # a source checkout
+```
+
+`VERDICT GREEN` with exit 0 means every check passed; `VERDICT UNTRUSTED` with exit 2 means the
+anchor itself is unusable; `VERDICT REFUSED` with exit 3 means the release does not match the anchor
+and the signature, and the `FAIL` lines say which. An anchor records what you already expect (the
+key, the verifier set, the log position); `verify-offline/anchor-example.txt` is one, and
+`--make-anchor` writes your own. `docs/VERIFY.md` is the full explanation, including the expected
+refusal on a checkout that is newer than the signature.
+
+**What is signed:** the published file set of the release named in `proof/manifest.json` — its
+manifest root, each listed file's SHA-256, and the log head. **What is not signed:** this tree when
+it is newer than that release (a change between a change and its release is unsigned, and the site
+says so rather than implying otherwise); the executables, the binaries and the `.deb` (not
+code-signed); the release tag; and a `pqcheck` report, which is signed by the key generated on the
+operator's own machine, not by this repository.
+
+The verifier does not attest itself: a copy you edit prints GREEN for itself. Its dependencies are
+pinned in `verify-offline/DEPS.tsv`, and the `/verify` page publishes the verifier's own SHA-256, so
+compare the copy you are about to run with that table before you trust its verdict.
 
 ## What it is not
 - Not a platform, an audit, or compliance advice. It does not discover assets itself; it reads the output of scanners you already run.
@@ -96,17 +140,23 @@ compiler once with `pip install ziglang==0.17.1`; the build is skipped when `cla
 `npm run verify` chains every check the repository can make about itself and stops at the first
 failure (`&&`, so the exit code is the first failing step's):
 
-1. `node build-esm.js` builds the ES module `tahsin.mjs` from `src/`.
-2. `node build.js` inlines `src/` into `index.html`.
-3. `node gen-pages.js` regenerates every page from its source in this repository.
-4. `node hash-assets.js --check` fails if `SHA256SUMS.txt` does not match the published files on disk.
-5. `node check-repro.js` rebuilds the pages from scratch and fails if any page differs byte for byte
-   from the committed one, if the fonts are not pinned, or if a published hash does not verify.
-6. `node scripts/make-examples.mjs` re-derives the worked examples on `/verify` and fails if any of
-   them no longer matches the openssl and sha256sum recipe printed beside it.
-7. `node scripts/proof.mjs verify` checks the release signature, the manifest root, the key id, the
-   log chain and the SHA-256 of every published file.
-8. `node --test tests/*.test.js` runs the test suite.
+1. `node scripts/sync-version.mjs --check` fails when `cli/VERSION` and `package.json` name
+   different versions.
+2. `node build-esm.js` builds the ES module `tahsin.mjs` and its version-pinned copy from `src/`.
+3. `node build.js` inlines `src/` into `index.html`.
+4. `node gen-pages.js` regenerates every page from its source in this repository.
+5. `node attestation-build.js` rebuilds the attestation page.
+6. `node scripts/gen-cli-doc.mjs --check` fails when `docs/CLI.md` does not match `cli/main.js`.
+7. `node scripts/check-i18n.js` fails when a page carries bilingual text outside the language layer.
+8. `node hash-assets.js --check` fails if `SHA256SUMS.txt` does not match the published files on disk.
+9. `node check-repro.js` regenerates the pages in a temporary copy and fails if a page that would
+   ship differs from the one on disk, if the fonts are not pinned, or if a published hash does not verify.
+10. `node scripts/build-wasm.mjs` rebuilds `classify.wasm` from `cpp/classify.cpp`.
+11. `node scripts/make-examples.mjs` re-derives the worked examples on `/verify` and fails if any of
+    them no longer matches the openssl and sha256sum recipe printed beside it.
+12. `node scripts/proof.mjs verify` checks the release signature, the manifest root, the key id, the
+    log chain and the SHA-256 of every published file.
+13. `node --test tests/*.test.js` runs the test suite.
 
 It needs no network, no credentials, no browser and no dependency outside this repository: Node and
 the checked-out tree are enough. It is safe to run in CI or on a laptop with the network off.
@@ -120,6 +170,13 @@ is correct, or that the release was signed by a person. It does not re-sign anyt
 release key), it does not run the pages in a browser, and it does not run the Python tests
 (`npm run test:py`). Before a release re-signs, step 7 fails by design when a published file has
 changed: that failure is the signal to re-sign, not a bug to patch around.
+
+**Where the chain stops today.** `npm run verify` stops at step 12, `node scripts/proof.mjs
+verify`, with 41 mismatched published files: the tree is newer than the last signed release, and the
+signature covers v1.29.31. That step is **BLOCKED**, not failed: the check cannot pass until the owner
+signs this tree with the release key, which is a release action. Steps 1 to 11 pass, including
+`check-i18n` (46 pages keyed, 2073 keys). The BLOCKED label is the one the tests use for a check that
+depends on a signature this tree does not have yet.
 
 **Node versions actually tested:** Node v22.23.5 on Linux, the version this was written and run on.
 `package.json` declares `>=18`, but steps 3 to 8 have not been run on Node 18 or 20, so treat those

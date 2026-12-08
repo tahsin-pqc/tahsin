@@ -1,0 +1,566 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:8577e732-513e-4e05-a31e-ac51d024b4dc",
+  "version": 1,
+  "metadata": {
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "make-sbom.mjs",
+          "group": "tahsin"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "tahsin",
+      "version": "1.29.32",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://tahsin-pqc.github.io/tahsin/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/tahsin-pqc/tahsin"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "@noble/post-quantum",
+      "version": "0.7.1",
+      "purl": "pkg:npm/@noble/post-quantum@0.7.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fd883f4527e2aee98912b880dfae5d38df67e40383b733dfe46b0988c7ed29f4"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "7c8d7268b9fa4cdce27631080e73bd7872a8aecc74f28c0c7ae5ffcebb19f584"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "6c0b7e41ec22c8ab56c41d0e7656244d1bb78f846e6144009a3aded61ec04de0"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "9e69f6f0a43b93006bf85768c3d433b463a67b60ae5f1f7d58adb1c26a444845"
+        }
+      ],
+      "properties": [
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/post-quantum/_crystals.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/post-quantum/ml-dsa.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/post-quantum/utils.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/post-quantum/LICENSE"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/post-quantum@0.7.1/_crystals.js vendor/noble/post-quantum/_crystals.js"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/post-quantum@0.7.1/ml-dsa.js vendor/noble/post-quantum/ml-dsa.js"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/post-quantum@0.7.1/utils.js vendor/noble/post-quantum/utils.js"
+        },
+        {
+          "name": "tahsin:bytes",
+          "value": "66168"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "@noble/hashes",
+      "version": "2.4.0",
+      "purl": "pkg:npm/@noble/hashes@2.4.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e92aede666d959f207b12411d1751a93998f644317e56ddb13989980add14464"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "b09da8c07fe8187c07649494cdb7cd0bcf13df90b506a9473d19e4d5f8c2e102"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "08970688331d05fba0a3c288fe70d14da7cca6b3f7b351376fac859891ff2677"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "303799294506ec6f53cd919026e5fa13f446901dd8eeba59b4d509dca8819ab8"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "a0df19d70adb6890d684cba6d7f64bca932502301b52fdc531b87d0aae0bef6e"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "ec35892cbe36e7647db35bd046565058255d8f762d21cc6be3a6b79ef47c3bed"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "1ba3b1fe434318418c256236798e5afff5b4cc41773d3e3d320e4e7484beb6cb"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "3239e134eb6e6d64538ca76498c7fcb08a395249dd9d4af9927bf6d0169ee429"
+        }
+      ],
+      "properties": [
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/hashes/_md.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/hashes/_u64.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/hashes/hmac.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/hashes/legacy.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/hashes/sha2.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/hashes/sha3.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/hashes/utils.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/hashes/LICENSE"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/_md.js vendor/noble/hashes/_md.js"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/_u64.js vendor/noble/hashes/_u64.js"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/hmac.js vendor/noble/hashes/hmac.js"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/legacy.js vendor/noble/hashes/legacy.js"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/sha2.js vendor/noble/hashes/sha2.js"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/sha3.js vendor/noble/hashes/sha3.js"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/utils.js vendor/noble/hashes/utils.js"
+        },
+        {
+          "name": "tahsin:bytes",
+          "value": "93203"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "@noble/curves",
+      "version": "2.4.0",
+      "purl": "pkg:npm/@noble/curves@2.4.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e5eb3e7f49c984dff4ef82a5461be9cf07b04d213650c73bd2535f3a61770444"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "5b98e000675c0bc2912d55b89f64a6445b7f30b0dadfe88e3aad41449d45ae32"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "8693d78c178b5c43abe2b5889a7710f920697089c0556f4b5035e5c250229828"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "3239e134eb6e6d64538ca76498c7fcb08a395249dd9d4af9927bf6d0169ee429"
+        }
+      ],
+      "properties": [
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/curves/abstract/fft.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/curves/abstract/modular.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/curves/utils.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/noble/curves/LICENSE"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/curves@2.4.0/abstract/fft.js vendor/noble/curves/abstract/fft.js"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/curves@2.4.0/abstract/modular.js vendor/noble/curves/abstract/modular.js"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://cdn.jsdelivr.net/npm/@noble/curves@2.4.0/utils.js vendor/noble/curves/utils.js"
+        },
+        {
+          "name": "tahsin:bytes",
+          "value": "89860"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "echarts",
+      "group": "org.apache",
+      "version": "6.1.0",
+      "purl": "pkg:npm/echarts@6.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b66b25aeb4df84e33199dc21694014d336d222cbd9deb0e5a7c14bd6aa0d0fd0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "tahsin:path",
+          "value": "vendor/echarts/echarts.min.js"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://www.npmjs.com/package/echarts vendor/echarts/echarts.min.js"
+        },
+        {
+          "name": "tahsin:bytes",
+          "value": "1121883"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "sql.js",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d6a9cc234ef1104c49d5c3756bc5c85e312213e9d072fdcdb4523089a51d0fcd"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "6918fd54c1192011b85af0365a819411285bb5579b9ae6a7308778a1750a2765"
+        }
+      ],
+      "properties": [
+        {
+          "name": "tahsin:path",
+          "value": "vendor/sqljs/sql-wasm.js"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "vendor/sqljs/sql-wasm.wasm"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://github.com/sql-js/sql.js vendor/sqljs/sql-wasm.js"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://github.com/sql-js/sql.js vendor/sqljs/sql-wasm.wasm"
+        },
+        {
+          "name": "tahsin:bytes",
+          "value": "751972"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "IBM Plex Sans Arabic",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6010e7fd0dce5d527583951750728cbe3c895efbd16aa0f809ab8c824878c9d8"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "90aef64fea9794f232332e907d45810ab268d1a11721340025eba2a2cdb36d5c"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "16734a5adb27b0f363e566cbbeacec480da0dc0baa19c8f0053251c2e2bc0eac"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "9ed8dcb02e6c7246de4c120295fafa39a7bb73085f4951a4524a07dc911069f2"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "be6a3b2e37f3ad67aa822a55ce356d28c416331c97530a1ec076c2118240ca2d"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "63f4757271e403f7baec0862f284ffaa4560ea6096ba9fe8bc6e585ca656e724"
+        }
+      ],
+      "properties": [
+        {
+          "name": "tahsin:path",
+          "value": "fonts/ibm-plex-sans-arabic-arabic-0.woff2"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "fonts/ibm-plex-sans-arabic-arabic-2.woff2"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "fonts/ibm-plex-sans-arabic-arabic-4.woff2"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "fonts/ibm-plex-sans-arabic-latin-1.woff2"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "fonts/ibm-plex-sans-arabic-latin-3.woff2"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "fonts/ibm-plex-sans-arabic-latin-5.woff2"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://fonts.google.com fonts/ibm-plex-sans-arabic-arabic-0.woff2"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://fonts.google.com fonts/ibm-plex-sans-arabic-arabic-2.woff2"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://fonts.google.com fonts/ibm-plex-sans-arabic-arabic-4.woff2"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://fonts.google.com fonts/ibm-plex-sans-arabic-latin-1.woff2"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://fonts.google.com fonts/ibm-plex-sans-arabic-latin-3.woff2"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://fonts.google.com fonts/ibm-plex-sans-arabic-latin-5.woff2"
+        },
+        {
+          "name": "tahsin:bytes",
+          "value": "193584"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Inter",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62"
+        }
+      ],
+      "properties": [
+        {
+          "name": "tahsin:path",
+          "value": "fonts/inter-latin-6.woff2"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://fonts.google.com fonts/inter-latin-6.woff2"
+        },
+        {
+          "name": "tahsin:bytes",
+          "value": "48256"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Noto Naskh Arabic",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2a10d33e1f7129ab2b6ec76666e82ac5b509fbcfa7b4a3a1289bff42d2d64cd7"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "2a30d48ddf0a75254b40b236fcfe789aed180526224ccb5089fd0b49999e0ec0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "tahsin:path",
+          "value": "fonts/noto-naskh-arabic-arabic-7.woff2"
+        },
+        {
+          "name": "tahsin:path",
+          "value": "fonts/noto-naskh-arabic-latin-8.woff2"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://fonts.google.com fonts/noto-naskh-arabic-arabic-7.woff2"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://fonts.google.com fonts/noto-naskh-arabic-latin-8.woff2"
+        },
+        {
+          "name": "tahsin:bytes",
+          "value": "113728"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Source Serif 4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "382475f38242c52d42a3e5ff8dc69b5d73f10d0d21e4550b5fe232984688779a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "tahsin:path",
+          "value": "fonts/source-serif-4-latin-9.woff2"
+        },
+        {
+          "name": "tahsin:upstream",
+          "value": "https://fonts.google.com fonts/source-serif-4-latin-9.woff2"
+        },
+        {
+          "name": "tahsin:bytes",
+          "value": "50936"
+        }
+      ]
+    }
+  ]
+}

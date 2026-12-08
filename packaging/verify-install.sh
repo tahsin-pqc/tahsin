@@ -7,7 +7,10 @@
 set -u
 PQ="${PQCHECK:-pqcheck}"; ONLINE=0; [ "${1:-}" = "--online" ] && ONLINE=1
 command -v "$PQ" >/dev/null 2>&1 || { echo "pqcheck is not on PATH (set PQCHECK=/path/to/pqcheck)"; exit 2; }
-W="$(mktemp -d)"; SRV=""; trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null; rm -rf "$W"' EXIT; cd "$W"
+W="$(mktemp -d)"; SRV=""; trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null; rm -rf "$W"' EXIT
+# Resolve this script's own directory before the cd below: after it, a relative $0 no longer names
+# this script, and the example capture would not be found when the script is run from the repository.
+cd "$W"
 PASS=0; FAIL=0; SKIP=0
 # t NAME OKCODES CMD...: runs CMD, passes when its exit code is in OKCODES (space separated)
 t() { n="$1"; ok="$2"; shift 2; "$@" >"$n.out" 2>&1; rc=$?; case " $ok " in *" $rc "*) PASS=$((PASS+1)); st=ok;; *) FAIL=$((FAIL+1)); st=FAIL;; esac
@@ -39,8 +42,9 @@ if [ -n "$SRV" ]; then
   t diff "0 1" "$PQ" diff scan.json host.json
   t export-msf "0 1" "$PQ" export --to msf scan.json --out scan.rc
 else for c in scan host web verify report dash chain diff export-msf; do skip "$c" "no openssl here, so no local server to probe"; done; fi
-EX=/usr/share/pqcheck/examples/tls12-server.pcap; [ -f "$EX" ] || EX="$(dirname "$0")/../../share/pqcheck/examples/tls12-server.pcap"; [ -f "$EX" ] || EX="$(dirname "$0")/../cli/test/fixtures/tls12-server.pcap"
-if [ -f "$EX" ]; then t import "0 1" "$PQ" import "$EX" --own 10.0.0.9 --key key.json --out imp.json; else skip import "example capture not found"; fi
+# No capture ships in the package: pass one of your own to exercise the importer.
+EX="${PQCHECK_EXAMPLE:-}"
+if [ -n "$EX" ] && [ -f "$EX" ]; then t import "0 1" "$PQ" import "$EX" --own 10.0.0.9 --key key.json --out imp.json; else skip import "set PQCHECK_EXAMPLE=/path/to/capture (nmap XML, pcap, testssl JSON) to test the importer"; fi
 t config 0 "$PQ" config
 t repo 0 "$PQ" repo "$W"
 t look-refuses-ip 2 "$PQ" look 127.0.0.1

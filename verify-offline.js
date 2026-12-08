@@ -4,22 +4,96 @@
 // Every value printed here is read from the published files at build time, so nothing goes stale
 // silently: if a signature, a key or an example changes, this section changes with it.
 const fs = require('fs');
+const crypto = require('crypto');
+// The files the verifier section lists, and the day they were last published. Both the hashes and
+// the sizes are read from the files at build time; only the date is typed, and it changes with them
+// in the same commit. The set is the two implementations, the table that pins them and the README;
+// the anchor example is listed too, because it is what a reader checks a release against first.
+const VERIFIER_FILES = ['tahsin-verify.mjs', 'tahsin-verify.py', 'DEPS.tsv', 'README.md', 'anchor-example.txt'];
+const VERIFIER_PUBLISHED = '2026-12-07';
 const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
+// Sections 6 and 7 are owned by this generator and sit in an i18n-keep region, so the page-level
+// i18n pass leaves them alone. They still have to name keys like every other string, or a language
+// added later cannot translate them: keyPair() rewrites each pair to the key the language files
+// already hold and throws if one is missing, so the build never writes i18n/*.json (a signed file)
+// and never ships an unkeyed pair.
+const { keyFor, store } = require('./i18n-lib.js');
+const keyPair = html => html.replace(/<span class="ar">([\s\S]*?)<\/span><span class="en">([\s\S]*?)<\/span>/g, (m, a, e) => {
+  const k = keyFor(e);
+  const { en, ar } = store();
+  if (en.strings[k] !== e || ar.strings[k] !== a) throw new Error('i18n key missing for keep-region string: ' + e.slice(0, 60));
+  return '<span class="ar" data-i18n="' + k + '">' + a + '</span>';
+});
 const P = (ar, en) => `<p>${B(ar, en)}</p>`;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const pre = s => `<pre dir="ltr"><code>${esc(s)}</code></pre>`;
 const read = f => fs.readFileSync(f, 'utf8');
 const json = f => JSON.parse(read(f));
 
-module.exports = function offline() {
+module.exports = function offline(signedNow) {
   const sig = json('proof/signature.json');
   const pub = json('proof/public-key.json');
   const message = read('proof/message.txt');
   const disc = json('proof/examples/disclosure.json');
   const commit = json('proof/examples/commitment.json');
 
+  const manifest = json('proof/manifest.json');
   const leaf0 = disc.leaves[0];
+  // The table in section 7 is computed from the files themselves, so it cannot drift from what it
+  // describes: change one of them and the page changes with it. The core value printed above the
+  // table is computed the same way the verifiers compute it, from DEPS.tsv and the files it names.
+  const depsRows = fs.readFileSync('verify-offline/DEPS.tsv', 'utf8').split('\n')
+    .filter(l => l.trim() && !l.startsWith('#')).slice(1).map(l => l.split('\t'));
+  const coreRows = ['DEPS.tsv ' + crypto.createHash('sha256').update(fs.readFileSync('verify-offline/DEPS.tsv')).digest('hex')]
+    .concat(depsRows.map(([p, , h]) => p + ' ' + h)).sort();
+  const core = crypto.createHash('sha256').update(coreRows.join('\n')).digest('hex');
+  const fileTable = VERIFIER_FILES.map(f => {
+    const bytes = fs.readFileSync('verify-offline/' + f);
+    return crypto.createHash('sha256').update(bytes).digest('hex') + '   ' + String(bytes.length).padStart(5) + '  ' + f;
+  }).join('\n');
 
+  // Sections 6 and 7: the file set, and the verifier that runs on the reader's own machine.
+  // Their text lives here, in the generator, so no rebuild can drop it. It sits in an i18n-keep
+  // region because both languages ship inline in the page: keying it would add strings to
+  // i18n/*.json, a file inside the signed set, during the proof rebuild.
+  const sec6 = keyPair(`<!--i18n-keep--><p><span class="ar"><code dir="ltr">sha256sum -c SHA256SUMS.txt</code> يتحقق من كل ملف تسرده هذه الشجرة مقابل البصمة المكتوبة بجانبه في القائمة، ولا يحتاج شيئًا منا. والقائمة نفسها موقّعة فقط عندما تكون هذه الشجرة موقّعة: وما دام البيان مُهيّأً لإصدار لم يُوقّع بعد، فالتوقيع المنشور ما زال يسمّي الإصدار السابق، والصفحة تقول أي إصدار هو. والصفحات التي نُشرت بعد آخر إصدار موقّع ليست في هذه القائمة ولا تحمل بصمة، فغياب الصفحة منها يعني أنها غير موقّعة، لا أنها مُتلاعب بها. أما <code dir="ltr">verify-bundle.json</code> فهو صورة عند بناء الشجرة وليست قراءة حية للملفات المخدومة، ولا تحمل بصمتها بنفسها لأنها تحتوي قائمة البصمات. لتعرف أن الملف المخدوم هو الذي تسمّيه القائمة، نزّله واحسب بصمته وقارنها بسطره في القائمة. وهذه الصفحة هي الملف المنشور الوحيد الذي لا يمكن أن يكون في القائمة التي تسردها، لأنها الصفحة التي تُعرض عليها القائمة: فلا يمكن أن يوجد سطر في القائمة لبصمتها هي. والمرساة المعمولة من هذه الشجرة تثبّت بايتاتها في سطر <code dir="ltr">page:</code>، وهو الطريق الوحيد لمن عنده مرساة أن يفحص الصفحة نفسها.</span><span class="en"><code dir="ltr">sha256sum -c SHA256SUMS.txt</code> checks every file this tree lists against the hash beside it in that list, and needs nothing from us. The list itself is signed only when this tree is: while the manifest is staged for a release that has not been signed yet, the published signature still names the previous release, and this page says which one that is. Pages published after the last signed release are not in this list and carry no hash, so a page missing from it is unsigned, not tampered with. <code dir="ltr">verify-bundle.json</code> is a snapshot taken when the tree was built, not a live read of the served files, and it carries no hash of itself because it contains the hash list. To know a served file is the one this list names, download it, hash it, and compare with its line in the list. This page is the one published file that cannot be in the list it prints, because it is the page the list is shown on: no manifest entry can exist for its own bytes. An anchor made from this tree pins them in its <code dir="ltr">page:</code> line, which is the one way a reader who already holds an anchor can check the page itself.</span></p><!--/i18n-keep-->`);
+  const sec7 = keyPair(`<!--i18n-keep--><h3><span class="ar">7. المدقق الذي يعمل على جهازك</span><span class="en">7. The verifier that runs on your machine</span></h3>
+<p><span class="ar">هذه هي الأداة التي تفحص شجرة إصدار كاملة مقابل مرساة: كل ملف موقّع ببصمته، وجذر القائمة، وسلسلة السجل، وتوقيع ML-DSA-65، وقائمة الاعتماديات المثبّتة. الملفات نفسها منشورة كما هي، بلا صفحة وبلا شبكة:</span><span class="en">This is the tool that checks a whole release tree against an anchor: every signed file against its hash, the manifest root, the log chain, the ML-DSA-65 signature, and the pinned dependency list. The files themselves are published as they are, with no page and no network:</span></p>
+<ul>
+<li><a href="verify-offline/tahsin-verify.mjs" download>verify-offline/tahsin-verify.mjs</a> <span class="ar">(المدقق، Node 20 أو أحدث، بلا حزم خارجية)</span><span class="en">(the verifier, Node 20 or later, no outside packages)</span></li>
+<li><a href="verify-offline/tahsin-verify.py" download>verify-offline/tahsin-verify.py</a> <span class="ar">(التنفيذ الثاني لنفس القواعد، Python 3 بمكتبته القياسية وحدها، وفيه تحقق ML-DSA-65 مكتوب من FIPS 204 لا مستعارًا من المكتبة المضمّنة)</span><span class="en">(the second implementation of the same rules, Python 3 standard library only, with ML-DSA-65 verification written from FIPS 204 rather than called from the vendored library)</span></li>
+<li><a href="verify-offline/DEPS.tsv" download>verify-offline/DEPS.tsv</a> <span class="ar">(قائمة مجموعة التحقق كلها ببصماتها: التنفيذان وهذا الملف وهذا الشرح والاعتماديات الثلاث عشرة)</span><span class="en">(the whole verification set with its hashes: both implementations, this README, and the thirteen pinned files)</span></li>
+<li><a href="verify-offline/README.md" download>verify-offline/README.md</a> <span class="ar">(ما يفعله، وكيف تشغّله، وما لا يثبته)</span><span class="en">(what it does, how to run it, what it does not prove)</span></li>
+<li><a href="verify-offline/anchor-example.txt" download>verify-offline/anchor-example.txt</a> <span class="ar">(مثال مرساة: اقرأ الصيغة ثم افحص ذلك الإصدار)</span><span class="en">(an anchor example: read the format, then check that release)</span></li>
+</ul>
+<pre dir="ltr"><code># no published release carries these five files yet: put them in verify-offline/ inside the tree
+# you are checking. A source checkout needs --allow-extra, because it carries files the manifest does
+# not list: a clean v1.29.31 worktree has 407 of them, and without the flag the verifier refuses them.
+node tahsin-verify.mjs --tree &lt;tree you are checking&gt; --anchor anchor-example.txt --allow-extra
+# on the v1.29.31 tag that ends: VERDICT GREEN, then exit 0
+# without --allow-extra it ends: FAIL [REFUSED] unrecorded files — 407 file(s) the manifest does not
+#   list: …, then VERDICT REFUSED, exit 3
+# a release archive needs no flag: its file set is the published one
+# exit 3 means REFUSED: the release failed a check, and one FAIL line says which
+# exit 2 means UNTRUSTED: the anchor cannot be used: it cannot be read, it is missing a field,
+#   or it names another key or another verifier
+# exit 1 means the command line is wrong
+
+# the second implementation, same rules, same tree
+python3 tahsin-verify.py --tree &lt;unpacked release&gt; --anchor anchor-example.txt
+# either one runs the other and refuses if the two disagree
+node tahsin-verify.mjs --tree &lt;unpacked release&gt; --anchor anchor-example.txt --cross-check
+
+# write your own anchor from a tree that passes every check
+node tahsin-verify.mjs --tree &lt;unpacked release&gt; --make-anchor my-anchor.txt</code></pre>
+<p><span class="ar">وهو يرفض بدل أن ينهار: ملف اعتمادية ناقص أو معدّل، وقائمة أو توقيع مقطوع، وسطر سجل غير مقروء، ومسار في القائمة يخرج من جذر الإصدار، وملف من مجموعة التحقق تغيّر — كلها خروج 3 مع سبب مكتوب، ولا يُحسب بصمة ملف خارج الشجرة. وهذه الملفات الخمسة خارج المجموعة الموقّعة: تُنزَّل من هنا، ولا توقّع الصفحة عليها، لكنها تنشر بصمة كل واحد منها وحجمه في القائمة تحتها، فتقارن ما نزّلته بها. وبصمة على الصفحة نفسها فحص بين نسختين، وليست توقيعًا.</span><span class="en">And it refuses instead of crashing: a dependency file missing or changed, a truncated manifest or signature, an unreadable log line, a manifest path that leaves the release root, a file of the verification set that changed — each of these exits 3 with a written reason, and no file outside the tree is ever hashed. These five files are outside the signed set: they are downloaded from here, the page signs none of them, and it publishes the SHA-256 and the size of each one in the list below, so you can compare what you downloaded with it. A hash on the same page is a check between two copies, not a signature.</span></p>
+<p><span class="ar">والملفان المدققان لا يشهد أحدهما لنفسه: كل واحد منهما مثبّت في <code dir="ltr">DEPS.tsv</code>، والـ<code dir="ltr">DEPS.tsv</code> نفسه مثبّت في سطر <code dir="ltr">core:</code> بالمرساة التي تحتفظ بها. فمن عدّل نسخته من المدقق، أو نسخة الشجرة، أو الجدول، أو هذا الشرح، تغيّرت البصمة أو رُفض الملف. وأي من التنفيذين يقبل <code dir="ltr">--cross-check</code> فيشغّل الآخر ويرفض إن اختلف الحكمان. و<b>ما لا يوقّعه شيء هنا</b>: التوقيع يغطي جذر القائمة ورأس السجل، ولا يغطي هذين الملفين ولا الجدول ولا هذا الشرح. فمن أخذ الإصدار والمدققين والمرساة من موضع واحد لا يملك قيمة مستقلة يقارن بها، ومجموعة معاد كتابتها مع مرساة جديدة تمرّ خضراء. وإغلاق ذلك يحتاج توقيعًا على مجموعة التحقق، ومفتاح التوقيع سر في المستودع، فالقائمة لا تُوسَّع لتغطيتها من هنا.</span><span class="en">Neither verifier vouches for itself: each is pinned in <code dir="ltr">DEPS.tsv</code>, and <code dir="ltr">DEPS.tsv</code> is pinned by the <code dir="ltr">core:</code> line of the anchor you hold. Edit your copy of a verifier, or the tree's copy, or the table, or this README, and either the set hash changes or the file is refused. Either implementation takes <code dir="ltr">--cross-check</code>, which runs the other and refuses when the two verdicts differ. <b>What nothing here signs:</b> the signature covers the manifest root and the log head, not these two files, not the table, not this README. A reader who takes the release, both verifiers and the anchor from one place has no independent value to compare, and a rewritten set with a freshly made anchor verifies green. Closing that needs a signature over the verification set; the signing key is a repository secret, so the manifest cannot be extended to cover it here.</span></p>
+<pre dir="ltr"><code># the verification set: core ${core}
+# an anchor that pins another core refuses this set as UNTRUSTED
+# sha256, bytes, file. Published ${VERIFIER_PUBLISHED}, outside the signed set
+${fileTable}</code></pre>
+<p><span class="ar">ما لا يثبته: أنه لا يوجد مفتاح آخر يستطيع التوقيع. المدقق يفحص أن هذه البايتات هي التي وُقّعت بهذا المفتاح المنشور، لا أن المفتاح المنشور هو الوحيد في العالم. وحقل <code dir="ltr">commit</code> و<code dir="ltr">built_at</code> في القائمة خارج ما يغطيه التوقيع، فقائمة يعيد المهاجم بناء جذرها ويوقّعها بمفتاحه تمرّ خضراء عند من لا يقارن معرّف المفتاح بقناة أخرى. ووسم الإصدار غير موقّع.</span><span class="en">What it does not prove: that no other key could sign. The verifier checks that these bytes are what this published key signed, not that the published key is the only one in the world. The <code dir="ltr">commit</code> and <code dir="ltr">built_at</code> fields of the manifest are outside what the signature covers, so a manifest an attacker rebuilds the root of and signs with their own key passes green for anyone who does not compare the key id over another channel. The release tag is not signed.</span></p>
+<!--/i18n-keep-->`);
   return `<section class="card" id="offline"><h2>${B('تحقّق منها بدون هذه الصفحة', 'Check it without this page')}</h2>
 ${P('كل ما تحقّق منه هذه الصفحة يمكن تحقّقه بأدوات عادية على جهازك: openssl وsha256sum وbase64. هذا القسم يعطيك البايتات التي وُقّعت بالحرف، والملفات المنشورة، والأوامر، ومثالًا معمولًا لكل نوع. لا يحتاج إلى شيفرتنا ولا إلى شبكة.', 'Everything this page checks can be checked with ordinary tools on your own machine: openssl, sha256sum and base64. This section gives you the exact bytes that were signed, the published files, the commands, and one worked example per artefact. It needs none of our code and no network.')}
 <div class="warn">${B('<b>إصدار OpenSSL:</b> توقيع الإصدار ML-DSA-65 (FIPS 204)، وأُضيف إلى OpenSSL في 3.5.0. مع 3.0.x لن يتعرف على المفتاح أصلًا. أما ECDSA P-256 في مثال الالتزام والإفصاح فيعمل مع 1.1.1 وما بعده. وإن لم يكن عندك 3.5، استخدم سطر Node في نهاية الجزء الأول. وقد تُحقّق من ترميز المفتاح والتوقيع بتنفيذ مستقل، python-cryptography على OpenSSL 4.0.3، خارج هذا الموقع؛ أما سطر الأوامر أدناه فلم يُشغَّل في بناء هذا الإصدار.', '<b>OpenSSL version:</b> the release signature is ML-DSA-65 (FIPS 204), which OpenSSL added in 3.5.0. On 3.0.x it does not recognise the key at all. The ECDSA P-256 examples for the commitment and the disclosure work on 1.1.1 and later. If you do not have 3.5, use the Node line at the end of part one. The key and signature encoding was checked with an independent implementation, python-cryptography on OpenSSL 4.0.3, outside this site; the command line below was not run in this build.')}</div>
@@ -28,7 +102,7 @@ ${P('كل ما تحقّق منه هذه الصفحة يمكن تحقّقه بأ�
 ${P('التوقيع على سلسلة واحدة، بالبايت، بلا سطر جديد في آخرها. هذه هي بالحرف:', 'The signature is over one string, byte for byte, with no trailing newline. This is it, exactly:')}
 ${pre(message)}
 ${P('الملفات: <a href="proof/message.txt" download>proof/message.txt</a> (البايتات)، <a href="proof/signature.b64" download>proof/signature.b64</a> (التوقيع base64)، <a href="proof/public-key.pem" download>proof/public-key.pem</a> (المفتاح العام PEM)، <a href="SHA256SUMS.txt" download>SHA256SUMS.txt</a> (بصمات الملفات المنشورة).', 'Files: <a href="proof/message.txt" download>proof/message.txt</a> (the bytes), <a href="proof/signature.b64" download>proof/signature.b64</a> (the signature, base64), <a href="proof/public-key.pem" download>proof/public-key.pem</a> (the public key, PEM), <a href="SHA256SUMS.txt" download>SHA256SUMS.txt</a> (hashes of the published files).')}
-${pre(`# 1. every published file matches its published hash
+${pre(`# 1. ${signedNow ? 'every file in the signed release set matches its published hash' : 'every file this tree lists matches the hash beside it in SHA256SUMS.txt, which is not signed yet'}
 sha256sum -c SHA256SUMS.txt
 
 # 2. the key you have is the key that signed: its id is the SHA-256 of the raw key
@@ -78,6 +152,7 @@ ${P('الحزمة تُوقَّع بنفس مخطط الالتزام: ECDSA P-256
 ${P('الشارة ليست موقّعة، ولا تدّعي ذلك. هي صورة SVG فيها عدد الأصول وتاريخ التقييم وبصمة التقرير. الشيء الوحيد القابل للتحقق فيها أن بصمة التقرير تطابق حزمة أعطاها لك صاحبها؛ وبدون الحزمة هي ادعاء بلا إثبات. لا يوجد اليوم توقيع على الشارة، وهذا مكتوب هنا بدلًا من تركه للاستنتاج.', 'The badge is not signed and does not claim to be. It is an SVG carrying the asset count, the assessment date and the report hash. The only checkable part is that the report hash matches a pack its holder gave you; without the pack it is a claim with no proof. There is no signature on the badge today, and this paragraph says so instead of leaving it to be inferred.')}
 
 <h3>${B('6. مجموعة الملفات', '6. The file set')}</h3>
-${P('<code dir="ltr">sha256sum -c SHA256SUMS.txt</code> يتحقق من كل ملف منشور ولا يحتاج شيئًا منا. أما <code dir="ltr">verify-bundle.json</code> فهو صورة موقّعة عند الإصدار وليست قراءة حية للملفات المخدومة، ولا تحمل بصمتها بنفسها لأنها تحتوي قائمة البصمات. لتعرف أن الملف المخدوم هو الموقّع، نزّله واحسب بصمته وقارنها بالبصمة المنشورة له في القائمة نفسها.', '<code dir="ltr">sha256sum -c SHA256SUMS.txt</code> checks every published file and needs nothing from us. <code dir="ltr">verify-bundle.json</code> is the signed snapshot taken at release, not a live read of the served files, and it carries no hash of itself because it contains the hash list. To know a served file is the signed one, download it, hash it, and compare with that file\'s published hash in the list.')}
+${sec6}
+${sec7}
 </section>`;
 };

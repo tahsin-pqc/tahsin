@@ -30,7 +30,7 @@ const head = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
 <meta name="description" content="A presenter dashboard for signed pqcheck reports: exposure window, findings by severity, the chain over time, a before/after diff and a printable report. Unlisted. Demo data is synthetic.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين">
 <meta property="og:title" content="Presenter dashboard | تحصين"><meta property="og:description" content="Signed pqcheck reports, drawn in the browser. Unlisted page, synthetic demo data.">
-<meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/presenter.html"><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/presenter.html"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
 <style>${css}</style></head><body data-lang="ar" data-t-ar="لوحة العرض | تحصين" data-t-en="Presenter dashboard | Tahsin">

@@ -168,9 +168,10 @@ jobs:
           - { os: ubuntu-latest, name: linux-x64, exe: '' }
           - { os: windows-latest, name: win-x64, exe: '.exe' }
           # GitHub-hosted macOS runners are free on a public repository. The build path below already
-          # handles the Mach-O case (codesign --remove-signature, the SEA Mach-O segment, ad-hoc sign);
-          # it simply had no runner. Until a run here is green the install page documents the Node route
-          # for Mac and claims nothing else.
+          # handles the Mach-O case (codesign --remove-signature, the SEA Mach-O segment, ad-hoc sign).
+          # A run here is green (run 47540945640 built pqcheck-macos-arm64 and smoke-tested it on the
+          # runner), so the install page says the arm64 executable is built and smoke-tested there and
+          # has not been run on a real Mac.
           - { os: macos-latest, name: macos-arm64, exe: '' }
     runs-on: ${{ matrix.os }}
     defaults: { run: { shell: bash } }
@@ -222,5 +223,10 @@ jobs:
           node cli/build.js; cp dist/pqcheck.js rel/pqcheck.js
           cp packaging/install.sh packaging/install.ps1 rel/
           (cd rel && sha256sum * > SHA256SUMS-cli.txt && cat SHA256SUMS-cli.txt)
+      # The release is created as a DRAFT: the assets land on it, the checks below and the owner's
+      # checks run against them, and a person publishes it. A release that is public before its
+      # assets are checked is published before anyone knows whether the two lists agree.
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
-        with: { files: rel/* }
+        with:
+          files: rel/*
+          draft: true

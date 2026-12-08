@@ -236,6 +236,9 @@ function meta(socket) {
 // The runtime rejects some option names outright (ALPNProtocols throws) and ignores others. The first
 // attempt asks for a non-verifying handshake so an untrusted chain is reported rather than refused; if
 // the runtime rejects the options object, the second attempt sends the minimum Node accepts.
+// tls-noverify: a handshake only, no HTTP request and no payload, so nothing here is trusted; the point is
+// to report the peer's protocol, cipher and chain, and an untrusted chain is one of the answers the visitor
+// came for. tests/tls-noverify.test.js fails if a site appears without this marker.
 const OPTION_SETS = [
   { label: 'full', options: { servername: null, rejectUnauthorized: false, timeout: TIMEOUT_MS } },
   { label: 'minimal', options: { servername: null, timeout: TIMEOUT_MS } },

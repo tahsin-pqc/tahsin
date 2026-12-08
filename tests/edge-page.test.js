@@ -53,7 +53,12 @@ test('the dashboard writes only text, sends nothing before the press, and fills 
   const hd2 = Object.assign({}, hd, { headers: {}, hsts: null, raw_headers: { server: 'cloudflare' } });
   const hd3 = Object.assign({}, hd, { headers: {}, hsts: null, raw_headers: { server: 'Imperva', 'x-iinfo': 'abc' }, likely_interstitial: true });
   let round = 0;
-  const fetchStub = (u) => { calls.push(u); const body = u.indexOf('/api/headers') >= 0 ? (round === 0 ? hd : round === 1 ? hd2 : hd3) : hs; return Promise.resolve({ status: 200, json: () => Promise.resolve(body) }); };
+  const certRefused = { cert_refused: true, error: 'DEPTH_ZERO_SELF_SIGNED_CERT', note: 'the certificate chain did not validate' };
+  const fetchStub = (u) => { calls.push(u); const isHeaders = u.indexOf('/api/headers') >= 0;
+    const body = isHeaders ? (round === 0 ? hd : round === 1 ? hd2 : round === 2 ? hd3 : certRefused) : hs;
+    // The headers function answers 502 when the chain does not validate: it reads no header rather than
+    // report a response a browser would never have received.
+    return Promise.resolve({ status: isHeaders && round === 3 ? 502 : 200, json: () => Promise.resolve(body) }); };
   vm.runInNewContext(edge.script, { document: doc, fetch: fetchStub, AbortController, setTimeout, clearTimeout, encodeURIComponent, JSON, String, Date, isNaN, Math });
   assert.equal(calls.length, 0, 'no request before the button is pressed');
 
@@ -86,4 +91,13 @@ test('the dashboard writes only text, sends nothing before the press, and fills 
   assert.ok(text3.includes('this scan says nothing about the site'), 'and the verdict refuses to judge the site');
   assert.ok(!text3.includes('none of the four headers that matter most'), 'absence is not a finding when a challenge answered');
   assert.ok(!text3.includes('An absent header is a finding'), 'the absent-is-a-finding note is suppressed too');
+
+  // A refused certificate: the headers function read nothing, so the page must not report missing headers.
+  round = 3; els.edgego.listeners.click();
+  await new Promise((r) => setTimeout(r, 30));
+  const text4 = flat(els.edgeout);
+  assert.ok(!text4.includes('none of the four headers that matter most'), 'a refused certificate was reported as missing headers');
+  assert.ok(!text4.includes('An absent header is a finding'), 'and the absent-is-a-finding note was printed for a refused read');
+  assert.ok(/headers and redirects/.test(text4), 'the page says which part it could not read');
+  assert.ok(text4.includes('TLS'), 'the TLS half is still shown');
 });
