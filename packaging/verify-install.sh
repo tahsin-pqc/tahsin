@@ -21,6 +21,16 @@ t version 0 "$PQ" version
 t help 0 "$PQ" help
 t doctor 0 "$PQ" doctor
 t selftest 0 "$PQ" selftest
+# The documented remedy for GHSA-5qfq-96qp-h265 is to upgrade, so a machine that ran the upgrade must not still hold a
+# file carrying that key. This looks where this pqcheck is installed, not the whole disk: a backup an older installer
+# left beside the program is the case that got missed.
+KEY_SLICE='BKUwggShAgEAAoIBAQCUX1CQe7AbdGRB'
+LIBD="$(dirname "$(command -v "$PQ")")/../lib/pqcheck"
+if [ -d "$LIBD" ]; then
+  hits="$(grep -rlF -- "$KEY_SLICE" "$LIBD" 2>/dev/null || true)"
+  if [ -n "$hits" ]; then FAIL=$((FAIL+1)); printf '%-5s %-22s %s\n' FAIL key-material "carries the loopback key named in GHSA-5qfq-96qp-h265: $hits"
+  else PASS=$((PASS+1)); printf '%-5s %-22s %s\n' ok key-material "no file under $LIBD carries the loopback key"; fi
+else skip key-material "no $LIBD on this machine"; fi
 t keygen 0 "$PQ" keygen --key key.json
 # a local TLS server to probe: only openssl is needed
 PORT=14443

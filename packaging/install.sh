@@ -4,6 +4,8 @@
 # Options (environment): PQCHECK_VERSION=1.29.34  PREFIX=/usr/local  PQCHECK_FILE=/path/to/pqcheck.js (offline install from a file you already hold)
 # Remove it again: sh install.sh --uninstall   (through curl: curl -fsSL .../install.sh | sh -s -- --uninstall)
 # It removes only files this script wrote, and leaves any other file where it is, naming it in the output.
+# The one thing it never leaves behind, on install or on uninstall, is a file that carries the loopback private key
+# removed in GHSA-5qfq-96qp-h265: an old build, or the backup an earlier upgrade made, is deleted and named.
 set -eu
 REPO="tahsin-pqc/tahsin"
 say() { printf '%s\n' "$*"; }
@@ -13,6 +15,12 @@ JS="$P/lib/pqcheck/pqcheck.js"
 REC="$P/lib/pqcheck/pqcheck.installed.sha256"
 CMDS="scan host web look osint import export verify scope selftest doctor keygen dash chain diff config report repo update-check serve"
 hash_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
+# The loopback private key that shipped in the CLI artifacts from v1.21.1 through v1.29.31 (GHSA-5qfq-96qp-h265) is
+# identified by a 32-character slice of its body, the same slice the published advisory gives. A file that carries it
+# is an affected build, and this installer never leaves one behind: not as the installed file, and not as a backup an
+# earlier upgrade made. Reading the file is enough; nothing here runs it.
+KEY_SLICE='BKUwggShAgEAAoIBAQCUX1CQe7AbdGRB'
+carries_key() { grep -q -F -- "$KEY_SLICE" "$1" 2>/dev/null; }
 # A file is ours when it is a symlink to the installed pqcheck.js, or a wrapper whose second line is exactly the exec
 # line this script writes. A comment that happens to mention the path is not enough.
 ours() { # $1 file, $2 command name (empty for the plain pqcheck entry point)
@@ -23,13 +31,15 @@ ours() { # $1 file, $2 command name (empty for the plain pqcheck entry point)
   return 0
 }
 remove_install() {
-  n=0; kept=""
+  n=0; kept=""; risky=""
   for c in "" $CMDS; do
     f="$P/bin/pqcheck${c:+-$c}"
     if ours "$f" "$c"; then rm -f "$f"; n=$((n+1)); elif [ -e "$f" ] || [ -L "$f" ]; then kept="$kept $f"; fi
   done
   if [ -f "$JS" ]; then
-    if [ -f "$REC" ] && [ "$(hash_of "$JS")" = "$(cat "$REC")" ]; then rm -f "$JS"; n=$((n+1)); else kept="$kept $JS"; fi
+    if [ -f "$REC" ] && [ "$(hash_of "$JS")" = "$(cat "$REC")" ]; then rm -f "$JS"; n=$((n+1))
+    elif carries_key "$JS"; then rm -f "$JS"; n=$((n+1)); risky="$risky $JS"
+    else kept="$kept $JS"; fi
   fi
   # The record goes only when it holds a hash this installer could have written. A file with anything else in it at
   # that path is somebody else's, and it stays where it is, named in the output like any other kept file.
@@ -40,9 +50,19 @@ remove_install() {
       *) if [ "${#rec}" -eq 64 ]; then rm -f "$REC"; else kept="$kept $REC"; fi ;;
     esac
   fi
+  # Everything else under lib/pqcheck: a backup an earlier upgrade left, or a file this installer did not write. The
+  # header promises that a file left behind is named. A file that carries the loopback key is removed and named,
+  # because an uninstall that ends with a private key still on disk has not finished the job.
+  if [ -d "$P/lib/pqcheck" ]; then
+    for f in "$P/lib/pqcheck"/* "$P/lib/pqcheck"/.[!.]*; do
+      [ -e "$f" ] || [ -L "$f" ] || continue
+      if carries_key "$f"; then rm -f "$f"; n=$((n+1)); risky="$risky $f"; else kept="$kept $f"; fi
+    done
+  fi
   rmdir "$P/lib/pqcheck" 2>/dev/null || true
   say "uninstall: removed $n file(s) from $P."
-  if [ -n "$kept" ]; then say "uninstall: left these in place because this installer did not write them:$kept"; else say "uninstall: nothing else was touched."; fi
+  if [ -n "$kept" ]; then say "uninstall: left these in place:$kept"; else say "uninstall: nothing else was touched."; fi
+  if [ -n "$risky" ]; then say "uninstall: removed these because they carry the loopback private key named in GHSA-5qfq-96qp-h265:$risky"; fi
 }
 # Decommissioning is exactly when Node may be gone, so --uninstall runs before the Node check.
 if [ "${1:-}" = "--uninstall" ]; then remove_install; exit 0; fi
@@ -67,6 +87,13 @@ keep_foreign() { # $1 path, $2 command name, $3 = js for the installed script it
   [ -e "$1" ] || [ -L "$1" ] || return 0
   if [ "${3:-}" = js ]; then
     if [ -f "$REC" ] && [ "$(hash_of "$1")" = "$(cat "$REC")" ]; then return 0; fi
+    # Not the build this record describes. If it carries the loopback key it is the artifact the advisory tells
+    # people to remove, so it is removed here and named; keeping it as a .bak would leave a private key on disk
+    # and call it a successful upgrade.
+    if carries_key "$1"; then
+      rm -f "$1" && say "removed the previous build at $1: it carries the loopback private key named in GHSA-5qfq-96qp-h265, so it is not kept"
+      return 0
+    fi
   else
     ours "$1" "$2" && return 0
   fi
@@ -74,6 +101,14 @@ keep_foreign() { # $1 path, $2 command name, $3 = js for the installed script it
   mv -f "$1" "$B" && say "kept the file that was already there as $B"
 }
 mkdir -p "$P/lib/pqcheck" "$P/bin"
+# An upgrade made before this version left the previous build as pqcheck.js.bak-<timestamp>. When that file carries
+# the loopback key it is exactly the artifact the advisory tells people to get rid of, so this run removes it and
+# says which file it removed. Upgrading was the documented remedy; it must not leave the key behind.
+for f in "$P/lib/pqcheck"/pqcheck.js.bak-*; do
+  [ -e "$f" ] || continue
+  carries_key "$f" || continue
+  rm -f "$f" && say "removed $f: it carries the loopback private key named in GHSA-5qfq-96qp-h265"
+done
 keep_foreign "$JS" '' js
 for c in "" $CMDS; do keep_foreign "$P/bin/pqcheck${c:+-$c}" "$c" ''; done
 install -m 0755 "$TMP/pqcheck.js" "$JS"

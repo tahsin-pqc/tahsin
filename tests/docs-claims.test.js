@@ -27,14 +27,30 @@ test('the signed release names a version, and the install docs use that package 
 
 // v1.29.33 shipped a signed SHA256SUMS-cli.txt that named the previous release's .deb, because the list
 // was written by a build that ran after the signing and could only describe the build before it. The
-// release job now attaches the bytes the list describes and refuses a digest that disagrees. This is the
-// check that catches the other half: a list that names a package no release carries.
+// release job now attaches the bytes the list describes, refuses a digest that disagrees, and refuses a
+// tag whose version and .deb line disagree. This is the tree-side half: the list must name a package the
+// release it ships with actually carries.
 //
-// The list describes the release that is published, which is the signed release in proof/manifest.json.
-// Between releases the tree builds a newer package than any release carries, so the list must not name
-// the tree's package yet: the prepared list from the release build replaces it in the commit that gets
-// signed for that release, and at that moment the two numbers are the same one.
-test('the committed CLI checksum list names the package the published release carries', () => {
+// The tree says which of two states it is in. Between releases the list describes the signed release in
+// proof/manifest.json, and the tree builds a newer package than any release carries, so the list must not
+// name the tree's package yet. When cli/release-build.json names this tree's version, the prepared bytes
+// are in and this is the commit that gets signed: the list must name this tree's package, and a list
+// naming anything else fails here instead of at the release.
+test('the committed CLI checksum list names the package its release carries', () => {
+  const record = fs.existsSync(path.join(ROOT, 'cli/release-build.json'))
+    ? JSON.parse(read('cli/release-build.json')) : null;
+  let expected = release;
+  if (record) {
+    assert.match(String(record.run_id || ''), /^\d+$/, 'cli/release-build.json must name the run that built the bytes');
+    assert.match(String(record.version || ''), /^\d+\.\d+\.\d+$/, 'cli/release-build.json must name its version');
+    if (record.version === treeVersion) {
+      expected = treeVersion; // prepared for this tree: the list must describe this tree's package
+    } else {
+      assert.equal(record.version, release,
+        'cli/release-build.json names ' + record.version + ', which is neither this tree (' + treeVersion +
+        ') nor the published release (' + release + ')');
+    }
+  }
   const lines = read('SHA256SUMS-cli.txt').trim().split('\n');
   assert.ok(lines.length >= 6, 'the list should name every CLI artifact, found ' + lines.length);
   for (const line of lines) {
@@ -43,9 +59,11 @@ test('the committed CLI checksum list names the package the published release ca
   const names = lines.map(l => l.slice(66));
   const debs = names.filter(n => n.endsWith('.deb'));
   assert.equal(debs.length, 1, 'exactly one .deb belongs in the list: ' + debs.join(', '));
-  assert.equal(debs[0], 'pqcheck_' + release + '_all.deb',
-    'the list names ' + debs[0] + ' but the published release carries pqcheck_' + release + '_all.deb: ' +
-    'it must describe the release that is published, not a build of this tree');
+  assert.equal(debs[0], 'pqcheck_' + expected + '_all.deb',
+    'the list names ' + debs[0] + ' but it must name pqcheck_' + expected + '_all.deb: ' +
+    (expected === treeVersion
+      ? "cli/release-build.json prepares this tree for release, so the list must describe this tree's package"
+      : 'it must describe the release that is published, not a build of this tree'));
 });
 
 test('VERIFY.md leaves the mismatch count to the tool instead of typing one', () => {

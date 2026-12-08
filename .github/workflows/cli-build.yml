@@ -279,6 +279,8 @@ jobs:
           cd rel
           sha256sum -c SHA256SUMS-cli.txt
           V="$(cat ../cli/VERSION)"
+          P="$(node -p 'require("../package.json").version')"
+          [ "$V" = "$P" ] || { echo "::error title=version-mismatch::cli/VERSION is $V but package.json is $P"; exit 1; }
           test -f "pqcheck_${V}_all.deb" || { echo "::error title=wrong-package::the build produced no pqcheck_${V}_all.deb"; ls -l; exit 1; }
           grep -q "  pqcheck_${V}_all.deb$" SHA256SUMS-cli.txt || { echo "::error title=wrong-package::the list does not name pqcheck_${V}_all.deb"; exit 1; }
           ls -l
@@ -313,11 +315,25 @@ jobs:
           node -e '
             const j = require("./cli/release-build.json"), fs = require("fs");
             const v = fs.readFileSync("cli/VERSION", "utf8").trim();
+            const p = require("./package.json").version;
             if (!/^\d+$/.test(String(j.run_id))) { console.error("cli/release-build.json has no run_id"); process.exit(1); }
+            if (p !== v) { console.error("package.json says " + p + ", cli/VERSION says " + v); process.exit(1); }
             if (j.version !== v) { console.error("cli/release-build.json says " + j.version + ", cli/VERSION says " + v); process.exit(1); }
             console.log("prepared build: run " + j.run_id + " for " + j.version);
           '
           node -p 'require("./cli/release-build.json").run_id' >> "$GITHUB_ENV"
+      # The tag names a version, and the checksum list in that tag has to name that version's package. A
+      # list inherited from a previous tag describes bytes this tag does not carry, and one shipped: the
+      # v1.29.33 tree served and signed a list naming pqcheck_1.29.32_all.deb while the site linked the
+      # v1.29.33 binaries. Checking the tag, package.json, cli/VERSION and the .deb line against each
+      # other means a list from an older tag cannot pass, whatever wrote it.
+      - name: the tag, the tree and the list name one version
+        run: |
+          set -eu
+          V="$(node -p 'require("./package.json").version')"
+          [ "$GITHUB_REF" = "refs/tags/v$V" ] || { echo "::error title=tag-mismatch::this run is $GITHUB_REF but the tree is version $V: a release carries the version its own tag names"; exit 1; }
+          grep -q "  pqcheck_${V}_all\.deb$" SHA256SUMS-cli.txt || { echo "::error title=stale-list::SHA256SUMS-cli.txt in this tag does not name pqcheck_${V}_all.deb: it describes another release's package"; exit 1; }
+          echo "tag v$V, package.json, cli/VERSION and the .deb line in the list all name $V"
       - name: fetch the prepared bytes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

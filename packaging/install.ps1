@@ -28,6 +28,11 @@ if ($want -ne $got) {
   Remove-Item $tmp -Force
   throw "checksum mismatch (want $want, got $got). Nothing was installed."
 }
+if (Test-Path $exe) {
+  # The move below overwrites the previous build, so this installer leaves no copy of it behind: a user who is
+  # upgrading to get away from the loopback key does not end up with the old build still on disk under a .bak name.
+  Write-Host "replacing the previous build at $exe; this installer keeps no backup of it"
+}
 Move-Item $tmp $exe -Force
 $p = [Environment]::GetEnvironmentVariable('Path', 'User')
 if ($p -notlike "*$dir*") { [Environment]::SetEnvironmentVariable('Path', "$p;$dir", 'User') }
