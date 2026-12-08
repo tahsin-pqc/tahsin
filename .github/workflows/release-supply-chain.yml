@@ -68,14 +68,17 @@ jobs:
           subject-path: "release-artifacts/*"
 
       # The attestation is stored by GitHub whether or not this runs, but a reader of the release page,
-      # and Scorecard, see provenance only when the bundle is one of the assets. This is the difference
-      # between a release that is attested and a release that can be shown to be.
-      - name: Keep the provenance next to the files it covers
-        run: cp "${{ steps.attest.outputs.bundle-path }}" release-artifacts/tahsin.intoto.jsonl
+      # and Scorecard's Signed-Releases check, see provenance only when the bundle is one of the assets.
+      # It is written to a file outside the uploaded set and copied in afterwards, so it cannot become
+      # one of its own subjects, and the name ends in .intoto.jsonl, which is the suffix a provenance
+      # check looks for.
+      - name: Write the provenance bundle outside the set it covers
+        run: cp "${{ steps.attest.outputs.bundle-path }}" "$RUNNER_TEMP/tahsin-${{ github.event.release.tag_name || inputs.tag }}.intoto.jsonl"
 
       - name: Attach SBOM, provenance and artifacts to the draft
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
+          cp "$RUNNER_TEMP/tahsin-${TAG}.intoto.jsonl" release-artifacts/
           gh release upload "$TAG" release-artifacts/* --clobber
