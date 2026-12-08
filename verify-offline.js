@@ -70,12 +70,15 @@ module.exports = function offline(signedNow) {
 <li><a href="verify-offline/README.md" download>verify-offline/README.md</a> <span class="ar">(ما يفعله، وكيف تشغّله، وما لا يثبته)</span><span class="en">(what it does, how to run it, what it does not prove)</span></li>
 <li><a href="verify-offline/anchor-example.txt" download>verify-offline/anchor-example.txt</a> <span class="ar">(مثال مرساة: اقرأ الصيغة ثم افحص ذلك الإصدار)</span><span class="en">(an anchor example: read the format, then check that release)</span></li>
 </ul>
-<pre dir="ltr"><code># no published release carries these five files yet: put them in verify-offline/ inside the tree
-# you are checking. A source checkout needs --allow-extra, because it carries files the manifest does
-# not list: a clean v1.29.31 worktree has 407 of them, and without the flag the verifier refuses them.
-node tahsin-verify.mjs --tree &lt;tree you are checking&gt; --anchor anchor-example.txt --allow-extra
-# on the v1.29.31 tag that ends: VERDICT GREEN, then exit 0
-# without --allow-extra it ends: FAIL [REFUSED] unrecorded files — 407 file(s) the manifest does not
+<pre dir="ltr"><code># every release from v1.29.32 carries these five files: as release assets, and inside
+# tahsin-&lt;version&gt;.tar.gz under verify-offline/
+# a release archive needs no flag: its file set is the published one
+node tahsin-verify.mjs --tree &lt;unpacked release&gt; --anchor anchor-example.txt
+# on a release archive that ends: VERDICT GREEN, then exit 0
+# a source checkout needs --allow-extra, because it carries files the manifest does not list:
+# a clean v1.29.33 checkout has 444 of them, and without the flag the verifier refuses them
+node tahsin-verify.mjs --tree &lt;source checkout&gt; --anchor anchor-example.txt --allow-extra
+# without --allow-extra it ends: FAIL [REFUSED] unrecorded files — 444 file(s) the manifest does not
 #   list: …, then VERDICT REFUSED, exit 3
 # a release archive needs no flag: its file set is the published one
 # exit 3 means REFUSED: the release failed a check, and one FAIL line says which

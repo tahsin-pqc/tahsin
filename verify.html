@@ -369,12 +369,15 @@ printf '02%016x%s' 4 "$T" | xxd -r -p | openssl dgst -sha256
 <li><a href="verify-offline/README.md" download>verify-offline/README.md</a> <span class="ar" data-i18n="kkpwJAEMerkBl">(ما يفعله، وكيف تشغّله، وما لا يثبته)</span></li>
 <li><a href="verify-offline/anchor-example.txt" download>verify-offline/anchor-example.txt</a> <span class="ar" data-i18n="kRxAf7CgjszlS">(مثال مرساة: اقرأ الصيغة ثم افحص ذلك الإصدار)</span></li>
 </ul>
-<pre dir="ltr"><code># no published release carries these five files yet: put them in verify-offline/ inside the tree
-# you are checking. A source checkout needs --allow-extra, because it carries files the manifest does
-# not list: a clean v1.29.31 worktree has 407 of them, and without the flag the verifier refuses them.
-node tahsin-verify.mjs --tree &lt;tree you are checking&gt; --anchor anchor-example.txt --allow-extra
-# on the v1.29.31 tag that ends: VERDICT GREEN, then exit 0
-# without --allow-extra it ends: FAIL [REFUSED] unrecorded files — 407 file(s) the manifest does not
+<pre dir="ltr"><code># every release from v1.29.32 carries these five files: as release assets, and inside
+# tahsin-&lt;version&gt;.tar.gz under verify-offline/
+# a release archive needs no flag: its file set is the published one
+node tahsin-verify.mjs --tree &lt;unpacked release&gt; --anchor anchor-example.txt
+# on a release archive that ends: VERDICT GREEN, then exit 0
+# a source checkout needs --allow-extra, because it carries files the manifest does not list:
+# a clean v1.29.33 checkout has 444 of them, and without the flag the verifier refuses them
+node tahsin-verify.mjs --tree &lt;source checkout&gt; --anchor anchor-example.txt --allow-extra
+# without --allow-extra it ends: FAIL [REFUSED] unrecorded files — 444 file(s) the manifest does not
 #   list: …, then VERDICT REFUSED, exit 3
 # a release archive needs no flag: its file set is the published one
 # exit 3 means REFUSED: the release failed a check, and one FAIL line says which
@@ -391,13 +394,13 @@ node tahsin-verify.mjs --tree &lt;unpacked release&gt; --anchor anchor-example.t
 node tahsin-verify.mjs --tree &lt;unpacked release&gt; --make-anchor my-anchor.txt</code></pre>
 <p><span class="ar" data-i18n="k7KfGmy4Z6lKi">وهو يرفض بدل أن ينهار: ملف اعتمادية ناقص أو معدّل، وقائمة أو توقيع مقطوع، وسطر سجل غير مقروء، ومسار في القائمة يخرج من جذر الإصدار، وملف من مجموعة التحقق تغيّر — كلها خروج 3 مع سبب مكتوب، ولا يُحسب بصمة ملف خارج الشجرة. وهذه الملفات الخمسة خارج المجموعة الموقّعة: تُنزَّل من هنا، ولا توقّع الصفحة عليها، لكنها تنشر بصمة أربعة منها وحجمها في القائمة تحتها، فتقارن ما نزّلته بها. والخامس، مثال المرساة، ليس في تلك القائمة لأنه هو الذي يثبّت هذه الصفحة: يُفحص بسطر الـcore بدلًا منها. وبصمة على الصفحة نفسها فحص بين نسختين، وليست توقيعًا.</span></p>
 <p><span class="ar" data-i18n="kkXEKxQwzLZs5">والملفان المدققان لا يشهد أحدهما لنفسه: كل واحد منهما مثبّت في <code dir="ltr">DEPS.tsv</code>، والـ<code dir="ltr">DEPS.tsv</code> نفسه مثبّت في سطر <code dir="ltr">core:</code> بالمرساة التي تحتفظ بها. فمن عدّل نسخته من المدقق، أو نسخة الشجرة، أو الجدول، أو هذا الشرح، تغيّرت البصمة أو رُفض الملف. وأي من التنفيذين يقبل <code dir="ltr">--cross-check</code> فيشغّل الآخر ويرفض إن اختلف الحكمان. و<b>ما لا يوقّعه شيء هنا</b>: التوقيع يغطي جذر القائمة ورأس السجل، ولا يغطي هذين الملفين ولا الجدول ولا هذا الشرح. فمن أخذ الإصدار والمدققين والمرساة من موضع واحد لا يملك قيمة مستقلة يقارن بها، ومجموعة معاد كتابتها مع مرساة جديدة تمرّ خضراء. وإغلاق ذلك يحتاج توقيعًا على مجموعة التحقق، ومفتاح التوقيع سر في المستودع، فالقائمة لا تُوسَّع لتغطيتها من هنا.</span></p>
-<pre dir="ltr"><code># the verification set: core c9c3fe1da5e91c113f8a72ceea91499844a320111fc3d3d02eb9a5b263a93080
+<pre dir="ltr"><code># the verification set: core ca030659ad35c54061f5cfedbbcfb4e35655d337e16e48f04b5855bb8198728f
 # an anchor that pins another core refuses this set as UNTRUSTED
 # sha256, bytes, file. Published 2026-12-07, outside the signed set
 6a0873555c3f07eac99d4f9d30a4ebdd1d414af0a95ca152e3dbfdfa35bbf63d   44142  tahsin-verify.mjs
 65677eeb1747833ce939eeeed3269af8b3f78ec8417be722604704de1bacafeb   48594  tahsin-verify.py
-54db3700d1cc0bf59d1ccb300a568dddca086bb655f8139a6ccbddbca0de19a9    1673  DEPS.tsv
-99fc1d4b0e9164ae86bc2c3e2f79dd1d491a777ce816846f46b0cc80b4c6e311   11352  README.md</code></pre>
+0ba52552344ec0f693dffae33c6fbf86952508c36472b54545b111d6fc0691f3    1673  DEPS.tsv
+0ff1a17ae0072df9fa84076851ec237a19672010ca69c0612f8edfc49db641e1   11358  README.md</code></pre>
 <p><span class="ar" data-i18n="kn8XfnacjG4ca">ما لا يثبته: أنه لا يوجد مفتاح آخر يستطيع التوقيع. المدقق يفحص أن هذه البايتات هي التي وُقّعت بهذا المفتاح المنشور، لا أن المفتاح المنشور هو الوحيد في العالم. وحقل <code dir="ltr">commit</code> و<code dir="ltr">built_at</code> في القائمة خارج ما يغطيه التوقيع، فقائمة يعيد المهاجم بناء جذرها ويوقّعها بمفتاحه تمرّ خضراء عند من لا يقارن معرّف المفتاح بقناة أخرى. ووسم الإصدار غير موقّع.</span></p>
 <!--/i18n-keep-->
 </section></main></div>

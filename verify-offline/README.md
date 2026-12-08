@@ -86,8 +86,8 @@ An anchor is one `field: value` per line. Fields may come in any order; the last
 than ignored, so a typo cannot silently drop a rule.
 
     format: tahsin-anchor-1
-    version: 1.29.31
-    release: v1.29.31
+    version: <the release version the anchor names>
+    release: <the tag the anchor names>
     root: <manifest root>
     commit: <commit the release was built from>
     seq: <log sequence number the anchor pins>
@@ -100,15 +100,14 @@ than ignored, so a typo cannot silently drop a rule.
     from-site: https://tahsin-pqc.github.io/tahsin/
     payload: <sha256 of the lines above>
 
-`anchor-example.txt` is such a file: the anchor made from this signed tree, release v1.29.32. Its
-`version:`, `release:`, `root:`, `commit:`, `seq:`, `entry:` and `key:` lines are this release's, its
-`page:` line pins this tree's `verify.html`, and run against this release it checks that release's
-bytes, page included. Its root is
-`ab2337929f6c00bb4cc4fca3eec7127512e1a02d8576e6e06f875e02ed9aca83` and its `page:` line is
-`190fdb796afaad9956da70f9c275128b69ecbdf2d10f783d1b1f3304cdeba425`. Its `core:` line is the
-verification set shipped beside it in this directory, and that set includes this README, so the core is
-whatever the verifier prints for this tree rather than a number written here. Make your own with
-`--make-anchor` (it prints the `core:` and `key:` values it wrote):
+`anchor-example.txt` is such a file, and it is the anchor for the release this set ships with. Its
+`version:`, `release:`, `root:`, `commit:`, `seq:`, `entry:`, `key:` and `page:` lines are that
+release's, and run against that release it checks that release's bytes, page included. No number from
+it is copied here: it is remade with every release, and a copy in this file would go stale while the
+anchor stayed right. Read the file for the values. Its `core:` line is the verification set shipped
+beside it in this directory, and that set includes this README, so the core is whatever the verifier
+prints for this tree rather than a number written here. Make your own with `--make-anchor` (it prints
+the `core:` and `key:` values it wrote):
 
     node tahsin-verify.mjs --tree <release> --make-anchor my-anchor.txt --from-repo <owner/repo> --from-site <url>
 

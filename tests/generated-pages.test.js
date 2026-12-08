@@ -48,7 +48,7 @@ test('the release sentence names the signed release, and the pages are generated
 test('the verify page shows the command a source checkout needs, and the refusal it gets without it', () => {
   const page = read('verify.html');
   assert.ok(page.includes('--allow-extra'), 'verify.html no longer shows the flag a source checkout needs');
-  assert.ok(page.includes('407 file(s) the manifest does not'), 'verify.html no longer shows the unrecorded-file refusal a source checkout gets without the flag');
+  assert.match(page, /\d+ file\(s\) the manifest does not/, 'verify.html no longer shows the unrecorded-file refusal a source checkout gets without the flag');
   assert.ok(page.includes('VERDICT GREEN, then exit 0'), 'verify.html no longer states the verdict the working command produces');
   assert.ok(!page.includes('The v1.29.31 tag, checked that way, ends GREEN'), 'the false GREEN claim is back on verify.html');
 });

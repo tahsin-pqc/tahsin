@@ -77,10 +77,10 @@ test('VERIFY.md leaves the mismatch count to the tool instead of typing one', ()
     'the unrecorded-file line the tool prints is not the one the example shows');
 });
 
-test('VERIFY.md says no published release carries the offline verifier', () => {
+test('VERIFY.md says which releases carry the offline verifier', () => {
   const doc = read('docs/VERIFY.md');
-  assert.match(doc, /not in any published release yet/i,
-    'route 2 must tell the reader where the verifier is today, not describe a download that does not exist');
+  assert.match(doc, /in every release since v1\.29\.32/i,
+    'route 2 must name the releases that carry the verifier, and the one release that does not');
   assert.match(doc, /--allow-extra/, 'the source-checkout recipe needs the flag that makes it run');
 });
 
@@ -93,10 +93,10 @@ test('every verify-offline path VERIFY.md names exists in this tree', () => {
   }
 });
 
-test('the /verify page does not promise a download that no release carries', () => {
+test('the /verify page names the releases that carry the five verifier files', () => {
   const html = read('verify.html');
-  assert.match(html, /no published release carries these five files yet/i,
-    'the page lists the five verifier files as downloads and must say they are not in a release');
+  assert.match(html, /every release from v1\.29\.32 carries these five files/i,
+    'the page lists the five verifier files as downloads and must say which releases carry them');
   assert.match(html, /--allow-extra/, 'the page must show the flag a source checkout needs');
 });
 

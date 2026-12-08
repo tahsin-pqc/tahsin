@@ -54,17 +54,20 @@ v1.29.31 tag predates the verifier, so its published files are the ones the sign
 covers:
 
 ```
-git clone --depth 1 --branch v1.29.31 https://github.com/tahsin-pqc/tahsin tahsin-1.29.31
-cd tahsin-1.29.31
-mkdir -p verify-offline      # the five files from the /verify page, or from this tree, go here
+git clone --depth 1 --branch v1.29.33 https://github.com/tahsin-pqc/tahsin tahsin-1.29.33
+cd tahsin-1.29.33
 node verify-offline/tahsin-verify.mjs --tree . --anchor verify-offline/anchor-example.txt --allow-extra
 # VERDICT GREEN, exit 0
 ```
 
-`--allow-extra` is required on a source checkout: the v1.29.31 tag has 640 tracked files against
-the manifest's 221 entries. 419 of them are not in the manifest, and the verifier counts 407 as files
-it does not list, because the twelve `proof/` files are allowed as they are. Without the flag it
-refuses them and the verdict is `REFUSED`, exit 3, in both implementations.
+Every tag from v1.29.32 on carries the five files already, so nothing has to be copied in.
+`--allow-extra` is still required on a source checkout: the v1.29.33 tag has 695 tracked files against
+the manifest's 232 entries, and the verifier counts 444 as files it does not list, because the twelve
+`proof/` files are allowed as they are. Without the flag it refuses them and the verdict is
+`REFUSED`, exit 3, in both implementations.
+
+Releases before v1.29.32 predate the verifier, so a checkout of one needs the five files copied into
+`verify-offline/` by hand first.
 
 Once a release is cut from a tree that contains the verifier, the command to run against it is the
 same one without `--allow-extra`, because a release archive's file set is the published one.
