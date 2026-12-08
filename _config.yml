@@ -25,6 +25,32 @@ exclude:
   - dev-page.js
   - package.json
   - RELEASE_READINESS.md
+
+  # Files that no page fetches at runtime. The generators inline them into the pages that use them, so
+  # the served copies were leftovers: reachable by URL, signed by nothing, and readable by anyone. They
+  # stay in the repository, because the generators read them; only the published copy is dropped. Each
+  # one was checked before it was listed here: no <link>, <script src>, fetch(), import() or Worker()
+  # in a served page or in a script a page loads names it.
+  - style.css
+  - ui.css
+  - nav.js
+  - commit-page.js
+  - commit-page.css
+  - commit-ui.js
+  - dashboard-page.js
+  - disclosure-page.js
+  - domain-core.js
+  - domain-page.css
+  - domain-ui.js
+  - edge-page.js
+  - i18n-page.js
+  - i18n-runtime.js
+  - learn-pages.js
+  - present-core.js
+  - present-demo.json
+  - present-page.css
+  - present-ui.js
+  - sql-page.js
   - REVIEW-SECRETS.md
   - Gemfile
   - Gemfile.lock
