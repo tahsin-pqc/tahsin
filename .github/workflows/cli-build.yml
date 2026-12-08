@@ -402,9 +402,14 @@ jobs:
       # and this project signs its site with ML-DSA-65 instead. That signature is the stronger statement
       # about the pages; this step adds the one a reader's own tooling can check without this project's
       # verifier: GitHub's build provenance for every attached asset.
-      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3.0.0
+      - id: attest
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3.0.0
         with:
           subject-path: 'rel/*'
+      # The attestation exists either way; it is visible to a reader of the release, and to Scorecard's
+      # Signed-Releases check, only when the bundle is one of the attached files.
+      - name: Keep the provenance next to the bytes it covers
+        run: cp "${{ steps.attest.outputs.bundle-path }}" rel/cli.intoto.jsonl
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: rel/*
