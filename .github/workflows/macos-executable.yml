@@ -1,0 +1,50 @@
+name: macos-executable
+# The macOS arm64 executable builds here, on its own, because the macOS arm64 runner pool is the one part
+# of a release that fails for reasons outside this repository: on 2026-12-08 every macOS job in this
+# repository failed with "The job was not acquired by Runner of type hosted even after multiple attempts"
+# while the Linux and Windows executables finished in seconds. A retry here costs one small run instead of
+# a rebuild of every platform, the image is pinned instead of following a moving label, and the timeout is
+# long enough for a pool that is short.
+#
+# cli-build's prepare job takes this run's id as an input and downloads the artifact from it, so the
+# release still carries exactly the bytes this workflow built, and the checksum list still describes them.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15          # pinned: macos-latest is a moving label whose pool told us nothing
+    timeout-minutes: 120       # the acquisition alone has taken 40 minutes when the pool is short
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: '22' }
+      - name: build the single file and the executable (Node single-executable application)
+        run: |
+          set -eux
+          node cli/build.js
+          echo '{"main":"dist/pqcheck.js","output":"dist/sea-prep.blob","disableExperimentalSEAWarning":true}' > dist/sea.json
+          node --experimental-sea-config dist/sea.json
+          OUT="dist/pqcheck-macos-arm64"
+          cp "$(node -p 'process.execPath')" "$OUT"
+          codesign --remove-signature "$OUT"
+          npx --yes postject@1.0.0-alpha.6 "$OUT" NODE_SEA_BLOB dist/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 --macho-segment-name NODE_SEA
+          codesign --sign - "$OUT"
+          chmod +x "$OUT" || true
+      - name: smoke test the executable on this OS
+        run: |
+          X="$PWD/dist/pqcheck-macos-arm64"
+          cd "$(mktemp -d)"; FAILS=0
+          # step NAME WANT_EXIT_REGEX CMD... : runs it, shows its output, and records it as a public annotation when it is not what was expected
+          step() { n="$1"; want="$2"; shift 2; set +e; "$@" >"$n.out" 2>&1; rc=$?; set -e; echo "::group::\$ $*"; cat "$n.out"; echo "::endgroup::"; echo "$n exit=$rc"
+            if ! echo "$rc" | grep -Eq "^($want)$"; then FAILS=$((FAILS+1)); printf '::error title=smoke-%s::exit=%s (wanted %s) %s\n' "$n" "$rc" "$want" "$(head -c 1500 "$n.out" | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}')"; fi; }
+          step version 0 "$X" version
+          step doctor 0 "$X" doctor
+          step import '0|1' "$X" import "$GITHUB_WORKSPACE/cli/test/fixtures/tls12-server.pcap" --own 10.0.0.9 --key ./key.json --out r.json
+          step verify 0 "$X" verify r.json --key ./key.json
+          step scope-refused 2 "$X" scan 127.0.0.1 --own example.org --ports 1
+          [ "$FAILS" -eq 0 ] || exit 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: pqcheck-macos-arm64, path: 'dist/pqcheck-macos-arm64' }

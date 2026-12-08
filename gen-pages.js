@@ -17,12 +17,23 @@ const REPO = 'https://github.com/tahsin-pqc/tahsin';
 //  download, because those are the files that exist at that tag. Bumping the tree must not invent a
 //  download URL, and re-signing must not need an edit here: both move on their own.
 const TREE_VERSION = JSON.parse(fs.readFileSync(__dirname + '/package.json', 'utf8')).version;
-const RELEASE = JSON.parse(fs.readFileSync(__dirname + '/proof/manifest.json', 'utf8')).release.replace(/^v/, '');
+// The signing job passes the release it is about to sign, because the pages that print a release name
+// must already name it when the signature is written: a page that changes after the signature leaves the
+// list signed a moment earlier describing bytes that no longer exist. Every other run reads the release
+// from proof/manifest.json, which is the release that is signed.
+const RELEASE_ARG = (() => {
+  const i = process.argv.findIndex(a => a === '--release' || a.startsWith('--release='));
+  if (i < 0) return null;
+  const v = process.argv[i].includes('=') ? process.argv[i].split('=').slice(1).join('=') : process.argv[i + 1];
+  if (!v) throw new Error('--release needs a version, for example --release v1.29.34');
+  return String(v).trim().replace(/^v/, '');
+})();
+const RELEASE = RELEASE_ARG || JSON.parse(fs.readFileSync(__dirname + '/proof/manifest.json', 'utf8')).release.replace(/^v/, '');
 if (!/^\d+\.\d+\.\d+$/.test(RELEASE)) throw new Error('proof/manifest.json names no usable release: ' + RELEASE);
-// PUBLISHED is the release a visitor can download today. It is not RELEASE: this tree builds a release
-// that is not published yet, and a page that names it as current would point at nothing. Update this
-// line, and only this line, when the next release is published.
-const PUBLISHED = '1.29.33';
+// The release a visitor can download used to be a hand-typed constant that had to be moved by hand when a
+// release shipped, which is a number a signed page can be wrong about. It is the last signed release,
+// and that is RELEASE: the pages are generated for the release being signed, so the number the page
+// prints and the tag its download links name are the same one by construction.
 // The two counts the pages state are read from the files that hold them: a release that adds a file
 // must not leave a page quoting the old number. SHA256SUMS.txt is the list of signed files, and
 // proof/manifest.json lists that list itself as well.
@@ -423,7 +434,7 @@ const PAGES = {
       'pqcheck is a free command-line companion to this site: it runs on your machine and writes a signed report (ML-DSA-65) that can be verified offline, and opened in the <a href="presenter.html">presenter dashboard</a> on this site. This site scans no domain, and nothing on this page runs a scan.'],
     icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>',
     body: [
-      sec('get', 'الإصدار', 'The release', P('الإصدار الحالي للأداة هو v' + PUBLISHED + '. الإصدار v' + RELEASE + ' صدر، وفيه ملف <code dir="ltr">pqcheck.js</code> وحزمة <code dir="ltr">.deb</code> وملف Linux وملف Windows التنفيذيان وملفا التثبيت وقائمة البصمات <code dir="ltr">SHA256SUMS-cli.txt</code>. قارن أي ملف تنزّله بتلك القائمة قبل تشغيله. <code dir="ltr">SHA256SUMS.txt</code> يسرد ' + SUMS_COUNT + ' ملفًا من ملفات الموقع الموقّعة، وبيان الإصدار يسرد ' + MAN_COUNT + ' لأنه يسرد <code dir="ltr">SHA256SUMS.txt</code> نفسه أيضًا، والقائمة لا تسرد نفسها.', 'The current tool release is v' + PUBLISHED + '. Version ' + RELEASE + ' is published, and it has <code dir="ltr">pqcheck.js</code>, a <code dir="ltr">.deb</code> package, Linux and Windows executables, two install scripts and the checksum list <code dir="ltr">SHA256SUMS-cli.txt</code>. Compare any file you download with that list before you run it. <code dir="ltr">SHA256SUMS.txt</code> lists the ' + SUMS_COUNT + ' signed site files; the manifest lists ' + MAN_COUNT + ' because it also lists <code dir="ltr">SHA256SUMS.txt</code> itself, and a list cannot list itself.') + P('أداة مجانية بترخيص MIT، بلا خادم ولا حساب ولا تتبّع. الصفحة تلخّص <a href="' + REPO + '/blob/main/cli/INSTALL.md" dir="ltr">cli/INSTALL.md</a>، والملف هو المرجع.', 'It is free, MIT-licensed, with no server, no account and no tracking. This page summarises <a href="' + REPO + '/blob/main/cli/INSTALL.md" dir="ltr">cli/INSTALL.md</a> says; that file is the authority.')),
+      sec('get', 'الإصدار', 'The release', P('الإصدار الحالي للأداة هو v' + RELEASE + '، وفيه ملف <code dir="ltr">pqcheck.js</code> وحزمة <code dir="ltr">.deb</code> وملف Linux وملف Windows التنفيذيان وملفا التثبيت وقائمة البصمات <code dir="ltr">SHA256SUMS-cli.txt</code>. قارن أي ملف تنزّله بتلك القائمة قبل تشغيله. <code dir="ltr">SHA256SUMS.txt</code> يسرد ' + SUMS_COUNT + ' ملفًا من ملفات الموقع الموقّعة، وبيان الإصدار يسرد ' + MAN_COUNT + ' لأنه يسرد <code dir="ltr">SHA256SUMS.txt</code> نفسه أيضًا، والقائمة لا تسرد نفسها.', 'The current tool release is v' + RELEASE + ', and it has <code dir="ltr">pqcheck.js</code>, a <code dir="ltr">.deb</code> package, Linux and Windows executables, two install scripts and the checksum list <code dir="ltr">SHA256SUMS-cli.txt</code>. Compare any file you download with that list before you run it. <code dir="ltr">SHA256SUMS.txt</code> lists the ' + SUMS_COUNT + ' signed site files; the manifest lists ' + MAN_COUNT + ' because it also lists <code dir="ltr">SHA256SUMS.txt</code> itself, and a list cannot list itself.') + P('أداة مجانية بترخيص MIT، بلا خادم ولا حساب ولا تتبّع. الصفحة تلخّص <a href="' + REPO + '/blob/main/cli/INSTALL.md" dir="ltr">cli/INSTALL.md</a>، والملف هو المرجع.', 'It is free, MIT-licensed, with no server, no account and no tracking. This page summarises <a href="' + REPO + '/blob/main/cli/INSTALL.md" dir="ltr">cli/INSTALL.md</a> says; that file is the authority.')),
       sec('status', 'ما جُرّب وما لم يُجرَّب', 'What has and has not been tested', UL([
         ['<b>Linux (سكربت Node):</b> بُني واختُبر دخانًا في CI على مشغّل Linux.', '<b>Linux (Node script):</b> built and smoke-tested by CI on a Linux runner.'],
         ['<b>Kali (.deb):</b> ثُبّتت الحزمة في حاوية Kali داخل CI وقرأت مخرجات حقيقية من nmap وsslyze وtestssl وtshark. <b>لم يثبّتها شخص على جهاز Kali حقيقي.</b>', '<b>Kali (.deb):</b> CI installs it in a Kali container and imports real nmap, sslyze, testssl and tshark output. <b>No person has installed it on a real Kali machine.</b>'],
@@ -587,8 +598,8 @@ const PAGES = {
       require('./edge-page.js').section(sec, P),
 
       sec('get', 'التنزيل والتثبيت', 'Download and install',
-        P('الإصدار الحالي v' + PUBLISHED + '. الإصدار v' + RELEASE + ' صدر، وكل رابط أدناه يعمل. وكل رابط أدناه يسمّي وسم v' + RELEASE + ' نفسه (<code dir="ltr">releases/download/v' + RELEASE + '</code>)، فيخدم بايتات هذه الصفحة بعينها ولا يغيّرها إصدار لاحق؛ وهذه الصفحة تُولَّد من جديد مع كل إصدار. قارن ما تنزّله بقائمة البصمات <a href="' + TAG + '/SHA256SUMS-cli.txt" dir="ltr">SHA256SUMS-cli.txt</a> من الإصدار نفسه قبل تشغيله.',
-          'The current release is v' + PUBLISHED + '. Version ' + RELEASE + ' is published, and every link below resolves. Every link below names the v' + RELEASE + ' tag (<code dir="ltr">releases/download/v' + RELEASE + '</code>), so it serves exactly the bytes this page describes and no later release changes it; this page is regenerated with each release. Compare what you download with the checksum list <a href="' + TAG + '/SHA256SUMS-cli.txt" dir="ltr">SHA256SUMS-cli.txt</a> from that same release before you run it.') +
+        P('الإصدار الحالي v' + RELEASE + '، وكل رابط أدناه يعمل. وكل رابط أدناه يسمّي وسم v' + RELEASE + ' نفسه (<code dir="ltr">releases/download/v' + RELEASE + '</code>)، فيخدم بايتات هذه الصفحة بعينها ولا يغيّرها إصدار لاحق؛ وهذه الصفحة تُولَّد من جديد مع كل إصدار. قارن ما تنزّله بقائمة البصمات <a href="' + TAG + '/SHA256SUMS-cli.txt" dir="ltr">SHA256SUMS-cli.txt</a> من الإصدار نفسه قبل تشغيله.',
+          'The current release is v' + RELEASE + ', and every link below resolves. Every link below names the v' + RELEASE + ' tag (<code dir="ltr">releases/download/v' + RELEASE + '</code>), so it serves exactly the bytes this page describes and no later release changes it; this page is regenerated with each release. Compare what you download with the checksum list <a href="' + TAG + '/SHA256SUMS-cli.txt" dir="ltr">SHA256SUMS-cli.txt</a> from that same release before you run it.') +
         '<h3>' + B('الملف الواحد، بلا تثبيت (كل الأنظمة)', 'The single file, no install (any system)') + '</h3>' +
         P('يحتاج Node.js 18 أو أحدث. نزّل <a href="' + TAG + '/pqcheck.js" dir="ltr">pqcheck.js</a> (الإصدار ' + RELEASE + ')، ثم:', 'Needs Node.js 18 or newer. Download <a href="' + TAG + '/pqcheck.js" dir="ltr">pqcheck.js</a> (release ' + RELEASE + '), then:') +
         code('node pqcheck.js serve') +

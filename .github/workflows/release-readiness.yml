@@ -5,6 +5,7 @@ name: release-readiness
 on:
   push:
     tags: ["v*"]
+    branches: [main]
 
 permissions:
   contents: read
@@ -13,6 +14,9 @@ permissions:
 jobs:
   readiness:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write      # the commit-back step below is the only writer in this workflow
+      actions: read
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
@@ -29,3 +33,17 @@ jobs:
           cat RELEASE_READINESS.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: release-readiness, path: RELEASE_READINESS.md }
+      # On main the file is committed back, so the copy in the tree is always a CI result for a commit
+      # that exists, instead of a number someone typed once. The generated file names the commit it
+      # describes, and tests/readiness.test.js refuses a copy naming a commit this repository does not
+      # have, which is what the stale hand-written one did.
+      - name: Commit it back so the tree carries this commit's result
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add RELEASE_READINESS.md
+          if git diff --cached --quiet; then echo "RELEASE_READINESS.md already describes this commit"; exit 0; fi
+          git commit -m "release-readiness: the results for $GITHUB_SHA [skip ci]"
+          git push

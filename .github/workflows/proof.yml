@@ -10,84 +10,67 @@ on:
         required: true
         type: string
 permissions:
-  contents: write
+  contents: read
 jobs:
   sign:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write      # the commit step is the only writer in this workflow
+
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with: { node-version: 20 }
-      # Rebuilding here would sign pages that are not the committed ones, so the workflow signs the
-      # tree exactly as it stands and fails if SHA256SUMS.txt does not describe it.
-      - name: Sign the published files
+      # The signature has to be the last word over the signed set. The pages that print a release name
+      # read it from proof/manifest.json, which this run rewrites, so they are generated for the release
+      # being signed before anything is signed: a page cannot move under the signature because it already
+      # names it. This is what v1.29.32 and v1.29.33 did not do, and why their first signature was always
+      # stale and a second one had to cover the pages the first one had changed.
+      - name: Generate the pages for the release being signed
+        run: |
+          set -e
+          node gen-pages.js --release "${{ inputs.version }}"
+          # RELEASE-MANIFEST.json lists the bytes of every published file and SHA256SUMS.txt lists that
+          # manifest, so they are written in this order, before anything is signed.
+          node scripts/make-release-manifest.mjs
+          node hash-assets.js
+          node hash-assets.js --check
+          node scripts/make-release-manifest.mjs --check
+      - name: Sign the published files, the last writer of the signed set
         env:
           PROOF_KEY: ${{ secrets.PROOF_KEY }}
         run: node scripts/proof.mjs sign --version "${{ inputs.version }}"
-      # verify.html prints the manifest, so it cannot be inside it: sign first, then rebuild the page
-      # from the manifest that was just signed. The anchor example is rebuilt after the page, because its
-      # page: line pins the page's bytes: at v1.29.32 the anchor was written before the page was rebuilt
-      # and shipped naming a page that no longer existed. The page and the anchor are the two published
-      # files that cannot be in the signed set, and the release manifest declares both as such.
-      #
-      # The pqcheck and deep pages print the release name they read from proof/manifest.json, so the first
-      # signature of a new release changes those two signed pages and makes the list signed a minute
-      # earlier stale. v1.29.32 only got past this by accident: an earlier run had signed and pushed, then
-      # failed later, and the second run found nothing left to change. So this step says what the flow
-      # needs: if rebuilding the pages made the signed list stale, rewrite the list and sign again, then
-      # rebuild once more. The second rebuild changes only verify.html (the manifest root it prints), which
-      # is not in the signed set, so the list stays correct. Two log entries for one release, which the
-      # append-only log allows and which is the honest record of two signing acts.
-      - name: Rebuild the pages from what was just signed, and sign again only if a signed file moved
-        env:
-          PROOF_KEY: ${{ secrets.PROOF_KEY }}
+      # Two published files cannot be inside the signed set: verify.html prints the manifest root and the
+      # signature, and the anchor example pins the page's bytes. They are the only files this step may
+      # change, and the check at the end is what proves that nothing else did.
+      - name: Rebuild the files outside the signed set, then assert no signed file moved
         run: |
           set -e
           node gen-pages.js
-          # Compare every signed file with the list that was just signed. Nothing moved: one entry.
-          if node hash-assets.js --check; then
-            echo "one signing entry: the pages did not change under the signature"
-          else
-            echo "a signed file moved when the pages were rebuilt, so the list signed a moment ago is stale"
-            echo "rewriting the release manifest and the list, signing again, then rebuilding the page outside the signed set"
-            # The release manifest lists the bytes of every published file, so the pages that just changed
-            # are stale in it too. It is rewritten before the second signature, never after.
-            node scripts/make-release-manifest.mjs
-            node hash-assets.js
-            node scripts/proof.mjs sign --version "${{ inputs.version }}"
-            # Only verify.html can differ now: the pages already name this release, and verify.html prints
-            # the manifest root, which is outside the signed set.
-            node gen-pages.js
-            node scripts/make-release-manifest.mjs --check
-            if ! node hash-assets.js --check; then
-              echo "a signed file still disagrees with the list after the second signature: refusing to publish this tree"
-              git status --porcelain
-              exit 1
-            fi
-            echo "two signing entries: the second one is over the tree this run will publish"
+          node scripts/make-release-manifest.mjs --check
+          if ! node hash-assets.js --check; then
+            echo "::error title=signed-file-moved::a file in the signed set changed after the signature; this tree cannot be published"
+            git status --porcelain
+            exit 1
           fi
           node scripts/proof.mjs verify
           node verify-offline/tahsin-verify.mjs --tree . --make-anchor verify-offline/anchor-example.txt --from-repo tahsin-pqc/tahsin --from-site https://tahsin-pqc.github.io/tahsin/
           git status --porcelain | sort > "$RUNNER_TEMP/after-sign.txt"
-          echo "recorded the tree as it stands at the last signature"
-      # The bug this guard exists for: the rebuild above used to add new strings to i18n/en.json and
-      # i18n/ar.json, both of which are inside the signed set, so the job changed signed files after
+          echo "one signing entry, and nothing in the signed set moved after it"
+      # The bug this guard exists for: a rebuild after the signature used to add new strings to
+      # i18n/en.json and i18n/ar.json, both inside the signed set, so the job changed signed files after
       # signing and the next check refused. Only the signature itself, verify.html and the anchor example
-      # (the two files that cannot be inside the manifest) may change after a sign.
-      # The guard has to compare the tree with itself as it stood at the last signature, not with the
-      # commit. Rebuilding the pages after a sign legitimately changes signed files (the pqcheck and deep
-      # pages print the release, and the generators add the language keys they use), and the second
-      # signature covers them. What must never happen is a file changing after that last signature, so
-      # the state is recorded there and compared here.
-      - name: Fail if anything changed after the last signature
+      # may change after a sign, and the check above proves the signed set did not.
+      # The guard compares the tree with itself as it stood at the signature, not with the commit: what
+      # must never happen is a file changing after the signature, and that snapshot is what it means.
+      - name: Fail if anything changed after the signature
         run: |
           git status --porcelain | sort > "$RUNNER_TEMP/now.txt"
           if ! diff -u "$RUNNER_TEMP/after-sign.txt" "$RUNNER_TEMP/now.txt"; then
-            echo "a file changed after the last signature"
+            echo "a file changed after the signature"
             exit 1
           fi
-          echo "nothing changed after the last signature; the list, the tree and the signature agree"
-
+          echo "nothing changed after the signature; the list, the tree and the signature agree"
       - name: Verify what was signed
         run: node scripts/proof.mjs verify
       - name: Commit the proof and the pages it covers

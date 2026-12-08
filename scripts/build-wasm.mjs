@@ -51,8 +51,16 @@ const toolchains = [
 const toolchain = toolchains.find(t => spawnSync(t.cmd, [...t.prefix, 'version'], { encoding: 'utf8' }).status === 0);
 
 if (!toolchain) {
+  // classify.wasm is committed, so a checkout without a Zig toolchain can still run the parity tests.
+  // CI installs the pinned toolchain and rebuilds with --force, so the source is still what CI tests.
+  if (fs.existsSync(out)) {
+    console.log(
+      'no Zig toolchain here, so classify.wasm is used as committed; CI rebuilds it from cpp/classify.cpp ' +
+      `with the pinned toolchain (pip install ziglang==${PIN}) on every push`);
+    process.exit(0);
+  }
   console.error(
-    'classify.wasm is missing or older than cpp/classify.cpp, and no Zig toolchain was found.\n' +
+    'classify.wasm is missing and no Zig toolchain was found.\n' +
     `Install the pinned one: pip install ziglang==${PIN}\n` +
     'Then run npm test again. CI installs that version before running the same build.');
   process.exit(1);

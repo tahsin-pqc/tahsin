@@ -3,13 +3,18 @@
 # Executables are NOT code-signed: signing certificates cost money. See cli/README.md.
 name: cli-build
 on:
+  workflow_dispatch:
+    inputs:
+      macos_run_id:
+        description: The macos-executable run whose pqcheck-macos-arm64 this release carries
+        required: false
+        type: string
   push:
     tags: ['v*']
     branches: [main]
     paths: ['cli/**', 'packaging/**', 'tests/cli.test.js', '.github/workflows/cli-build.yml', 'src/**', 'pqsign.js', 'vendor/noble/**']
   pull_request:
     paths: ['cli/**', 'packaging/**', 'tests/cli.test.js', '.github/workflows/cli-build.yml']
-  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -167,16 +172,10 @@ jobs:
         include:
           - { os: ubuntu-latest, name: linux-x64, exe: '' }
           - { os: windows-latest, name: win-x64, exe: '.exe' }
-          # GitHub-hosted macOS runners are free on a public repository. The build path below already
-          # handles the Mach-O case (codesign --remove-signature, the SEA Mach-O segment, ad-hoc sign).
-          # A run here is green (run 47540945640 built pqcheck-macos-arm64 and smoke-tested it on the
-          # runner), so the install page says the arm64 executable is built and smoke-tested there and
-          # has not been run on a real Mac.
-          # macos-15, not macos-latest: on 2026-12-08 the macos-latest pool started no macOS job in this
-          # repository at all (run 48064693136 waited 40+ minutes while the Linux and Windows
-          # executables finished in under a minute), while the other labels draw on separate capacity.
-          # Same arm64 image family, so the executable this builds is the same platform as before.
-          - { os: macos-15, name: macos-arm64, exe: '' }
+          # macOS is not here on purpose: the arm64 executable builds in macos-executable.yml, because its
+          # runner pool is the one thing in this repository that fails for reasons outside it. prepare
+          # takes that run's id and downloads the artifact from it, so a retry costs one small run instead
+          # of this whole matrix.
     runs-on: ${{ matrix.os }}
     defaults: { run: { shell: bash } }
     steps:
@@ -226,8 +225,9 @@ jobs:
     # No `needs:` here on purpose. With needs, GitHub planned no job at all for it (five dispatches
     # listed every other job and not this one); without it the job appears. So the job waits for the
     # build jobs' artifacts itself, by asking the API for this run's artifacts until all four are there.
-    # It downloads them; it never rebuilds them, because a rebuild at this point is the lag this job
-    # exists to remove.
+    # It downloads everything, and never rebuilds anything, because a rebuild at this point is the lag
+    # this job exists to remove. The macOS executable comes from the macos-executable run named in
+    # macos_run_id: that pool fails for reasons outside this repository, so it has its own workflow.
     if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
@@ -239,11 +239,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
-          want='^(pqcheck-linux-x64|pqcheck-win-x64|pqcheck-macos-arm64|kali-deb-evidence)$'
+          want='^(pqcheck-linux-x64|pqcheck-win-x64|kali-deb-evidence)$'
           for i in $(seq 1 180); do
             n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --paginate --jq "[.artifacts[] | select(.name|test(\"$want\"))] | length")
-            echo "attempt $i of 180: $n of 4 artifact sets are in"
-            if [ "$n" -ge 4 ]; then echo "all four artifact sets are in"; exit 0; fi
+            echo "attempt $i of 180: $n of 3 artifact sets are in"
+            if [ "$n" -ge 3 ]; then echo "the three sets this run builds are in"; exit 0; fi
             sleep 20
           done
           echo "::error title=no-artifacts::the build jobs produced no artifacts in 60 minutes"
@@ -253,6 +253,19 @@ jobs:
         with: { node-version: '22' }
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with: { path: artifacts }
+      # The macOS arm64 executable is built by macos-executable.yml, in its own run, because that runner
+      # pool fails for reasons outside this repository. It is downloaded from the run this dispatch names,
+      # never rebuilt here: the list this job writes has to describe bytes that already exist.
+      - name: the macOS executable, from the run that built it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MACOS_RUN: ${{ inputs.macos_run_id }}
+        run: |
+          set -eu
+          [ -n "${MACOS_RUN:-}" ] || { echo "::error title=no-macos-run::dispatch this workflow with macos_run_id set to a green macos-executable run: a release carries all four platform sets, and this job will not write a list that describes three"; exit 1; }
+          mkdir -p artifacts/macos
+          gh run download "$MACOS_RUN" -n pqcheck-macos-arm64 -D artifacts/macos
+          ls -l artifacts/macos
       - name: collect the bytes, and the list that describes them
         run: |
           set -eux
@@ -288,6 +301,8 @@ jobs:
     permissions:
       contents: write
       actions: read
+      id-token: write        # the attestation below is signed by GitHub, not by this repository's key
+      attestations: write
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - name: which prepared build this release carries
@@ -324,6 +339,13 @@ jobs:
       # The release is created as a DRAFT: the assets land on it, the checks above and the owner's
       # checks run against them, and a person publishes it. A release that is public before its
       # assets are checked is published before anyone knows whether the two lists agree.
+      # Scorecard reads "releases are not signed" because it looks for Sigstore or a GitHub attestation,
+      # and this project signs its site with ML-DSA-65 instead. That signature is the stronger statement
+      # about the pages; this step adds the one a reader's own tooling can check without this project's
+      # verifier: GitHub's build provenance for every attached asset.
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3.0.0
+        with:
+          subject-path: 'rel/*'
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: rel/*

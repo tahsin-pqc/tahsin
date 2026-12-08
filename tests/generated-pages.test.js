@@ -29,10 +29,16 @@ test('the count sentence the generator emits is in the generated page and the la
     'pqcheck.html lost the Arabic count sentence: a hand edit was reverted by a regeneration');
 });
 
-test('the release sentence names the published release, not the one this tree builds', () => {
-  assert.ok(/const PUBLISHED = '\d+\.\d+\.\d+';/.test(gen), 'gen-pages.js has no PUBLISHED constant');
-  assert.ok(gen.includes('الإصدار الحالي للأداة هو v' + "' + PUBLISHED"),
-    'the pqcheck page no longer names the published release as current');
+test('the release sentence names the signed release, and the pages are generated for it', () => {
+  // This used to hold a second, hand-typed number: the pages said "the current release is vPUBLISHED"
+  // and "version vRELEASE is published", which is a number a signed page can be wrong about and which had
+  // to be moved by hand when a release shipped. The signing job now generates the pages for the release
+  // it is about to sign, so the number a page prints and the tag its links name are the same one, and the
+  // signature is the last word over both.
+  assert.ok(gen.includes("'--release'"), 'gen-pages.js no longer takes the release it is generating for');
+  assert.ok(!/const PUBLISHED/.test(gen), 'gen-pages.js has a second hand-typed release number again');
+  assert.ok(gen.includes('الإصدار الحالي للأداة هو v' + "' + RELEASE"),
+    'the pqcheck page no longer names the signed release as current');
   assert.ok(!read('pqcheck.html').includes('releases/tag/v' + release),
     'pqcheck.html links the v' + release + ' tag, which does not exist yet');
   assert.ok(!read('deep.html').includes('releases/latest/download/pqcheck_' + release),
