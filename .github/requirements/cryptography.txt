@@ -1,0 +1,7 @@
+# Python 3.12 on linux/x86_64, which is what test.yml and island-verify.yml run.
+# Every requirement is pinned with the hash of the wheel CI resolves, so a run can be reproduced later
+# and a swapped artifact fails instead of installing. Bump a version here deliberately, never by drift.
+# typing-extensions is required by cryptography only below Python 3.11, so it is not listed here.
+cffi==2.1.1 --hash=sha256:c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf
+cryptography==50.0.2 --hash=sha256:4061c0079120205fb760c58acab6443e217307dcf05e3702cf970e0689972856
+pycparser==3.12 --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e
