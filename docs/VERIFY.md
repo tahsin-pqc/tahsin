@@ -49,9 +49,7 @@ node verify-offline/tahsin-verify.mjs --tree . --anchor verify-offline/anchor-ex
 No `--allow-extra` is needed there: a release archive's file set is the published one. The flag is for a
 source checkout, which carries files the manifest never lists, and that is the case below.
 
-A source checkout is the other way to run it, and it is the only way that existed before v1.29.32. The
-v1.29.31 tag predates the verifier, so its published files are the ones the signature
-covers:
+A source checkout is the other way to run it:
 
 ```
 git clone --depth 1 --branch v1.29.33 https://github.com/tahsin-pqc/tahsin tahsin-1.29.33
