@@ -4,7 +4,7 @@ set -eu
 V="$(cat cli/VERSION)"; ROOT="$(pwd)"; B="$ROOT/dist/deb-build"
 # Reproducible by default: the changelog stamp and the tar mtimes come from SOURCE_DATE_EPOCH,
 # so two builds of one tree are the same bytes.
-: "${SOURCE_DATE_EPOCH:=$(date +%s)}"; export SOURCE_DATE_EPOCH
+: "${SOURCE_DATE_EPOCH:=1796688000}"; export SOURCE_DATE_EPOCH
 STAMP="$(date -u -R -d "@$SOURCE_DATE_EPOCH" 2>/dev/null || date -u -R)"
 node cli/build.js >/dev/null
 rm -rf "$B"; mkdir -p "$B/DEBIAN" "$B/usr/lib/pqcheck" "$B/usr/bin" "$B/usr/share/man/man1" "$B/usr/share/bash-completion/completions" "$B/usr/share/zsh/vendor-completions" "$B/usr/share/doc/pqcheck" "$B/usr/lib/systemd/system"
@@ -20,7 +20,7 @@ install -m 0644 packaging/completions/pqcheck.bash "$B/usr/share/bash-completion
 install -m 0644 packaging/completions/_pqcheck "$B/usr/share/zsh/vendor-completions/_pqcheck"
 install -m 0644 LICENSE "$B/usr/share/doc/pqcheck/copyright"
 install -m 0644 cli/README.md "$B/usr/share/doc/pqcheck/README.md"
-printf 'pqcheck (%s) kali-rolling; urgency=medium\n\n  * Command-line tool: scan declared hosts, import nmap/tshark/pcap/sslyze/testssl/Metasploit, signed ML-DSA-65 report.\n\n -- Osama Mohamed <tahsin.pqc@gmail.com>  %s\n' "$V" "$STAMP" | gzip -9n > "$B/usr/share/doc/pqcheck/changelog.gz"
+printf 'pqcheck (%s) kali-rolling; urgency=medium\n\n  * Command-line tool: scan declared hosts, import nmap/tshark/pcap/sslyze/testssl/Metasploit, signed ML-DSA-65 report.\n\n -- Osama Mohamed <tahsin.pqc@gmail.com>  %s\n' "$V" "$STAMP" > "$B/usr/share/doc/pqcheck/changelog"
 SIZE=$(du -sk "$B" | cut -f1)
 cat > "$B/DEBIAN/control" <<CTL
 Package: pqcheck
@@ -44,5 +44,5 @@ CTL
 find "$B" -type d -exec chmod 0755 {} +
 # Every mtime inside the tar comes from SOURCE_DATE_EPOCH too, not from when install ran.
 find "$B" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
-dpkg-deb --root-owner-group --build "$B" "dist/pqcheck_${V}_all.deb"
+dpkg-deb -Zxz --root-owner-group --build "$B" "dist/pqcheck_${V}_all.deb"
 echo "built dist/pqcheck_${V}_all.deb"
