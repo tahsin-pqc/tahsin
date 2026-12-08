@@ -215,7 +215,7 @@ jobs:
     #
     # The only difference between the tree these bytes are built from and the tree that gets signed is
     # the checksum list itself, which is not an input to any of the builds.
-    if: github.event_name == 'workflow_dispatch'
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     needs: [unit, kali-deb, executables]
     runs-on: ubuntu-latest
     steps:
