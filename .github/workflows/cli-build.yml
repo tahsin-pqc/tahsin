@@ -215,6 +215,10 @@ jobs:
     #
     # The only difference between the tree these bytes are built from and the tree that gets signed is
     # the checksum list itself, which is not an input to any of the builds.
+    # The poll below runs for an hour. Its input is a runner queue, and a cold macOS queue is not an
+    # anomaly: the v1.29.34 prepare run watched pqcheck-macos-arm64 sit queued for over half an hour
+    # while every other job finished. Twenty minutes was too short for a job whose input is a queue.
+    #
     # No `needs:` here on purpose. With needs, GitHub planned no job at all for it (five dispatches
     # listed every other job and not this one); without it the job appears. So the job waits for the
     # build jobs' artifacts itself, by asking the API for this run's artifacts until all four are there.
@@ -232,13 +236,13 @@ jobs:
         run: |
           set -eu
           want='^(pqcheck-linux-x64|pqcheck-win-x64|pqcheck-macos-arm64|kali-deb-evidence)$'
-          for i in $(seq 1 60); do
+          for i in $(seq 1 180); do
             n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --paginate --jq "[.artifacts[] | select(.name|test(\"$want\"))] | length")
-            echo "attempt $i: $n of 4 artifact sets are in"
+            echo "attempt $i of 180: $n of 4 artifact sets are in"
             if [ "$n" -ge 4 ]; then echo "all four artifact sets are in"; exit 0; fi
             sleep 20
           done
-          echo "::error title=no-artifacts::the build jobs produced no artifacts in 20 minutes"
+          echo "::error title=no-artifacts::the build jobs produced no artifacts in 60 minutes"
           exit 1
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
