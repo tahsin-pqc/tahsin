@@ -78,7 +78,7 @@ Not exposed: the site bundle `tahsin-1.29.31.mjs` (0 occurrences), and
 `https://tahsin-pqc.github.io/tahsin/cli/lib/hygiene.js` answers 404. The site never served the
 source file.
 
-## What changed in this tree
+## What the fix changed
 
 - The key and certificate constants are gone from `cli/lib/hygiene.js`; nothing in the product path
   under `cli/` (`main.js`, `lib/`, `VERSION`) contains a private key or a certificate body.
@@ -116,7 +116,7 @@ source file.
 - **The fixture.** `cli/test/fixtures/test-key.pem` still holds the same key material. Keeping it is
   the owner's decision; removing it means regenerating the fixtures that use it.
 
-## What this tree adds (2026-12-07)
+## What shipped with the fix (2026-12-07)
 
 - `scripts/scan-secrets.js` reads the whole tree for private keys, tokens and credentials in every form the
   repository can hold them: PEM blocks (PKCS#8, PKCS#1, SEC1, OpenSSH, PGP, encrypted containers), key
@@ -148,5 +148,8 @@ Measured rebuild on 2026-12-07, Node v22.23.5 on Linux x64, from this tree with 
 | `pqcheck-linux-x64` | 125,766,848 | `a0b298484f582c739bfd4d983eb5bbd17b48d1436828f03fda7a78086c482025` | no |
 | `pqcheck_1.29.31+keyless.1_all.deb` | 237,666 | `a3233c994153612fc4b1f97c5b854d0c2caff85676241c23de0169881c6ad49c` | no, payload unpacked and scanned |
 
-`pqcheck-win-x64.exe` and `pqcheck-macos-arm64` were **not** rebuilt: a Windows and a macOS binary need
-their own runners, and this machine cannot produce either. That is a blocker by name, not a pass.
+That prepared set is Linux only, because a Windows and a macOS binary need their own runners. The two
+releases that shipped the fix carry both: `pqcheck-win-x64.exe` and `pqcheck-macos-arm64` from v1.29.32 and
+from v1.29.33 were downloaded and scanned on 2026-12-08, and neither contains the key. Their sizes and
+hashes differ from this prepared set because the released artifacts carry the released version string, not
+`1.29.31+keyless.1`.
