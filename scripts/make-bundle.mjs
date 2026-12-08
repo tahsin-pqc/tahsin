@@ -3,7 +3,8 @@
 // file instead of seventeen. It is not listed in SHA256SUMS.txt, because it carries that file: a file
 // that contains the sums cannot also be listed in them. Its integrity does not depend on being listed:
 // the page checks every entry against the signed manifest, so a changed byte anywhere cracks the seal.
-// The bundle is rebuilt by the one-shot regen run and is checked entry by entry on the verify page.
+// The bundle is rebuilt by the signing run, after the signature, and is checked entry by entry on the
+// verify page.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -33,7 +34,38 @@ const files = paths.map(p => {
 });
 const out = { schema: 'tahsin-bundle-1', note: 'Every published file. Each entry is checked against the signed manifest, not trusted from this file.', files };
 const bundleText = JSON.stringify(out) + '\n';
-fs.writeFileSync(path.join(root, 'verify-bundle.json'), bundleText);
+const target = path.join(root, 'verify-bundle.json');
+// --check answers one question without writing: is the bundle in the tree the bundle these files
+// produce? The bundle embeds a copy of every published file, so the copy of RELEASE-MANIFEST.json and
+// of the proof it carries is only correct when it is built after the last writer of those files. A tag
+// whose bundle was built before the signature ships the previous manifest, and the tag's own tests then
+// go red on a tree nobody can fix without a new release. v1.29.34 shipped that way.
+if (process.argv.includes('--check')) {
+  const onDisk = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+  if (onDisk === bundleText) {
+    console.log('verify-bundle.json matches the published files (' + files.length + ' files)');
+    process.exit(0);
+  }
+  const moved = [];
+  let old = null;
+  try { old = JSON.parse(onDisk === null ? 'null' : onDisk); } catch { /* named below */ }
+  if (!old || !Array.isArray(old.files)) {
+    moved.push('the file on disk is not a bundle this script wrote');
+  } else {
+    const before = new Map(old.files.map(f => [f.path, f]));
+    for (const f of files) {
+      const b = before.get(f.path);
+      if (!b) moved.push(f.path + ' is missing from the bundle');
+      else if (b.sha256 !== f.sha256) moved.push(f.path + ' is ' + f.sha256.slice(0, 12) + ' on disk, the bundle carries ' + b.sha256.slice(0, 12));
+      before.delete(f.path);
+    }
+    for (const p of before.keys()) moved.push(p + ' is in the bundle but is not a published file');
+  }
+  console.error('verify-bundle.json is not the bundle these files produce: ' + moved.slice(0, 8).join('; ') +
+    '. Run node scripts/make-bundle.mjs after the last writer of the published files.');
+  process.exit(1);
+}
+fs.writeFileSync(target, bundleText);
 // Its own hash is not published anywhere: a file that contains SHA256SUMS.txt cannot be covered by a
 // hash that is itself in that list. A reviewer checks a served file against the manifest entry for
 // that file, which the signature does cover, instead of trusting the bundle's own identity.
