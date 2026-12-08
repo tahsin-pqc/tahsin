@@ -25,7 +25,7 @@ test('the readiness file names the commit it describes, and that commit is in th
   assert.ok(v, 'the readiness file does not name the version it describes');
   assert.equal(v[1], version, 'the readiness file describes version ' + v[1] + ' but this tree is ' + version);
   if (!haveGit()) return; // a source tarball has no history to ask; the version line above still holds
-  const c = text.match(/^- Commit: ([0-9a-f]{40})\b/m);
+  const c = text.match(/^- Commit: .?([0-9a-f]{40}).?/m);
   assert.ok(c, 'the readiness file names no commit: a result with no commit behind it is not evidence');
   const sha = c[1];
   let known = true;
