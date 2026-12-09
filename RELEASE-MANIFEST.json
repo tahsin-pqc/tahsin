@@ -1,9 +1,9 @@
 {
   "schema": "tahsin-release-manifest-1",
-  "release": "v1.29.36",
+  "release": "v1.29.37",
   "algorithm": "SHA-256",
-  "count": 236,
-  "root": "cd79578ccb406c6e825974c7907b37b7ea24827ad7110ef0626079fcad53e951",
+  "count": 237,
+  "root": "40d2a2ac85f22d241f3328069fe80e0999a59803c352a73b3cf55e62aafc0a0b",
   "files": [
     {
       "path": "404.html",
@@ -87,8 +87,8 @@
     },
     {
       "path": "dashboard.html",
-      "sha256": "625420803b02dae016657a8e86327170ccb691d1bab10fad0d77581e25a27615",
-      "bytes": 1376793
+      "sha256": "bf7e0342fcc64a117ada51e6da3785ea934766987391711c5e8b7e2e83520f3a",
+      "bytes": 1376982
     },
     {
       "path": "deep.html",
@@ -212,13 +212,13 @@
     },
     {
       "path": "i18n/ar.json",
-      "sha256": "a621d023895c114aa4607cfa99e487406ef8ff0cbf04d446de7668cf0600fc96",
-      "bytes": 352666
+      "sha256": "fa7cae46c60eb046eabf3fcf34ec0a6d49c911884a1c28ee391c98e9a029d372",
+      "bytes": 352970
     },
     {
       "path": "i18n/en.json",
-      "sha256": "b310f8762efe676397cdd2cb662836be1a8b4f6d6f642e935ff477c647fca78c",
-      "bytes": 274939
+      "sha256": "4c2f0280354d30660695e6bf2e12894fdd9e6127d977680287abd7361d0f23e5",
+      "bytes": 275206
     },
     {
       "path": "i18n/languages.json",
@@ -227,7 +227,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "4dd9dbfdae2daece8a2da99f2cd4ce0a36f4bff8e3223bf442ebd1030a51e867",
+      "sha256": "19d2a5d720af1ceb9a6ef6d2a5855baa16f48f305caf4568460f72221b251c8a",
       "bytes": 513526
     },
     {
@@ -1021,6 +1021,11 @@
       "bytes": 350271
     },
     {
+      "path": "tahsin-1.29.37.mjs",
+      "sha256": "2248736152066fcf1581417661d285398f7385f6990b7e143bace2dc344b6ebb",
+      "bytes": 350271
+    },
+    {
       "path": "tahsin-1.29.4.mjs",
       "sha256": "3c2616aa1cc463a77d01e6410caf07afd9428e476c093fa4d8ac06750fd035d5",
       "bytes": 343050
@@ -1052,7 +1057,7 @@
     },
     {
       "path": "tahsin.mjs",
-      "sha256": "6b517f991ded3d052413c6d245b1a2fd2ed054d0abf3dae3acbbe62430d3e3cb",
+      "sha256": "2248736152066fcf1581417661d285398f7385f6990b7e143bace2dc344b6ebb",
       "bytes": 350271
     },
     {
