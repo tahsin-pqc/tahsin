@@ -9,6 +9,7 @@ const LIMITS = [
   'This report lists the cryptographic algorithms that the named evidence showed. It is not an audit, a penetration test or legal or compliance advice.',
   'The signature proves that the holder of the signing key produced exactly this report. It does not prove that the findings are true, that the operator owns the scope, or that the organisation is secure.',
   'Only hosts inside the operator-declared scope are reported. Tahsin does not verify ownership of the scope.',
+  'The raw TLS handshake recorded here was read without validating the target certificate: it describes what the target presented, not an authenticated peer. Every HTTP request the tool made to a declared host verified the certificate.',
   'Evidence that was not collected is listed under evidence_missing. A missing source means that part of the picture is absent, not that it is clean.',
   'Quantum-risk statuses come from algorithm names and sizes. Timing assumptions are scenarios, not forecasts.',
 ];

@@ -35,7 +35,11 @@ test('the pages that count the font files agree with fonts.css', () => {
   assert.equal(n, 10, 'fonts.css now references ' + n + ' woff2 files: update the sentences in learn-pages.js and verify-page.js');
   assert.ok(read('learn-pages.js').includes('the ten woff2 font files it calls'), 'learn-pages.js font count');
   assert.ok(read('learn-pages.js').includes('وملفات الخطوط العشرة'), 'learn-pages.js font count (Arabic)');
-  assert.ok(read('verify-page.js').includes('its ten font files'), 'verify-page.js font count');
+  // The verify page states the count inside its definition of the signed set (v1.29.38), so the guard
+  // follows the sentence there instead of the bullet it replaced.
+  const vp = read('verify-page.js');
+  assert.ok(vp.includes('the ten font files and the site icons'), 'verify-page.js font count');
+  assert.ok(vp.includes('وملفات الخطوط العشرة وأيقونات الموقع'), 'verify-page.js font count (Arabic)');
 });
 
 test('every file the verify page names as published exists', () => {
