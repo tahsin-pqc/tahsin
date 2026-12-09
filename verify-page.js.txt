@@ -181,15 +181,30 @@
     // and still names a request that never answers.
     var BASE_MS = 20000, MIN_RATE = 40960;
     function deadlineFor(bytes) { return BASE_MS + Math.ceil((bytes || 0) / MIN_RATE) * 1000; }
-    function one() {
-      if (i >= M.files.length) return Promise.resolve();
-      var k = i++, f = M.files[k], ms = deadlineFor(f.bytes), secs = Math.round(ms / 1000);
+    function fetchOnce(f, ms) {
       var ac = new AbortController(), late = false;
       var timer = setTimeout(function () { late = true; ac.abort(); }, ms);
       return fetch(f.path, { cache: 'no-store', credentials: 'omit', redirect: 'follow', signal: ac.signal })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-        .then(function (buf) {
+        .then(function (buf) { clearTimeout(timer); return buf; })
+        .catch(function (e) {
           clearTimeout(timer);
+          throw new Error(late ? 'late' : (e && e.message ? e.message : 'error'));
+        });
+    }
+    // A dropped connection is not a wrong file. Measured on a throttled link, the files that failed were the
+    // small ones, and a 1 KB icon cannot spend a deadline on bandwidth: those are connections dropped in
+    // flight, and in front of a company that cracks the seal over an icon. So a failed or late request gets
+    // one more attempt with a fresh deadline, and only a second failure is reported. A hash mismatch is never
+    // retried: that is a wrong file, not a lost packet.
+    function one() {
+      if (i >= M.files.length) return Promise.resolve();
+      var k = i++, f = M.files[k], ms = deadlineFor(f.bytes), secs = Math.round(ms / 1000);
+      function attempt(n) {
+        return fetchOnce(f, ms).catch(function (e) { if (n === 0) return attempt(1); throw e; });
+      }
+      return attempt(0)
+        .then(function (buf) {
           walk.bytes += buf.byteLength;
           return sha256(buf).then(function (h) {
             if (h === f.sha256) close(k);
@@ -198,9 +213,9 @@
           });
         })
         .catch(function (e) {
-          clearTimeout(timer);
-          var why = late ? T('ما ردّ خلال ' + secs + ' ثانية', 'no answer within ' + secs + ' seconds')
-                         : (e && e.message ? e.message : 'error');
+          var why = (e && e.message === 'late')
+            ? T('ما ردّ في محاولتين، ' + secs + ' ثانية لكل منهما', 'no answer in two tries of ' + secs + ' seconds')
+            : (e && e.message ? e.message : 'error');
           walk.miss.push(f.path + ' (' + why + ')');
           walk.done++; crack(k); addLog(f.path, '', 'bad'); paintWalk();
         })
