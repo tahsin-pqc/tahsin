@@ -134,9 +134,70 @@
         if (!bad && head && last.prev !== head) bad = 'the last entry does not extend the log head the signature names';
         logResult(!bad, bad);
         if (bad) (sigFailed = true, crack(0));
+        else if (sigOk) walkServed();
       });
     }).catch(function () { logResult(false, 'unreadable'); });
   })();
+
+  // 5. the files the site itself serves: no picker, no bundle, no upload. The page reads each file
+  // its own origin serves, hashes it, and compares it with the signed list it already verified above.
+  // A mismatch is named and the seal stays cracked: an honest red beats a green nobody can trust.
+  var walk = { on: false, done: 0, bytes: 0, bad: [], miss: [] };
+  var TOTAL = M.files.reduce(function (a, f) { return a + (f.bytes || 0); }, 0);
+  function paintWalk() {
+    if (!walk.on) return;
+    var mb = function (n) { return (n / 1048576).toFixed(1); };
+    var t = T('يقرأ ما يخدمه هذا الموقع نفسه: ' + walk.done + ' من ' + M.files.length + ' ملفًا، ' + mb(walk.bytes) + ' من ' + mb(TOTAL) + ' ميغابايت. لا حاجة إلى تنزيل حزمة ولا إلى اختيار ملفات.',
+              'Reading the files this site itself serves: ' + walk.done + ' of ' + M.files.length + ', ' + mb(walk.bytes) + ' of ' + mb(TOTAL) + ' MB. No bundle to download and no files to pick.');
+    if (walk.bad.length) t = T('ملفات مخدومة لا تطابق القائمة الموقّعة: ' + walk.bad.join('، '),
+                               'Served files that do not match the signed list: ' + walk.bad.join(', '));
+    else if (walk.miss.length) t = T('ملفات تعذّرت قراءتها: ' + walk.miss.join('، '),
+                                     'Files that could not be read: ' + walk.miss.join(', '));
+    else if (walk.done === M.files.length) t = T('كل ملف يخدمه الموقع يطابق القائمة الموقّعة.',
+                                                 'Every file this site serves matches the signed list.');
+    note(t);
+  }
+  paints.push(paintWalk);
+  function walkServed() {
+    if (walk.on) return;
+    walk.on = true; paintWalk();
+    if (!(globalThis.crypto && crypto.subtle && globalThis.fetch)) {
+      note(T('هذا المتصفح لا يوفّر SHA-256 داخل الصفحة على هذا الاتصال، فاستعمل حزمة الإصدار أو الأمر أدناه.',
+             'This browser does not offer SHA-256 in the page on this connection; use the release bundle or the command below.'));
+      return;
+    }
+    var i = 0, TIMEOUT_MS = 15000;
+    function one() {
+      if (i >= M.files.length) return Promise.resolve();
+      var k = i++, f = M.files[k];
+      // A request that hangs is not a request that failed: without a deadline it leaves the count short of the
+      // total and the seal neither closed nor cracked. Fifteen seconds, then it is a named unreadable file.
+      var ac = new AbortController(), late = false;
+      var timer = setTimeout(function () { late = true; ac.abort(); }, TIMEOUT_MS);
+      return fetch(f.path, { cache: 'no-store', credentials: 'omit', redirect: 'follow', signal: ac.signal })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+        .then(function (buf) {
+          clearTimeout(timer);
+          walk.bytes += buf.byteLength;
+          return sha256(buf).then(function (h) {
+            if (h === f.sha256) close(k);
+            else { walk.bad.push(f.path); crack(k); addLog(f.path, h, 'bad'); }
+            walk.done++; paintWalk();
+          });
+        })
+        .catch(function (e) {
+          clearTimeout(timer);
+          var why = late ? T('ما ردّ خلال ١٥ ثانية', 'no answer within 15 seconds')
+                         : (e && e.message ? e.message : 'error');
+          walk.miss.push(f.path + ' (' + why + ')');
+          walk.done++; crack(k); addLog(f.path, '', 'bad'); paintWalk();
+        })
+        .then(one);
+    }
+    var running = [];
+    for (var c = 0; c < 6; c++) running.push(one());
+    Promise.all(running).then(function () { paintWalk(); setCount(); });
+  }
 
   // 3b. the key id must be the hash of the public key, as the command line checks it
   sha256(unb64(K.public_key)).then(function (id) {
