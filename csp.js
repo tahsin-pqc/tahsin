@@ -15,6 +15,12 @@ module.exports = function addCsp(html, opts) {
   let external = false;
   html.replace(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g, (m, attrs, body) => {
     if (attrs && /\ssrc=/i.test(attrs)) { external = true; return m; }
+    // Executable inline scripts only, which is how check-pages.js and csp-hash.js count them: a
+    // <script type="application/json"> block is data the page reads, the browser never applies script-src
+    // to it, and hashing it here put a hash in the policy that no script matched, so the page failed its
+    // own staleness check. An empty block runs nothing and is not counted either.
+    if (attrs && /\btype\s*=\s*["'](?!text\/javascript|module|application\/javascript)/i.test(attrs)) return m;
+    if (!body.trim()) return m;
     hashes.push("'sha256-" + crypto.createHash('sha256').update(body, 'utf8').digest('base64') + "'"); return m;
   });
   // An external script is pinned by its own bytes: sha384 over the file, on the tag and in script-src,
