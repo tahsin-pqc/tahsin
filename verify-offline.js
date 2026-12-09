@@ -70,8 +70,11 @@ module.exports = function offline(signedNow) {
 <li><a href="verify-offline/README.md" download>verify-offline/README.md</a> <span class="ar">(ما يفعله، وكيف تشغّله، وما لا يثبته)</span><span class="en">(what it does, how to run it, what it does not prove)</span></li>
 <li><a href="verify-offline/anchor-example.txt" download>verify-offline/anchor-example.txt</a> <span class="ar">(مثال مرساة: اقرأ الصيغة ثم افحص ذلك الإصدار)</span><span class="en">(an anchor example: read the format, then check that release)</span></li>
 </ul>
-<pre dir="ltr"><code># every release from v1.29.32 carries these five files: as release assets, and inside
-# tahsin-&lt;version&gt;.tar.gz under verify-offline/
+<pre dir="ltr"><code># where these five files are, measured 2026-12-09, because it is not the same place in every release:
+#   every release's source archive, tahsin-&lt;version&gt;.tar.gz, carries all five under verify-offline/
+#   as separate release assets: v1.29.32 and v1.29.33 attach DEPS.tsv, README.md and anchor-example.txt
+#     but not the two verifier scripts, and v1.29.34 attaches none of the five
+# so take them from this page or from the source archive, not from a release's asset list
 # a release archive needs no flag: its file set is the published one
 node tahsin-verify.mjs --tree &lt;unpacked release&gt; --anchor anchor-example.txt
 # on a release archive that ends: VERDICT GREEN, then exit 0
