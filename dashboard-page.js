@@ -145,12 +145,12 @@ function draw(){
   series:[{type:'bar',barWidth:'56%',itemStyle:{color:'#4aa3ff'},data:famr.map(function(f){return f.n}),label:{show:true,position:'right',color:TX,fontSize:11}}]}));
  Object.keys(charts).forEach(function(k){charts[k].resize()});
 }
-var fcountRefresh=null;
+var fcountRefreshers=[];  // one per board: every board has its own .fcount element
 function bindFilters(w){
  var sels=w.querySelectorAll('.filters select'); if(sels.length<3)return;
  var f=sels[0],a=sels[1],s=sels[2],c=w.querySelector('.fcount');
  var rows=[].slice.call(w.querySelectorAll('tbody tr'));
- fcountRefresh=run;
+ fcountRefreshers.push(run);
  function run(){var n=0;rows.forEach(function(r){var ok=(!f.value||r.getAttribute('data-p')===f.value)&&(!a.value||r.getAttribute('data-f')===a.value)&&(!s.value||r.getAttribute('data-s')===s.value);r.style.display=ok?'':'none';if(ok)n++});
   if(c)c.textContent=L2('يُعرض '+n+' من '+rows.length+' أصلًا','Showing '+n+' of '+rows.length+' assets')}
  [f,a,s].forEach(function(x){x.onchange=run});run();
@@ -164,13 +164,15 @@ function show(key){
 document.querySelectorAll('.smp').forEach(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-key'))})});
 function relabel(){var l=(document.body.getAttribute('data-lang')||document.documentElement.lang)==='en'?'en':'ar';document.querySelectorAll('option[data-ar]').forEach(function(o){var t=o.getAttribute('data-'+l);if(t)o.textContent=t})}
 relabel();
-window.addEventListener('tahsin:lang',function(){setTimeout(function(){relabel();draw();if(fcountRefresh)fcountRefresh()},0)});
+function langSync(){relabel();draw();for(var i=0;i<fcountRefreshers.length;i++)fcountRefreshers[i]()}
+window.addEventListener('tahsin:lang',function(){setTimeout(langSync,0)});
+window.addEventListener('load',function(){setTimeout(langSync,0)});
 window.addEventListener('resize',function(){Object.keys(charts).forEach(function(k){charts[k].resize()})});
 function init(){document.querySelectorAll('.boardwrap').forEach(bindFilters);show(B[0].key);
  // The language layer applies after this script when a stored language is not Arabic, and its
  // tahsin:lang event can fire before the listener below exists. One deferred re-run picks up a
  // language that was already applied, so no label is left in Arabic on an English page.
- setTimeout(function(){relabel();if(fcountRefresh)fcountRefresh()},0)}
+ setTimeout(langSync,0);setTimeout(langSync,60);setTimeout(langSync,300)}
 if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init);
 })();`;
 }
