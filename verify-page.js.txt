@@ -34,16 +34,23 @@
     return M.files.map(function (f) { return { path: f.path, sha256: f.sha256, bytes: f.bytes }; })
       .sort(function (a, b) { return a.path < b.path ? -1 : a.path > b.path ? 1 : 0; });
   }
-  function note(t) { var n = document.getElementById('note'); if (n) n.textContent = t; }
+  // The note is the one line whose language can differ from the page's: an English sentence set in an
+  // RTL paragraph puts its closing full stop at the start of the line. The element carries its own dir.
+  function note(t) { var n = document.getElementById('note'); if (n) { n.textContent = t; n.setAttribute('dir', lang() ? 'rtl' : 'ltr'); } }
   function setCount() {
     // A cracked seal follows the cards: once no card is bad any more (the reader handed the right file
     // under the same name), the crack clears. Signature, root and log failures call crack(0) before any card exists.
-    if (broken && dropped.length && !dropped.some(function (e) { return e.state === 'bad'; }) && !sigFailed) {
+    if (broken && dropped.length && !dropped.some(function (e) { return e.state === 'bad' || e.state === 'miss'; }) && !sigFailed) {
       broken = false; segs.forEach(function (sg) { sg.classList.remove('cracked'); });
       sealEl.classList.remove('broken'); tear.classList.remove('on');
     }
-    var anyBad = broken || dropped.some(function (e) { return e.state === 'bad'; });
-    nEl.textContent = count + ' / ' + M.files.length + (anyBad ? T(' · فيه عدم تطابق', ' · mismatch seen') : '');
+    var anyWrong = dropped.some(function (e) { return e.state === 'bad'; });
+    var anyUnread = dropped.some(function (e) { return e.state === 'miss'; });
+    var anyBad = broken || anyWrong || anyUnread;
+    // A file that never answered is not a file that changed: the counter says which failure this is, so a
+    // dropped packet is never read as tampering.
+    var badLabel = !anyBad ? '' : ((anyWrong || !anyUnread) ? T(' · فيه عدم تطابق', ' · mismatch seen') : T(' · ملف لم يُقرأ', ' · file not read'));
+    nEl.textContent = count + ' / ' + M.files.length + badLabel;
     nEl.className = anyBad ? 'bad' : '';
     if (count === M.files.length && !anyBad) fp.classList.add('on'); else fp.classList.remove('on');
   }
@@ -217,7 +224,7 @@
             ? T('ما ردّ في محاولتين، ' + secs + ' ثانية لكل منهما', 'no answer in two tries of ' + secs + ' seconds')
             : (e && e.message ? e.message : 'error');
           walk.miss.push(f.path + ' (' + why + ')');
-          walk.done++; crack(k); addLog(f.path, '', 'bad'); paintWalk();
+          walk.done++; crack(k); addLog(f.path, '', 'miss', why); paintWalk();
         })
         .then(one);
     }
@@ -240,10 +247,11 @@
     box.innerHTML = '';
     dropped.forEach(function (e) {
       var row = document.createElement('div');
-      row.className = 'lrow ' + e.state;
+      row.className = 'lrow ' + (e.state === 'miss' ? 'bad' : e.state);
       var nm = document.createElement('span'); nm.className = 'lname'; nm.textContent = e.name || '(unnamed)';
       var st = document.createElement('span'); st.className = 'lstate';
       if (e.state === 'ok') st.textContent = T('مطابق', 'matches');
+      else if (e.state === 'miss') st.textContent = T('لم يُقرأ (' + (e.why || '') + ')', 'could not be read (' + (e.why || '') + ')');
       else if (e.state === 'bad') st.textContent = T('مختلف عن المنشور', 'differs from the published file');
       else st.textContent = T('ليس من ملفات هذه النسخة', 'not one of this release\'s files');
       row.appendChild(nm); row.appendChild(st);
@@ -252,9 +260,9 @@
     });
   }
   paints.push(paintDropped);
-  function addLog(name, h, state) {
+  function addLog(name, h, state, why) {
     dropped = dropped.filter(function (e) { return e.name !== name; });
-    dropped.push({ name: name, h: h, state: state }); paintDropped(); setCount();
+    dropped.push({ name: name, h: h, state: state, why: why || '' }); paintDropped(); setCount();
   }
   // Start over: forget every card and reopen the seal, so an earlier bad file cannot colour a later good run.
   function resetAll() {
