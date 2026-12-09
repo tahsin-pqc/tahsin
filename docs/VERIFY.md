@@ -30,10 +30,13 @@ and whatever files you give it. That limit is printed on the page.
 `verify-offline/tahsin-verify.mjs` does the same work with no network and no packages outside Node.
 
 **It is in every release since v1.29.32.** v1.29.31 was the last release cut before the verifier
-existed, so that tag, its source archive and its download page carry no `verify-offline/`. Releases from
-v1.29.32 on ship the verifier twice: as release assets (the same five files the `/verify` page links:
-`tahsin-verify.mjs`, `tahsin-verify.py`, `DEPS.tsv`, `README.md`, `anchor-example.txt`), and inside the
-release archive `tahsin-<version>.tar.gz` under `verify-offline/`.
+existed, so that tag, its source archive and its download page carry no `verify-offline/`. Since then the
+five files the `/verify` page links (`tahsin-verify.mjs`, `tahsin-verify.py`, `DEPS.tsv`, `README.md`,
+`anchor-example.txt`) live under `verify-offline/` in the repository, and in the source archive GitHub
+builds for each tag. What a release page attaches is not the same from one release to the next, measured
+2026-12-09: v1.29.32 attaches all five and a `tahsin-1.29.32.tar.gz`; v1.29.33 attaches all five but no
+archive; v1.29.34, the current release, attaches none of the five and no archive. Take the five from the
+source archive, and check the asset list rather than assume it.
 
 Run against a release archive. Tested 2026-12-08 on v1.29.32, which ends GREEN with exit 0:
 
