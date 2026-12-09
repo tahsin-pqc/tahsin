@@ -924,21 +924,12 @@
   },
   {
    "page": "verify.html",
-   "id": "pick",
-   "label": "اختر ملفات",
-   "proof": {
-    "id_ref": "verify.html"
-   },
-   "handler": "var pick = document.getElementById('pick');"
-  },
-  {
-   "page": "verify.html",
    "id": "reset",
    "label": "ابدأ من جديد",
    "proof": {
     "id_ref": "verify.html"
    },
-   "handler": "var rs = document.getElementById('reset'); if (rs) rs.addEventListener('click', resetAll);"
+   "handler": "var rs = document.getElementById('reset'); if (rs) rs.addEventListener('click', function () { location.reload(); });"
   },
   {
    "page": "verify.html",
