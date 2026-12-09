@@ -1,9 +1,9 @@
 {
   "schema": "tahsin-release-manifest-1",
-  "release": "v1.29.34",
+  "release": "v1.29.35",
   "algorithm": "SHA-256",
-  "count": 234,
-  "root": "b8bd23f28465d4d2ddee49eb1b9a7ed96c39e47da2e324fb501f13eb66231b8e",
+  "count": 235,
+  "root": "f3564758ccd38f048a2d27c758e27e78cdd9f9be5c539c95fafee43fe1f0a03c",
   "files": [
     {
       "path": "404.html",
@@ -17,8 +17,8 @@
     },
     {
       "path": "about.html",
-      "sha256": "f1931060d6cc8d21fe9d7c77b6be0855abbfaada0bec0b64af99dd8cbdf93b58",
-      "bytes": 31292
+      "sha256": "e1e06fded1715ddde2d9c21542fed3bde2a8d5e0fa8a0f576f96fadea1a37b17",
+      "bytes": 31494
     },
     {
       "path": "api.html",
@@ -37,8 +37,8 @@
     },
     {
       "path": "attestation/index.html",
-      "sha256": "2083b6be936d2c687450b522455453ec75982d660693abb6b5c7df7c31d4ac97",
-      "bytes": 289544
+      "sha256": "1a36bf151a96ffa42bb9eee5838b03fb678dd568614271249371fa7bfb17abd2",
+      "bytes": 291222
     },
     {
       "path": "blast-core.js",
@@ -87,8 +87,8 @@
     },
     {
       "path": "dashboard.html",
-      "sha256": "bf246c725246bf53aadd265bc1fd2e3a004af239aace1576456d4e86cea8ba20",
-      "bytes": 1376442
+      "sha256": "625420803b02dae016657a8e86327170ccb691d1bab10fad0d77581e25a27615",
+      "bytes": 1376793
     },
     {
       "path": "deep.html",
@@ -102,7 +102,7 @@
     },
     {
       "path": "developers.html",
-      "sha256": "d34db297d7db784f880678a3bc6d9784f3a84593d6e872e3c51b974b65008e58",
+      "sha256": "40a98e8c62c5b49e41259e4e970757adcabbb2a00d20af7e4fd30093bff82d11",
       "bytes": 43191
     },
     {
@@ -212,13 +212,13 @@
     },
     {
       "path": "i18n/ar.json",
-      "sha256": "a6b81997c895cff1ee1bb60cfc32530a371c2e22758c14de851464f080c4bcc6",
-      "bytes": 349009
+      "sha256": "04ca64983509d3fb169b821fe9c5437e7b6e4c1e9dc7e7607b699abb08024a89",
+      "bytes": 349493
     },
     {
       "path": "i18n/en.json",
-      "sha256": "05ba15219d0032a198e2a4a4d2c621c718991e5a39f82cd080ed560402ddbc5e",
-      "bytes": 272551
+      "sha256": "020345b992598a87205813229824a4790a965752753dd815b8d66c36bb175aa9",
+      "bytes": 272700
     },
     {
       "path": "i18n/languages.json",
@@ -227,7 +227,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "56d51483f5b0df324393244109b000958c5309b66ebcbb7ff0847147993be620",
+      "sha256": "95ac2ee76145dfea8f70718054dc6f66166a661bc62ab299009a6496948a68c7",
       "bytes": 513526
     },
     {
@@ -272,8 +272,8 @@
     },
     {
       "path": "playbook.html",
-      "sha256": "64d62b28cd43e5d17c7a9f22a9f9a3e13ce27685d8c5c66e81fe4f627d363d41",
-      "bytes": 41487
+      "sha256": "c3552f14f9fc1b8ed292d5884c81f65ae9e5c43fc14ebdf7344b8422f2afb5c7",
+      "bytes": 42599
     },
     {
       "path": "pqcheck.html",
@@ -302,8 +302,8 @@
     },
     {
       "path": "quantum.html",
-      "sha256": "1025ec322882080aefb1586e0f909a4654e77e8fbae5996ec6bd2bba23c6c767",
-      "bytes": 53553
+      "sha256": "5cef95687112633b25e4d401aa2ff0ca0812e650e5fdf787a88795b429d0fbdd",
+      "bytes": 53617
     },
     {
       "path": "readiness-badge.html",
@@ -1011,6 +1011,11 @@
       "bytes": 350271
     },
     {
+      "path": "tahsin-1.29.35.mjs",
+      "sha256": "02825a747c8b5ab2e7568b63314f2247db04353878dd6fde42d3d1c2ab4d1c05",
+      "bytes": 350271
+    },
+    {
       "path": "tahsin-1.29.4.mjs",
       "sha256": "3c2616aa1cc463a77d01e6410caf07afd9428e476c093fa4d8ac06750fd035d5",
       "bytes": 343050
@@ -1042,7 +1047,7 @@
     },
     {
       "path": "tahsin.mjs",
-      "sha256": "173d5cfd486b4ea312f1e98650675fcc6851b9a044dda17562e602a615637159",
+      "sha256": "02825a747c8b5ab2e7568b63314f2247db04353878dd6fde42d3d1c2ab4d1c05",
       "bytes": 350271
     },
     {
@@ -1057,8 +1062,8 @@
     },
     {
       "path": "trust.html",
-      "sha256": "383a07e2d2234b05f59dfa86bc0bb126041c310f4d6265ec1fe64a2fe6e42fae",
-      "bytes": 55474
+      "sha256": "8aa9fc16e02c5ec8642d276b8e193d8f6d5f227251d122754edb4005a5c66dee",
+      "bytes": 55692
     },
     {
       "path": "vendor/echarts/echarts.min.js",

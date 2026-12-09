@@ -166,7 +166,11 @@ function relabel(){var l=(document.body.getAttribute('data-lang')||document.docu
 relabel();
 window.addEventListener('tahsin:lang',function(){setTimeout(function(){relabel();draw();if(fcountRefresh)fcountRefresh()},0)});
 window.addEventListener('resize',function(){Object.keys(charts).forEach(function(k){charts[k].resize()})});
-function init(){document.querySelectorAll('.boardwrap').forEach(bindFilters);show(B[0].key)}
+function init(){document.querySelectorAll('.boardwrap').forEach(bindFilters);show(B[0].key);
+ // The language layer applies after this script when a stored language is not Arabic, and its
+ // tahsin:lang event can fire before the listener below exists. One deferred re-run picks up a
+ // language that was already applied, so no label is left in Arabic on an English page.
+ setTimeout(function(){relabel();if(fcountRefresh)fcountRefresh()},0)}
 if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init);
 })();`;
 }

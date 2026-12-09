@@ -129,13 +129,15 @@ test('the SBOM sentence says what is true today, in both languages', () => {
   assert.ok(key, 'the SBOM sentence is missing from en.json');
   assert.ok(ar[key], 'the SBOM sentence has no Arabic');
   for (const [lang, text] of [['en', en[key]], ['ar', ar[key]]]) {
-    assert.match(text, /v1\.29\.21/, lang + ': the last release that carries an SBOM is not named');
+    // v1.29.34 is the newest published release whose assets include tahsin.cdx.json; v1.29.21 was the
+    // newest when this check was written. The link must stay pinned to a published release, never "latest".
+    assert.match(text, /v1\.29\.34/, lang + ': the last release that carries an SBOM is not named');
     assert.ok(text.includes('v' + treeVersion), lang + ': this release (' + treeVersion + ') is not named');
     assert.match(text, /make-sbom\.mjs/, lang + ': the generator is not named');
   }
-  // The only release link is one that exists; it is pinned to v1.29.21, never to "latest".
+  // The only release link is one that exists; it is pinned to v1.29.34, never to "latest".
   const links = [...en[key].matchAll(/releases\/([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(links, ['download/v1.29.21/tahsin.cdx.json'], 'the SBOM link is not the pinned, published asset');
+  assert.deepEqual(links, ['download/v1.29.34/tahsin.cdx.json'], 'the SBOM link is not the pinned, published asset');
 });
 
 test('nothing claims a SLSA attestation exists for the release artifacts', () => {

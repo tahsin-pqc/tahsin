@@ -2,7 +2,7 @@
 # Windows SmartScreen may warn. This script reads the release's SHA256SUMS-cli.txt, finds the line for
 # pqcheck-win-x64.exe, downloads the file, hashes it, and only then moves it into place. Nothing is installed when the
 # list does not name the file, and nothing is installed when the hash does not match.
-#   irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.34/install.ps1 | iex
+#   irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.35/install.ps1 | iex
 #
 # Read, not run: this file was rewritten where there was no PowerShell and no Windows machine, so it was checked by
 # reading it rather than by executing it. It creates no directory and writes no file until the release's list names the
@@ -10,7 +10,7 @@
 $ErrorActionPreference = 'Stop'
 # The version is baked in, never "latest": between the signing push and the release publish, latest still names the
 # previous release, and the site's one-liner would install that build with a passing checksum.
-$v = if ($env:PQCHECK_VERSION) { $env:PQCHECK_VERSION } else { '1.29.34' }
+$v = if ($env:PQCHECK_VERSION) { $env:PQCHECK_VERSION } else { '1.29.35' }
 $base = "https://github.com/tahsin-pqc/tahsin/releases/download/v$v"
 $dir = Join-Path $env:LOCALAPPDATA 'pqcheck'
 $exe = Join-Path $dir 'pqcheck.exe'

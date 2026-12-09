@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SnF8wCYrMPpEcpSrN6UNameQJMy8kOYRRQErCI18DKQ=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-tmslrrTfhOMxmdwhaUAU0zbSIsvZ3rDlp8FL1qoND9A=' 'sha256-mcX95J9WXcC3kiVZ2iLtzqeMLQGLaDOKsXkC8r2ZAnQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>لوحة الجاهزية | تحصين</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SnF8wCYrMPpEcpSrN6UNameQJMy8kOYRRQErCI18DKQ=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-tmslrrTfhOMxmdwhaUAU0zbSIsvZ3rDlp8FL1qoND9A=' 'sha256-nkhYq4TAUU1AxSQqa6P8WcJsST/g/OcJuMs8CK+dDRA='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>لوحة الجاهزية | تحصين</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 /* tahsin-i18n-runtime */
 /* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
    every page at build time, so the CSP script hash covers it like every other inline block.
@@ -399,6 +399,10 @@ function relabel(){var l=(document.body.getAttribute('data-lang')||document.docu
 relabel();
 window.addEventListener('tahsin:lang',function(){setTimeout(function(){relabel();draw();if(fcountRefresh)fcountRefresh()},0)});
 window.addEventListener('resize',function(){Object.keys(charts).forEach(function(k){charts[k].resize()})});
-function init(){document.querySelectorAll('.boardwrap').forEach(bindFilters);show(B[0].key)}
+function init(){document.querySelectorAll('.boardwrap').forEach(bindFilters);show(B[0].key);
+ // The language layer applies after this script when a stored language is not Arabic, and its
+ // tahsin:lang event can fire before the listener below exists. One deferred re-run picks up a
+ // language that was already applied, so no label is left in Arabic on an English page.
+ setTimeout(function(){relabel();if(fcountRefresh)fcountRefresh()},0)}
 if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init);
 })();</script></body></html>
