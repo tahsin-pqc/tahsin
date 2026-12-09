@@ -680,7 +680,15 @@ ${footerHtml(file)}
 // PAGES_ONLY names the pages to write, for a slow machine: the output of the chunked runs is the
 // same files a single full run writes. Unset, it writes every page.
 const ONLY = process.env.PAGES_ONLY ? process.env.PAGES_ONLY.split(',').map(x => x.trim()) : null;
-for (const f of Object.keys(PAGES)) if (!ONLY || ONLY.includes(f)) fs.writeFileSync(f, require('./csp.js')(page(f, PAGES[f]), { base: f === '404.html', scriptExtra: PAGES[f].cspScript, worker: PAGES[f].cspWorker, connect: PAGES[f].cspConnect }));
+// verify.html is opened in editors that always end a file with a newline, and the page the site serves is the
+// file in the tree. Emitting the same trailing newline makes the generator's output byte-identical to the
+// published page instead of one byte short of it, so a rebuild does not move the hash the anchor pins.
+const ENDS_WITH_NEWLINE = ['verify.html'];
+for (const f of Object.keys(PAGES)) if (!ONLY || ONLY.includes(f)) {
+  let out = require('./csp.js')(page(f, PAGES[f]), { base: f === '404.html', scriptExtra: PAGES[f].cspScript, worker: PAGES[f].cspWorker, connect: PAGES[f].cspConnect });
+  if (ENDS_WITH_NEWLINE.includes(f) && !out.endsWith('\n')) out += '\n';
+  fs.writeFileSync(f, out);
+}
 console.log('generated', Object.keys(PAGES).join(', '));
 
 const MAP = ['index.html', 'dashboard.html', 'sql.html', 'tools.html', 'verify.html', 'quantum.html', 'domain.html', 'witness.html', 'docs.html',
