@@ -19,7 +19,7 @@ pqcheck selftest
 | Linux, Node script (`pqcheck.js`) | built and smoke-tested by the release workflow on a Linux runner; the run id is in the release notes, not in this tree |
 | Kali `.deb` | CI installs it in a Kali container and imports real nmap, sslyze, testssl and tshark output (same run, green). **Not yet installed by a person on a real Kali machine.** |
 | Windows `.exe` | built and smoke-tested by CI on a Windows runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Windows machine. Not code-signed.** |
-| macOS (arm64) | **Not in v1.29.36.** The current macOS build is the v1.29.33 one, built and smoke-tested by CI on an Apple Silicon runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Mac, not code-signed and not notarised**, and the security advisory does not affect it. The Node script route below is the same program. |
+| macOS (arm64) | **Not in v1.29.37.** The current macOS build is the v1.29.33 one, built and smoke-tested by CI on an Apple Silicon runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Mac, not code-signed and not notarised**, and the security advisory does not affect it. The Node script route below is the same program. |
 | Termux (Android) | installer tested with a fake prefix only. **No real device.** |
 
 The Node route works on Linux, Windows and macOS with Node 18 or newer (Node 24 or newer also tests hybrid key exchange with its own OpenSSL).
@@ -28,7 +28,7 @@ The Node route works on Linux, Windows and macOS with Node 18 or newer (Node 24 
 
 ```
 sudo apt update
-sudo apt install ./pqcheck_1.29.36_all.deb      # the package the published release carries; apt also installs what it needs
+sudo apt install ./pqcheck_1.29.37_all.deb      # the package the published release carries; apt also installs what it needs
 pqcheck-verify-install                           # runs every command once, prints ok / FAIL / SKIP
 ```
 
@@ -42,7 +42,7 @@ What apt does with the package (`Depends` and `Recommends` in its control file):
 
 Nothing from those tools is bundled. Kali installs testssl.sh as the command `testssl`; pqcheck looks for both names.
 
-**One `.deb` name.** `pqcheck_1.29.36_all.deb` is the package the published release carries: download it from the Releases page. `sh packaging/build-deb.sh` builds the same package from this tree into `dist/pqcheck_1.29.36_all.deb`, and the installed `pqcheck version` reports 1.29.36.
+**One `.deb` name.** `pqcheck_1.29.37_all.deb` is the package the published release carries: download it from the Releases page. `sh packaging/build-deb.sh` builds the same package from this tree into `dist/pqcheck_1.29.37_all.deb`, and the installed `pqcheck version` reports 1.29.37.
 
 Commands after install: `pqcheck COMMAND`, and each command also as its own program: pqcheck-scan, pqcheck-host, pqcheck-web, pqcheck-look, pqcheck-osint, pqcheck-import, pqcheck-export, pqcheck-verify, pqcheck-scope, pqcheck-selftest, pqcheck-doctor, pqcheck-keygen, pqcheck-dash, pqcheck-chain, pqcheck-diff, pqcheck-config, pqcheck-report, pqcheck-repo, pqcheck-update-check. `pqcheck-scan HOST` is the same as `pqcheck scan HOST`. `pqcheck-verify-install --online` also runs the three commands that use the internet (look, osint, update-check). Tab completion for bash and zsh and `man pqcheck` come with the package. Remove: `sudo apt remove pqcheck`.
 
@@ -50,14 +50,14 @@ No .deb? `sh install.sh` (from the same Releases page) installs the Node script 
 
 ## Windows 10/11
 
-1. Install Node 18 or newer from nodejs.org (free) and run `node pqcheck.js selftest` with the pqcheck.js from the release. Or, once the release workflow has produced it, `irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.36/install.ps1 | iex`, which downloads pqcheck-win-x64.exe, checks it against SHA256SUMS-cli.txt and refuses on mismatch.
+1. Install Node 18 or newer from nodejs.org (free) and run `node pqcheck.js selftest` with the pqcheck.js from the release. Or, once the release workflow has produced it, `irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.37/install.ps1 | iex`, which downloads pqcheck-win-x64.exe, checks it against SHA256SUMS-cli.txt and refuses on mismatch.
 2. Then `pqcheck selftest` in a new terminal.
 3. The `.exe` is **not code-signed** (signing costs money). SmartScreen may warn: "More info", then "Run anyway", only after comparing its SHA-256 yourself if you did not use install.ps1: `Get-FileHash pqcheck-win-x64.exe -Algorithm SHA256` against SHA256SUMS-cli.txt.
 4. `pqcheck dash` takes `--ascii`, and `NO_COLOR=1` turns colour off. Not tested on Windows by us. Any check the local Node/OpenSSL cannot perform is meant to print "not assessed"; selftest shows which.
 
 ## macOS
 
-v1.29.36 carries no macOS file. The last macOS build is the v1.29.33 `pqcheck-macos-arm64`, built and smoke-tested on a GitHub Apple Silicon runner and never run on a real Mac; the security advisory does not affect it. It is unsigned and not notarised, so Gatekeeper will warn; compare its SHA-256 with the `pqcheck-macos-arm64` line in the v1.29.33 `SHA256SUMS-cli.txt` before you keep it. The Node script is the same program:
+v1.29.37 carries no macOS file. The last macOS build is the v1.29.33 `pqcheck-macos-arm64`, built and smoke-tested on a GitHub Apple Silicon runner and never run on a real Mac; the security advisory does not affect it. It is unsigned and not notarised, so Gatekeeper will warn; compare its SHA-256 with the `pqcheck-macos-arm64` line in the v1.29.33 `SHA256SUMS-cli.txt` before you keep it. The Node script is the same program:
 
 1. `brew install node` (free) or nodejs.org.
 2. Download `pqcheck.js` and `SHA256SUMS-cli.txt` from the release page, check it: `shasum -a 256 pqcheck.js` against the line for pqcheck.js.
@@ -88,7 +88,7 @@ Each route is undone by its own tool, and neither one touches your reports, keys
 - **install.sh (the curl route):** run the same script with `--uninstall` and the same prefix you installed with. Without a prefix it picks the same one it installed to (root: `/usr/local`, otherwise `~/.local`); with one, pass it again:
 
   ```
-  curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.36/install.sh | sh -s -- --uninstall
+  curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.37/install.sh | sh -s -- --uninstall
   PREFIX=/usr/local sh install.sh --uninstall
   ```
 
@@ -108,6 +108,6 @@ Any capture you are allowed to read works: a handshake on a host you own, or one
 
 ## Rebuilding pqcheck.js from source
 
-The source of record for the published release is the tagged tree itself: `git archive --format=tar.gz v1.29.36` writes it, and the "Source code" archives GitHub attaches to the tag are the same files. Unpack it, run `node cli/build.js`, and `sha256sum pqcheck.js` should match the `pqcheck.js` line in `SHA256SUMS-cli.txt`.
+The source of record for the published release is the tagged tree itself: `git archive --format=tar.gz v1.29.37` writes it, and the "Source code" archives GitHub attaches to the tag are the same files. Unpack it, run `node cli/build.js`, and `sha256sum pqcheck.js` should match the `pqcheck.js` line in `SHA256SUMS-cli.txt`.
 
 `SHA256SUMS.txt` covers the published site files, not the CLI build: pqcheck.js is not produced from them. The tagged tree is the only input the CLI needs.
