@@ -147,8 +147,8 @@
   function paintWalk() {
     if (!walk.on) return;
     var mb = function (n) { return (n / 1048576).toFixed(1); };
-    var t = T('يقرأ ما يخدمه هذا الموقع نفسه: ' + walk.done + ' من ' + M.files.length + ' ملفًا، ' + mb(walk.bytes) + ' من ' + mb(TOTAL) + ' ميغابايت. لا حاجة إلى تنزيل حزمة ولا إلى اختيار ملفات.',
-              'Reading the files this site itself serves: ' + walk.done + ' of ' + M.files.length + ', ' + mb(walk.bytes) + ' of ' + mb(TOTAL) + ' MB. No bundle to download and no files to pick.');
+    var t = T('يقرأ ما يخدمه هذا الموقع نفسه: ' + walk.done + ' من ' + M.files.length + ' ملفًا، ' + mb(walk.bytes) + ' ميغابايت من أصل ' + mb(TOTAL) + ' ميغابايت. لا حاجة إلى تنزيل حزمة ولا إلى اختيار ملفات.',
+              'Reading the files this site itself serves: ' + walk.done + ' of ' + M.files.length + ', ' + mb(walk.bytes) + ' MB of ' + mb(TOTAL) + ' MB in all. No bundle to download and no files to pick.');
     // A long list of names reads as a wall of errors, so the note names a handful and counts the rest.
     var few = function (a) {
       var h = a.slice(0, 4), r = a.length - h.length;
