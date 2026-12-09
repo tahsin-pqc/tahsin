@@ -70,7 +70,7 @@ const body = [
 <div class="stage">
 <div class="sealbox">${seal(M.files.length)}</div>
 <div class="panel">
-<p class="en" dir="ltr">Each segment is one file this release publishes. It closes only when that file has actually been hashed here, in your browser.</p>
+<p>${B('كل جزء هو ملف واحد ينشره هذا الإصدار، ولا يُغلق الختم إلا بعد أن تُحسب بصمة ذلك الملف هنا، في متصفحك.', 'Each segment is one file this release publishes. It closes only when that file has actually been hashed here, in your browser.')}</p>
 <div class="state">
 <div><em>${B('الملفات التي تحققت', 'files checked')}</em><b id="n" dir="ltr">0 / ${M.files.length}</b></div>
 <div><em>${B('التوقيع', 'signature')}</em><b id="sig">…</b></div>

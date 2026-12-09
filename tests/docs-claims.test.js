@@ -129,32 +129,32 @@ test('the SBOM sentence says what is true today, in both languages', () => {
   assert.ok(key, 'the SBOM sentence is missing from en.json');
   assert.ok(ar[key], 'the SBOM sentence has no Arabic');
   for (const [lang, text] of [['en', en[key]], ['ar', ar[key]]]) {
-    // v1.29.34 is the newest published release whose assets include tahsin.cdx.json; v1.29.21 was the
-    // newest when this check was written. The link must stay pinned to a published release, never "latest".
-    assert.match(text, /v1\.29\.34/, lang + ': the last release that carries an SBOM is not named');
-    assert.ok(text.includes('v' + treeVersion), lang + ': this release (' + treeVersion + ') is not named');
+    // v1.29.35 is a published release whose assets carry tahsin.cdx.json (36,819 bytes, release API,
+    // 2026-12-09), and that release's provenance bundle covers the file. The link must stay pinned to a
+    // published release, never "latest".
+    assert.match(text, /v1\.29\.35/, lang + ': the release whose asset carries the SBOM is not named');
+    assert.match(text, /36,819/, lang + ': the published SBOM size is not named');
     assert.match(text, /make-sbom\.mjs/, lang + ': the generator is not named');
   }
-  // The only release link is one that exists; it is pinned to v1.29.34, never to "latest".
+  // The only release link is one that exists; it is pinned to v1.29.35, never to "latest".
   const links = [...en[key].matchAll(/releases\/([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(links, ['download/v1.29.34/tahsin.cdx.json'], 'the SBOM link is not the pinned, published asset');
+  assert.deepEqual(links, ['download/v1.29.35/tahsin.cdx.json'], 'the SBOM link is not the pinned, published asset');
 });
 
-test('nothing claims a SLSA attestation exists for the release artifacts', () => {
-  // The API answers 404 for the digest of the released pqcheck.js, so the sentence may describe the
-  // workflow step and must not say an attestation backs what a reader downloads.
-  const bad = [];
-  for (const f of SURFACES) {
-    const text = read(f);
-    for (const c of ['إثبات بناء SLSA</b> موجود', 'SLSA build provenance</b> exists', 'exists for the release artifacts', 'موجود لمخرجات الإصدار']) {
-      if (text.includes(c)) bad.push(f + ': ' + c);
-    }
-  }
-  assert.deepEqual(bad, [], bad.join(' | '));
+test('the SLSA sentence names the published bundles and what each one covers', () => {
+  // v1.29.35 publishes cli.intoto.jsonl (7 CLI subjects) and tahsin-v1.29.35.intoto.jsonl (index.html,
+  // tahsin.cdx.json, tahsin.mjs), and the attestations API answers 200 with one attestation for the
+  // digest of each of those ten files (release API and attestations API, 2026-12-09). The sentence must
+  // describe that release, not the 404 the API gave for the release before it.
   const key = Object.keys(en).find(k => en[k].startsWith('<b>SLSA build provenance</b>'));
   assert.ok(key && ar[key], 'the SLSA sentence is missing from en.json or ar.json');
-  assert.match(en[key], /404/, 'the SLSA sentence does not say what the API answered');
-  assert.match(ar[key], /404/, 'the Arabic SLSA sentence does not say what the API answered');
+  for (const [lang, text] of [['en', en[key]], ['ar', ar[key]]]) {
+    assert.match(text, /cli\.intoto\.jsonl/, lang + ': the CLI bundle is not named');
+    assert.match(text, /tahsin-v1\.29\.35\.intoto\.jsonl/, lang + ': the site bundle is not named');
+    assert.match(text, /pqcheck\.js/, lang + ': the covered CLI file is not named');
+    assert.match(text, /200/, lang + ': the answer the API gives is not stated');
+    assert.ok(!/404/.test(text), lang + ': the sentence still reports the old 404');
+  }
 });
 
 test('the corrected sentences are the ones the page carries', () => {
