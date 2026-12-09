@@ -149,10 +149,15 @@
     var mb = function (n) { return (n / 1048576).toFixed(1); };
     var t = T('يقرأ ما يخدمه هذا الموقع نفسه: ' + walk.done + ' من ' + M.files.length + ' ملفًا، ' + mb(walk.bytes) + ' من ' + mb(TOTAL) + ' ميغابايت. لا حاجة إلى تنزيل حزمة ولا إلى اختيار ملفات.',
               'Reading the files this site itself serves: ' + walk.done + ' of ' + M.files.length + ', ' + mb(walk.bytes) + ' of ' + mb(TOTAL) + ' MB. No bundle to download and no files to pick.');
-    if (walk.bad.length) t = T('ملفات مخدومة لا تطابق القائمة الموقّعة: ' + walk.bad.join('، '),
-                               'Served files that do not match the signed list: ' + walk.bad.join(', '));
-    else if (walk.miss.length) t = T('ملفات تعذّرت قراءتها: ' + walk.miss.join('، '),
-                                     'Files that could not be read: ' + walk.miss.join(', '));
+    // A long list of names reads as a wall of errors, so the note names a handful and counts the rest.
+    var few = function (a) {
+      var h = a.slice(0, 4), r = a.length - h.length;
+      return h.join(T('، ', ', ')) + (r > 0 ? T('، و' + r + ' غيرها', ', and ' + r + ' more') : '');
+    };
+    if (walk.bad.length) t = T('ملفات مخدومة لا تطابق القائمة الموقّعة: ' + few(walk.bad),
+                               'Served files that do not match the signed list: ' + few(walk.bad));
+    else if (walk.miss.length) t = T('ملفات تعذّرت قراءتها: ' + few(walk.miss),
+                                     'Files that could not be read: ' + few(walk.miss));
     else if (walk.done === M.files.length) t = T('كل ملف يخدمه الموقع يطابق القائمة الموقّعة.',
                                                  'Every file this site serves matches the signed list.');
     note(t);
@@ -166,14 +171,21 @@
              'This browser does not offer SHA-256 in the page on this connection; use the release bundle or the command below.'));
       return;
     }
-    var i = 0, TIMEOUT_MS = 15000;
+    var i = 0;
+    // A deadline that only knows about the clock turns a slow but working link into a false red. Measured on a
+    // 145 KB/s link with about 700 ms of latency, six files in parallel took 5.8 s and the same six one after
+    // another took 5.7 s: on a link like that parallelism buys nothing and it starves the small files, which is
+    // how a 1 KB icon came to be reported as unread while it sat behind a 1.7 MB page. So the walk runs three
+    // at a time, and the deadline is per file and covers queueing, not only the file's own bytes: twenty
+    // seconds to get an answer at all, plus its bytes at 40 KB/s, which gives the largest file about a minute
+    // and still names a request that never answers.
+    var BASE_MS = 20000, MIN_RATE = 40960;
+    function deadlineFor(bytes) { return BASE_MS + Math.ceil((bytes || 0) / MIN_RATE) * 1000; }
     function one() {
       if (i >= M.files.length) return Promise.resolve();
-      var k = i++, f = M.files[k];
-      // A request that hangs is not a request that failed: without a deadline it leaves the count short of the
-      // total and the seal neither closed nor cracked. Fifteen seconds, then it is a named unreadable file.
+      var k = i++, f = M.files[k], ms = deadlineFor(f.bytes), secs = Math.round(ms / 1000);
       var ac = new AbortController(), late = false;
-      var timer = setTimeout(function () { late = true; ac.abort(); }, TIMEOUT_MS);
+      var timer = setTimeout(function () { late = true; ac.abort(); }, ms);
       return fetch(f.path, { cache: 'no-store', credentials: 'omit', redirect: 'follow', signal: ac.signal })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
         .then(function (buf) {
@@ -187,7 +199,7 @@
         })
         .catch(function (e) {
           clearTimeout(timer);
-          var why = late ? T('ما ردّ خلال ١٥ ثانية', 'no answer within 15 seconds')
+          var why = late ? T('ما ردّ خلال ' + secs + ' ثانية', 'no answer within ' + secs + ' seconds')
                          : (e && e.message ? e.message : 'error');
           walk.miss.push(f.path + ' (' + why + ')');
           walk.done++; crack(k); addLog(f.path, '', 'bad'); paintWalk();
@@ -195,7 +207,7 @@
         .then(one);
     }
     var running = [];
-    for (var c = 0; c < 6; c++) running.push(one());
+    for (var c = 0; c < 3; c++) running.push(one());
     Promise.all(running).then(function () { paintWalk(); setCount(); });
   }
 
@@ -236,7 +248,9 @@
     sealEl.classList.remove('broken'); tear.classList.remove('on'); fp.classList.remove('on');
     note(''); paintDropped(); setCount();
   }
-  var rs = document.getElementById('reset'); if (rs) rs.addEventListener('click', resetAll);
+  // Start over means read the served files again from the beginning, so it reloads: clearing the seal by hand
+  // would leave it open with nothing left to close it.
+  var rs = document.getElementById('reset'); if (rs) rs.addEventListener('click', function () { location.reload(); });
   function tryBundle(buf) {
     if (buf.byteLength < 64) return null;
     var txt = new TextDecoder().decode(buf);
@@ -305,22 +319,24 @@
       });
     });
   }
+  // The page reads the files this site serves, so the picker and the drop zone are gone. The handlers stay,
+  // guarded: a page without those elements still runs, and the paste route below is unaffected.
   var input = el('file'), drop = el('drop');
-  var pick = document.getElementById('pick');
-  if (pick) pick.addEventListener('click', function () { input.click(); });
-  input.addEventListener('change', function () {
-    [].slice.call(input.files).forEach(handle);
-  });
-  ['dragenter', 'dragover'].forEach(function (t) {
-    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); });
-  });
-  ['dragleave', 'drop'].forEach(function (t) {
-    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); });
-  });
-  drop.addEventListener('drop', function (e) {
-    var items = e.dataTransfer && e.dataTransfer.files;
-    if (items) [].slice.call(items).forEach(handle);
-  });
+  if (input && drop) {
+    input.addEventListener('change', function () {
+      [].slice.call(input.files).forEach(handle);
+    });
+    ['dragenter', 'dragover'].forEach(function (t) {
+      drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); });
+    });
+    ['dragleave', 'drop'].forEach(function (t) {
+      drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+    });
+    drop.addEventListener('drop', function (e) {
+      var items = e.dataTransfer && e.dataTransfer.files;
+      if (items) [].slice.call(items).forEach(handle);
+    });
+  }
   // In-app browsers (WhatsApp, Instagram, Facebook, Telegram) often block the file picker.
   var ua = navigator.userAgent || '';
   if (/WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Telegram|Line\/|Snapchat/i.test(ua)) {
