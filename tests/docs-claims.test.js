@@ -95,10 +95,12 @@ test('every verify-offline path VERIFY.md names exists in this tree', () => {
 
 test('the /verify page names the releases that carry the five verifier files', () => {
   const html = read('verify.html');
-  assert.match(html, /carries all five under verify-offline\//i,
-    'the page lists the five verifier files as downloads and must say where a release carries them');
-  assert.match(html, /v1\.29\.34 attaches none of the five/i,
-    'the page must name the release that carries none of them as assets');
+  assert.match(html, /These five files live under verify-offline\/ in the repository/i,
+    'the page must say where the five verifier files live');
+  assert.match(html, /in the source archive GitHub builds for each tag/i,
+    'the page must say the source archive carries them');
+  assert.match(html, /The v1\.29\.34 release assets do not include them/i,
+    'the page must say which release assets do not carry them');
   assert.match(html, /--allow-extra/, 'the page must show the flag a source checkout needs');
 });
 
