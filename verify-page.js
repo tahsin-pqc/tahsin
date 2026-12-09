@@ -77,18 +77,103 @@ const body = [
 <div><em>${B('السجل', 'log')}</em><b id="log">…</b></div>
 <div><em>${B('الجذر', 'manifest root')}</em><b id="root" dir="ltr">…</b></div>
 </div>
-<button id="pick" type="button" class="pick">${B('اختر الملفات', 'Choose files')}</button>
-<label class="drop" id="drop" style="display:block"><input type="file" id="file" multiple hidden>
-<span>${B('أعطِ الصفحة ملفات هذا الموقع هنا، أو اخترها، فيكتمل الختم', 'Hand this site\'s files to the page here, or choose them, and the seal completes')}</span></label>
-<p class="hint">${B('أسرع طريق: نزّل <a href="verify-bundle.json" download>verify-bundle.json</a>، وهو ملف واحد يُفترض أن يحمل كل الملفات المنشورة. أعطه الصفحة فتفحص كل مدخل فيه مقابل القائمة الموقّعة، وتسمّي أي ملف ناقص أو زائد، ولا تُغلق الختم إلا إذا طابق العدد والمسارات والبصمات. الملف كبير (عشرات الميغابايت)، فعلى شبكة الجوال استعمل واي فاي أو أعطِ الصفحة ملفات قليلة بدل ذلك.', 'Fastest route: download <a href="verify-bundle.json" download>verify-bundle.json</a>, one file that is meant to hold every published file. Hand it to the page and it checks each entry against the signed list, names any file that is missing or extra, and closes the seal only when the count, the paths and the hashes all match. It is large (tens of megabytes), so on a mobile connection use Wi-Fi, or hand the page a few files instead.')}</p>
 <div class="hint">${B('الملفات تُقرأ داخل المتصفح فقط ولا تُرسل إلى أي مكان.', 'Files are read in the browser only and are never sent anywhere.')}</div>
 <button id="reset" type="button" class="pick">${B('ابدأ من جديد', 'Start over')}</button>
 <div class="hint" id="note" aria-live="polite"></div>
 <div class="log" id="log2" aria-live="polite"></div>
-<div class="warn" id="webview" hidden>
-<b>${B('أنت تفتح هذه الصفحة داخل متصفح تطبيق، وهو كثيرًا ما يمنع اختيار الملفات.', 'You are reading this inside an app\'s built-in browser, which often blocks file picking.')}</b>
-<span>${B('افتح الصفحة في متصفح هاتفك: في واتساب اضغط ⋯ ثم «فتح في المتصفح»؛ في إنستغرام أو فيسبوك اضغط ⋮ ثم «فتح في متصفح النظام»؛ في تيليجرام اضغط ⋮ ثم «فتح في المتصفح». وإن لم يظهر الخيار، انسخ الرابط وافتحه في متصفحك.', 'Open it in your phone\'s browser: WhatsApp, tap ⋯ then "Open in browser"; Instagram or Facebook, tap ⋮ then "Open in system browser"; Telegram, tap ⋮ then "Open in browser". If the option is missing, copy the address and open it in your browser.')}</span>
+<details class="alt" id="alt">
+<summary>${B('لا يفتح منتقي الملفات؟ تحقّق بالنسخ واللصق', 'The file picker does not open? Check by copying and pasting')}</summary>
+<div class="altbody">
+<label class="lbl2" for="paste">${B('الصق محتوى ملف منشور، ويُحسب كما هو', 'Paste the contents of a published file, hashed as pasted')}</label>
+<textarea id="paste" rows="4" dir="ltr" spellcheck="false" placeholder="<!doctype html>…"></textarea>
+<button id="pasteGo" type="button">${B('تحقّق من النص', 'Check the text')}</button> <span id="pasteOut" class="out" aria-live="polite"></span>
+<label class="lbl2" for="hashIn">${B('أو الصق بصمة SHA-256 كما هي (64 حرفًا)', 'Or paste a SHA-256 hash (64 hex characters)')}</label>
+<input id="hashIn" dir="ltr" spellcheck="false" placeholder="3d36affb…">
+<button id="hashGo" type="button">${B('تحقّق من البصمة', 'Check the hash')}</button> <span id="hashOut" class="out" aria-live="polite"></span>
+<p class="hint">${B('بديل بلا منتقي ملفات: افتح «التحقّق بالنسخ واللصق» أدناه والصق نص ملف أو بصمته، فيُقارن بقائمة هذه النسخة الموقّعة.', 'No file picker? Open “check by copying and pasting” below and paste a file\'s text or its hash; it is compared with this release\'s signed manifest.')}</p>
+<p class="hint">${B('اللصق لا يعمل إلا على الملفات النصية، ويُحسب النص كما لصقته تمامًا؛ فإن أضاف محرّرك سطرًا أو غيّر نهايات الأسطر فلن يطابق. البصمة وحدها لا تتأثر بذلك.', 'Pasting works for text files only, and the text is hashed exactly as pasted; if your editor adds a line or changes line endings it will not match. The hash alone is unaffected.')}</p>
+// Builds /verify: the page that checks this site's own signature in the browser.
+// Kept out of gen-pages.js because it carries the seal, the file checks and the verifier bundle.
+const fs = require('fs');
+const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
+const P = (ar, en) => `<p>${B(ar, en)}</p>`;
+
+const proof = f => JSON.parse(fs.readFileSync('proof/' + f, 'utf8'));
+const readLog = () => fs.readFileSync('proof/log.jsonl', 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
+
+// The seal: one annular segment per published file, drawn here so the page is meaningful with
+// JavaScript off. JS only closes segments; it never draws the seal.
+function seal(count) {
+  const cx = 210, cy = 210, rOut = 176, rIn = 132, gap = 1.6;
+  const pt = (r, a) => [cx + r * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180)];
+  const segs = [];
+  for (let i = 0; i < count; i++) {
+    const a0 = -90 + (i * 360) / count + gap / 2, a1 = -90 + ((i + 1) * 360) / count - gap / 2;
+    const [x0, y0] = pt(rOut, a0), [x1, y1] = pt(rOut, a1), [x2, y2] = pt(rIn, a1), [x3, y3] = pt(rIn, a0);
+    const d = `M${x0.toFixed(2)} ${y0.toFixed(2)} A${rOut} ${rOut} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} L${x2.toFixed(2)} ${y2.toFixed(2)} A${rIn} ${rIn} 0 0 0 ${x3.toFixed(2)} ${y3.toFixed(2)} Z`;
+    segs.push(`<g class="seg" data-i="${i}"><path d="${d}"/></g>`);
+  }
+  // The tear is one shape, rotated to the segment that failed; it stays where it landed.
+  const rs = [193, 179, 165, 151, 137, 121], jit = [0, 4.5, -3.2, 5, -3.6, 0], w = [16, 14, 11.5, 9, 6.5, 3.6];
+  const out = rs.map((r, i) => [cx + r, cy + jit[i] - w[i] / 2]);
+  const inn = rs.map((r, i) => [cx + r, cy + jit[i] + w[i] / 2]).reverse();
+  const poly = out.concat(inn).map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
+  const lipA = 'M' + out.map(p => p.map(v => v.toFixed(1)).join(' ')).join(' L');
+  const lipB = 'M' + inn.map(p => p.map(v => v.toFixed(1)).join(' ')).join(' L');
+  return `<svg class="seal" id="seal" viewBox="0 0 420 420" role="img" aria-labelledby="sealtitle">
+<desc id="sealtitle">${'الختم: قطعة لكل ملف في مجموعة الإصدار'}</desc>
+<circle class="ring" cx="210" cy="210" r="196"/>
+<g id="segs">${segs.join('')}</g>
+<g class="tear" id="tear" transform="rotate(0 210 210)"><polygon class="cut" points="${poly}"/><path class="lip" d="${lipA}"/><path class="lip" d="${lipB}"/></g>
+<g class="fp" id="fp"><text x="210" y="198" text-anchor="middle" id="fpline">${'—'}</text><text class="lbl" x="210" y="220" text-anchor="middle" id="fpar">${'موقّع آليًا من المستودع'}</text><text class="lbl" x="210" y="236" text-anchor="middle" id="fpsub">${'signed automatically by the repository'}</text></g>
+</svg>`;
+}
+
+const M = proof('manifest.json'), S = proof('signature.json'), K = proof('public-key.json'), LOG = readLog();
+// The tree's own version, from package.json. It is not the release the signature covers, and the page
+// says both numbers instead of letting a reader assume they are the same: this tree is unsigned until
+// the owner signs it, and a signature over an older release says nothing about newer files.
+const TREE = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
+// The release the published signature covers, read from the bytes it signs: the message is
+// `<schema>|<release>|<root>|<head>`, or `<schema>|<release>|<root>` in the first format, so the
+// second field is the release. It is not M.release: the manifest in this tree is staged for the next
+// release, so M.release names what this tree builds, not what was signed.
+const SIGNED_RELEASE = (() => {
+  try {
+    const f = fs.readFileSync('proof/message.txt', 'utf8').trim().split('|');
+    return /^v\d+\.\d+\.\d+$/.test(f[1] || '') ? f[1] : '';
+  } catch { return ''; }
+})();
+// One definition of "this tree is signed", and every reader of it uses this one: this page, the
+// verifier section it includes, gen-pages.js (which requires this module for stampManifestFacts) and
+// the tests that hold these sentences. The signature is made over a root, so the tree counts as
+// signed only when a signature file exists and the message it signs names this manifest's root.
+// Before the owner signs that is false and every sentence below says so; after it is true, with no
+// edit to any page in between.
+const signedNow = (() => {
+  try {
+    const msg = fs.readFileSync('proof/message.txt', 'utf8');
+    return fs.existsSync('proof/signature.b64') && msg.includes(M.root);
+  } catch { return false; }
+})();
+const bundle = fs.readFileSync('vendor/noble/tahsin-dsa.bundle.js', 'utf8');
+
+const body = [
+  `<section class="card" id="sealcard"><h2>${B('الختم', 'The seal')}</h2>
+<div class="stage">
+<div class="sealbox">${seal(M.files.length)}</div>
+<div class="panel">
+<p class="en" dir="ltr">Each segment is one file this release publishes. It closes only when that file has actually been hashed here, in your browser.</p>
+<div class="state">
+<div><em>${B('الملفات التي تحققت', 'files checked')}</em><b id="n" dir="ltr">0 / ${M.files.length}</b></div>
+<div><em>${B('التوقيع', 'signature')}</em><b id="sig">…</b></div>
+<div><em>${B('السجل', 'log')}</em><b id="log">…</b></div>
+<div><em>${B('الجذر', 'manifest root')}</em><b id="root" dir="ltr">…</b></div>
 </div>
+<div class="hint">${B('الملفات تُقرأ داخل المتصفح فقط ولا تُرسل إلى أي مكان.', 'Files are read in the browser only and are never sent anywhere.')}</div>
+<button id="reset" type="button" class="pick">${B('ابدأ من جديد', 'Start over')}</button>
+<div class="hint" id="note" aria-live="polite"></div>
+<div class="log" id="log2" aria-live="polite"></div>
 <details class="alt" id="alt">
 <summary>${B('لا يفتح منتقي الملفات؟ تحقّق بالنسخ واللصق', 'The file picker does not open? Check by copying and pasting')}</summary>
 <div class="altbody">
@@ -102,7 +187,7 @@ const body = [
 <p class="hint">${B('اللصق لا يعمل إلا على الملفات النصية، ويُحسب النص كما لصقته تمامًا؛ فإن أضاف محرّرك سطرًا أو غيّر نهايات الأسطر فلن يطابق. البصمة وحدها لا تتأثر بذلك.', 'Pasting works for text files only, and the text is hashed exactly as pasted; if your editor adds a line or changes line endings it will not match. The hash alone is unaffected.')}</p>
 </div></details>
 </div></div>
-<p class="muted">${B('الختم يبدأ مفتوحًا: أعطِ الصفحة ملفات الموقع، فيُغلق كل ملف تتحقق منه قطعته، وحين تُفحص كلها يُغلق كاملًا. والملف الذي تغيّر يكسر الختم عند موضعه ويبقى مكسورًا.', 'The seal starts open. Hand the page this site\'s files: each one it checks closes its segment, and when every one is checked it closes whole. A file that changed breaks the seal at its place and it stays broken.')}</p></section>`,
+</section>`,
   `<section class="card" id="what"><h2>${B('ما تفحصه هذه الصفحة', 'What this page checks')}</h2>
 <ul>
 <li>${B('<b>التوقيع:</b> توقيع ML-DSA-65 على قائمة الملفات، يُتحقق منه هنا في متصفحك بالشيفرة نفسها المنشورة في المستودع.', '<b>The signature:</b> an ML-DSA-65 signature over the file list, verified here in your browser with the same code the repository publishes.')}</li>
@@ -130,6 +215,11 @@ ${P('حقل <code dir="ltr">commit</code> في القائمة هو الالتز�
 ${P('التوقيع المنشور على هذه الصفحة يغطي الإصدار المذكور في السطر أدناه، ولا يغطي أي ملف أُضيف بعد توقيعه. فلا تقرأ توقيعًا على إصدار أقدم كأنه توقيع على هذه الشجرة.', 'The signature published on this page covers the release named on the line below, and no file added after it was signed. Do not read a signature over an older release as a signature over this tree.')}
 <p class="muted" dir="ltr">key id <code dir="ltr">${K.key_id}</code> · ${signedNow ? 'signed release <code dir="ltr">' + M.release + '</code>' : 'staged, not signed: <code dir="ltr">' + M.release + '</code> · last signed release <code dir="ltr">' + (SIGNED_RELEASE || 'earlier') + '</code>'} · tree <code dir="ltr">${TREE}</code></p></section>`,
   require('./verify-offline.js')(signedNow),
+  // Five strings the page no longer renders (the picker, the drop zone, the bundle line, the in-app
+  // warning and the paragraph under the seal) were retired tonight. i18n/en.json and i18n/ar.json are
+  // inside the signed set, so their keys stay named here, the way island.html names its runtime keys,
+  // until a release can drop them without touching a signed file. Nothing reads this block.
+  '<script type="application/json" id="kmap">' + JSON.stringify({"retired1": "kDP9DqxprQ5hP", "retired2": "kgSKri0aajBMJ", "retired3": "kjhtmfRf-3pQF", "retired4": "kr8pn6ZYc4Wm-", "retired5": "kx9_ARes41Wan"}) + '</script>',
 ].join('');
 
 const script = bundle + '\n' + fs.readFileSync('verify-page.js.txt', 'utf8')
