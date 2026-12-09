@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SnF8wCYrMPpEcpSrN6UNameQJMy8kOYRRQErCI18DKQ=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-+AYKdkTsf7JMbF21LU30u0R2cia+9r0b8LAD+F3wyvQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>التحقق من التوقيع | تحصين</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SnF8wCYrMPpEcpSrN6UNameQJMy8kOYRRQErCI18DKQ=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-BO21ZArsxSRnoXsV0He/OpLUIZNrtngyDrBBpqCd5zE=' 'sha256-MiU5wLYpCJigeJU1lnXn4V0DztQUHbP24z/m7Wr4Wj0='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Osama Mohamed"><title>التحقق من التوقيع | تحصين</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 /* tahsin-i18n-runtime */
 /* Tahsin language layer, runtime half. i18n-lib.js inlines this file unchanged into the <head> of
    every page at build time, so the CSP script hash covers it like every other inline block.
@@ -253,18 +253,10 @@
 <div><em><span class="ar" data-i18n="kg2_xhOe0Gx4T">السجل</span></em><b id="log">…</b></div>
 <div><em><span class="ar" data-i18n="kgyWu6Eo1zww5">الجذر</span></em><b id="root" dir="ltr">…</b></div>
 </div>
-<button id="pick" type="button" class="pick"><span class="ar" data-i18n="kEVfe-tcX6aIF">اختر ملفات</span></button>
-<label class="drop" id="drop" style="display:block"><input type="file" id="file" multiple hidden>
-<span><span class="ar" data-i18n="kr8pn6ZYc4Wm-">أعطِ الصفحة ملفات هذا الموقع هنا، أو اخترها، فيكتمل الختم</span></span></label>
-<p class="hint"><span class="ar" data-i18n="kDP9DqxprQ5hP">أسرع طريق: نزّل <a href="verify-bundle.json" download>verify-bundle.json</a>، وهو ملف واحد يُفترض أن يحمل كل الملفات المنشورة. أعطه الصفحة فتفحص كل مدخل فيه مقابل القائمة الموقّعة، وتسمّي أي ملف ناقص أو زائد، ولا تُغلق الختم إلا إذا طابق العدد والمسارات والبصمات. الملف كبير (عشرات الميغابايت)، فعلى شبكة الجوال استعمل واي فاي أو أعطِ الصفحة ملفات قليلة بدل ذلك.</span></p>
 <div class="hint"><span class="ar" data-i18n="kX7kC2vh4mklY">الملفات تُقرأ داخل المتصفح فقط ولا تُرسل إلى أي مكان.</span></div>
 <button id="reset" type="button" class="pick"><span class="ar" data-i18n="kXu1-n8jzzWiX">ابدأ من جديد</span></button>
 <div class="hint" id="note" aria-live="polite"></div>
 <div class="log" id="log2" aria-live="polite"></div>
-<div class="warn" id="webview" hidden>
-<b><span class="ar" data-i18n="kgSKri0aajBMJ">أنت تفتح هذه الصفحة داخل متصفح تطبيق، وهو كثيرًا ما يمنع اختيار الملفات.</span></b>
-<span><span class="ar" data-i18n="kx9_ARes41Wan">افتح الصفحة في متصفح هاتفك: في واتساب اضغط ⋯ ثم «فتح في المتصفح»؛ في إنستغرام أو فيسبوك اضغط ⋮ ثم «فتح في متصفح النظام»؛ في تيليجرام اضغط ⋮ ثم «فتح في المتصفح». وإن لم يظهر الخيار، انسخ الرابط وافتحه في متصفحك.</span></span>
-</div>
 <details class="alt" id="alt">
 <summary><span class="ar" data-i18n="khotKviSGb9FD">لا يفتح منتقي الملفات؟ تحقّق بالنسخ واللصق</span></summary>
 <div class="altbody">
@@ -278,7 +270,7 @@
 <p class="hint"><span class="ar" data-i18n="k0ALhGup3Cov_">اللصق لا يعمل إلا على الملفات النصية، ويُحسب النص كما لصقته تمامًا؛ فإن أضاف محرّرك سطرًا أو غيّر نهايات الأسطر فلن يطابق. البصمة وحدها لا تتأثر بذلك.</span></p>
 </div></details>
 </div></div>
-<p class="muted"><span class="ar" data-i18n="kjhtmfRf-3pQF">الختم يبدأ مفتوحًا: أعطِ الصفحة ملفات الموقع، فيُغلق كل ملف تتحقق منه قطعته، وحين تُفحص كلها يُغلق كاملًا. والملف الذي تغيّر يكسر الختم عند موضعه ويبقى مكسورًا.</span></p></section><section class="card" id="what"><h2><span class="ar" data-i18n="kQ1rMymISzbSH">ما تفحصه هذه الصفحة</span></h2>
+</section><section class="card" id="what"><h2><span class="ar" data-i18n="kQ1rMymISzbSH">ما تفحصه هذه الصفحة</span></h2>
 <ul>
 <li><span class="ar" data-i18n="knCmGjZwDNH72"><b>التوقيع:</b> توقيع ML-DSA-65 على قائمة الملفات، يُتحقق منه هنا في متصفحك بالشيفرة نفسها المنشورة في المستودع.</span></li>
 <li><span class="ar" data-i18n="kqf0yZArwRoGY"><b>الجذر:</b> يُعاد حساب بصمة قائمة الملفات من الملف نفسه، ويُقارن بالجذر الذي وقّعه المستودع.</span></li>
@@ -403,7 +395,7 @@ node tahsin-verify.mjs --tree &lt;unpacked release&gt; --make-anchor my-anchor.t
 0ff1a17ae0072df9fa84076851ec237a19672010ca69c0612f8edfc49db641e1   11358  README.md</code></pre>
 <p><span class="ar" data-i18n="kn8XfnacjG4ca">ما لا يثبته: أنه لا يوجد مفتاح آخر يستطيع التوقيع. المدقق يفحص أن هذه البايتات هي التي وُقّعت بهذا المفتاح المنشور، لا أن المفتاح المنشور هو الوحيد في العالم. وحقل <code dir="ltr">commit</code> و<code dir="ltr">built_at</code> في القائمة خارج ما يغطيه التوقيع، فقائمة يعيد المهاجم بناء جذرها ويوقّعها بمفتاحه تمرّ خضراء عند من لا يقارن معرّف المفتاح بقناة أخرى. ووسم الإصدار غير موقّع.</span></p>
 <!--/i18n-keep-->
-</section></main></div>
+</section><script type="application/json" id="kmap">{"retired1":"kDP9DqxprQ5hP","retired2":"kgSKri0aajBMJ","retired3":"kjhtmfRf-3pQF","retired4":"kr8pn6ZYc4Wm-","retired5":"kx9_ARes41Wan"}</script></main></div>
 <footer><div class="wrap"><div class="fgrid"><div class="fg"><b><span class="ar" data-i18n="kuwmDd4u7SEOJ">الأداة والعمل</span></b><a href="index.html"><span class="ar" data-i18n="kLlO9zQdAhntZ">الأداة</span></a><a href="dashboard.html"><span class="ar" data-i18n="kZ7aWRoYQuHnt">اللوحة</span></a><a href="sql.html"><span class="ar" data-i18n="kgxPAJVU3kqug">وحدة SQL</span></a><a href="tools.html"><span class="ar" data-i18n="k6pPWomLsuHqf">الأدوات</span></a><a href="services.html"><span class="ar" data-i18n="kYE3ORF4ybZUj">الخدمات</span></a><a href="measurement.html"><span class="ar" data-i18n="kR75wvAeMCYAL">قياس الخليج</span></a><a href="pqcheck.html"><span class="ar" data-i18n="kwQs2iwwcLXHR">ثبّت الأداة</span></a><a class="on" href="verify.html"><span class="ar" data-i18n="k7qJ0Xihnpncq">التحقق</span></a><a href="quantum.html"><span class="ar" data-i18n="kVE9k6TJjubo3">محاكي Shor</span></a><a href="domain.html"><span class="ar" data-i18n="k1bM2AxAYDBp2">فحص النطاق</span></a><a href="witness.html"><span class="ar" data-i18n="kjs3IWNtFHrH4">وثيقة شاهد</span></a><a href="deep.html"><span class="ar" data-i18n="kLIPCdzInb17c">الفحص العميق</span></a><a href="island.html"><span class="ar" data-i18n="ksDVdCyDGWXee">وضع الجزيرة</span></a></div><div class="fg"><b><span class="ar" data-i18n="kdshsTDJDK-ML">الوحدات</span></b><a href="commitment.html"><span class="ar" data-i18n="kQhHBPhXVoh2I">الالتزام الموقّع</span></a><a href="disclosure.html"><span class="ar" data-i18n="k-jYx5rl4OfOD">الإفصاح الانتقائي</span></a><a href="scan-diff.html"><span class="ar" data-i18n="kILf6tTm7PNWB">مقارنة الفحص</span></a><a href="migration-plan.html"><span class="ar" data-i18n="kG6bCqAxnAc_f">خطة الترحيل</span></a><a href="rehearsal.html"><span class="ar" data-i18n="kSO5Zs-jNW5BS">بروفة الترحيل</span></a><a href="blast.html"><span class="ar" data-i18n="khjj98QnNXt0a">نطاق التأثير</span></a><a href="evidence-pack.html"><span class="ar" data-i18n="kEyh2eb3d5cKq">حزمة الأدلة</span></a><a href="attestation/"><span class="ar" data-i18n="kZNJaNJG03mD4">شهادة الجاهزية</span></a><a href="readiness-badge.html"><span class="ar" data-i18n="kbslQPPs3QrXM">شارة الجاهزية</span></a><a href="presenter.html"><span class="ar" data-i18n="knvB3oSMeo7cd">لوحة العرض</span></a></div><div class="fg"><b><span class="ar" data-i18n="kzniv0OaiJeys">المعرفة</span></b><a href="docs.html"><span class="ar" data-i18n="kevAjxDATuaU_">التوثيق</span></a><a href="checklist.html"><span class="ar" data-i18n="kc0YDBAC_IDFU">قائمة الإصلاح</span></a><a href="playbook.html"><span class="ar" data-i18n="kXTQfGcgIHSxE">دليل الترحيل</span></a><a href="glossary.html"><span class="ar" data-i18n="kTE5Db5pFPHdt">المسرد</span></a><a href="faq.html"><span class="ar" data-i18n="k28RooUtgHV2S">الأسئلة الشائعة</span></a><a href="i18n.html"><span class="ar" data-i18n="kdSDsXt0HzqMM">اللغات والترجمة</span></a></div><div class="fg"><b><span class="ar" data-i18n="k4Lreq0MMnGMN">الثقة والحقوق</span></b><a href="trust.html"><span class="ar" data-i18n="krekkjgEytBEs">الثقة</span></a><a href="developers.html"><span class="ar" data-i18n="k_HmdogiNTmfo">للمطوّرين</span></a><a href="api.html"><span class="ar" data-i18n="kyOWZj2o5VcId">واجهة البرمجة</span></a><a href="privacy.html"><span class="ar" data-i18n="kVKV8MUfEnzPe">الخصوصية</span></a><a href="terms.html"><span class="ar" data-i18n="k7eVImWSDSlFL">الشروط</span></a><a href="copyright.html"><span class="ar" data-i18n="kjfx3q0CJ4J1D">حقوق النشر</span></a><a href="about.html"><span class="ar" data-i18n="kTvyg0Qxf646b">عن المشروع</span></a><a href="sitemap.html"><span class="ar" data-i18n="kTbVQzZhAFrkW">خريطة الموقع</span></a></div><div class="fg"><b><span class="ar" data-i18n="k-nlVgU4yrtOi">الموقع</span></b><a href="platform.html"><span class="ar" data-i18n="kx4_-GVcQGPvJ">المنصة</span></a><a href="assessment.html"><span class="ar" data-i18n="keAju60XfoHTi">التقييم</span></a><a href="cbom.html"><span class="ar" data-i18n="kt5EJx-fPzwiO">CBOM</span></a><a href="risk.html"><span class="ar" data-i18n="kHwUcq3PdXex9">تقييم المخاطر</span></a><a href="migration.html"><span class="ar" data-i18n="kzBSRkGh-DD_M">الترحيل</span></a><a href="reports.html"><span class="ar" data-i18n="k2syjy6PzRqQI">التقارير</span></a><a href="security.html"><span class="ar" data-i18n="kj2-0639CwOJF">الأمان</span></a><a href="pricing.html"><span class="ar" data-i18n="k3-lXg-3-95GH">الأسعار</span></a><a href="contact.html"><span class="ar" data-i18n="kK1w9JnIa6cNQ">اتصل بنا</span></a></div></div><div style="flex-basis:100%;margin-top:10px;font-size:.8rem;opacity:.8"><span class="ar" data-i18n="kpYcEF6aOiFKY">بصمة ملف <code dir="ltr">tahsin.mjs</code> (SHA-256، نسخة الشجرة 1.29.34): <code dir="ltr">173d5cfd486b4ea312f1e98650675fcc6851b9a044dda17562e602a615637159</code> — قارنها <a href="trust.html">بصفحة الثقة</a> وبصفحة الإصدار.</span></div><div class="fbot"><span>Tahsin · تحصين</span><span><span class="ar" data-i18n="kvEjMqfg0yU9K">أنشأه أسامة محمد ويملكه — <a href="about.html">عن المشروع</a></span></span><span><span class="ar" data-i18n="kn4XV3v4QCjSq">أداة مجانية للاستخدام. ملفاتك تُعالج في متصفحك.</span></span><span class="sp"></span><a href="sitemap.xml" dir="ltr">sitemap.xml</a><a href="https://github.com/tahsin-pqc/tahsin">GitHub</a></div></div></footer>
 <script>// Tahsin: the vendored ML-DSA tree as one script, for the /verify page.
 // Generated by scripts/bundle-verify.mjs from vendor/noble (upstream @noble/post-quantum 0.7.1 and
@@ -5686,10 +5678,15 @@ globalThis.TAHSIN_DSA = {
     var mb = function (n) { return (n / 1048576).toFixed(1); };
     var t = T('يقرأ ما يخدمه هذا الموقع نفسه: ' + walk.done + ' من ' + M.files.length + ' ملفًا، ' + mb(walk.bytes) + ' من ' + mb(TOTAL) + ' ميغابايت. لا حاجة إلى تنزيل حزمة ولا إلى اختيار ملفات.',
               'Reading the files this site itself serves: ' + walk.done + ' of ' + M.files.length + ', ' + mb(walk.bytes) + ' of ' + mb(TOTAL) + ' MB. No bundle to download and no files to pick.');
-    if (walk.bad.length) t = T('ملفات مخدومة لا تطابق القائمة الموقّعة: ' + walk.bad.join('، '),
-                               'Served files that do not match the signed list: ' + walk.bad.join(', '));
-    else if (walk.miss.length) t = T('ملفات تعذّرت قراءتها: ' + walk.miss.join('، '),
-                                     'Files that could not be read: ' + walk.miss.join(', '));
+    // A long list of names reads as a wall of errors, so the note names a handful and counts the rest.
+    var few = function (a) {
+      var h = a.slice(0, 4), r = a.length - h.length;
+      return h.join(T('، ', ', ')) + (r > 0 ? T('، و' + r + ' غيرها', ', and ' + r + ' more') : '');
+    };
+    if (walk.bad.length) t = T('ملفات مخدومة لا تطابق القائمة الموقّعة: ' + few(walk.bad),
+                               'Served files that do not match the signed list: ' + few(walk.bad));
+    else if (walk.miss.length) t = T('ملفات تعذّرت قراءتها: ' + few(walk.miss),
+                                     'Files that could not be read: ' + few(walk.miss));
     else if (walk.done === M.files.length) t = T('كل ملف يخدمه الموقع يطابق القائمة الموقّعة.',
                                                  'Every file this site serves matches the signed list.');
     note(t);
@@ -5703,14 +5700,21 @@ globalThis.TAHSIN_DSA = {
              'This browser does not offer SHA-256 in the page on this connection; use the release bundle or the command below.'));
       return;
     }
-    var i = 0, TIMEOUT_MS = 15000;
+    var i = 0;
+    // A deadline that only knows about the clock turns a slow but working link into a false red. Measured on a
+    // 145 KB/s link with about 700 ms of latency, six files in parallel took 5.8 s and the same six one after
+    // another took 5.7 s: on a link like that parallelism buys nothing and it starves the small files, which is
+    // how a 1 KB icon came to be reported as unread while it sat behind a 1.7 MB page. So the walk runs three
+    // at a time, and the deadline is per file and covers queueing, not only the file's own bytes: twenty
+    // seconds to get an answer at all, plus its bytes at 40 KB/s, which gives the largest file about a minute
+    // and still names a request that never answers.
+    var BASE_MS = 20000, MIN_RATE = 40960;
+    function deadlineFor(bytes) { return BASE_MS + Math.ceil((bytes || 0) / MIN_RATE) * 1000; }
     function one() {
       if (i >= M.files.length) return Promise.resolve();
-      var k = i++, f = M.files[k];
-      // A request that hangs is not a request that failed: without a deadline it leaves the count short of the
-      // total and the seal neither closed nor cracked. Fifteen seconds, then it is a named unreadable file.
+      var k = i++, f = M.files[k], ms = deadlineFor(f.bytes), secs = Math.round(ms / 1000);
       var ac = new AbortController(), late = false;
-      var timer = setTimeout(function () { late = true; ac.abort(); }, TIMEOUT_MS);
+      var timer = setTimeout(function () { late = true; ac.abort(); }, ms);
       return fetch(f.path, { cache: 'no-store', credentials: 'omit', redirect: 'follow', signal: ac.signal })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
         .then(function (buf) {
@@ -5724,7 +5728,7 @@ globalThis.TAHSIN_DSA = {
         })
         .catch(function (e) {
           clearTimeout(timer);
-          var why = late ? T('ما ردّ خلال ١٥ ثانية', 'no answer within 15 seconds')
+          var why = late ? T('ما ردّ خلال ' + secs + ' ثانية', 'no answer within ' + secs + ' seconds')
                          : (e && e.message ? e.message : 'error');
           walk.miss.push(f.path + ' (' + why + ')');
           walk.done++; crack(k); addLog(f.path, '', 'bad'); paintWalk();
@@ -5732,7 +5736,7 @@ globalThis.TAHSIN_DSA = {
         .then(one);
     }
     var running = [];
-    for (var c = 0; c < 6; c++) running.push(one());
+    for (var c = 0; c < 3; c++) running.push(one());
     Promise.all(running).then(function () { paintWalk(); setCount(); });
   }
 
@@ -5773,7 +5777,9 @@ globalThis.TAHSIN_DSA = {
     sealEl.classList.remove('broken'); tear.classList.remove('on'); fp.classList.remove('on');
     note(''); paintDropped(); setCount();
   }
-  var rs = document.getElementById('reset'); if (rs) rs.addEventListener('click', resetAll);
+  // Start over means read the served files again from the beginning, so it reloads: clearing the seal by hand
+  // would leave it open with nothing left to close it.
+  var rs = document.getElementById('reset'); if (rs) rs.addEventListener('click', function () { location.reload(); });
   function tryBundle(buf) {
     if (buf.byteLength < 64) return null;
     var txt = new TextDecoder().decode(buf);
@@ -5842,22 +5848,24 @@ globalThis.TAHSIN_DSA = {
       });
     });
   }
+  // The page reads the files this site serves, so the picker and the drop zone are gone. The handlers stay,
+  // guarded: a page without those elements still runs, and the paste route below is unaffected.
   var input = el('file'), drop = el('drop');
-  var pick = document.getElementById('pick');
-  if (pick) pick.addEventListener('click', function () { input.click(); });
-  input.addEventListener('change', function () {
-    [].slice.call(input.files).forEach(handle);
-  });
-  ['dragenter', 'dragover'].forEach(function (t) {
-    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); });
-  });
-  ['dragleave', 'drop'].forEach(function (t) {
-    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); });
-  });
-  drop.addEventListener('drop', function (e) {
-    var items = e.dataTransfer && e.dataTransfer.files;
-    if (items) [].slice.call(items).forEach(handle);
-  });
+  if (input && drop) {
+    input.addEventListener('change', function () {
+      [].slice.call(input.files).forEach(handle);
+    });
+    ['dragenter', 'dragover'].forEach(function (t) {
+      drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); });
+    });
+    ['dragleave', 'drop'].forEach(function (t) {
+      drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+    });
+    drop.addEventListener('drop', function (e) {
+      var items = e.dataTransfer && e.dataTransfer.files;
+      if (items) [].slice.call(items).forEach(handle);
+    });
+  }
   // In-app browsers (WhatsApp, Instagram, Facebook, Telegram) often block the file picker.
   var ua = navigator.userAgent || '';
   if (/WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Telegram|Line\/|Snapchat/i.test(ua)) {
