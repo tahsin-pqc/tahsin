@@ -37,7 +37,17 @@ export function rewrite(text, { release, tree }) {
     // Every other .deb name is the package the release being signed carries.
     .replace(new RegExp('(?<!dist/)pqcheck_' + SEMVER + '_all\\.deb', 'g'), () => 'pqcheck_' + release + '_all.deb')
     // The installed CLI reports the tree's version, and that sentence follows the tree.
-    .replace(new RegExp('(`pqcheck version` reports )' + SEMVER, 'g'), (m, lead) => lead + tree);
+    .replace(new RegExp('(`pqcheck version` reports )' + SEMVER, 'g'), (m, lead) => lead + tree)
+    // Every release-asset URL in these documents names the release a reader can download. The installers
+    // are the first command a reader runs, and for three releases these URLs stayed at v1.29.33 and
+    // v1.29.37 while the .deb lines above were rewritten: the documented command installed 1.29.32, eleven
+    // releases old, and its checksum passed, because a stale installer is honest about being stale. A URL
+    // that deliberately names an older release's asset must therefore not be written with this path.
+    .replace(new RegExp('releases/download/v' + SEMVER + '/', 'g'), () => 'releases/download/v' + release + '/')
+    // The sentence that says which release carries no macOS build describes the release being published.
+    // A release that ships a macOS file must drop the sentence and this rule together.
+    .replace(new RegExp('(No macOS file in v)' + SEMVER, 'g'), (m, lead) => lead + release)
+    .replace(new RegExp('(v)' + SEMVER + '( carries no macOS file)', 'g'), (m, a, b) => 'v' + release + b);
 }
 
 export function inputs({ release } = {}) {

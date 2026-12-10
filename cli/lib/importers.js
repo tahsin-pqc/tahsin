@@ -23,7 +23,11 @@ function detect(buf) {
 }
 function viaParser(text, kind) {
   const ps = M.parsers.parseSource(text);
-  const notes = ps.warnings.map(w => 'parser warning: ' + w).concat(ps.errors.map(e => 'parser error: ' + e));
+  // A parser that drops entries has to say how many, in the note itself: a CBOM that yields 23 of 56
+  // components and stays silent about the other 33 reads as a complete result. The page renders the count
+  // from the same field; this is the CLI half, and cli/main.js repeats it on the summary line.
+  const skipped = ps.items && ps.items.skipped;
+  const notes = ps.warnings.map(w => 'parser warning: ' + w + (w === 'key-material-skipped' && skipped ? ' (' + skipped + ' entries)' : '')).concat(ps.errors.map(e => 'parser error: ' + e));
   // A CBOM in a dialect the parser refuses is still a CBOM: it is read as a document, so the run needs no
   // host declaration and the reader gets the sentence that names the dialect instead of a scope complaint.
   const k = ps.mode === 'error' && (ps.errors || []).includes('cbom-1.0-dialect') ? 'cbom' : (ps.mode && ps.mode !== 'list' ? ps.mode : kind);

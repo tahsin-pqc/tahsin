@@ -25,6 +25,25 @@ test('the signed release names a version, and the install docs use that package 
   }
 });
 
+// The installer one-liner is the first command a reader runs, and for three releases it named v1.29.33
+// and v1.29.37 while the .deb lines beside it were rewritten. The documented command installed 1.29.32 -
+// eleven releases old - and its checksum passed, because the stale installer bakes its own version and
+// says so honestly. scripts/sync-install-docs.mjs now rewrites every release-asset URL to the release
+// being published; this fails when a document names another one.
+test('every release-asset URL in the install docs names the release being published', () => {
+  for (const f of ['docs/INSTALL.md', 'cli/INSTALL.md', 'cli/README.md']) {
+    const doc = read(f);
+    const named = [...doc.matchAll(/releases\/download\/v(\d+\.\d+\.\d+)\//g)].map(m => m[1]);
+    assert.ok(named.length > 0, f + ' names no release asset at all: a reader has nothing to download');
+    const wrong = [...new Set(named)].filter(v => v !== release);
+    assert.deepEqual(wrong, [], f + ' sends a reader to v' + wrong.join(', v') + ' while the release being published is v' + release);
+    for (const m of doc.matchAll(/No macOS file in v(\d+\.\d+\.\d+)|v(\d+\.\d+\.\d+) carries no macOS file/g)) {
+      const v = m[1] || m[2];
+      assert.equal(v, release, f + ' says the macOS build is missing from v' + v + ', but the release being published is v' + release);
+    }
+  }
+});
+
 // v1.29.33 shipped a signed SHA256SUMS-cli.txt that named the previous release's .deb, because the list
 // was written by a build that ran after the signing and could only describe the build before it. The
 // release job now attaches the bytes the list describes, refuses a digest that disagrees, and refuses a
