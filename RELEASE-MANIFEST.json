@@ -3,7 +3,7 @@
   "release": "v1.29.48",
   "algorithm": "SHA-256",
   "count": 248,
-  "root": "baef57ddd6d958bba563e86f50c98ae2e0a2d6b760c3816c7a9b287879d8af1e",
+  "root": "2d96381d322a1e153286dab0f75fcb11ee48782a6570bd14558977d8c3fc61bc",
   "files": [
     {
       "path": "404.html",
@@ -12,7 +12,7 @@
     },
     {
       "path": "SHA256SUMS-cli.txt",
-      "sha256": "141f74d70f2dd5167b2e750952b844cbcf0ec1d898055443a3f8ae146c078859",
+      "sha256": "1dd652962ae07ffc3640beeeeabe49f8ef311a534cc87f3b75585668e6a99123",
       "bytes": 492
     },
     {
