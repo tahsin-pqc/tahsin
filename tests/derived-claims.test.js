@@ -1,0 +1,86 @@
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+// A number on a signed page that is typed goes stale without anyone touching the page. These checks
+// compare what the pages say with the data the pages are built from, so a data change that was not
+// followed by a regeneration fails here instead of shipping inside a signature.
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+
+const REG = require('../src/index.js').regs.REG;
+const countryOf = r => String(r.id).slice(0, 2);
+const JUR_N = new Set(REG.map(countryOf)).size;
+const VER_N = new Set(REG.filter(r => r.st === 'verified').map(countryOf)).size;
+
+test('the home page counts jurisdictions from the register, not from a typed number', () => {
+  const home = read('index.html');
+  assert.ok(home.includes('<b>' + JUR_N + '</b><span class="ar"'),
+    'the facts row does not carry the register count ' + JUR_N);
+  const en = JSON.parse(read('i18n/en.json')).strings;
+  assert.ok(Object.values(en).includes(JUR_N + ' jurisdictions, ' + VER_N + ' verified'),
+    'the chip does not carry ' + JUR_N + ' jurisdictions, ' + VER_N + ' verified');
+});
+
+test('the FAQ states the same two numbers as the home page', () => {
+  const en = JSON.parse(read('i18n/en.json')).strings;
+  assert.ok(Object.values(en).some(s => s.includes('lists ' + JUR_N + ' jurisdictions, ' + VER_N + ' of them verified')),
+    'the FAQ does not carry ' + JUR_N + ' jurisdictions, ' + VER_N + ' verified');
+});
+
+test('no page carries a typed jurisdiction count that disagrees with the register', () => {
+  // The pattern a typed sentence leaves behind: "<digits> jurisdictions, <digits> verified".
+  const bad = [];
+  for (const f of fs.readdirSync(root).filter(f => f.endsWith('.html'))) {
+    const text = read(f);
+    for (const m of text.matchAll(/(\d+) jurisdictions?, (\d+) (?:of them )?verified/g)) {
+      if (Number(m[1]) !== JUR_N || Number(m[2]) !== VER_N) bad.push(f + ': ' + m[0]);
+    }
+  }
+  assert.deepEqual(bad, [], 'a page states a jurisdiction count the register does not support: ' + JSON.stringify(bad));
+});
+
+test('the measurement page and its English strings count leaf certificates from the CSV', () => {
+  const csv = read('data/gulf-aggregate-2026-12-04.csv').split('\n');
+  const head = csv[0].split(',');
+  const total = csv.slice(1).find(l => l.startsWith('total,')).split(',');
+  const N = Number(total[head.indexOf('endpoints_measured')]);
+  const PQ = Number(total[head.indexOf('cert_pq_signed')]);
+  assert.ok(N > 0, 'the CSV total row has no endpoints_measured');
+  assert.ok(read('measurement.html').includes(PQ + ' من ' + N + ' شهادة موقّعة'),
+    'measurement.html does not carry ' + PQ + ' of ' + N + ' from the CSV: regenerate the page');
+  const en = JSON.parse(read('i18n/en.json')).strings;
+  assert.ok(Object.values(en).some(s => s.includes(PQ + ' of ' + N + ' leaf certificates')),
+    'no English string carries ' + PQ + ' of ' + N + ' leaf certificates: regenerate the pages and i18n');
+});
+
+// The macOS sentence: a release that carries a macOS binary must never meet a page saying there is none,
+// and a page that points at the last macOS build must take that version from data, not from a constant.
+const CLI_LISTED = () => read('SHA256SUMS-cli.txt').split('\n').filter(l => l && !l.startsWith('#'))
+  .map(l => l.trim().split(/\s+/).pop());
+const MACOS_ASSET = () => CLI_LISTED().filter(n => /macos|darwin/i.test(n))[0] || null;
+const LAST_MACOS_BUILD = () => JSON.parse(read('data/cli-last-macos.json'));
+const TREE_RELEASE = () => JSON.parse(read('proof/manifest.json')).release.replace(/^v/, '');
+const PAGE_STRINGS = () => Object.values(JSON.parse(read('i18n/en.json')).strings).join('\n') + '\n' +
+  Object.values(JSON.parse(read('i18n/ar.json')).strings).join('\n');
+
+test('the macOS sentence follows the release record, not a typed version', () => {
+  const asset = MACOS_ASSET(), last = LAST_MACOS_BUILD(), release = TREE_RELEASE(), text = PAGE_STRINGS();
+  if (asset) {
+    assert.ok(text.includes(asset), 'the release carries ' + asset + ' and no page names it');
+    assert.ok(!/no macOS file in this release|لا يوجد ملف ماك في هذا الإصدار/i.test(text),
+      'the release carries ' + asset + ' and a page still says there is no macOS file');
+    assert.ok(text.includes('at release v' + release) || text.includes('بالإصدار v' + release),
+      'the page does not say which release the macOS build belongs to');
+  } else {
+    assert.ok(text.includes(last.tag), 'no page points at the last published macOS build ' + last.tag);
+    assert.ok(text.includes(last.published), 'the page does not date the last macOS build ' + last.published);
+  }
+});
+
+test('no page links a macOS build that is neither this release nor the recorded last one', () => {
+  const text = PAGE_STRINGS(), asset = MACOS_ASSET(), last = LAST_MACOS_BUILD(), release = TREE_RELEASE();
+  const links = [...text.matchAll(/releases\/download\/(v[\d.]+)\/pqcheck-macos[^"]*/g)].map(m => m[1]);
+  for (const tag of links) {
+    const ok = (asset && tag === 'v' + release) || tag === last.tag;
+    assert.ok(ok, 'a page links macOS build ' + tag + ', which is neither this release nor ' + last.tag);
+  }
+});
