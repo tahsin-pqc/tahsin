@@ -130,12 +130,8 @@ const RULES = [
 // root. tests/build-secrets.test.js fails when an entry stops matching, so this list cannot outlive what
 // it excuses.
 const ALLOW = [
-  {
-    path: 'cli/test/fixtures/test-key.pem', rules: ['private-key-pem', 'private-key-der', 'private-key-truncated'],
-    reason: 'the same RSA key that shipped in v1.29.31, kept as a test fixture by the owner\'s decision; ' +
-      'it is already public in 106 tags, so deleting it here would not reduce exposure, and ' +
-      'tests/build-secrets.test.js fails if its bytes reach any build',
-  },
+  // The entry that excused cli/test/fixtures/test-key.pem is gone with the file (v1.29.48): the tests
+  // that needed a TLS identity make one per process now, so there is no committed key to excuse.
   {
     path: 'tests/secrets.test.js', rules: ['slack-token', 'aws-access-key-id'],
     reason: 'fake tokens the parser test feeds the product\'s own secret detector to prove it refuses them',
