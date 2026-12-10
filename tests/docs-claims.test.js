@@ -159,36 +159,32 @@ test('nothing claims the SBOM is attached to every release', () => {
   assert.deepEqual(bad, [], bad.join(' | '));
 });
 
-test('the SBOM sentence says what is true today, in both languages', () => {
-  const key = Object.keys(en).find(k => en[k].startsWith('<b>CycloneDX 1.6 SBOM</b>'));
-  assert.ok(key, 'the SBOM sentence is missing from en.json');
-  assert.ok(ar[key], 'the SBOM sentence has no Arabic');
-  for (const [lang, text] of [['en', en[key]], ['ar', ar[key]]]) {
-    // v1.29.35 is a published release whose assets carry tahsin.cdx.json (36,819 bytes, release API,
-    // 2026-12-09), and that release's provenance bundle covers the file. The link must stay pinned to a
-    // published release, never "latest".
-    assert.match(text, /v1\.29\.35/, lang + ': the release whose asset carries the SBOM is not named');
-    assert.match(text, /36,819/, lang + ': the published SBOM size is not named');
-    assert.match(text, /make-sbom\.mjs/, lang + ': the generator is not named');
-  }
-  // The only release link is one that exists; it is pinned to v1.29.35, never to "latest".
-  const links = [...en[key].matchAll(/releases\/([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(links, ['download/v1.29.35/tahsin.cdx.json'], 'the SBOM link is not the pinned, published asset');
-});
-
-test('the SLSA sentence names the published bundles and what each one covers', () => {
-  // v1.29.35 publishes cli.intoto.jsonl (7 CLI subjects) and tahsin-v1.29.35.intoto.jsonl (index.html,
-  // tahsin.cdx.json, tahsin.mjs), and the attestations API answers 200 with one attestation for the
-  // digest of each of those ten files (release API and attestations API, 2026-12-09). The sentence must
-  // describe that release, not the 404 the API gave for the release before it.
-  const key = Object.keys(en).find(k => en[k].startsWith('<b>SLSA build provenance</b>'));
-  assert.ok(key && ar[key], 'the SLSA sentence is missing from en.json or ar.json');
-  for (const [lang, text] of [['en', en[key]], ['ar', ar[key]]]) {
-    assert.match(text, /cli\.intoto\.jsonl/, lang + ': the CLI bundle is not named');
-    assert.match(text, /tahsin-v1\.29\.35\.intoto\.jsonl/, lang + ': the site bundle is not named');
-    assert.match(text, /pqcheck\.js/, lang + ': the covered CLI file is not named');
-    assert.match(text, /200/, lang + ': the answer the API gives is not stated');
-    assert.ok(!/404/.test(text), lang + ': the sentence still reports the old 404');
+// trust.html announced "v1.29.35 asset is 36,819 bytes" and "tahsin-v1.29.35.intoto.jsonl" for ten
+// releases after both had changed, in both languages, inside the signed set, and the two tests here
+// pinned those numbers rather than catching them. A version and a size in a document go stale on the
+// next release, so the sentences now describe the release page and name the bundles by their shape.
+test('the provenance sentences name no release and no size that goes stale', () => {
+  const ar = JSON.parse(read('i18n/ar.json')).strings;
+  const en = JSON.parse(read('i18n/en.json')).strings;
+  const starts = {
+    sbom: ['<b>CycloneDX 1.6 SBOM</b>', '<b>SBOM \u0628\u0635\u064a\u063a\u0629 CycloneDX 1.6</b>'],
+    slsa: ['<b>SLSA build provenance</b>', '<b>\u0625\u062b\u0628\u0627\u062a \u0628\u0646\u0627\u0621 SLSA</b>'],
+  };
+  for (const [lang, dict] of [['en', en], ['ar', ar]]) {
+    for (const [what, prefixes] of Object.entries(starts)) {
+      const key = Object.keys(dict).find(k => prefixes.some(p => dict[k].startsWith(p)));
+      assert.ok(key, lang + ': the ' + what + ' sentence is missing');
+      const text = dict[key];
+      assert.ok(!/v\d+\.\d+\.\d+/.test(text), lang + ': the ' + what + ' sentence pins a release version, which goes stale');
+      assert.ok(!/\d{1,3},\d{3}/.test(text), lang + ': the ' + what + ' sentence quotes a size, which goes stale');
+      if (what === 'sbom') assert.match(text, /make-sbom\.mjs/, lang + ': the generator is not named');
+      if (what === 'slsa') {
+        assert.match(text, /cli\.intoto\.jsonl/, lang + ': the CLI bundle is not named');
+        assert.match(text, /tahsin-v&lt;version&gt;\.intoto\.jsonl/, lang + ': the site bundle is not named');
+        assert.match(text, /pqcheck\.js/, lang + ': the covered CLI file is not named');
+        assert.match(text, /200/, lang + ': the answer the API gives is not stated');
+      }
+    }
   }
 });
 

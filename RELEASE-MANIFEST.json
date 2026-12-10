@@ -1,9 +1,9 @@
 {
   "schema": "tahsin-release-manifest-1",
-  "release": "v1.29.45",
+  "release": "v1.29.46",
   "algorithm": "SHA-256",
-  "count": 245,
-  "root": "8f7ef7cd68629d3eb94287f6861dcd94fae4761297f1491eefabe7c78fb4b9a8",
+  "count": 246,
+  "root": "5b0fd9f3bfd6cea0152f04448f1c76622e76b7920b3a8bf0660a651b41248311",
   "files": [
     {
       "path": "404.html",
@@ -102,7 +102,7 @@
     },
     {
       "path": "developers.html",
-      "sha256": "26f3c15c9ded451d7da5ea995c7eeeadbb27a74638e4cc05d228291b28fde3f0",
+      "sha256": "2a710d1349ceabfc2e5c9acee6a97c05ef72b46638ff341238d216aab7070e34",
       "bytes": 43191
     },
     {
@@ -212,13 +212,13 @@
     },
     {
       "path": "i18n/ar.json",
-      "sha256": "980c461465ee3d628e8d8b261d98450ab3737579a25a5a38ea1d78b35811cabe",
-      "bytes": 356302
+      "sha256": "064f4ca79bd400fd76e1c379a0a1c7d804360cef7e23aba134ef24d397f6957b",
+      "bytes": 356221
     },
     {
       "path": "i18n/en.json",
-      "sha256": "baceb86a3d8c8c7e9cab728f0449416913b6c093641171056a6c51d72a50c14f",
-      "bytes": 277785
+      "sha256": "882945ff56ebdf71e18dbe49cb50f3d8d47ddb2530f6b8f66cc50a6c2b93eab2",
+      "bytes": 277756
     },
     {
       "path": "i18n/languages.json",
@@ -227,7 +227,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "4116de4dcd71ff854be10ae18ce63e2ac162a3f1b0e46d2e8f020c8b6e995f18",
+      "sha256": "1be10af082603033c23ad9a77d9570f63fe8768d33b7ea8f681e973b7a5c8796",
       "bytes": 516596
     },
     {
@@ -1071,6 +1071,11 @@
       "bytes": 353341
     },
     {
+      "path": "tahsin-1.29.46.mjs",
+      "sha256": "430c9e14a2a8cfaab8d79e448f1be229c0786ef16b7479947fc884f6c1284e3c",
+      "bytes": 353341
+    },
+    {
       "path": "tahsin-1.29.5.mjs",
       "sha256": "d21e375b19369a51fe44a9a8e5e86fbe8149b371001a4ed6cc2b1d09582f8b23",
       "bytes": 343050
@@ -1097,7 +1102,7 @@
     },
     {
       "path": "tahsin.mjs",
-      "sha256": "7a642a972a7053cea04a0a63907e9dca83411fbb3ee2f73485962a3786d5dcd7",
+      "sha256": "430c9e14a2a8cfaab8d79e448f1be229c0786ef16b7479947fc884f6c1284e3c",
       "bytes": 353341
     },
     {
@@ -1112,8 +1117,8 @@
     },
     {
       "path": "trust.html",
-      "sha256": "a96de7ec2f230237e46a6b614ea64002659616304e17da910626093a0b02f62f",
-      "bytes": 57531
+      "sha256": "92415fa645f7c476f29c8a11f49b4104948edc1cff59c0d0f6b07143f7f9ff40",
+      "bytes": 57450
     },
     {
       "path": "vendor/echarts/echarts.min.js",
