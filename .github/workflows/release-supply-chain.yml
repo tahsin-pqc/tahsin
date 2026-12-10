@@ -46,18 +46,27 @@ jobs:
           mkdir -p release-artifacts
           cp index.html release-artifacts/
           cp tahsin.mjs release-artifacts/
+          # The SBOM the site serves is the tree's own file, written by scripts/make-sbom.mjs and
+          # described by the signed manifest. Attaching that same file, rather than a second document
+          # generated here under the same name, is what lets a reader check the release asset against
+          # the bytes the site serves: one name, one file. The syft scan below keeps its own name.
+          cp tahsin.cdx.json release-artifacts/
           # classify.wasm is published on the site and described by the signed manifest, but nothing on a
           # page loads it from the release, so it is not an asset: v1.29.34 had it removed by hand after
           # the fact and this line would have put it back on the next release.
           ls -l release-artifacts
 
-      - name: Generate CycloneDX SBOM
+      # This scan is the workflow's own reading of the tree with syft, not the SBOM the site serves:
+      # it is generated here, with a build timestamp and a serial number of its own. It is attached
+      # under tahsin-build.cdx.json so the name tahsin.cdx.json means one file on the release and on
+      # the site, and the two documents can still be compared side by side.
+      - name: Generate CycloneDX SBOM (syft build scan)
         uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
         with:
           path: .
           format: cyclonedx-json
-          output-file: release-artifacts/tahsin.cdx.json
-          artifact-name: tahsin.cdx.json
+          output-file: release-artifacts/tahsin-build.cdx.json
+          artifact-name: tahsin-build.cdx.json
           upload-artifact: false
           upload-release-assets: false
 

@@ -61,7 +61,11 @@ test('every file the verify page names as published exists', () => {
   const src = read('verify-page.js');
   const named = [...new Set([...src.matchAll(/dir="ltr">([A-Za-z0-9_./-]+\.(?:html|json|mjs|css|svg|png|txt|wasm))</g)].map(m => m[1]))];
   assert.ok(named.length > 10, 'no file names found to check');
-  const missing = named.filter(f => !fs.existsSync(path.join(root, f)));
+  // tahsin-build.cdx.json is not in this tree: it is the syft scan the supply-chain workflow attaches
+  // to a release, and the card says exactly that. Everything else the page names is a file this tree
+  // publishes, and must be here.
+  const RELEASE_ONLY = new Set(['tahsin-build.cdx.json']);
+  const missing = named.filter(f => !RELEASE_ONLY.has(f) && !fs.existsSync(path.join(root, f)));
   assert.deepStrictEqual(missing, [], 'the verify page names files that do not exist');
 });
 
