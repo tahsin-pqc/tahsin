@@ -9,6 +9,14 @@
   // the read, is the memory cost). Line-oriented file formats stream with no size cap (src/stream.js).
   const TEXT_EXT = ['txt', 'log', 'csv', 'out', 'md', 'text', 'pem', 'crt', 'cer', 'conf', 'cnf', 'cfg', 'key', 'yaml', 'yml', 'ini', ''], STRUCT_EXT = ['json', 'xml', 'cbom'];
   const SUPPORTED_CDX = ['1.6', '1.7'];
+  // The older IBM CBOM dialect, published as a CycloneDX 1.4 extension at github.com/IBM/CBOM. It is
+  // read, not refused: Santander's cryptobom-forge is the only bank-authored CBOM generator found in
+  // the wild and it writes this dialect, so a bank's own artifact has to go through the same path a
+  // CycloneDX file takes. The version is the only one the schema was published for; a document that
+  // claims CBOM with another one is refused by name rather than read as if it were this one.
+  const IBM_CBOM_VERSION = '1.4-cbom-1.0';
+  const IBM_ASSET_TYPES = ['algorithm', 'certificate', 'protocol', 'relatedCryptoMaterial'];
+  const isIbmCbom = d => /^cbom$/i.test(String((d && d.bomFormat) || ''));
   const TOK = /TLS_[A-Z0-9_]+|(?:ECDHE|DHE|ECDH|DH)-[A-Z0-9-]+|DES-CBC3-SHA|[A-Za-z0-9]{1,64}WithRSA\w{0,32}|ecdsa-with-SHA\d+|rsaEncryption|id-ecPublicKey|TLSv?1\.\d|SSLv\d|X25519\w*|secp\d+r1|prime256v1|ML-?KEM-?\d*|Kyber\d*|ML-?DSA-?\d*|Dilithium\d*|SLH-?DSA\S*|AES-?(?:128|192|256)-?[A-Z0-9-]*|CHACHA20-POLY1305|SHA-?(?:1|224|256|384|512)\b|MD5/gi;
   // Lines that say something is absent or safe must not create findings ("SSLv2 not offered (OK)", sslscan "disabled").
   const NEG = /(not offered|\bno [a-z ]{0,20}offered|\bdisabled\b|not vulnerable|not supported|not present|\bno support|\bno (?:ssl|tls)v?\d)/i;
@@ -203,17 +211,54 @@
     return res;
   }
 
-  // Validate a CycloneDX document. Returns warnings/errors; never throws.
-  function validateCbom(d) {
+  // Structural check of a CBOM in the older IBM dialect. Every failure names the field it found, because
+  // "this document is broken" and "this document has no crypto in it" are different answers and only one
+  // of them is worth acting on. A document that claims the dialect and is malformed is refused with the
+  // reason; it is never read as far as an empty asset list, which would look like a clean result.
+  function validateIbmCbom(d) {
     const w = [], e = [];
-    if (d.bomFormat !== 'CycloneDX') {
-      // Name the document instead of only refusing it. The one bank-authored CBOM generator found in the
-      // wild (Santander's cryptobom-forge) writes the older IBM dialect: bomFormat "CBOM" with specVersion
-      // "1.4-cbom-1.0". A reader who hands that in deserves to be told what it is and what to do with it,
-      // not "not-cyclonedx", which is true and useless.
-      if (/^cbom$/i.test(String(d.bomFormat || ''))) e.push('cbom-1.0-dialect');
-      else e.push('not-cyclonedx');
-    }
+    // A value copied out of the document into a notice is cleaned first: the code travels to a terminal
+    // and into a report, and a control character from a hand-edited file must not ride along.
+    const shown = v => String(v).replace(/[^\x20-\x7e]/g, '').trim().slice(0, 40);
+    const v = shown(d.specVersion == null ? '' : d.specVersion);
+    if (v !== IBM_CBOM_VERSION) { e.push('cbom-1.0-version:' + (v || 'missing')); return { warnings: w, errors: e }; }
+    // The schema requires version; the tree still reads a document without it, because every asset in
+    // it is readable and refusing it would lose a real inventory over a bookkeeping field.
+    if (d.version == null) w.push('no-doc-version');
+    const bad = (code) => { e.push('cbom-1.0-malformed:' + code); return { warnings: w, errors: e }; };
+    const walk = (list, depth) => {
+      if (depth > 50) return '';
+      for (const c of list) {
+        if (!c || typeof c !== 'object' || Array.isArray(c)) return 'component';
+        if (typeof c.name !== 'string' || !c.name.trim() || typeof c.type !== 'string' || !c.type.trim()) return 'component';
+        const cp = c.cryptoProperties;
+        if (cp === undefined || cp === null) {
+          if (c.type === 'crypto-asset') return 'crypto-properties';
+        } else {
+          if (typeof cp !== 'object' || Array.isArray(cp)) return 'crypto-properties';
+          const at = String(cp.assetType == null ? '' : cp.assetType);
+          if (!IBM_ASSET_TYPES.includes(at)) return 'asset-type:' + (shown(at) || 'missing');
+        }
+        if (Array.isArray(c.components)) {
+          const r = walk(c.components, depth + 1); if (r) return r;
+        } else if (c.components !== undefined) return 'components';
+      }
+      return '';
+    };
+    if (d.components !== undefined && !Array.isArray(d.components)) return bad('components');
+    if (Array.isArray(d.components)) { const r = walk(d.components, 0); if (r) return bad(r); }
+    return { warnings: w, errors: e };
+  }
+
+  // Validate a CBOM. Returns warnings/errors; never throws.
+  function validateCbom(d) {
+    // Two dialects reach this reader. CycloneDX 1.6/1.7 is the current one; the older IBM dialect
+    // (bomFormat "CBOM", specVersion "1.4-cbom-1.0") is the one Santander's cryptobom-forge writes,
+    // and it is read on the same path rather than converted first. Anything else that calls itself a
+    // CBOM is named, with the version it claims, instead of being reported as "not-cyclonedx".
+    if (isIbmCbom(d)) return validateIbmCbom(d);
+    const w = [], e = [];
+    if (d.bomFormat !== 'CycloneDX') e.push('not-cyclonedx');
     else {
       const v = String(d.specVersion || '');
       if (!v) w.push('no-spec-version'); else if (!SUPPORTED_CDX.includes(v)) w.push('spec-version:' + v);
@@ -307,7 +352,11 @@
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       const v = validateCbom(data); res.warnings.push(...v.warnings);
       if (v.errors.length) { res.mode = 'error'; res.errors.push(...v.errors); return res; }
-      res.mode = 'cbom'; res.items = P.parse(stripped); if (res.items.skipped) res.warnings.push('key-material-skipped'); if (res.items.tooDeep) res.warnings.push('too-deep'); res.unparsed = res.items.unparsed || []; res.nonCrypto = res.items.nonCrypto || 0;
+      // The dialect is named in the notice, because the docs promise CycloneDX 1.6/1.7 and a reader
+      // whose file was read as something else should be told which something else.
+      const ibm = isIbmCbom(data);
+      if (ibm) { res.dialect = IBM_CBOM_VERSION; res.warnings.push('dialect:' + IBM_CBOM_VERSION); }
+      res.mode = 'cbom'; res.items = P.parse(stripped, ibm ? { dialect: IBM_CBOM_VERSION } : undefined); if (res.items.skipped) res.warnings.push('key-material-skipped'); if (res.items.tooDeep) res.warnings.push('too-deep'); res.unparsed = res.items.unparsed || []; res.nonCrypto = res.items.nonCrypto || 0;
       if (!res.items.length) res.warnings.push(countAssets(data) ? 'no-assets' : 'cbom-without-crypto');
       return finish(res, jwtExtra);
     }
@@ -372,5 +421,5 @@
     if (STRUCT_EXT.includes(ext) && f.size > LIMITS.maxFileText) return 'structured-too-large';
     return '';
   }
-  M.parsers = { nmapScan, LIMITS, TEXT_EXT, STRUCT_EXT, SUPPORTED_CDX, textScan, textScanLine, textScanLines, createTextScan, SECRET, JWTPAT, jwtAlgOf, jwsText, jwksItems, jwkName, parseSource, validateCbom, checkFile };
+  M.parsers = { nmapScan, LIMITS, TEXT_EXT, STRUCT_EXT, SUPPORTED_CDX, IBM_CBOM_VERSION, IBM_ASSET_TYPES, isIbmCbom, validateIbmCbom, textScan, textScanLine, textScanLines, createTextScan, SECRET, JWTPAT, jwtAlgOf, jwsText, jwksItems, jwkName, parseSource, validateCbom, checkFile };
 })(typeof window !== 'undefined' ? window : globalThis);
