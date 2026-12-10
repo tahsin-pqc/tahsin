@@ -119,9 +119,17 @@ jobs:
           if ($userPath -notlike "*$dir*") { throw "the installer did not add $dir to the user PATH, so 'pqcheck' would not resolve in a new terminal" }
           Add-Content -Path $env:GITHUB_PATH -Value $dir
           # Independent of the installer's own check: the file on disk must be the file the release lists.
-          $sums = (Invoke-WebRequest "$env:BASE/SHA256SUMS-cli.txt" -UseBasicParsing).Content
-          $line = $sums -split "`n" | Where-Object { $_ -match '\spqcheck-win-x64\.exe\s*$' } | Select-Object -First 1
-          if (-not $line) { throw "v$env:V lists no pqcheck-win-x64.exe, so the guide names a file the release does not carry" }
+          # Same trap as install.ps1 had: GitHub serves the asset as application/octet-stream, and
+          # PowerShell 7 hands that back as a byte array, so splitting .Content directly finds no line
+          # and this step failed on a release that lists the file (run 48547380030).
+          $resp = Invoke-WebRequest "$env:BASE/SHA256SUMS-cli.txt" -UseBasicParsing
+          $sums = if ($resp.Content -is [byte[]]) { [Text.Encoding]::UTF8.GetString($resp.Content) } else { [string]$resp.Content }
+          $lines = $sums -split "\r?\n" | Where-Object { $_.Trim() -ne '' }
+          $line = $lines | Where-Object { $_ -match '\spqcheck-win-x64\.exe\s*$' } | Select-Object -First 1
+          if (-not $line) {
+            $kind = if ($resp.Content -is [byte[]]) { 'a byte array (application/octet-stream)' } else { 'a ' + $resp.Content.GetType().Name }
+            throw "v$env:V lists no pqcheck-win-x64.exe, so the guide names a file the release does not carry. The list arrived as $kind and parsed to $($sums.Length) characters in $($lines.Count) non-empty line(s), and none of them names pqcheck-win-x64.exe"
+          }
           $want = ($line -split '\s+')[0].ToLower()
           $got = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
           if ($want -ne $got) { throw "the installed exe is not the published one: want $want, got $got" }

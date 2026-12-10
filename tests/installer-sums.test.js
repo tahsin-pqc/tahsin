@@ -65,3 +65,45 @@ test('install.ps1 never splits the sums response without decoding it first', () 
   // no Windows build all over again.
   assert.match(src, /arrived as \$kind/, 'the guard no longer says which shape the list arrived in');
 });
+
+// The same trap, one step later: the Windows job in release-install.yml reads the release's sums file
+// to check the installed exe against it, and it did `(Invoke-WebRequest ...).Content` too. It failed on
+// a release that lists the file (run 48547380030), after the install step had already succeeded. The
+// workflow cannot use install.ps1's function - there is no checkout in that job, on purpose - so it
+// carries the same decode inline, and this runs the workflow's own lines against a byte array.
+const WF = '.github/workflows/release-install.yml';
+
+function workflowSumsBlock() {
+  const wf = fs.readFileSync(path.join(ROOT, WF), 'utf8');
+  const a = wf.indexOf('          $resp = Invoke-WebRequest "$env:BASE/SHA256SUMS-cli.txt"');
+  const b = wf.indexOf('          if (-not $line) {', a);
+  assert.ok(a > 0 && b > a, WF + ' no longer has the sums read this check knows how to run');
+  const lines = wf.slice(a, b).split('\n').map(l => l.replace(/^ {10}/, ''));
+  // The download is the one line replaced: everything else is the workflow's own text.
+  lines[0] = '$resp = [pscustomobject]@{ Content = $content }';
+  return lines.join('\n');
+}
+
+test('the Windows job parses the sums file it downloads, byte array or text', { skip }, () => {
+  const script = String.raw`$ErrorActionPreference = 'Stop'
+$lines0 = @('435418ce613d76f32f468e806e3cfe6735cf078e72de15ce580f11c75fd93115  install.ps1', '37561bd268d792f8a4efbb75a5594542e145880b542279d363892df276a2d5e0  pqcheck-win-x64.exe')
+$text = $lines0 -join [char]10
+foreach ($content in @([Text.Encoding]::UTF8.GetBytes($text), $text)) {
+${workflowSumsBlock()}
+  if (-not $line) { Write-Output ('NO LINE for content type ' + $content.GetType().Name); exit 1 }
+  Write-Output ('OK ' + $line)
+}
+`;
+  const r = spawnSync(pwsh, ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8' });
+  assert.equal(r.status, 0, 'the Windows job cannot find the line: ' + (r.stdout || '') + (r.stderr || ''));
+  const oks = (r.stdout.match(/^OK 37561bd268d792f8a4efbb75a5594542e145880b542279d363892df276a2d5e0 {2}pqcheck-win-x64\.exe$/gm) || []).length;
+  assert.equal(oks, 2, 'both a byte-array and a text response must yield the line, got: ' + r.stdout);
+});
+
+test('the Windows job never splits a downloaded response without decoding it first', () => {
+  const wf = fs.readFileSync(path.join(ROOT, WF), 'utf8');
+  assert.ok(!/\(Invoke-WebRequest[^)]*\)\.Content/.test(wf),
+    WF + ' takes .Content straight from a request again: on PowerShell 7 that is a byte array and the split finds nothing');
+  assert.match(wf, /-is \[byte\[\]\]/, WF + ' has no byte-array branch in its sums read');
+  assert.match(wf, /arrived as \$kind/, WF + ' no longer says which shape the list arrived in');
+});
