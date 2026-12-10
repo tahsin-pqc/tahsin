@@ -8,6 +8,20 @@
 #
 # Same discipline as the other one: every step is a line from the guide, every step ends with an
 # explicit exit 0, and the steps assert rather than print.
+#
+# Why `macos-15-intel` and not `macos-latest`. GitHub documents no availability difference between the
+# macOS labels (docs.github.com, "Standard GitHub-hosted runners for public repositories", read
+# 2026-12-10: "During periods of high demand, jobs that run on macOS runners may take longer to start").
+# What the docs do record is that the arm64 labels - `macos-latest` (= macOS 26 arm64), `macos-15`,
+# `macos-26`, `xcode-27` - are one 3-CPU Apple Silicon tier, while `macos-15-intel` and `macos-26-intel`
+# are a separate 4-CPU Intel tier. The record here: `macos-latest` served a runner in 34 seconds on
+# 2026-12-05 (run 47540945640), then `macos-15` was cancelled five times without a machine on 2026-12-08
+# (48110848941, 48115393166, 48123489363, 48132369160, 48142070587), then `macos-latest` three times on
+# 2026-12-10 (48554110790, 48557535371, 48563318462). Both arm64 labels starve, so pinning inside arm64
+# changes the image and not the queue. Intel is the one label that is a different queue, and this route
+# does not care: it is the Node script from the release page, architecture-independent, and the Intel
+# macOS 15 image carries Node 22.23.2, so the "18 or newer" step holds. `macos-14` is gone - it is in
+# neither the docs table nor the runner-images table any more.
 name: macos-install
 on:
   release:
@@ -85,7 +99,7 @@ jobs:
   macos:
     name: 'macOS: the Node-script route the guide gives'
     needs: resolve
-    runs-on: macos-latest
+    runs-on: macos-15-intel     # pinned, and the comment at the top says why
     env:
       V: ${{ needs.resolve.outputs.version }}
       BASE: https://github.com/${{ github.repository }}/releases/download/v${{ needs.resolve.outputs.version }}

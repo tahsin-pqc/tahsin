@@ -48,7 +48,12 @@ test('the release-install workflow exists and covers Windows, macOS and Kali', (
   for (const name of ['windows', 'kali']) {
     assert.ok(j[name], WF + ' has no `' + name + '` job, and an install guide names it');
   }
-  assert.match(jobs(read('.github/workflows/macos-install.yml')).macos, /runs-on: macos-latest/, 'the macOS job does not run on a macOS runner');
+  const macJob = jobs(read('.github/workflows/macos-install.yml')).macos;
+  const label = (macJob.match(/runs-on: (\S+)/) || [])[1];
+  assert.ok(/^macos-\d+(-intel)?$/.test(label || ''),
+    'the macOS job must pin a specific macOS label, not ' + label + ': a `-latest` label is the one that kept missing and it moves the image under the job');
+  assert.ok(read('cli/INSTALL.md').includes('`' + label + '`'),
+    'cli/INSTALL.md must name the runner label the macOS job actually uses (' + label + ')');
   const mac = jobs(read('.github/workflows/macos-install.yml'));
   assert.ok(mac.macos, '.github/workflows/macos-install.yml has no `macos` job, and the macOS guide names it');
   assert.ok(!j.macos, WF + ' still carries the macOS job: it has its own workflow so a stuck macOS queue cannot fail the Windows and Kali proof');

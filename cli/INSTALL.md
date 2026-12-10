@@ -118,9 +118,12 @@ perform prints "not assessed"; `selftest` shows which.
 
 ## macOS
 
-v1.29.52 carries no macOS executable, so the route below is the Node script, which is the same program.
-Job `macos` in `.github/workflows/macos-install.yml` runs these three steps on a `macos-latest`
-runner, against the release page:
+The release carries no macOS executable, so the route below is the Node script, which is the same
+program. Job `macos` in `.github/workflows/macos-install.yml` runs these three steps on a
+`macos-15-intel` runner, against the release page. The label is pinned, and it is Intel, because the
+Apple Silicon macOS pool is the one that keeps handing out no machine: it served a runner on 2026-12-05
+and refused three dispatches on 2026-12-10. Nothing in this route depends on the architecture, which is
+why an Intel runner can prove it.
 
 1. Node 18 or newer: `brew install node` (free) or nodejs.org. The job checks the runner's Node is 18
    or newer instead of running `brew install node`, because the runner image already has it; that is
@@ -132,8 +135,8 @@ runner, against the release page:
    for byte, runs `version` and `doctor`, imports a CBOM to a signed report that verifies, refuses an
    edited one, and requires a scan of an undeclared host to exit 2.
 
-What that does not prove: that a person ran it on a real Mac. It is a hosted Apple Silicon runner, and
-Gatekeeper behaviour on a real machine is still unknown from here.
+What that does not prove: that a person ran it on a real Mac, or on Apple Silicon. It is a hosted Intel
+macOS 15 runner, and Gatekeeper behaviour on a real machine is still unknown from here.
 
 The last macOS executable is the v1.29.33 `pqcheck-macos-arm64`, built and smoke-tested on a GitHub
 Apple Silicon runner and never run on a real Mac; the security advisory does not affect it. It is
