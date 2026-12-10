@@ -167,8 +167,49 @@
     return Object.assign(c, { cls, family: family(t), standard: std, pqStatus: pq, lastReviewed: '2026-11-30' });
   }
 
-  // Parse CycloneDX CBOM JSON, or plain text (one asset per line: "name[, location]")
-  function parse(input) {
+  // ---- the older IBM CBOM dialect -------------------------------------------------------------
+  // github.com/IBM/CBOM published this as a CycloneDX 1.4 extension before CycloneDX 1.6 took crypto
+  // properties into the specification. Same idea, different field names: the algorithm is named by
+  // algorithmProperties.variant, key material is assetType "relatedCryptoMaterial" with
+  // relatedCryptoMaterialType, cipher suites are plain strings, a certificate names its two algorithms
+  // inline instead of pointing at bom-refs, and the location is cryptoProperties.detectionContext[]
+  // .filePath. Normalising in the reader is what makes an IBM document produce the same asset list as
+  // the CycloneDX one: the classifier and the report only ever see one shape.
+  const ibmAssetType = t => String(t == null ? '' : t) === 'relatedCryptoMaterial' ? 'related-crypto-material' : String(t == null ? '' : t);
+  // The same concept, spelled two ways: the IBM schema writes key material types in camelCase
+  // (publicKey, initializationVector) and CycloneDX writes them in kebab-case (public-key,
+  // initialization-vector). Folded to the CycloneDX spelling so the two dialects name an asset the
+  // same way and the report groups them together instead of listing one key twice.
+  const ibmKeyType = t => String(t == null ? '' : t).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  const ibmLocation = cp => {
+    const d = cp && Array.isArray(cp.detectionContext) ? cp.detectionContext[0] : null;
+    return d && typeof d === 'object' && !Array.isArray(d) && typeof d.filePath === 'string' ? d.filePath : '';
+  };
+  // "AES" with variant "AES-128-GCM" is AES-128-GCM, not "AES AES-128-GCM": the variant is the full
+  // designation. When the variant does not carry the name, both are kept, the way a CycloneDX
+  // parameter set is kept beside its algorithm.
+  function ibmAlgorithmName(name, variant) {
+    const n = String(name == null ? '' : name).trim(), v = String(variant == null ? '' : variant).trim();
+    if (!v) return n;
+    if (!n || v.toLowerCase().indexOf(n.toLowerCase()) > -1) return v;
+    return n + ' ' + v;
+  }
+  // IBM writes the protocol version into the name ("tlsv12", "TLS 1.2") and has no version field, so
+  // the name is normalised to the shape the CycloneDX reader composes (type + version) and to what the
+  // classifier reads. A name that is not a TLS/SSL version is left exactly as the document wrote it.
+  function ibmProtocolName(name) {
+    const m = /^\s*(tls|ssl)[-_ ]?v?(\d{1,2})(?:[._](\d{1,2}))?\s*$/i.exec(String(name == null ? '' : name));
+    if (!m) return '';
+    const fam = m[1].toUpperCase();
+    let maj = +m[2], min = m[3] === undefined ? 0 : +m[3];
+    if (m[3] === undefined && m[2].length === 2) { maj = +m[2][0]; min = +m[2][1]; }
+    return fam === 'SSL' ? fam + ' ' + maj : fam + ' ' + maj + '.' + min;
+  }
+
+  // Parse CycloneDX CBOM JSON, or plain text (one asset per line: "name[, location]").
+  // opts.dialect = '1.4-cbom-1.0' reads the older IBM dialect through the same walk.
+  function parse(input, opts) {
+    const ibm = !!(opts && opts.dialect === '1.4-cbom-1.0');
     const items = [];
     let data = null;
     try { data = JSON.parse(input); } catch (e) {}
@@ -196,7 +237,7 @@
         if (cp.assetType === 'related-crypto-material') { const inner = (depth || 0) < 2 ? refName(kp.algorithmRef, (depth || 0) + 1) : ''; return inner ? inner + (kp.size ? ' ' + kp.size : '') : (isNamedKey(t) ? [t.name, kp.size].filter(Boolean).join(' ') : ''); }
         return label(t.name, ap.parameterSetIdentifier, ap.curve);
       };
-      const isNamedKey = t => { const kp = ((t.cryptoProperties || {}).relatedCryptoMaterialProperties) || {}; return !/secret/.test(String(kp.type || '')) && !/@|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(t.name || '')); };
+      const isNamedKey = t => { const kp = ((t.cryptoProperties || {}).relatedCryptoMaterialProperties) || {}; return !/secret/.test(String((ibm ? ibmKeyType(kp.relatedCryptoMaterialType) : kp.type) || '')) && !/@|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(t.name || '')); };
       let skipped = 0, nonCrypto = 0; const unparsed = [];
       const walk = (c, d) => {
         if (!isObj(c)) return;
@@ -204,28 +245,42 @@
         const cp = isObj(c.cryptoProperties) ? c.cryptoProperties : null;
         if (cp) {
           const o = x => isObj(x) ? x : {}; const ap = o(cp.algorithmProperties), pp = o(cp.protocolProperties), cert = o(cp.certificateProperties), kp = o(cp.relatedCryptoMaterialProperties);
-          const loc = (c.evidence && c.evidence.occurrences && c.evidence.occurrences[0] && (c.evidence.occurrences[0].location)) || c['bom-ref'] || '';
-          if (cp.assetType === 'protocol') {
-            const suites = arr(pp.cipherSuites).map(s => s && typeof s.name === 'string' && s.name).filter(Boolean);
-            items.push({ text: label(c.name, pp.type ? String(pp.type).toUpperCase() : '', pp.version), type: 'protocol', where: loc });
+          // An IBM document records the file a scanner found the asset in; a CycloneDX one records it as
+          // an evidence occurrence. Both end up in the same `where`, which the report prints.
+          const loc = (ibm ? ibmLocation(cp) : (c.evidence && c.evidence.occurrences && c.evidence.occurrences[0] && (c.evidence.occurrences[0].location))) || c['bom-ref'] || '';
+          const at = ibm ? ibmAssetType(cp.assetType) : cp.assetType;
+          if (at === 'protocol') {
+            const suites = ibm
+              ? arr(pp.tlsCipherSuites).map(s => typeof s === 'string' ? s.trim() : '').filter(Boolean)
+              : arr(pp.cipherSuites).map(s => s && typeof s.name === 'string' && s.name).filter(Boolean);
+            const pname = ibm ? (ibmProtocolName(c.name) || String(c.name == null ? '' : c.name).trim()) : label(c.name, pp.type ? String(pp.type).toUpperCase() : '', pp.version);
+            items.push({ text: pname, type: 'protocol', where: loc });
             suites.forEach(s => items.push({ text: s, type: 'cipher suite', where: loc }));
-          } else if (cp.assetType === 'certificate') {
-            const rel = arr(cert.relatedCryptographicAssets).map(x => refName(x && x.ref)).filter(Boolean);
-            const cname = [refName(cert.signatureAlgorithmRef), refName(cert.subjectPublicKeyRef)].concat(rel).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' ');
+          } else if (at === 'certificate') {
+            // CycloneDX points at the two algorithm components; IBM writes their names inline, in the
+            // same order (signature algorithm, then the subject public key algorithm).
+            const rel = ibm ? [] : arr(cert.relatedCryptographicAssets).map(x => refName(x && x.ref)).filter(Boolean);
+            const cname = (ibm
+              ? [String(cert.certificateSignatureAlgorithm == null ? '' : cert.certificateSignatureAlgorithm).trim(), String(cert.certificateAlgorithm == null ? '' : cert.certificateAlgorithm).trim()]
+              : [refName(cert.signatureAlgorithmRef), refName(cert.subjectPublicKeyRef)]).concat(rel).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' ');
             if (cname) items.push({ text: [c.name, cname].filter(Boolean).join(' '), cname, type: 'certificate', where: loc, roleHint: 'sig' });
             else items.push({ text: c.name || 'certificate', type: 'certificate', where: loc, roleHint: 'sig' });
-          } else if (cp.assetType === 'related-crypto-material') {
-            const rn = refName(kp.algorithmRef);
-            if (rn) items.push({ text: [c.name, kp.type].filter(Boolean).join(' ') + ' (' + rn + (kp.size ? ' ' + kp.size : '') + ')', cname: rn + (kp.size ? ' ' + kp.size : ''), type: 'key', where: loc });
-            else if (isNamedKey(c)) items.push({ text: [c.name, kp.type].filter(Boolean).join(' '), cname: [c.name, kp.size].filter(Boolean).join(' '), type: 'key', where: loc });
+          } else if (at === 'related-crypto-material') {
+            // IBM key material never points at an algorithm component, so the only key that can be named
+            // here is one whose own name identifies it. A secret key with a random id is skipped and
+            // counted, exactly as a CycloneDX one is: neither can be classified without an algorithm.
+            const ktype = String((ibm ? ibmKeyType(kp.relatedCryptoMaterialType) : kp.type) == null ? '' : (ibm ? ibmKeyType(kp.relatedCryptoMaterialType) : kp.type)).trim();
+            const rn = ibm ? '' : refName(kp.algorithmRef);
+            if (rn) items.push({ text: [c.name, ktype].filter(Boolean).join(' ') + ' (' + rn + (kp.size ? ' ' + kp.size : '') + ')', cname: rn + (kp.size ? ' ' + kp.size : ''), type: 'key', where: loc });
+            else if (isNamedKey(c)) items.push({ text: [c.name, ktype].filter(Boolean).join(' '), cname: [c.name, kp.size].filter(Boolean).join(' '), type: 'key', where: loc });
             else { skipped++; if (unparsed.length < 200) unparsed.push({ name: String(c.name || c['bom-ref'] || '').slice(0, 80), type: 'key material', reason: 'no-algorithm' }); }
           } else {
             const prim = String(ap.primitive || '').toLowerCase(), fns = [].concat(ap.cryptoFunctions || []).map(x => String(x).toLowerCase());
             let roleHint = '';
             if (prim === 'signature' || fns.some(f => /sign|verify/.test(f))) roleHint = 'sig';
-            else if (/^(kem|key-agree|key-exchange|pke)$/.test(prim) || fns.some(f => /encapsulate|decapsulate|encrypt|decrypt|keyagree/.test(f))) roleHint = 'conf';
-            const cname = label(c.name, ap.parameterSetIdentifier, ap.curve);
-            items.push({ text: cname, cname, type: cp.assetType || 'algorithm', where: loc, roleHint });
+            else if (/^(kem|key-?agree|key-?exchange|pke)$/.test(prim) || fns.some(f => /encapsulate|decapsulate|encrypt|decrypt|keyagree/.test(f))) roleHint = 'conf';
+            const cname = ibm ? ibmAlgorithmName(c.name, ap.variant) : label(c.name, ap.parameterSetIdentifier, ap.curve);
+            items.push({ text: cname, cname, type: at || 'algorithm', where: loc, roleHint });
           }
         }
         else nonCrypto++;

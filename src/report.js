@@ -26,7 +26,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'total-truncated': ['بلغ مجموع الأصول عبر كل المصادر الحد الأقصى (50,000) وتم تجاهل الباقي.', 'Total assets across all sources reached the cap (50,000); the rest was ignored.'],
     'too-deep': ['تجاوز الملف عمق التداخل المسموح (50 مستوى) وتم تجاهل ما تحته.', 'The file nests deeper than the allowed 50 levels; anything below that depth was ignored.'],
     'not-cyclonedx': ['JSON ليس بصيغة CycloneDX (لا يوجد bomFormat).', 'JSON is not CycloneDX (no bomFormat field).'],
-    'cbom-1.0-dialect': ['هذا ملف CBOM بصيغة IBM الأقدم (bomFormat هو CBOM، وspecVersion هو 1.4-cbom-1.0)، وليس CycloneDX. لا تقرأ الأداة هذه الصيغة؛ حوّله إلى CycloneDX 1.6 أو أحدث. لم يُحلَّل شيء من هذا المصدر.', 'This is a CBOM in the older IBM format (bomFormat CBOM, specVersion 1.4-cbom-1.0), not CycloneDX. Tahsin does not read that dialect: convert it to CycloneDX 1.6 or later. Nothing from this source was analysed.'],
+    'no-doc-version': ['ملف CBOM بصيغة IBM بلا حقل version الذي يفرضه المخطط (bomFormat وspecVersion وversion). قُرئ مع ذلك، لأن كل أصل فيه مقروء، والرفض كان سيضيّع جردًا حقيقيًا بسبب حقل إداري.', 'The IBM CBOM has no version field, which the schema requires (bomFormat, specVersion, version). It was read anyway: every asset in it is readable, and refusing it would lose a real inventory over a bookkeeping field.'],
     'no-spec-version': ['لا يوجد specVersion في ملف CycloneDX.', 'No specVersion in the CycloneDX file.'],
     'no-components': ['لا توجد components أو services في الملف.', 'No components or services in the file.'],
     'cbom-without-crypto': ['ملف CycloneDX لا يحوي أصولًا تشفيرية (cryptoProperties). تحتاج CycloneDX 1.6 أو أحدث مع CBOM.', 'The CycloneDX file has no cryptographic assets (cryptoProperties). A CBOM needs CycloneDX 1.6 or newer.'],
@@ -86,9 +86,32 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
       (ek.assumed ? `<div class="small muted">${T('حجم المفتاح غير مذكور في الاسم؛ عُرض تقدير 2048 بت كأكثر الأحجام شيوعًا.', 'Key size not stated in the name; the 2048-bit estimate is shown as the most common size.')}</div>` : '') +
       `<div class="small muted">${esc2(ex.indicator[I()])}</div></details>`;
   }
+  // What was wrong with a CBOM that claims the IBM 1.0 dialect. Each reason names a field, so the reader
+  // is told what to fix instead of being told the file "is invalid".
+  const IBM_FAULT = {
+    components: ['حقل components ليس قائمة.', 'components is not a list'],
+    component: ['عنصر في components ليس كائنًا فيه name وtype.', 'an entry in components is not an object with a name and a type'],
+    'crypto-properties': ['أصل من نوع crypto-asset بلا cryptoProperties.', 'a crypto-asset entry has no cryptoProperties'],
+    'asset-type': ['قيمة assetType خارج الأنواع الأربعة في المخطط: algorithm وcertificate وprotocol وrelatedCryptoMaterial.', 'assetType is outside the four values the schema defines: algorithm, certificate, protocol and relatedCryptoMaterial']
+  };
   function issueText(code, lang) {
-    const k = String(code).split(':')[0], t = ISSUE[k];
-    if (k === 'spec-version') return lang === 'ar' ? `إصدار CycloneDX ${String(code).split(':')[1]} غير مُختبَر (المدعوم: 1.6 و1.7). تمت المحاولة بأفضل جهد.` : `CycloneDX version ${String(code).split(':')[1]} is untested (supported: 1.6, 1.7). Parsed on a best-effort basis.`;
+    const parts = String(code).split(':'), k = parts[0], t = ISSUE[k], ar = lang === 'ar';
+    if (k === 'spec-version') return lang === 'ar' ? `إصدار CycloneDX ${String(code).split(':')[1]} غير مُختبَر (المدعوم: 1.6 و1.7 ولهجة IBM 1.0). تمت المحاولة بأفضل جهد.` : `CycloneDX version ${String(code).split(':')[1]} is untested (supported: 1.6, 1.7, and the IBM 1.0 dialect). Parsed on a best-effort basis.`;
+    // The dialect is named when a document is read in it: the docs promise CycloneDX 1.6/1.7, so a reader
+    // whose file was read as the older IBM dialect has to be told which one it was.
+    if (k === 'dialect') return ar
+      ? `قُرئ الملف بصيغة IBM CBOM ${parts[1]} (bomFormat هو CBOM وليس CycloneDX). الحقول المختلفة تُقرأ كما هي: الخوارزمية من variant، ومواد المفاتيح من relatedCryptoMaterial، وموضع الأصل من detectionContext.`
+      : `Read as the IBM CBOM dialect ${parts[1]} (bomFormat CBOM, not CycloneDX). Its different field names are read as they are: the algorithm from variant, key material from relatedCryptoMaterial, and the location from detectionContext.`;
+    if (k === 'cbom-1.0-version') return ar
+      ? `هذا الملف يسمّي نفسه CBOM لكن specVersion فيه ${parts[1]}، وهذه الأداة تقرأ 1.4-cbom-1.0 وحده. لم يُحلَّل شيء من هذا المصدر.`
+      : `This document calls itself a CBOM but its specVersion is ${parts[1]}, and this reader knows 1.4-cbom-1.0 only. Nothing from this source was analysed.`;
+    if (k === 'cbom-1.0-malformed') {
+      const f = IBM_FAULT[parts[1]] || IBM_FAULT.component;
+      const seen = parts[1] === 'asset-type' && parts[2] ? (ar ? ` القيمة المقروءة: ${parts[2]}.` : ` The value read was ${parts[2]}.`) : '';
+      return ar
+        ? `هذا الملف يسمّي نفسه CBOM 1.4-cbom-1.0 لكنه غير سليم: ${f[0]}${seen} لم يُحلَّل شيء من هذا المصدر، ولم تُعرض قائمة فارغة كأنها نتيجة.`
+        : `This document claims CBOM 1.4-cbom-1.0 but is malformed: ${f[1]}.${seen} Nothing from this source was analysed, and no empty list was shown as a result.`;
+    }
     return t ? t[lang === 'ar' ? 0 : 1] : String(code);
   }
   // Mobile layout: give every report table with a header the class "rt" and a data-l label on each cell (see style.css).

@@ -28,9 +28,10 @@ function viaParser(text, kind) {
   // from the same field; this is the CLI half, and cli/main.js repeats it on the summary line.
   const skipped = ps.items && ps.items.skipped;
   const notes = ps.warnings.map(w => 'parser warning: ' + w + (w === 'key-material-skipped' && skipped ? ' (' + skipped + ' entries)' : '')).concat(ps.errors.map(e => 'parser error: ' + e));
-  // A CBOM in a dialect the parser refuses is still a CBOM: it is read as a document, so the run needs no
-  // host declaration and the reader gets the sentence that names the dialect instead of a scope complaint.
-  const k = ps.mode === 'error' && (ps.errors || []).includes('cbom-1.0-dialect') ? 'cbom' : (ps.mode && ps.mode !== 'list' ? ps.mode : kind);
+  // A CBOM in a dialect this reader refuses is still a CBOM: it is read as a document, so the run needs no
+  // host declaration and the reader gets the sentence that names what is wrong with it instead of a scope
+  // complaint.
+  const k = ps.mode === 'error' && (ps.errors || []).some(e => /^cbom-1\.0-/.test(e)) ? 'cbom' : (ps.mode && ps.mode !== 'list' ? ps.mode : kind);
   return { kind: k, items: ps.items || [], notes, failed: ps.mode === 'error' };
 }
 function readFile(file, o) {

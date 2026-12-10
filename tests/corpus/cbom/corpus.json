@@ -1,5 +1,5 @@
 {
-  "note": "Real CBOMs from public sources, with the counts this tool produces for each one. tests/cbom-corpus.test.js fails when a parser change moves any of them, so a skip that grows is a decision rather than a surprise. Every file here is permissive-licensed; nothing from a GPL-licensed project is included.",
+  "note": "Real CBOMs from public sources, and two documents written here for the older IBM dialect, with the counts this tool produces for each one. tests/cbom-corpus.test.js fails when a parser change moves any of them, so a skip that grows is a decision rather than a surprise. Every file here is permissive-licensed or written in this repository; nothing from a GPL-licensed project is included.",
   "generated": "counts measured by scripts/corpus-cbom.js; run node scripts/corpus-cbom.js --check to hold them",
   "files": [
     {
@@ -166,6 +166,38 @@
       "expected": {
         "mode": "cbom",
         "items": 5,
+        "skipped": 0,
+        "nonCrypto": 0
+      }
+    },
+    {
+      "file": "ibm-cbom-1.0-examples.json",
+      "source": "IBM/CBOM (published schema, EXAMPLES.md field values)",
+      "built": true,
+      "schema": "https://github.com/IBM/CBOM/blob/09fbe5781bfa90fba104846c90e0d1cb643a4d97/bom-1.4-cbom-1.0.schema.json",
+      "schemaCommit": "09fbe5781bfa90fba104846c90e0d1cb643a4d97",
+      "licence": "MIT",
+      "licenceNote": "written in this repository from the published schema and the field values in IBM's EXAMPLES.md (Apache-2.0, github.com/IBM/CBOM); no text or code is copied from any GPL-3.0 project, and the document says nothing about a real organisation: the names, paths and certificate fields are invented for the test",
+      "proves": "The IBM 1.0 dialect in its documented shape: an algorithm named by variant beside a family name, a protocol whose suites are plain strings, a certificate that names its two algorithms inline, a named public key, a secret key with no algorithm (skipped and counted) and two non-crypto components, one of them holding a nested asset.",
+      "expected": {
+        "mode": "cbom",
+        "items": 10,
+        "skipped": 1,
+        "nonCrypto": 2
+      }
+    },
+    {
+      "file": "ibm-cbom-1.0-forge-shape.json",
+      "source": "the output shape documented by Santandersecurityresearch/cryptobom-forge",
+      "built": true,
+      "schema": "https://github.com/IBM/CBOM/blob/09fbe5781bfa90fba104846c90e0d1cb643a4d97/bom-1.4-cbom-1.0.schema.json",
+      "schemaCommit": "09fbe5781bfa90fba104846c90e0d1cb643a4d97",
+      "licence": "MIT",
+      "licenceNote": "the document cryptobom-forge documents in its README, written out here with our own component names, paths and timestamps. That project is GPL-3.0, so no file and no text from it is redistributed: the shape is what is reproduced, and it is the shape a bank's own artifact arrives in",
+      "proves": "A generator-shaped document: top-level key order that puts components first, detectionContext with line numbers, dependencies that name no algorithms of their own, and a metadata component that is not a crypto asset. Three hash algorithms, no skips.",
+      "expected": {
+        "mode": "cbom",
+        "items": 3,
         "skipped": 0,
         "nonCrypto": 0
       }

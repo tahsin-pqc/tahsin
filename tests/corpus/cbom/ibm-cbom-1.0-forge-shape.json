@@ -1,0 +1,83 @@
+{
+  "components": [
+    {
+      "bom-ref": "algorithm:md5",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "hash",
+          "variant": "MD5"
+        },
+        "assetType": "algorithm",
+        "detectionContext": [
+          {
+            "filePath": "app/accounts/avatars.py",
+            "lineNumbers": [12, 13]
+          }
+        ]
+      },
+      "name": "MD5",
+      "type": "crypto-asset"
+    },
+    {
+      "bom-ref": "algorithm:sha1",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "hash",
+          "variant": "SHA1"
+        },
+        "assetType": "algorithm",
+        "detectionContext": [
+          {
+            "filePath": "app/mail/cache.py",
+            "lineNumbers": [3, 4]
+          }
+        ]
+      },
+      "name": "SHA1",
+      "type": "crypto-asset"
+    },
+    {
+      "bom-ref": "algorithm:sha256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "hash",
+          "variant": "SHA256"
+        },
+        "assetType": "algorithm",
+        "detectionContext": [
+          {
+            "filePath": "app/reports/nightly.py",
+            "lineNumbers": [51, 52]
+          }
+        ]
+      },
+      "name": "SHA256",
+      "type": "crypto-asset"
+    }
+  ],
+  "dependencies": [
+    { "ref": "algorithm:md5" },
+    { "ref": "algorithm:sha1" },
+    { "ref": "algorithm:sha256" },
+    { "dependsOn": ["algorithm:md5", "algorithm:sha1", "algorithm:sha256"], "ref": "example/app" }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "example/app",
+      "externalReferences": [
+        { "type": "vcs", "url": "https://example.invalid/app" }
+      ],
+      "name": "app",
+      "type": "application"
+    },
+    "timestamp": "2026-12-10T09:00:00.000000+00:00",
+    "tools": [
+      { "name": "CodeQL", "vendor": "GitHub", "version": "2.14.3" }
+    ]
+  },
+  "serialNumber": "urn:uuid:7b666731-bd55-4ce9-805b-ba0e1ff82b21",
+  "version": 1,
+  "$schema": "https://raw.githubusercontent.com/IBM/CBOM/main/bom-1.4-cbom-1.0.schema.json",
+  "bomFormat": "CBOM",
+  "specVersion": "1.4-cbom-1.0"
+}

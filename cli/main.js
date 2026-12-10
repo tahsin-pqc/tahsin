@@ -331,11 +331,12 @@ async function main() {
     // Read the files before asking for a declaration: a CBOM is analysed on its own evidence, so a run
     // that imports only CBOMs needs no host declaration at all. Any other input still does.
     const pre = await readInputs(a, files);
-    // A document in a CBOM dialect this tool does not read stops here with the sentence that names the
-    // dialect, rather than asking for a host declaration it does not need or signing an empty report.
+    // A document that claims the older IBM CBOM dialect and cannot be read in it stops here with the
+    // sentence that names what is wrong, rather than asking for a host declaration it does not need or
+    // writing a report whose asset list is empty because nothing could be read.
     for (const x of pre) {
-      const bad = (x.r && (x.r.notes || []).find(n => /^parser error: cbom-1\.0-dialect/.test(n))) || (x.error && /cbom-1\.0-dialect/.test(x.error));
-      if (bad) die(path.basename(x.file) + ': ' + M.report.issueText('cbom-1.0-dialect', 'en') + ' No report was written.');
+      const note = (x.r && (x.r.notes || []).find(n => /^parser error: cbom-1\.0-/.test(n))) || (x.error && /cbom-1\.0-/.test(x.error) ? 'parser error: ' + x.error : '');
+      if (note) die(path.basename(x.file) + ': ' + M.report.issueText(note.replace(/^parser error: /, ''), 'en') + ' No report was written.');
     }
     const cbomOnly = pre.length > 0 && pre.every(x => x.r && x.r.kind === 'cbom');
     const sc = loadScope(a, !cbomOnly);
