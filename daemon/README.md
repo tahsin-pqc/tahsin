@@ -109,6 +109,6 @@ No threads, no sockets, no service control. You own the loop. Config schema: `co
 License: MIT, Osama Mohamed (2026).
 
 ## Live view (Tahsin · تحصين)
-live/island-live.html reads island/state.json and island/decisions.jsonl from its own origin (or from files picked from disk). Fixture: `bash daemon/test/make_fixture.sh live/island` (real islandd code, recording nft shim, test data only). Absent state file shows "not running" with the reason. Nothing on it is proven in a real kernel.
+island.html reads island/status.json and island/decisions.jsonl from its own origin (or from files picked from disk). status.json is the file write_status() writes; decisions.jsonl is the decision log. The two live in different directories by default (/var/lib/tahsin-island and /var/log/tahsin-island), so publish a copy of each, under those names, in an island/ directory next to the page. Do not publish the state directory itself: it also holds the daemon's own internal state.json and the ruleset file, and the page needs neither. Fixture: `bash daemon/test/make_fixture.sh live/island` (real islandd code, recording nft shim, test data only). Absent state file shows "not running" with the reason. Nothing on it is proven in a real kernel.
 
 Handover: island-live.html uses its own L{en,ar} dict and data-k attributes (keys in the two dict literals, applied by one function). Map these to the site's i18n layer; the strings are the only thing to move.

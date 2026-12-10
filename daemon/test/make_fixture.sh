@@ -1,6 +1,8 @@
 #!/bin/bash
 # Builds a daemon state dir by running the real islandd code against the recording nft shim.
-# Usage: make_fixture.sh OUTDIR   -> OUTDIR/state.json and OUTDIR/decisions.jsonl (state: CUT, return checks failing)
+# Usage: make_fixture.sh OUTDIR   -> OUTDIR/status.json and OUTDIR/decisions.jsonl (state: CUT, return checks failing)
+# status.json is the name the page reads (write_status in islandd.py). state.json in a state directory is the
+# daemon's own internal state, a different file with a different shape, so it is never the one to publish.
 set -eu
 cd "$(dirname "$0")/.."
 OUT=$1; T=$(mktemp -d); export T
@@ -31,5 +33,5 @@ $D run --once >/dev/null            # disarmed: dry-run only
 $D arm --yes --permanent >/dev/null
 $D run --once >/dev/null            # armed: cutover
 $D run --once >/dev/null; $D run --once >/dev/null   # return checks fail (no $T/healthy)
-cp $T/state/status.json $OUT/state.json; cp $T/state/log/decisions.jsonl $OUT/decisions.jsonl
+cp $T/state/status.json $OUT/status.json; cp $T/state/log/decisions.jsonl $OUT/decisions.jsonl
 echo "fixture written to $OUT (shim nft: this is NOT a real cutover)"
