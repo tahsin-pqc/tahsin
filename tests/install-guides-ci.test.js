@@ -11,6 +11,15 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+// The two exit-status checks below run the workflow's own Windows steps under PowerShell. GitHub's
+// ubuntu and windows runners both have it; a machine without it skips them rather than failing.
+const pwsh = ['pwsh', 'pwsh.exe'].find(cmd => {
+  const r = spawnSync(cmd, ['-NoProfile', '-Command', 'exit 0']);
+  return !r.error && r.status === 0;
+});
+const skip = pwsh ? false : 'PowerShell is not installed on this machine; GitHub runners have it';
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -84,4 +93,67 @@ test('the guides say which job covers them, and macOS says it has none', () => {
   assert.match(matrix, /release-install\.yml`? job `kali`/, 'docs/SUPPORT_MATRIX.md does not record the Kali release-page job');
   assert.match(matrix, /release-install\.yml`? job `windows`/, 'docs/SUPPORT_MATRIX.md does not record the Windows release-page job');
   assert.match(matrix, /no run id yet/, 'the support matrix must not imply the new jobs have a recorded run');
+});
+
+// A step whose last command exits non-zero on purpose fails the step even when every assertion in it
+// passed: GitHub's pwsh wrapper ends the step with $LASTEXITCODE when that variable is set. The scope
+// step is exactly that shape - `pqcheck scan` refuses with 2, which is the correct behaviour - and it
+// failed that way in run 48548676806 after printing its own success line. These checks run each
+// Windows step under the same wrapper GitHub uses, with a stub `pqcheck` that exits 2.
+const WF_PATH = path.join(ROOT, '.github/workflows/release-install.yml');
+
+function windowsSteps() {
+  const src = fs.readFileSync(WF_PATH, 'utf8');
+  const win = src.slice(src.indexOf('  windows:'), src.indexOf('\n  kali:'));
+  const out = [];
+  let cur = null;
+  for (const line of win.split('\n')) {
+    const m = /^ {6}- name: (.+)$/.exec(line);
+    if (m) { cur = { name: m[1].replace(/^['"]|['"]$/g, ''), lines: [] }; out.push(cur); continue; }
+    if (cur) cur.lines.push(line);
+  }
+  return out.map(s => {
+    const text = s.lines.join('\n');
+    const i = text.indexOf('run: |');
+    if (i < 0) return { name: s.name, run: null };
+    const body = text.slice(i + 'run: |'.length).split('\n');
+    const indented = body.filter(l => l.trim() === '' || /^ {10}/.test(l)).map(l => l.replace(/^ {10}/, ''));
+    return { name: s.name, run: indented.join('\n').replace(/\s+$/, '') };
+  }).filter(s => s.run);
+}
+
+// The pwsh template GitHub runs: the step's script, then the step's exit status taken from the last
+// native command unless the script ended with an exit of its own.
+const ghWrapper = script => "$ErrorActionPreference = 'stop'\n" + script +
+  "\nif ((Test-Path -LiteralPath variable:\\LASTEXITCODE)) { exit $LASTEXITCODE }\n";
+
+test('every Windows step ends deliberately, whatever its last command returned', () => {
+  for (const s of windowsSteps()) {
+    if (/what this run proved/.test(s.name)) continue; // no native command in it
+    assert.match(s.run, /\n\s*exit 0\s*$/, 'the step "' + s.name + '" does not end with an explicit exit 0: a command that fails on purpose leaves its status to the step');
+  }
+});
+
+test('the scope step passes under the runner wrapper, with a pqcheck that refuses with exit 2', { skip }, () => {
+  const scope = windowsSteps().find(s => /scope rule/.test(s.name));
+  assert.ok(scope, 'the Windows job no longer has a scope step');
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'wf-exit-'));
+  fs.mkdirSync(path.join(tmp, 'work'));
+  const bin = path.join(tmp, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'pqcheck'), '#!/bin/sh\nexit 2\n', { mode: 0o755 });
+  const env = Object.assign({}, process.env, {
+    PATH: bin + ':' + process.env.PATH,
+    RUNNER_TEMP: tmp,
+    GITHUB_STEP_SUMMARY: path.join(tmp, 'summary.md'),
+  });
+  const run = script => spawnSync(pwsh, ['-NoProfile', '-NonInteractive', '-Command', ghWrapper(script)], { encoding: 'utf8', env });
+
+  const good = run(scope.run);
+  assert.equal(good.status, 0, 'the scope step does not end with a zero status: ' + (good.stdout || '') + (good.stderr || ''));
+  assert.match(good.stdout, /refused with exit 2/, 'the scope step did not reach its own success line');
+
+  // The same step without its final exit, which is what failed in run 48548676806.
+  const bad = run(scope.run.replace(/\n\s*exit 0\s*$/, ''));
+  assert.notEqual(bad.status, 0, 'a step whose last command exits 2 by design still ends zero without an explicit exit: this check cannot fail');
 });
