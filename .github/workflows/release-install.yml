@@ -10,19 +10,14 @@
 # route a reader takes. A step that is in the guides and not here is a claim nobody checks, so the
 # guides name this file and the job that covers each step.
 #
-# It runs when a release is published (the moment the claim becomes checkable), on a push that touches
-# the guides, on demand, and weekly, so a guide that drifts from the release page fails within a week.
+# It runs when a release is published (the moment the claim becomes checkable), on demand, and weekly,
+# so a guide that drifts from the release page fails within a week. It deliberately does not run on a
+# push: a merge and the release it came from fired the same checks twice, and the release event is the
+# one that matters.
 name: release-install
 on:
   release:
     types: [published]
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/release-install.yml'
-      - 'docs/INSTALL.md'
-      - 'cli/INSTALL.md'
-      - 'cli/README.md'
   workflow_dispatch:
     inputs:
       version:
@@ -248,7 +243,9 @@ jobs:
           got="$(sha256sum /usr/lib/pqcheck/pqcheck.js | cut -d' ' -f1)"
           [ "$want" = "$got" ] || { echo "::error title=deb-carries-another-build::/usr/lib/pqcheck/pqcheck.js is $got, the release's pqcheck.js is $want"; exit 1; }
           echo "the installed program is the release's pqcheck.js ($got)"
-          command -v pqcheck-scan pqcheck-verify-install
+          for c in pqcheck pqcheck-scan pqcheck-verify-install; do
+            command -v "$c" >/dev/null 2>&1 || { echo "::error title=missing-command::'apt install ./pqcheck_${V}_all.deb' did not put $c on PATH"; exit 1; }
+          done
           # The Kali nmap binary carries file capabilities this container may not grant, which makes it
           # fail to start for a container reason and not a product one (run 47164184325). Same fix as
           # the kali-deb job; the binary is still the one apt installed.
@@ -256,7 +253,10 @@ jobs:
           pqcheck doctor | tee doctor.txt
           # The package Recommends the four external tools, and apt installs recommends by default.
           for t in nmap tshark sslyze testssl.sh; do
-            grep -q "^missing  $t" doctor.txt && { echo "::error title=recommend-not-installed::doctor reports $t missing after 'apt install ./pqcheck_${V}_all.deb', which the guide says installs it"; exit 1; }
+            if grep -q "^missing  $t" doctor.txt; then
+              echo "::error title=recommend-not-installed::doctor reports $t missing after 'apt install ./pqcheck_${V}_all.deb', which the guide says installs it"
+              exit 1
+            fi
           done
       - name: every command once, the third line of the guide
         run: |
