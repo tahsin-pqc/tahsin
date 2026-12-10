@@ -19,12 +19,12 @@ pqcheck selftest
 | Linux, Node script (`pqcheck.js`) | the release workflow builds it on a Linux runner; the run id is in the release notes, not in this tree | not run: the guides below cover Kali and Windows, and those two are the jobs that exist |
 | Kali `.deb` | `cli-build.yml` jobs `kali-deb` and `kali-clean` install it in a Kali container and import real nmap, sslyze, testssl and tshark output | `release-install.yml` job `kali`: the published `.deb`, checked against the release's own `SHA256SUMS-cli.txt`, installed with the lines below, then `pqcheck-verify-install`. **Not yet installed by a person on a real Kali machine.** |
 | Windows `.exe` | `cli-build.yml` job `executables` smoke-tests it on a Windows runner: version, doctor, import, verify, and a scan refused with exit 2 | `release-install.yml` job `windows`: the published `install.ps1` one-liner, then version, selftest, doctor, a signed report that verifies, and the same refusal. **Not run by a person on a real Windows machine. Not code-signed.** |
-| macOS (arm64) | **No macOS file in v1.29.52.** The last macOS build is the v1.29.33 one, built and smoke-tested by CI on an Apple Silicon runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Mac, not code-signed and not notarised**, and the security advisory does not affect it. The Node script route below is the same program. | no job installs on macOS: the release carries no macOS file, so there is nothing to install |
+| macOS (arm64) | **No macOS file in v1.29.52.** The last macOS build is the v1.29.33 one, built and smoke-tested by CI on an Apple Silicon runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Mac, not code-signed and not notarised**, and the security advisory does not affect it. The Node script route below is the same program. | `macos-install.yml` job `macos`: the Node route from the release page - the download and its `shasum -a 256 -c`, `node pqcheck.js selftest`, `PQCHECK_FILE=./pqcheck.js sh install.sh`, then version, doctor, the report cycle and the scope refusal. **Not run by a person on a real Mac.** |
 | Termux (Android) | installer tested with a fake prefix only. **No real device.** | no job: there is no Termux runner, and inventing one would not be a device |
 
-A step written below and not run by `release-install.yml` is a claim nobody checks. The two jobs in
-that file are the whole list of install steps this project proves on Windows and on Kali; the macOS
-and Termux sections say plainly that no job covers them.
+A step written below and not run by a job is a claim nobody checks. `release-install.yml` (`kali`,
+`windows`) and `macos-install.yml` (`macos`) are the whole list of install steps this project proves;
+the Termux section says plainly that no job covers it.
 
 The Node route works on Linux, Windows and macOS with Node 18 or newer (Node 24 or newer also tests hybrid key exchange with its own OpenSSL).
 
@@ -118,19 +118,28 @@ perform prints "not assessed"; `selftest` shows which.
 
 ## macOS
 
-v1.29.52 carries no macOS file, so there is nothing here for a job to install: no workflow downloads
-or installs pqcheck on macOS, and this section is recorded as untested rather than given a route that
-no job runs. The last macOS build is the v1.29.33 `pqcheck-macos-arm64`, built and smoke-tested on a
-GitHub Apple Silicon runner and never run on a real Mac; the security advisory does not affect it. It
-is unsigned and not notarised, so Gatekeeper will warn; compare its SHA-256 with the
-`pqcheck-macos-arm64` line in the v1.29.33 `SHA256SUMS-cli.txt` before you keep it. The Node script is
-the same program, and that route is the one tested on Linux and Windows:
+v1.29.52 carries no macOS executable, so the route below is the Node script, which is the same program.
+Job `macos` in `.github/workflows/macos-install.yml` runs these three steps on a `macos-latest`
+runner, against the release page:
 
-1. `brew install node` (free) or nodejs.org.
-2. Download `pqcheck.js` and `SHA256SUMS-cli.txt` from the release page, check it: `shasum -a 256 pqcheck.js` against the line for pqcheck.js.
-3. `node pqcheck.js selftest`. To get a `pqcheck` command, `PQCHECK_FILE=./pqcheck.js sh install.sh` (installs under ~/.local, checks nothing online) or `sh install.sh` (downloads pqcheck.js and verifies its SHA-256).
+1. Node 18 or newer: `brew install node` (free) or nodejs.org. The job checks the runner's Node is 18
+   or newer instead of running `brew install node`, because the runner image already has it; that is
+   the one line of this section no job executes, and it is a package install, not this project's code.
+2. Download `pqcheck.js` and `SHA256SUMS-cli.txt` from the release page and check the download:
+   `shasum -a 256 -c` against the `pqcheck.js` line.
+3. `node pqcheck.js selftest`, then `PQCHECK_FILE=./pqcheck.js sh install.sh` to get a `pqcheck`
+   command under `~/.local`. The job then checks the installed file is the release's `pqcheck.js` byte
+   for byte, runs `version` and `doctor`, imports a CBOM to a signed report that verifies, refuses an
+   edited one, and requires a scan of an undeclared host to exit 2.
 
-Nothing here has been run on a real Mac by us: the arm64 executable was built and smoke-tested on a runner only.
+What that does not prove: that a person ran it on a real Mac. It is a hosted Apple Silicon runner, and
+Gatekeeper behaviour on a real machine is still unknown from here.
+
+The last macOS executable is the v1.29.33 `pqcheck-macos-arm64`, built and smoke-tested on a GitHub
+Apple Silicon runner and never run on a real Mac; the security advisory does not affect it. It is
+unsigned and not notarised, so Gatekeeper will warn; compare its SHA-256 with the `pqcheck-macos-arm64`
+line in the v1.29.33 `SHA256SUMS-cli.txt` before you keep it. A release that ships a macOS file would
+put that route back in this section and in the job together.
 
 ## Termux (Android)
 
