@@ -5,7 +5,7 @@
 #   1. starts daemon/islandd.py against a fresh state directory of its own (never /var/lib/tahsin-island),
 #      disarmed, probes off, so it can inspect this host's own stack and log what it sees;
 #   2. publishes the two files the page reads next to a copy of the page: the daemon's status file as
-#      island/state.json, and its decision log as island/decisions.jsonl. They are copied, not linked:
+#      island/status.json, and its decision log as island/decisions.jsonl. They are copied, not linked:
 #      the daemon also keeps its own internal state.json in its state directory, and that is a different
 #      file with a different shape, so the published copy must live outside that directory;
 #   3. serves that copy on 127.0.0.1 and opens island.html in headless Chrome, in Arabic and in English;
@@ -110,8 +110,8 @@ done
   while kill -0 "$DPID" 2>/dev/null; do
     cp "$STATE/decisions.jsonl" "$WEB/island/decisions.jsonl.tmp" 2>/dev/null &&
       mv "$WEB/island/decisions.jsonl.tmp" "$WEB/island/decisions.jsonl"
-    cp "$STATE/status.json" "$WEB/island/state.json.tmp" 2>/dev/null &&
-      mv "$WEB/island/state.json.tmp" "$WEB/island/state.json"
+    cp "$STATE/status.json" "$WEB/island/status.json.tmp" 2>/dev/null &&
+      mv "$WEB/island/status.json.tmp" "$WEB/island/status.json"
     sleep 1
   done
 ) &
@@ -125,7 +125,7 @@ for _ in $(seq 1 90); do
   sleep 1
 done
 [ "$DRY" = "1" ] || { tail -20 "$WORK/daemon.log" >&2; fail "no cutover_dry_run in the decision log after 90 s"; }
-[ -f "$WEB/island/state.json" ] || fail "the published copy island/state.json never appeared"
+[ -f "$WEB/island/status.json" ] || fail "the published copy island/status.json never appeared"
 
 # ---- 3. serve the copy and open the page in a browser
 ( cd "$WEB" && exec python3 -m http.server "$PORT" --bind 127.0.0.1 ) >"$WORK/http.log" 2>&1 &
@@ -172,7 +172,7 @@ raw = open(sys.argv[1], encoding="utf-8", errors="replace").read()
 dom = re.sub(r"(?is)<script.*?</script>", "", raw)
 must = [
     ('the live panel', 'class="src live" id="src"'),
-    ('the source path', 'island/state.json'),
+    ('the source path', 'island/status.json'),
     ('the live label', 'حيّ، مقروء من ملف حالة الخدمة'),
     ('the chain verdict', 'سلسلة التجزئة مفحوصة في هذا المتصفح: سليمة'),
     ('the head verdict', 'ملف الحالة يشير إلى أحدث سجل'),
@@ -199,7 +199,7 @@ raw = open(sys.argv[1], encoding="utf-8", errors="replace").read()
 dom = re.sub(r"(?is)<script.*?</script>", "", raw)
 must = [
     ('the live panel', 'class="src live" id="src"'),
-    ('the source path', 'island/state.json'),
+    ('the source path', 'island/status.json'),
     ('the live label', "Live, read from the daemon's state file"),
     ('the chain verdict', 'Hash chain verified in this browser: intact'),
     ('the head verdict', 'The state file points at the newest log entry'),
@@ -220,7 +220,7 @@ print("en: all %d strings present, %d failure strings absent" % (len(must), len(
 PY
 
 # ---- 5. the copy the page read is the daemon's own write, it is dry-run, and nothing was cut
-cp "$WEB/island/state.json" "$WORK/page-read-state.json"
+cp "$WEB/island/status.json" "$WORK/page-read-state.json"
 cp "$WEB/island/decisions.jsonl" "$WORK/page-read-decisions.jsonl"
 cp "$STATE/status.json" "$WORK/daemon-status.json"
 cp "$STATE/decisions.jsonl" "$WORK/daemon-decisions.jsonl"
@@ -314,7 +314,7 @@ rec = {
     },
     "page": {
         "url": "http://127.0.0.1:%s/island.html" % port,
-        "state_file_read": "island/state.json (a copy of the daemon's status.json, published next to the page)",
+        "state_file_read": "island/status.json (a copy of the daemon's own status.json, published next to the page)",
         "log_file_read": "island/decisions.jsonl (a copy of the daemon's decision log)",
         "assertions": "dom-ar.html and dom-en.html were checked for the live panel, the chain verdict, the mode, and the kept recorded-run label; the timestamp in the live panel matches this status write within one poll",
         "status_ts_shown_by_the_page": served.get("ts"),
