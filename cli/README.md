@@ -38,7 +38,7 @@ Per-system steps, what has and has not been run on a real machine, and the `pqch
 
 Kali / Debian (package built in CI in a Kali container):
 ```
-sudo apt install ./pqcheck_1.29.41_all.deb     # the package the published release carries; needs nodejs >= 18; recommends nmap tshark sslyze testssl.sh
+sudo apt install ./pqcheck_1.29.42_all.deb     # the package the published release carries; needs nodejs >= 18; recommends nmap tshark sslyze testssl.sh
 pqcheck-verify-install                        # runs every command once; every command is also pqcheck-NAME
 ```
 That package is the published release's. This tree builds its own with `sh packaging/build-deb.sh` as `dist/pqcheck_1.29.42_all.deb`, and its `pqcheck version` reports 1.29.42; that one has no release page yet.

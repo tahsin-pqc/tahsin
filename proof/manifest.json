@@ -1,10 +1,10 @@
 {
   "schema": "tahsin-proof-1",
-  "release": "v1.29.41",
-  "commit": "34a893ac3b997d8333d575f0c732c12af5e1f2e1",
-  "built_at": "2026-12-10T03:18:49.439Z",
+  "release": "v1.29.42",
+  "commit": "9b0fb0a6978c7073f9d085d84decab107a43b650",
+  "built_at": "2026-12-10T03:31:32.595Z",
   "algorithm": "ML-DSA-65",
-  "count": 243,
+  "count": 244,
   "files": [
     {
       "path": "404.html",
@@ -13,18 +13,18 @@
     },
     {
       "path": "RELEASE-MANIFEST.json",
-      "sha256": "0fa17e2d55e82fbd010a50b3da5fc66f9467990c7e0aa5df864d0a020c19e899",
-      "bytes": 39605
+      "sha256": "8cebc8f352f959a50f76a9e93752a549a57e3fac8934dcb3954e233c070c2030",
+      "bytes": 39760
     },
     {
       "path": "SHA256SUMS-cli.txt",
-      "sha256": "5cd8540fd6ae1cac3db700f9537a5ceec9c66cb1d6fcd03d2b442020bae0b0e1",
+      "sha256": "64512cd3caf62e1b07e98055940586b6c7854bd745cb261beea6498d9a855628",
       "bytes": 492
     },
     {
       "path": "SHA256SUMS.txt",
-      "sha256": "bfaf77622301c863df72fb6ccff20e3127df5757196a921abb99ab528467d478",
-      "bytes": 20694
+      "sha256": "9fc65cceacfef3b5b7d7b899a6944f37f12410d5d24e30353d3c220a584b14b0",
+      "bytes": 20779
     },
     {
       "path": "about.html",
@@ -103,7 +103,7 @@
     },
     {
       "path": "deep.html",
-      "sha256": "5276cd6152a2daa355bc7cef0014eeebe377ae15fd09011f3d1ac6fcc52d754b",
+      "sha256": "a519890747269ba7bd9d23fff4d96e9f68f2cb8bfd55f631b4b507eaea37a5b7",
       "bytes": 63957
     },
     {
@@ -113,7 +113,7 @@
     },
     {
       "path": "developers.html",
-      "sha256": "753d49dfe749bdd300cde5a157b88aed661932af5a6ef8f6749eca6f70974037",
+      "sha256": "1487c56f12a09748c22c33f515d43ae9dc8ba223eb8f882abaa41eee3ba877e9",
       "bytes": 43191
     },
     {
@@ -223,13 +223,13 @@
     },
     {
       "path": "i18n/ar.json",
-      "sha256": "c107afc39b3e6dde4b3774633ff3a4d9468be35996f5c53ae37587854e20b0e3",
-      "bytes": 356066
+      "sha256": "b8ed8518549692742fdac008da0e2d65f28b7cb0d5f1b3e979d92e3ab28a8e85",
+      "bytes": 356004
     },
     {
       "path": "i18n/en.json",
-      "sha256": "9c1b326fc747f8abe7d3ec2624e1ac163144d63338d8209f295320b016a3b7aa",
-      "bytes": 277657
+      "sha256": "c7c3caf4aa8819af482b194377ef82142fdf2532aaf8a1b65615a4f16511d182",
+      "bytes": 277599
     },
     {
       "path": "i18n/languages.json",
@@ -238,7 +238,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "342a4cebb260fb9d715961986f9aa345251f83c412572f805f647485340fa3d5",
+      "sha256": "daf13d41762a09cf73736002c20c16e141760fdd647aebe8e2fa933b2994ba09",
       "bytes": 515602
     },
     {
@@ -288,7 +288,7 @@
     },
     {
       "path": "pqcheck.html",
-      "sha256": "90e8b43a10f6f98df6ba0fea53659b8980143e87d81d4b514041097cc759d785",
+      "sha256": "cd45c5f539a0d57df39735d5d59f86a297e82e693e4e45f41ca574eb74b93204",
       "bytes": 45272
     },
     {
@@ -1062,6 +1062,11 @@
       "bytes": 352347
     },
     {
+      "path": "tahsin-1.29.42.mjs",
+      "sha256": "32418bcfb6d3d694967a1572330d4efe01f4ba86aa40f516d227b0154b73391e",
+      "bytes": 352347
+    },
+    {
       "path": "tahsin-1.29.5.mjs",
       "sha256": "d21e375b19369a51fe44a9a8e5e86fbe8149b371001a4ed6cc2b1d09582f8b23",
       "bytes": 343050
@@ -1088,7 +1093,7 @@
     },
     {
       "path": "tahsin.mjs",
-      "sha256": "1638bc4f46acd21e89de8169675913a53628b72dcdabfc6d3e304ae299757e2b",
+      "sha256": "32418bcfb6d3d694967a1572330d4efe01f4ba86aa40f516d227b0154b73391e",
       "bytes": 352347
     },
     {
@@ -1222,5 +1227,5 @@
       "bytes": 113463
     }
   ],
-  "root": "878be0318d15bc6b51471118ae8ae76bcf0062fd33235460de932e2cef220948"
+  "root": "63106577301183f93065a93058744aa47f3492d853487ff6d35515f417b8288d"
 }
