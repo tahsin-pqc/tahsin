@@ -5,16 +5,28 @@ const _pkg = require('../package.json');
 const _man = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'proof/manifest.json'), 'utf8'));
 const UNSIGNED = _man.release === 'v' + _pkg.version ? false : 'BLOCKED on a signing action, not skipped by choice: the tree is not signed for this release yet (manifest says ' + _man.release + ', package is ' + _pkg.version + ')';
 // Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
-// verify-bundle.json is the one file the verify page tells a reader to download, and the page calls it
-// complete only when it holds every published file at its path with the published hash. Nothing else
-// keeps it fresh: scripts/make-bundle.mjs is a release step (npm run bundle), and the bundle cannot be
-// listed in SHA256SUMS.txt because it carries that file. So this test is the guard, and it fails on a
-// bundle that was not rebuilt after the last release.
+// verify-bundle.json is the snapshot a reader can download beside a release, and the verify page calls
+// it complete only when it holds every published file at its path with the published hash. It is not
+// in the tree: 70 MB on one line, unsigned (it carries the sums, so it cannot be listed in them), and
+// nothing loads it at runtime, so it ships as a release asset. scripts/make-bundle.mjs builds it into
+// dist/ or wherever --out points.
+//
+// This test builds it and checks it, so the guard still exists without a committed artifact: the
+// bundle the next release attaches is the one the tree produces now.
 const test = require('node:test'), assert = require('node:assert');
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), os = require('os'), cp = require('child_process');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const bundle = () => JSON.parse(read('verify-bundle.json'));
+let built = null;
+function bundle() {
+  if (built) return built;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tahsin-bundle-'));
+  const r = cp.spawnSync(process.execPath, [path.join(root, 'scripts/make-bundle.mjs'), '--out', dir], { encoding: 'utf8' });
+  assert.equal(r.status, 0, 'make-bundle failed: ' + (r.stderr || r.stdout));
+  built = JSON.parse(fs.readFileSync(path.join(dir, 'verify-bundle.json'), 'utf8'));
+  fs.rmSync(dir, { recursive: true, force: true });
+  return built;
+}
 
 test('the bundle carries exactly the files the signed manifest lists', { skip: UNSIGNED }, () => {
   const b = bundle();
@@ -22,7 +34,7 @@ test('the bundle carries exactly the files the signed manifest lists', { skip: U
   const manifest = JSON.parse(read('proof/manifest.json')).files.map(f => f.path).sort();
   const inBundle = b.files.map(f => f.path).sort();
   assert.deepStrictEqual(inBundle, manifest,
-    'verify-bundle.json does not hold the manifest\'s file list: run node scripts/make-bundle.mjs');
+    'the bundle make-bundle produces does not hold the manifest\'s file list');
 });
 
 test('the manifest list is the published sums plus SHA256SUMS.txt itself', { skip: UNSIGNED }, () => {
@@ -56,7 +68,7 @@ test('make-bundle.mjs refuses to build from a stale SHA256SUMS.txt', () => {
 // that cannot be fixed without a new release. v1.29.34 shipped that way.
 test('the bundle\'s embedded copy of RELEASE-MANIFEST.json is the file on disk', () => {
   const entry = bundle().files.find(f => f.path === 'RELEASE-MANIFEST.json');
-  assert.ok(entry, 'verify-bundle.json does not carry RELEASE-MANIFEST.json at all');
+  assert.ok(entry, 'the bundle does not carry RELEASE-MANIFEST.json at all');
   const disk = fs.readFileSync(path.join(root, 'RELEASE-MANIFEST.json'));
   assert.equal(entry.sha256, crypto.createHash('sha256').update(disk).digest('hex'),
     'verify-bundle.json embeds a RELEASE-MANIFEST.json that is not the file on disk: rebuild it with node scripts/make-bundle.mjs after the manifest is final');

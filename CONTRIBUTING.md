@@ -16,6 +16,30 @@ Open an issue first and say what you want to change, especially for anything lar
 - **Code and documentation.** Fixes, new parsers, translations, clearer wording.
 - **Security reports.** Follow [SECURITY.md](SECURITY.md) and report privately. Do not open a public issue for a vulnerability.
 
+## What is not committed
+
+The repository is served directly as the site, so a file committed here is a file the site publishes and the
+signed manifest hashes. That makes every committed build output expensive twice: it costs every clone, and it
+can only be removed with a release decision.
+
+The rule for anything generated:
+
+- **Engine copies.** `tahsin.mjs` is the current engine and `tahsin-<version>.mjs` is the copy pinned for a
+  release. Keep the current one and the last released one; a new release adds one copy, not a new convention.
+- **Never commit** what a script in this repository can rebuild from tracked source: `dist/`, `out/`,
+  `.zig-cache/`, `__pycache__/`, `.venv/`, `.deb` packages, CPU profiles. They are in `.gitignore`.
+- **`classify.wasm`** is the one exception: it is committed and published, and `npm run test:wasm` rebuilds it.
+  If it is ever wired into a page it stops being a lab artifact and its build has to run in the release.
+- **`verify-bundle.json`** is a snapshot of the published set that a reader can download beside a release. It is
+  built by `node scripts/make-bundle.mjs` into `dist/` and attached to the release; it is not in the tree. At
+  70 MB on one line it was 70 of the 144 MB a clone paid for, and it is not signed, so nothing is lost by
+  keeping it out of the repository.
+
+One cleanup still follows from this rule and is not done, because it changes what the site publishes:
+43 engine copies (`tahsin-1.29.0.mjs` to `tahsin-1.29.42.mjs`, 15.0 MB together) are in the tree against the
+"current and last released" rule. They are signed files, and an older anchor resolves against them, so pruning
+them is a statement about how long the project stands behind old releases rather than a tidy-up.
+
 ## Requirements for a pull request
 
 1. Run the tests and the build:

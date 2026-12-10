@@ -226,8 +226,9 @@ function scanTree(root, opts = {}) {
     try { buf = fs.readFileSync(f); } catch (e) { continue; }
     // verify-bundle.json is the published files themselves, base64 encoded: the honest scan decodes each
     // entry and reads it as the file it is. Read as text, the container reports the encoded words of every
-    // page that talks about keys and says nothing about what the bundle actually ships.
-    if (rel === 'verify-bundle.json') {
+    // page that talks about keys and says nothing about what the bundle actually ships. The bundle is a
+    // build output now (dist/), so match it by name wherever the build writes it, not only at the root.
+    if (path.basename(rel) === 'verify-bundle.json') {
       let entries = [];
       try { entries = JSON.parse(buf.toString('utf8')).files || []; } catch (e) { entries = []; }
       for (const entry of entries) {

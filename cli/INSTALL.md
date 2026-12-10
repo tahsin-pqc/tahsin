@@ -28,7 +28,7 @@ The Node route works on Linux, Windows and macOS with Node 18 or newer (Node 24 
 
 ```
 sudo apt update
-sudo apt install ./pqcheck_1.29.41_all.deb      # the package the published release carries; apt also installs what it needs
+sudo apt install ./pqcheck_1.29.42_all.deb      # the package the published release carries; apt also installs what it needs
 pqcheck-verify-install                           # runs every command once, prints ok / FAIL / SKIP
 ```
 
@@ -42,7 +42,7 @@ What apt does with the package (`Depends` and `Recommends` in its control file):
 
 Nothing from those tools is bundled. Kali installs testssl.sh as the command `testssl`; pqcheck looks for both names.
 
-**One `.deb` name.** `pqcheck_1.29.41_all.deb` is the package the published release carries: download it from the Releases page. `sh packaging/build-deb.sh` builds the same package from this tree into `dist/pqcheck_1.29.41_all.deb`, and the installed `pqcheck version` reports 1.29.41.
+**One `.deb` name.** `pqcheck_1.29.42_all.deb` is the package the published release carries: download it from the Releases page. `sh packaging/build-deb.sh` builds the same package from this tree into `dist/pqcheck_1.29.42_all.deb`, and the installed `pqcheck version` reports 1.29.42.
 
 Commands after install: `pqcheck COMMAND`, and each command also as its own program: pqcheck-scan, pqcheck-host, pqcheck-web, pqcheck-look, pqcheck-osint, pqcheck-import, pqcheck-export, pqcheck-verify, pqcheck-scope, pqcheck-selftest, pqcheck-doctor, pqcheck-keygen, pqcheck-dash, pqcheck-chain, pqcheck-diff, pqcheck-config, pqcheck-report, pqcheck-repo, pqcheck-update-check. `pqcheck-scan HOST` is the same as `pqcheck scan HOST`. `pqcheck-verify-install --online` also runs the three commands that use the internet (look, osint, update-check). Tab completion for bash and zsh and `man pqcheck` come with the package. Remove: `sudo apt remove pqcheck`.
 

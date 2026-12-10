@@ -34,7 +34,14 @@ const files = paths.map(p => {
 });
 const out = { schema: 'tahsin-bundle-1', note: 'Every published file. Each entry is checked against the signed manifest, not trusted from this file.', files };
 const bundleText = JSON.stringify(out) + '\n';
-const target = path.join(root, 'verify-bundle.json');
+// The bundle is written outside the published tree. It is 70 MB on one line, it is not signed (it
+// carries the sums, so it cannot carry its own hash in them), and nothing loads it at runtime: the
+// verify page only tells a reader it exists. In the tree it was 70 of the 144 MB a clone paid for and
+// it turned every patch that touched the published set into a 140 MB patch. It ships as a release
+// asset instead, attached by the signing run, which is the same bytes a reader downloads and checks
+// against the signed manifest.
+const outDir = (() => { const i = process.argv.indexOf('--out'); return i > -1 ? path.resolve(process.argv[i + 1]) : path.join(root, 'dist'); })();
+const target = path.join(outDir, 'verify-bundle.json');
 // --check answers one question without writing: is the bundle in the tree the bundle these files
 // produce? The bundle embeds a copy of every published file, so the copy of RELEASE-MANIFEST.json and
 // of the proof it carries is only correct when it is built after the last writer of those files. A tag
@@ -65,8 +72,9 @@ if (process.argv.includes('--check')) {
     '. Run node scripts/make-bundle.mjs after the last writer of the published files.');
   process.exit(1);
 }
+fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(target, bundleText);
 // Its own hash is not published anywhere: a file that contains SHA256SUMS.txt cannot be covered by a
 // hash that is itself in that list. A reviewer checks a served file against the manifest entry for
 // that file, which the signature does cover, instead of trusting the bundle's own identity.
-console.log('bundle:', files.length, 'files,', (fs.statSync(path.join(root, 'verify-bundle.json')).size / 1024 / 1024).toFixed(2), 'MB');
+console.log('bundle:', files.length, 'files,', (fs.statSync(target).size / 1024 / 1024).toFixed(2), 'MB', 'at', target);
