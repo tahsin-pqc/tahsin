@@ -42,6 +42,21 @@ test('the pages that count the font files agree with fonts.css', () => {
   assert.ok(vp.includes('وملفات الخطوط العشرة وأيقونات الموقع'), 'verify-page.js font count (Arabic)');
 });
 
+test('the verify page counts what the site serves, and its categories cover the outside set', () => {
+  // The card's numbers are the lengths of the lists it prints, computed when the page is built, so a
+  // release that adds a file cannot leave a stale count behind. This holds the printed numbers to those
+  // lists, and the lists to the outside set that the manifest and the publish scope define between them.
+  const { outsideSets } = require('../verify-page.js');
+  const { served, signed, outside, structural, proofMaterial, source, root } = outsideSets;
+  assert.equal(signed.size, manifest.files.length, 'the signed count is not the manifest size');
+  assert.equal(served.length - signed.size, outside.length, 'served minus signed is not the outside count');
+  assert.equal(structural.length + proofMaterial.length + source.length + root.length, outside.length,
+    'the four categories do not add up to the outside count');
+  const page = pageText('verify.html');
+  assert.ok(page.includes('The site serves ' + served.length + ' files'), 'the page does not print the derived served count');
+  assert.ok(page.includes('and the ' + outside.length + ' below are the rest'), 'the page does not print the derived outside count');
+});
+
 test('every file the verify page names as published exists', () => {
   const src = read('verify-page.js');
   const named = [...new Set([...src.matchAll(/dir="ltr">([A-Za-z0-9_./-]+\.(?:html|json|mjs|css|svg|png|txt|wasm))</g)].map(m => m[1]))];

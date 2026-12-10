@@ -83,6 +83,11 @@ exclude:
   - check-repro.js
   - verify-offline.js
   - verify-page.js
+  # A copy of verify-page.js kept beside it for readers. GitHub Pages does not serve it: the path answers
+  # 404 from the live site (checked on 10 December 2026 against the tree that was deployed), so the list
+  # says so, and the verify page's count of what the site serves leaves it out. Listing it here is the
+  # difference between what Pages does and what this repository said it would do.
+  - verify-page.js.txt
   - integrity.js
   - gulf-page.js
   - dev-page.js

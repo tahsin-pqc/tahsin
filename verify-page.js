@@ -63,6 +63,71 @@ const signedNow = (() => {
     return fs.existsSync('proof/signature.b64') && msg.includes(M.root);
   } catch { return false; }
 })();
+// What the site serves, and what sits outside the signed set, both computed from the tree when this page
+// is built. The served set is every path this repository publishes: _config.yml says which paths GitHub
+// Pages drops, and the two Jekyll rules below (dot-paths and underscore-paths are skipped unless the
+// include list names them) are the rest of what Pages does. The signed set is the manifest beside this
+// page. Every number on the card is the length of the list it introduces, so a release that adds a file
+// cannot leave a stale count behind, and a served file that fits no category fails this build instead of
+// going unlisted.
+function yamlList(name) {
+  const out = [];
+  let on = false;
+  for (const line of fs.readFileSync('_config.yml', 'utf8').split('\n')) {
+    if (new RegExp('^' + name + ':\\s*$').test(line)) { on = true; continue; }
+    if (on && /^\S/.test(line)) break;
+    if (on) { const m = /^\s*-\s*"?([^"\s]+)"?\s*$/.exec(line); if (m) out.push(m[1].replace(/\/$/, '')); }
+  }
+  return out;
+}
+const EXCLUDED = yamlList('exclude'), INCLUDED = yamlList('include');
+function servedPaths() {
+  // Two published files are generated at release time, so a copy of this tree can be missing them: the
+  // reproducibility check leaves both out because of their size. The site serves them either way, so they
+  // are named here and the count does not move with whether this particular copy holds them.
+  const all = ['verify-bundle.json', 'classify.wasm'];
+  (function walk(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === '.git' || e.name === 'node_modules') continue;
+      const p = dir + '/' + e.name;
+      if (e.isDirectory()) walk(p); else all.push(p);
+    }
+  })('.');
+  const listed = (list, p) => list.some(x => p === x || p.startsWith(x + '/'));
+  const named = (list, p) => listed(list, p) || list.includes(p.split('/').pop());
+  return [...new Set(all.map(p => p.replace(/^\.\//, '')))].filter(p => {
+    if (p === '_config.yml') return false;              // Jekyll never publishes its own configuration
+    if (listed(EXCLUDED, p)) return false;
+    const segs = p.split('/');
+    if (segs.some(s => s.startsWith('.') || s.startsWith('_')) && !named(INCLUDED, p)) return false;
+    return true;
+  }).sort();
+}
+// The categories below are the whole of the outside set. A path that fits none of them throws, so a new
+// file cannot join the served set without someone saying which category it belongs to and why.
+const STRUCTURAL = ['verify.html', 'proof/manifest.json', 'proof/signature.json', 'proof/public-key.json', 'proof/log.jsonl', 'verify-bundle.json', 'tahsin.cdx.json'];
+const PROOF_EXTRA = ['proof/message.txt', 'proof/public-key.pem', 'proof/signature.b64'];
+const SOURCE_DIRS = ['daemon', 'docs', 'src', 'verify-offline', 'data', 'examples', 'shahed', 'scanner', 'attestation/demo', 'brand'];
+const SOURCE_FILES = ['.well-known/security.txt', 'fonts/README.txt'];
+const ROOT_FILES = ['README.md', 'LICENSE', 'AUTHORS', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'SECURITY.md', 'SECURITY-ADVISORY-2026-01-local-tls-key.md', 'VENDORED.md', 'classify.wasm', 'sample-cbom.json', 'sample-scan.txt'];
+const OUTSIDE = (() => {
+  const served = servedPaths();
+  const signed = new Set(M.files.map(f => (typeof f === 'string' ? f : f.path)));
+  const outside = served.filter(p => !signed.has(p));
+  const pick = pred => outside.filter(pred);
+  const structural = pick(p => STRUCTURAL.includes(p));
+  const proofMaterial = pick(p => p.startsWith('proof/examples/') || PROOF_EXTRA.includes(p));
+  const source = pick(p => SOURCE_DIRS.some(d => p.startsWith(d + '/')) || SOURCE_FILES.includes(p));
+  const root = pick(p => ROOT_FILES.includes(p));
+  const claimed = new Set([].concat(structural, proofMaterial, source, root));
+  const unclaimed = outside.filter(p => !claimed.has(p));
+  if (unclaimed.length) throw new Error('verify page: no category for ' + unclaimed.join(', '));
+  return { served, signed, outside, structural, proofMaterial, source, root };
+})();
+const joinAr = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join('، و') + '، و' + a[a.length - 1]);
+const joinEn = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+const srcCount = d => OUTSIDE.source.filter(p => p.startsWith(d + '/')).length;
+const exampleCount = OUTSIDE.proofMaterial.filter(p => p.startsWith('proof/examples/')).length;
 const bundle = fs.readFileSync('vendor/noble/tahsin-dsa.bundle.js', 'utf8');
 
 const body = [
@@ -105,12 +170,12 @@ const body = [
   `<section class="card" id="outside"><h2>${B('ما هو خارج المجموعة الموقّعة', 'What is outside the signed set')}</h2>
 ${P('المجموعة الموقّعة هي الصفحات المنشورة والشيفرات والأنماط التي تحمّلها، وملفات الخطوط العشرة وأيقونات الموقع، والوحدة التي تعمل عليها الأداة، وكل ملف تحت vendor/، وهي ما تعدّه هذه الصفحة. والموقع يخدم غيرها، وهذه هي، ولماذا هي خارجه:', 'The signed set is the published pages, the scripts and stylesheets they load, the ten font files and the site icons, the module the tool runs, and every file under vendor/, the ones this page counts. The site serves other files too; these are they, and why they are outside it:')}
 <p class="muted">${B('عدد الملفات في مجموعة الإصدار', 'files in the release set')}: <b dir="ltr">${M.files.length}</b></p>
-${P('<b>العدد.</b> يخدم الموقع 326 ملفًا: 239 منها في المجموعة الموقّعة، و87 هي الباقي، وهي ما في القائمة أدناه. أُخذ العدد في 10 ديسمبر 2026 بطلب كل مسار في المستودع (709) من الموقع المنشور: 326 ردّت بالرمز 200 والباقي 404، فما لم يردّ لم يُعدّ مخدومًا.', '<b>The count.</b> The site serves 326 files: 239 of them are in the signed set and the 87 below are the rest. The count was taken on 10 December 2026 by requesting every path in the repository (709) from the published site: 326 answered 200 and the rest answered 404, so a path that did not answer was not counted as served.')}
+${P(`<b>العدد.</b> يخدم الموقع ${OUTSIDE.served.length} ملفًا: ${OUTSIDE.signed.size} منها في المجموعة الموقّعة، و${OUTSIDE.outside.length} هي الباقي، وهي ما في القائمة أدناه. تُحسب الأعداد عند بناء هذه الصفحة، من القائمة الموقّعة التي بجانبها ومن المسارات التي ينشرها هذا المستودع، فلا تُكتب هنا بيد، ولا تتخلّف عن الشجرة.`, `<b>The count.</b> The site serves ${OUTSIDE.served.length} files: ${OUTSIDE.signed.size} of them are in the signed set and the ${OUTSIDE.outside.length} below are the rest. The numbers are computed when this page is built, from the signed manifest beside it and the paths this repository publishes, so they move with the tree instead of being typed here.`)}
 <ul>
-<li>${B('<b>خارج المجموعة بالبنية لا بالإغفال، 7:</b> <code dir="ltr">verify.html</code>، فالصفحة لا تحسب بصمة نفسها؛ و<code dir="ltr">proof/manifest.json</code> و<code dir="ltr">proof/signature.json</code> و<code dir="ltr">proof/public-key.json</code> و<code dir="ltr">proof/log.jsonl</code>، فالقائمة لا تحمل بصمة نفسها، والتوقيع والسجل هما ما تتحقق منه الصفحة؛ و<code dir="ltr">verify-bundle.json</code>، وهي صورة عند الإصدار لا قراءة حية لما يُخدم الآن؛ و<code dir="ltr">tahsin.cdx.json</code>، وهي قائمة مكوّنات البرمجيات التي ينشرها الإصدار.', '<b>Outside the signed set by structure, not by omission, 7:</b> <code dir="ltr">verify.html</code>, because a page cannot hash its own bytes; <code dir="ltr">proof/manifest.json</code>, <code dir="ltr">proof/signature.json</code>, <code dir="ltr">proof/public-key.json</code> and <code dir="ltr">proof/log.jsonl</code>, because the list cannot carry its own hash and the signature and the log are what the page checks against; <code dir="ltr">verify-bundle.json</code>, the snapshot taken at release rather than a live read of what is served now; and <code dir="ltr">tahsin.cdx.json</code>, the software bill of materials the release publishes.')}</li>
-<li>${B('<b>أمثلة الإثبات، 8:</b> الملفات تحت <code dir="ltr">proof/examples/</code> التي تُظهر شكل الالتزام والإفصاح وتوقيعهما، ليقرأ القارئ الشكل، لا ليُصدّق ملفًا بعينه.', '<b>The proof examples, 8:</b> the files under <code dir="ltr">proof/examples/</code> that show the shape of a commitment and a disclosure and their signature, there to show the form, not to vouch for any one file.')}</li>
-<li>${B('<b>المصدر والتوثيق والبيانات، 61:</b> <code dir="ltr">daemon/</code> (15) و<code dir="ltr">docs/</code> (11) و<code dir="ltr">src/</code> (9) و<code dir="ltr">verify-offline/</code> (5) و<code dir="ltr">data/</code> (5) و<code dir="ltr">examples/</code> (4) و<code dir="ltr">shahed/</code> (4) و<code dir="ltr">scanner/</code> (2) و<code dir="ltr">attestation/demo/</code> (2) و<code dir="ltr">brand/</code> (2) و<code dir="ltr">.well-known/security.txt</code> و<code dir="ltr">fonts/README.txt</code>. تُخدم لأن الموقع يُنشر من جذر المستودع؛ أما <code dir="ltr">style.css</code> و<code dir="ltr">ui.css</code> و<code dir="ltr">cli.js</code> و<code dir="ltr">scripts/</code> و<code dir="ltr">tests/</code> فمستبعدة في <code dir="ltr">_config.yml</code> ولا تُخدم أصلًا.', '<b>Source, documentation and data, 61:</b> <code dir="ltr">daemon/</code> (15), <code dir="ltr">docs/</code> (11), <code dir="ltr">src/</code> (9), <code dir="ltr">verify-offline/</code> (5), <code dir="ltr">data/</code> (5), <code dir="ltr">examples/</code> (4), <code dir="ltr">shahed/</code> (4), <code dir="ltr">scanner/</code> (2), <code dir="ltr">attestation/demo/</code> (2), <code dir="ltr">brand/</code> (2), <code dir="ltr">.well-known/security.txt</code> and <code dir="ltr">fonts/README.txt</code>. They are served because the site is published from the repository root; <code dir="ltr">style.css</code>, <code dir="ltr">ui.css</code>, <code dir="ltr">cli.js</code>, <code dir="ltr">scripts/</code> and <code dir="ltr">tests/</code> are excluded in <code dir="ltr">_config.yml</code> and are not served at all.')}</li>
-<li>${B('<b>ملفات في جذر المستودع، 11:</b> <code dir="ltr">README.md</code> و<code dir="ltr">LICENSE</code> و<code dir="ltr">AUTHORS</code> و<code dir="ltr">CODE_OF_CONDUCT.md</code> و<code dir="ltr">CONTRIBUTING.md</code> و<code dir="ltr">SECURITY.md</code> و<code dir="ltr">SECURITY-ADVISORY-2026-01-local-tls-key.md</code> و<code dir="ltr">VENDORED.md</code> و<code dir="ltr">classify.wasm</code> و<code dir="ltr">sample-cbom.json</code> و<code dir="ltr">sample-scan.txt</code>. والنموذجان الآخران مثالان، لا ملفان يستعملهما الموقع.', '<b>Files at the repository root, 11:</b> <code dir="ltr">README.md</code>, <code dir="ltr">LICENSE</code>, <code dir="ltr">AUTHORS</code>, <code dir="ltr">CODE_OF_CONDUCT.md</code>, <code dir="ltr">CONTRIBUTING.md</code>, <code dir="ltr">SECURITY.md</code>, <code dir="ltr">SECURITY-ADVISORY-2026-01-local-tls-key.md</code>, <code dir="ltr">VENDORED.md</code>, <code dir="ltr">classify.wasm</code>, <code dir="ltr">sample-cbom.json</code> and <code dir="ltr">sample-scan.txt</code>. The last two are samples, not files the site uses.')}</li>
+<li>${B(`<b>خارج المجموعة بالبنية لا بالإغفال، ${OUTSIDE.structural.length}:</b> <code dir="ltr">verify.html</code>، فالصفحة لا تحسب بصمة نفسها؛ و<code dir="ltr">proof/manifest.json</code> و<code dir="ltr">proof/signature.json</code> و<code dir="ltr">proof/public-key.json</code> و<code dir="ltr">proof/log.jsonl</code>، فالقائمة لا تحمل بصمة نفسها، والتوقيع والسجل هما ما تتحقق منه الصفحة؛ و<code dir="ltr">verify-bundle.json</code>، وهي صورة عند الإصدار لا قراءة حية لما يُخدم الآن؛ و<code dir="ltr">tahsin.cdx.json</code>، وهي قائمة مكوّنات البرمجيات التي ينشرها الإصدار.`, `<b>Outside the signed set by structure, not by omission, ${OUTSIDE.structural.length}:</b> <code dir="ltr">verify.html</code>, because a page cannot hash its own bytes; <code dir="ltr">proof/manifest.json</code>, <code dir="ltr">proof/signature.json</code>, <code dir="ltr">proof/public-key.json</code> and <code dir="ltr">proof/log.jsonl</code>, because the list cannot carry its own hash and the signature and the log are what the page checks against; <code dir="ltr">verify-bundle.json</code>, the snapshot taken at release rather than a live read of what is served now; and <code dir="ltr">tahsin.cdx.json</code>, the software bill of materials the release publishes.`)}</li>
+<li>${B(`<b>مواد الإثبات، ${OUTSIDE.proofMaterial.length}:</b> <code dir="ltr">proof/examples/</code> (${exampleCount}) تُظهر شكل الالتزام والإفصاح وتوقيعهما، ليقرأ القارئ الشكل، لا ليُصدّق ملفًا بعينه؛ و<code dir="ltr">proof/message.txt</code> و<code dir="ltr">proof/public-key.pem</code> و<code dir="ltr">proof/signature.b64</code>، وهي البايتات التي وُقّعت، والمفتاح، والتوقيع، بالصيغ التي تقرأها أداة قياسية، بينما تتحقق هذه الصفحة من صورتها JSON.`, `<b>The proof material, ${OUTSIDE.proofMaterial.length}:</b> the ${exampleCount} files under <code dir="ltr">proof/examples/</code>, which show the shape of a commitment and a disclosure and their signature, there to show the form, not to vouch for any one file; and <code dir="ltr">proof/message.txt</code>, <code dir="ltr">proof/public-key.pem</code> and <code dir="ltr">proof/signature.b64</code>, the bytes that were signed, the key, and the signature in the formats a standard tool reads, while this page checks their JSON forms.`)}</li>
+<li>${B(`<b>المصدر والتوثيق والبيانات، ${OUTSIDE.source.length}:</b> ${joinAr([].concat(SOURCE_DIRS.map(d => `<code dir="ltr">${d}/</code> (${srcCount(d)})`), SOURCE_FILES.map(f => `<code dir="ltr">${f}</code>`)))}. تُخدم لأن الموقع يُنشر من جذر المستودع؛ أما <code dir="ltr">style.css</code> و<code dir="ltr">ui.css</code> و<code dir="ltr">cli.js</code> و<code dir="ltr">scripts/</code> و<code dir="ltr">tests/</code> فمستبعدة في <code dir="ltr">_config.yml</code> ولا تُخدم أصلًا.`, `<b>Source, documentation and data, ${OUTSIDE.source.length}:</b> ${joinEn([].concat(SOURCE_DIRS.map(d => `<code dir="ltr">${d}/</code> (${srcCount(d)})`), SOURCE_FILES.map(f => `<code dir="ltr">${f}</code>`)))}. They are served because the site is published from the repository root; <code dir="ltr">style.css</code>, <code dir="ltr">ui.css</code>, <code dir="ltr">cli.js</code>, <code dir="ltr">scripts/</code> and <code dir="ltr">tests/</code> are excluded in <code dir="ltr">_config.yml</code> and are not served at all.`)}</li>
+<li>${B(`<b>ملفات في جذر المستودع، ${OUTSIDE.root.length}:</b> <code dir="ltr">README.md</code> و<code dir="ltr">LICENSE</code> و<code dir="ltr">AUTHORS</code> و<code dir="ltr">CODE_OF_CONDUCT.md</code> و<code dir="ltr">CONTRIBUTING.md</code> و<code dir="ltr">SECURITY.md</code> و<code dir="ltr">SECURITY-ADVISORY-2026-01-local-tls-key.md</code> و<code dir="ltr">VENDORED.md</code> و<code dir="ltr">classify.wasm</code> و<code dir="ltr">sample-cbom.json</code> و<code dir="ltr">sample-scan.txt</code>. والنموذجان الآخران مثالان، لا ملفان يستعملهما الموقع.`, `<b>Files at the repository root, ${OUTSIDE.root.length}:</b> <code dir="ltr">README.md</code>, <code dir="ltr">LICENSE</code>, <code dir="ltr">AUTHORS</code>, <code dir="ltr">CODE_OF_CONDUCT.md</code>, <code dir="ltr">CONTRIBUTING.md</code>, <code dir="ltr">SECURITY.md</code>, <code dir="ltr">SECURITY-ADVISORY-2026-01-local-tls-key.md</code>, <code dir="ltr">VENDORED.md</code>, <code dir="ltr">classify.wasm</code>, <code dir="ltr">sample-cbom.json</code> and <code dir="ltr">sample-scan.txt</code>. The last two are samples, not files the site uses.`)}</li>
 </ul>
 ${P('وما كان من هذه خارج المجموعة، فالصفحة لا تصادق عليه: إن أعطيتها أحدها قالت إنه ليس من ملفات هذه النسخة وأعطتك بصمته، لا أن الملف سليم.', 'For any of these the page vouches for nothing: hand it one and it says the file is not one of this release\'s files and shows you its hash, not that the file is sound.')}</section>`,
   `<section class="card" id="limits"><h2>${B('الحدود', 'The limits')}</h2>
@@ -143,6 +208,8 @@ module.exports = {
   lead: ['افحص توقيع هذا الموقع بنفسك: التوقيع، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه للصفحة. كل شيء داخل متصفحك.',
     'Check this site\'s signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser.'],
   signedNow,
+  // The card's own lists, so a test can hold the numbers it prints to the files they count.
+  outsideSets: OUTSIDE,
   icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="6"/><path d="M9 15.5 8 22l4-2 4 2-1-6.5"/></svg>',
   body,
   script,
