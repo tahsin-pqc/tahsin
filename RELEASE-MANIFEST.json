@@ -3,7 +3,7 @@
   "release": "v1.29.44",
   "algorithm": "SHA-256",
   "count": 244,
-  "root": "16589e3c45088862b34d24c831e25e4bbc0a5be8e13b7bafabc59f46b6464f4a",
+  "root": "51db39004a3f41f9cf136bd2db3d43b56c48637867f93471b1335abfe3565852",
   "files": [
     {
       "path": "404.html",
@@ -212,12 +212,12 @@
     },
     {
       "path": "i18n/ar.json",
-      "sha256": "f7ce12eca5da1ae180e72887243e4887d14148acc5aded0983866247fd56b630",
+      "sha256": "d394dffbf6f19f90201c66cfb577c71276a266652200f338e59a1e2febad4d8a",
       "bytes": 356711
     },
     {
       "path": "i18n/en.json",
-      "sha256": "6d22b7bc5b8affe31ba066638a55c7f23124dc7b845a2686451c4f3be9521d61",
+      "sha256": "f56386283e63382d55476b77d9a9ec4e81a36544300bd3c7f3fa7e29b349a7ff",
       "bytes": 278135
     },
     {

@@ -143,8 +143,11 @@ const bundle = fs.readFileSync('vendor/noble/tahsin-dsa.bundle.js', 'utf8');
 // sentence that used to point at "verify-bundle.json" was retired instead of fixed. It comes back here
 // against the release asset, built from the release this page covers, so it follows the release and
 // cannot drift the way the install documents' URLs did.
-// M.release carries its leading v ("v1.29.43"); the URL path adds one, so it is stripped here.
-const BUNDLE_URL = 'https://github.com/tahsin-pqc/tahsin/releases/download/v' + String(signedNow ? M.release : (SIGNED_RELEASE || M.release)).replace(/^v/, '') + '/verify-bundle.json';
+// The URL names the release this tree builds, which is the release being signed. It must not be
+// taken from the signature: proof.yml generates the pages before the sign step and rebuilds them
+// after it, so a sentence that changes at the signature rewrites i18n/en.json and i18n/ar.json,
+// both inside the signed set, after they were signed, and the flow refuses the tree (v1.29.44).
+const BUNDLE_URL = 'https://github.com/tahsin-pqc/tahsin/releases/download/v' + TREE + '/verify-bundle.json';
 
 const body = [
   `<section class="card" id="sealcard"><h2>${B('الختم', 'The seal')}</h2>
