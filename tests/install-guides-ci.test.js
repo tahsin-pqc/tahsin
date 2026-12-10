@@ -142,6 +142,33 @@ function jobSteps(job, file) {
 const ghWrapper = script => "$ErrorActionPreference = 'stop'\n" + script +
   "\nif ((Test-Path -LiteralPath variable:\\LASTEXITCODE)) { exit $LASTEXITCODE }\n";
 
+// A runner pool must not be able to fail a release. GitHub cancels a job that no runner has picked up
+// after about fifteen minutes, and no workflow setting extends that: run 48579142623's macOS job was
+// cancelled 15m02s after it was queued, with zero steps run and "The job was not acquired by Runner of
+// type hosted even after multiple attempts", while macos-executable.yml - which sets
+// `timeout-minutes: 120` - was cancelled at the same mark. So the macOS proof lives off the release
+// path, on its own schedule, and no install job may carry a timeout small enough to look like a queue
+// budget.
+test('a runner pool cannot fail a release, and no job spends its budget on the queue', () => {
+  const mac = read('.github/workflows/macos-install.yml');
+  const onBlock = mac.slice(mac.indexOf('\non:'), mac.indexOf('\npermissions:'));
+  assert.ok(!/^\s{2}release:/m.test(onBlock),
+    'macos-install.yml triggers on `release`: a macOS queue that hands out no machine would then mark a published release red, which is what 48579142623 did');
+  assert.match(onBlock, /^\s{2}workflow_dispatch:/m, 'macos-install.yml must stay runnable on demand');
+  assert.match(onBlock, /^\s{2}schedule:/m,
+    'macos-install.yml must run on its own schedule, so the macOS proof does not depend on a release to happen');
+
+  for (const f of [WF_PATH, MAC_WF_PATH]) {
+    const j = jobs(fs.readFileSync(f, 'utf8'));
+    for (const [name, text] of Object.entries(j)) {
+      const m = /timeout-minutes:\s*(\d+)/.exec(text);
+      if (!m) continue;
+      assert.ok(Number(m[1]) >= 60,
+        path.basename(f) + ' job `' + name + '` sets timeout-minutes: ' + m[1] + '. A job timeout is a hang guard for work that has started, not a queue budget: the acquisition wait is not on that clock, so a small value only cuts the work short after a slow queue.');
+    }
+  }
+});
+
 // A step that runs a script has to be a step whose job has that file: fetched from the release page
 // earlier in the job, written earlier in the job, or carried in the tree. The macOS job ran
 // `PQCHECK_FILE=./pqcheck.js sh install.sh` while its download step fetched only pqcheck.js and

@@ -32,6 +32,12 @@ concurrency:
   group: release-install
   cancel-in-progress: false
 
+# No job in this file sets `timeout-minutes`, and that is deliberate. GitHub cancels a job that no
+# runner has picked up after about fifteen minutes whatever the workflow asks for (macos-install.yml's
+# head records the evidence: a job with `timeout-minutes: 120` was cancelled at the same fifteen-minute
+# mark), so a timeout here is a hang guard for work that has started, never a queue budget. Windows and
+# Kali have never been refused a machine. If one ever is, the fix is to take it off the release path the
+# way macOS was taken off it, not to raise a timeout that does not govern the wait.
 jobs:
   resolve:
     name: which release, and do the guides name it

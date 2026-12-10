@@ -123,7 +123,10 @@ program. Job `macos` in `.github/workflows/macos-install.yml` runs these three s
 `macos-15-intel` runner, against the release page. The label is pinned, and it is Intel, because the
 Apple Silicon macOS pool is the one that keeps handing out no machine: it served a runner on 2026-12-05
 and refused three dispatches on 2026-12-10. Nothing in this route depends on the architecture, which is
-why an Intel runner can prove it.
+why an Intel runner can prove it. The job runs on a six-hourly schedule and on demand, not on a release:
+GitHub cancels a macOS job that no runner has picked up after about fifteen minutes, whatever timeout
+the workflow sets, so a short pool would otherwise turn a good release red. The release path
+(`release-install.yml`) covers Windows and Kali, whose runners have never been refused.
 
 1. Node 18 or newer: `brew install node` (free) or nodejs.org. The job checks the runner's Node is 18
    or newer instead of running `brew install node`, because the runner image already has it; that is

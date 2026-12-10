@@ -6,6 +6,17 @@
 # 2026-12-08: a queue that never hands out a machine must not hold that run open or mark it failed.
 # Here, a stuck macOS queue fails only macOS.
 #
+# Why this workflow does not run on `release`. GitHub cancels a job that no runner has picked up after
+# about fifteen minutes, and it does that whatever the workflow asks for: run 48579142623 (v1.29.56)
+# had its macOS job cancelled at 15:36:06Z, fifteen minutes and two seconds after it was queued, with
+# zero steps run and the annotation "The job was not acquired by Runner of type hosted even after
+# multiple attempts" - and macos-executable.yml, which sets `timeout-minutes: 120`, was cancelled at
+# the same fifteen-minute mark on 2026-12-08 (48142070587). So `timeout-minutes` is not a queue budget:
+# it is spent on the job once a runner has it, and no workflow setting extends the acquisition wait.
+# The only lever left is not to hang a release on a machine GitHub may not have. The release path runs
+# Windows and Kali; this runs on its own clock and on demand, against the newest published release, and
+# a short pool costs one run instead of turning a good release red.
+#
 # Same discipline as the other one: every step is a line from the guide, every step ends with an
 # explicit exit 0, and the steps assert rather than print.
 #
@@ -24,14 +35,14 @@
 # neither the docs table nor the runner-images table any more.
 name: macos-install
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       version:
         description: 'Release to install, x.y.z (default: the newest published release)'
         required: false
         type: string
+  schedule:
+    - cron: '0 */6 * * *'
 permissions:
   contents: read
 concurrency:
