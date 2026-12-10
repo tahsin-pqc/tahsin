@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
-// The regulation registry exists in four places. A page that lists a source the other three do not
-// is the same defect in a different file, so this test compares them entry by entry and fails when
-// they disagree. The source of truth is src/regs.js, the data the regulation page renders.
+// The regulation registry exists in three places. A page that lists a source the other two do not is
+// the same defect in a different file, so this test compares them entry by entry and fails when they
+// disagree. The source of truth is src/regs.js, the data the regulation page renders. (A fourth copy
+// lived in the vendored python/ package until v1.29.45; it was filled from this same data, so it could
+// not disagree with it, and the package is gone.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -25,17 +27,6 @@ function fromEngine() {
   return out;
 }
 
-function fromPython() {
-  const d = JSON.parse(fs.readFileSync(path.join(root, 'python/tahsin/data/regulations.json'), 'utf8'));
-  const out = {};
-  // The Python package keys the international reference by document name rather than jurisdiction.
-  (d.items || []).forEach(it => {
-    const id = /^nist/i.test(it.id) ? 'NIST' : it.id;
-    out[id] = (it.source_urls || []).slice();
-  });
-  return out;
-}
-
 function fromEvidencePack() {
   const h = fs.readFileSync(path.join(root, 'evidence-pack.html'), 'utf8');
   const m = /var REGISTRY=(\[.*?\]);\n/s.exec(h);
@@ -48,11 +39,10 @@ function fromEvidencePack() {
 const sources = {
   'src/regs.js': fromRegs,
   'src/engine.js': fromEngine,
-  'python/tahsin/data/regulations.json': fromPython,
   'evidence-pack.html': fromEvidencePack,
 };
 
-test('the four regulation registries list the same sources', () => {
+test('the three regulation registries list the same sources', () => {
   const truth = sources['src/regs.js']();
   for (const [file, load] of Object.entries(sources)) {
     if (file === 'src/regs.js') continue;

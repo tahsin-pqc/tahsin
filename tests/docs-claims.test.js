@@ -25,6 +25,22 @@ test('the signed release names a version, and the install docs use that package 
   }
 });
 
+// The README quoted "236 files verified", "138 entries", "2075 keys in use" and "858 tests with 858
+// passing" while the tree it shipped in ran 890. A count in a document is stale the moment the next
+// commit lands, so the document states the shape and leaves the numbers to the command that prints them.
+test('the README does not quote counts that move with every commit', () => {
+  const doc = read('README.md');
+  for (const [re, what] of [
+    [/\b\d+ tests with \d+ passing\b/, 'a test count'],
+    [/\breports \d+ files verified\b/, 'a verified-file count'],
+    [/\b\d+ keys in use\b/, 'an i18n key count'],
+    [/\ball \d+ published files\b/, 'a published-file count'],
+    [/\blog chain of \d+ entries\b/, 'a log-entry count'],
+  ]) {
+    assert.ok(!re.test(doc), 'README.md quotes ' + what + ': the command prints it, the document must not');
+  }
+});
+
 // The installer one-liner is the first command a reader runs, and for three releases it named v1.29.33
 // and v1.29.37 while the .deb lines beside it were rewritten. The documented command installed 1.29.32 -
 // eleven releases old - and its checksum passed, because the stale installer bakes its own version and
