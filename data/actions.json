@@ -1,998 +1,1016 @@
 {
- "note": "Every control a published page exposes. A control not listed here fails tests/truth-sweep.test.js, and every entry names the code that handles it.",
- "controls": [
-  {
-   "page": "blast.html",
-   "id": "go",
-   "label": "ارسم",
-   "proof": {
-    "id_ref": "blast-ui.js"
-   },
-   "handler": "$('go').onclick = go; $('dgo').onclick = goDiff;"
-  },
-  {
-   "page": "blast.html",
-   "id": "demo",
-   "label": "حمّل عيّنة",
-   "proof": {
-    "id_ref": "blast-ui.js"
-   },
-   "handler": "$('demo').onclick = function () { var sm = B.sample(); $('ta').value = sm.a; $('tb').value = ''; S.sample = true; info('ia', 'عيّنة: nmap XM"
-  },
-  {
-   "page": "blast.html",
-   "id": "demo2",
-   "label": "حمّل عيّنة فحصين",
-   "proof": {
-    "id_ref": "blast-ui.js"
-   },
-   "handler": "$('demo2').onclick = function () { var sm = B.sample(); $('ta').value = sm.a; $('tb').value = sm.b; S.sample = true; info('ia', 'عيّنة: الفح"
-  },
-  {
-   "page": "blast.html",
-   "id": "clr",
-   "label": "مسح",
-   "proof": {
-    "id_ref": "blast-ui.js"
-   },
-   "handler": "$('clr').onclick = function () { $('ta').value = ''; $('tb').value = ''; info('ia', '', ''); info('ib', '', ''); info('gi', '', ''); setStag"
-  },
-  {
-   "page": "blast.html",
-   "id": "z3",
-   "label": "3D",
-   "proof": {
-    "id_ref": "blast-ui.js"
-   },
-   "handler": "var ts = $('ztilt'); if (ts && document.activeElement !== ts) ts.value = String(Math.round(P.rx * 57.3)); var b3 = $('z3'); if (b3) { b3.tex"
-  },
-  {
-   "page": "blast.html",
-   "id": "zv",
-   "label": "&#8634;",
-   "proof": {
-    "id_ref": "blast-ui.js"
-   },
-   "handler": "$('zv').onclick = function () { stop(); S.view.d3 = true; spin(performance.now(), 0.35, 0.18, 500); };"
-  },
-  {
-   "page": "blast.html",
-   "id": "zout",
-   "label": "&minus;",
-   "proof": {
-    "id_ref": "blast-ui.js"
-   },
-   "handler": "$('zin').onclick = function () { zoom(S.zoom + 0.5); }; $('zout').onclick = function () { zoom(S.zoom - 0.5); }; $('zrs').onclick = function"
-  },
-  {
-   "page": "blast.html",
-   "id": "zrs",
-   "label": "1&times;",
-   "proof": {
-    "id_ref": "blast-ui.js"
-   },
-   "handler": "$('zin').onclick = function () { zoom(S.zoom + 0.5); }; $('zout').onclick = function () { zoom(S.zoom - 0.5); }; $('zrs').onclick = function"
-  },
-  {
-   "page": "blast.html",
-   "id": "zin",
-   "label": "+",
-   "proof": {
-    "id_ref": "blast-ui.js"
-   },
-   "handler": "$('zin').onclick = function () { zoom(S.zoom + 0.5); }; $('zout').onclick = function () { zoom(S.zoom - 0.5); }; $('zrs').onclick = function"
-  },
-  {
-   "page": "blast.html",
-   "id": "dgo",
-   "label": "قارن",
-   "proof": {
-    "id_ref": "blast-ui.js"
-   },
-   "handler": "var dg = $('dgo'); dg.classList.toggle('on', S.diff);"
-  },
-  {
-   "page": "blast.html",
-   "id": "csv",
-   "label": "تنزيل القائمة CSV",
-   "proof": {
-    "id_ref": "src/parsers.js"
-   },
-   "handler": "const LIMITS = { maxBytes: 2 * 1024 * 1024, maxFileText: 32 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom"
-  },
-  {
-   "page": "blast.html",
-   "id": "copy",
-   "label": "انسخ القائمة",
-   "proof": {
-    "id_ref": "blast-ui.js"
-   },
-   "handler": "if (S.change === 'none' && !S.diff) { info.innerHTML = bi('لم يُختر تغيير. اختر واحدًا من الأزرار فوق الرسم.', 'No change is picked. Choose "
-  },
-  {
-   "page": "commitment.html",
-   "id": "sample",
-   "label": "تحميل بيانات نموذجية",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "$('sample').addEventListener('click', function () { inp.value = SAMPLE; st.sample = true; $('samplenote').hidden = false; $('label').value ="
-  },
-  {
-   "page": "commitment.html",
-   "id": "build",
-   "label": "ابنِ الشجرة",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "$('build').disabled = true; $('fields').innerHTML = '';"
-  },
-  {
-   "page": "commitment.html",
-   "id": "sign",
-   "label": "وقّع الجذر",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "var k = await subtle.generateKey(ALG, true, ['sign', 'verify']);"
-  },
-  {
-   "page": "commitment.html",
-   "id": "dlpq",
-   "label": "تنزيل مفتاح ML-DSA",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "$('dlpq').addEventListener('click', function () { if (st.pq) dl('tahsin-mldsa-key.json', JSON.stringify(window.TahsinPQ.keyFile(st.pq), null"
-  },
-  {
-   "page": "commitment.html",
-   "id": "dlart",
-   "label": "تنزيل للتحقق خارج المتصفح",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "$('dlart').addEventListener('click', function () {"
-  },
-  {
-   "page": "commitment.html",
-   "id": "dlc",
-   "label": "تنزيل الالتزام الموقّع",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "$('dlc').addEventListener('click', function () { if (st.signed) dl('tahsin-commitment.json', JSON.stringify(st.signed, null, 2)); });"
-  },
-  {
-   "page": "commitment.html",
-   "id": "cpc",
-   "label": "نسخ",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "$('cpc').addEventListener('click', function () { if (st.signed) copy(JSON.stringify(st.signed, null, 2), $('cpc')); });"
-  },
-  {
-   "page": "commitment.html",
-   "id": "dlb",
-   "label": "تنزيل الحزمة الخاصة",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "$('dlb').addEventListener('click', function () { if (st.tree) dl('tahsin-commitment-private.json', JSON.stringify(C.bundle(st.tree, $('label"
-  },
-  {
-   "page": "commitment.html",
-   "id": "dlkey",
-   "label": "تنزيل المفتاح الخاص (PEM)",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "$('dlkey').hidden = !gen;"
-  },
-  {
-   "page": "commitment.html",
-   "id": "kgo",
-   "label": "تحقّق من الملف",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "$('kgo').addEventListener('click', kcheck);"
-  },
-  {
-   "page": "commitment.html",
-   "id": "kuse",
-   "label": "استخدم ما وقّعته للتو",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "if ($('kuse')) $('kuse').hidden = false;"
-  },
-  {
-   "page": "commitment.html",
-   "id": "kdlb",
-   "label": "' + B('تنزيل البايتات', 'Download the by",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "h += '<div class=\"row\"><button class=\"qb ghost\" id=\"kdlb\" type=\"button\">' + B('تنزيل البايتات', 'Download the bytes') + '</button><button cl"
-  },
-  {
-   "page": "commitment.html",
-   "id": "kdls",
-   "label": "' + B('تنزيل التوقيع (DER)', 'Download t",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "h += '<div class=\"row\"><button class=\"qb ghost\" id=\"kdlb\" type=\"button\">' + B('تنزيل البايتات', 'Download the bytes') + '</button><button cl"
-  },
-  {
-   "page": "commitment.html",
-   "id": "kdlp",
-   "label": "' + B('تنزيل المفتاح العام (PEM)', 'Down",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "h += '<div class=\"row\"><button class=\"qb ghost\" id=\"kdlb\" type=\"button\">' + B('تنزيل البايتات', 'Download the bytes') + '</button><button cl"
-  },
-  {
-   "page": "commitment.html",
-   "id": "kreport",
-   "label": "' + B('تنزيل تقرير التحقق (JSON)', 'Down",
-   "proof": {
-    "id_ref": "commitment.html"
-   },
-   "handler": "h += '<div class=\"row\"><button class=\"qb ghost\" id=\"kreport\" type=\"button\">' + B('تنزيل تقرير التحقق (JSON)', 'Download the verification rep"
-  },
-  {
-   "page": "deep.html",
-   "id": "edgego",
-   "label": "افحص من حافة Vercel",
-   "proof": {
-    "id_ref": "deep.html"
-   },
-   "handler": "var host=document.getElementById('edgehost'),go=document.getElementById('edgego'),out=document.getElementById('edgeout');"
-  },
-  {
-   "page": "disclosure.html",
-   "id": "bload",
-   "label": "حمّل",
-   "proof": {
-    "id_ref": "disclosure.html"
-   },
-   "handler": "$('bload').addEventListener('click', function () {"
-  },
-  {
-   "page": "disclosure.html",
-   "id": "mk",
-   "label": "أنشئ الدليل",
-   "proof": {
-    "id_ref": "disclosure.html"
-   },
-   "handler": "$('mk').disabled = !n; if (n) sel.selectedIndex = 0; showrec();"
-  },
-  {
-   "page": "disclosure.html",
-   "id": "dlp",
-   "label": "تنزيل الدليل",
-   "proof": {
-    "id_ref": "disclosure.html"
-   },
-   "handler": "$('dlp').addEventListener('click', function () { if (st.proof) dl('tahsin-proof.json', JSON.stringify(st.proof, null, 2)); });"
-  },
-  {
-   "page": "disclosure.html",
-   "id": "cpp",
-   "label": "نسخ",
-   "proof": {
-    "id_ref": "disclosure.html"
-   },
-   "handler": "$('cpp').addEventListener('click', function () { if (st.proof) copy(JSON.stringify(st.proof, null, 2), $('cpp')); });"
-  },
-  {
-   "page": "disclosure.html",
-   "id": "usep",
-   "label": "جرّبه في القسم 2",
-   "proof": {
-    "id_ref": "disclosure.html"
-   },
-   "handler": "$('usep').addEventListener('click', function () { if (st.proof) { $('vproof').value = JSON.stringify(st.proof, null, 2); $('vroot').value = "
-  },
-  {
-   "page": "disclosure.html",
-   "id": "vgo",
-   "label": "تحقق",
-   "proof": {
-    "id_ref": "disclosure.html"
-   },
-   "handler": "$('vgo').addEventListener('click', verify);"
-  },
-  {
-   "page": "disclosure.html",
-   "id": "vreport",
-   "label": "' + B('تنزيل تقرير التحقق (JSON)', 'Down",
-   "proof": {
-    "id_ref": "disclosure.html"
-   },
-   "handler": "'<div class=\"row\"><button class=\"qb ghost\" id=\"vreport\" type=\"button\">' + B('تنزيل تقرير التحقق (JSON)', 'Download the verification report ("
-  },
-  {
-   "page": "domain.html",
-   "id": "go",
-   "label": "تحقق",
-   "proof": {
-    "id_ref": "domain.html"
-   },
-   "handler": "var btn = $('go');"
-  },
-  {
-   "page": "domain.html",
-   "id": "mgo",
-   "label": "' + B('أعد الحساب', 'Recalculate') + '",
-   "proof": {
-    "id_ref": "domain.html"
-   },
-   "handler": "'<div><button class=\"qb ghost\" id=\"mgo\" type=\"button\">' + B('أعد الحساب', 'Recalculate') + '</button></div></div>';"
-  },
-  {
-   "page": "evidence-pack.html",
-   "id": "add",
-   "label": "أضف الأصل",
-   "proof": {
-    "id_ref": "evidence-pack.html"
-   },
-   "handler": "Object.assign(__exports, { \"add\": add, \"add3H\": add3H, \"add3L\": add3L, \"add4H\": add4H, \"add4L\": add4L, \"add5H\": add5H, \"add5L\": add5L, \"from"
-  },
-  {
-   "page": "evidence-pack.html",
-   "id": "sample",
-   "label": "أضف مجموعة نموذجية",
-   "proof": {
-    "id_ref": "evidence-pack.html"
-   },
-   "handler": "document.getElementById('sample').onclick=function(){"
-  },
-  {
-   "page": "evidence-pack.html",
-   "id": "build",
-   "label": "جمّع الحزمة واختمها",
-   "proof": {
-    "id_ref": "evidence-pack.html"
-   },
-   "handler": "document.getElementById('build').disabled=!assets.length;"
-  },
-  {
-   "page": "evidence-pack.html",
-   "id": "dl",
-   "label": "تنزيل JSON",
-   "proof": {
-    "id_ref": "evidence-pack.html"
-   },
-   "handler": "function syncOut(){var o=document.getElementById('out');o.hidden=!pack;document.getElementById('overify').hidden=!pack;document.getElementBy"
-  },
-  {
-   "page": "evidence-pack.html",
-   "id": "pr",
-   "label": "طباعة الملخص",
-   "proof": {
-    "id_ref": "evidence-pack.html"
-   },
-   "handler": "function syncOut(){var o=document.getElementById('out');o.hidden=!pack;document.getElementById('overify').hidden=!pack;document.getElementBy"
-  },
-  {
-   "page": "evidence-pack.html",
-   "id": "vgo",
-   "label": "التحقق",
-   "proof": {
-    "id_ref": "evidence-pack.html"
-   },
-   "handler": "document.getElementById('vgo').onclick=function(){"
-  },
-  {
-   "page": "evidence-pack.html",
-   "id": "cgo",
-   "label": "قارن الحزمتين",
-   "proof": {
-    "id_ref": "evidence-pack.html"
-   },
-   "handler": "document.getElementById('cgo').disabled=!(cA&&cB);"
-  },
-  {
-   "page": "evidence-pack.html",
-   "id": "cdiff",
-   "label": "تنزيل الفروق JSON",
-   "proof": {
-    "id_ref": "evidence-pack.html"
-   },
-   "handler": "cdiff=null;document.getElementById('cres').hidden=true;document.getElementById('cdiff').disabled=true;"
-  },
-  {
-   "page": "index.html",
-   "id": "demo",
-   "label": "جرّب مثالًا جاهزًا",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "$('demo').onclick = () => { loadSample(); runAnalysis(); };"
-  },
-  {
-   "page": "index.html",
-   "id": "st3",
-   "label": "النتائج",
-   "proof": {
-    "delegated": "index.html",
-    "selector": "#stepper button"
-   },
-   "handler": "querySelectorAll('#stepper button')"
-  },
-  {
-   "page": "index.html",
-   "id": "add",
-   "label": "إضافة مصدر يدويًا",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "$('add').onclick = () => { if (S.length >= 10) return showErr(['too-many']); S.push(newSrc()); renderSources(); };"
-  },
-  {
-   "page": "index.html",
-   "id": "discGo",
-   "label": "اكتشف",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "const el = $('discOut'), btn = $('discGo'), inp = $('discDom');"
-  },
-  {
-   "page": "index.html",
-   "id": "ksgo",
-   "label": "اقرأ",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "const el = $('ksOut'), btn = $('ksgo'), inp = $('ksf'), pw = $('ksp');"
-  },
-  {
-   "page": "index.html",
-   "id": "jsgo",
-   "label": "افحص",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "const el = $('jsOut'), btn = $('jsgo'), inp = $('jsf'), ta = $('jst');"
-  },
-  {
-   "page": "index.html",
-   "id": "to2",
-   "label": "التالي: الافتراضات",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "$('to2').onclick = () => goStep(2); $('to1').onclick = () => goStep(1);"
-  },
-  {
-   "page": "index.html",
-   "id": "to1",
-   "label": "رجوع",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "$('to2').onclick = () => goStep(2); $('to1').onclick = () => goStep(1);"
-  },
-  {
-   "page": "index.html",
-   "id": "smp",
-   "label": "تحميل مثال (مصدران)",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "$('smp').onclick = loadSample;"
-  },
-  {
-   "page": "index.html",
-   "id": "run",
-   "label": "حلّل",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "$('run').onclick = runAnalysis;"
-  },
-  {
-   "page": "index.html",
-   "id": "pr",
-   "label": "طباعة / حفظ PDF",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "f.push({ k: 'pr', pr: g.pr });"
-  },
-  {
-   "page": "index.html",
-   "id": "xcsv",
-   "label": "CSV",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "$('xcsv').onclick = () => last && xdl('tahsin-assets.csv', M.exporter.toCSV(last), 'text/csv;charset=utf-8', last.list.length);"
-  },
-  {
-   "page": "index.html",
-   "id": "xjson",
-   "label": "JSON",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "$('xjson').onclick = () => last && xdl('tahsin-report.json', M.exporter.toJSON(last, today()), 'application/json', last.list.length);"
-  },
-  {
-   "page": "index.html",
-   "id": "xexec",
-   "label": "ملخص تنفيذي",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "$('xexec').onclick = () => last && xdl('tahsin-exec.html', M.report.exec(last, rlang === 'both' ? 'both' : rlang, today()), 'text/html;chars"
-  },
-  {
-   "page": "index.html",
-   "id": "xcbom",
-   "label": "CBOM",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "$('xcbom').onclick = () => last && xdl('tahsin-cbom.json', M.exporter.toCBOM(last, today()), 'application/json', last.list.length);"
-  },
-  {
-   "page": "index.html",
-   "id": "xsarif",
-   "label": "SARIF",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "$('xsarif').onclick = () => last && xdl('tahsin-results.sarif', M.exporter.toSARIF(last, today()), 'application/sarif+json', last.list.lengt"
-  },
-  {
-   "page": "index.html",
-   "id": "hclr",
-   "label": "${T('مسح السجل كله', 'Clear all history'",
-   "proof": {
-    "id_ref": "index.html"
-   },
-   "handler": "(H.length ? `<div class=\"hist\">${H.map((x, i) => { const p = H.slice(i + 1).find(r => r.org === x.org), dl2 = p ? x.atRisk - p.atRisk : null"
-  },
-  {
-   "page": "island.html",
-   "id": "open",
-   "label": "فتح state.json / decisions.jsonl من القرص",
-   "proof": {
-    "id_ref": "island.html"
-   },
-   "handler": "{\"brand\":\"k9Bch5mTZKK-H\",\"tool\":\"ksDVdCyDGWXee\",\"sigTool\":\"kxVeWjjv0dPzH\",\"h1\":\"kXC6Un8B4ujGJ\",\"lead\":\"krcT1-Ubk1SdF\",\"proofT\":\"kB9nw6tALt7f"
-  },
-  {
-   "page": "island.html",
-   "id": "reload",
-   "label": "إعادة التحميل",
-   "proof": {
-    "id_ref": "island.html"
-   },
-   "handler": "{\"brand\":\"k9Bch5mTZKK-H\",\"tool\":\"ksDVdCyDGWXee\",\"sigTool\":\"kxVeWjjv0dPzH\",\"h1\":\"kXC6Un8B4ujGJ\",\"lead\":\"krcT1-Ubk1SdF\",\"proofT\":\"kB9nw6tALt7f"
-  },
-  {
-   "page": "migration-plan.html",
-   "id": "bbuild",
-   "label": "ابنِ الخطة",
-   "proof": {
-    "id_ref": "migration-plan-ui.js"
-   },
-   "handler": "$('bbuild').onclick = build;"
-  },
-  {
-   "page": "migration-plan.html",
-   "id": "bsample",
-   "label": "جرّب عيّنة",
-   "proof": {
-    "id_ref": "migration-plan-ui.js"
-   },
-   "handler": "$('bsample').onclick = function () { $('src').value = JSON.stringify({ assets: SAMPLE }, null, 1); $('rules').value = SAMPLE_RULES; isSample"
-  },
-  {
-   "page": "migration-plan.html",
-   "id": "bclear",
-   "label": "مسح",
-   "proof": {
-    "id_ref": "migration-plan-ui.js"
-   },
-   "handler": "$('bclear').onclick = function () {"
-  },
-  {
-   "page": "migration-plan.html",
-   "id": "ball",
-   "label": "علّم الكل كمنجز",
-   "proof": {
-    "id_ref": "migration-plan-ui.js"
-   },
-   "handler": "$('ball').onclick = function () { if (!plan) return; setDone(doneKeys().concat(plan.steps.map(function (s) { return s.key; }))); build(true)"
-  },
-  {
-   "page": "migration-plan.html",
-   "id": "bdoneclear",
-   "label": "مسح المنجز",
-   "proof": {
-    "id_ref": "migration-plan-ui.js"
-   },
-   "handler": "$('bdoneclear').onclick = function () { $('done').value = ''; build(true); };"
-  },
-  {
-   "page": "migration-plan.html",
-   "id": "bcopydone",
-   "label": "نسخ قائمة المنجز",
-   "proof": {
-    "id_ref": "migration-plan-ui.js"
-   },
-   "handler": "$('bcopydone').onclick = function () { copyText(doneKeys().join('\\n')); };"
-  },
-  {
-   "page": "migration-plan.html",
-   "id": "bcopysum",
-   "label": "نسخ ملخص للخطة",
-   "proof": {
-    "id_ref": "migration-plan-ui.js"
-   },
-   "handler": "$('bcopysum').onclick = function () { if (plan) copyText(summaryText(plan)); };"
-  },
-  {
-   "page": "migration-plan.html",
-   "id": "xcsv",
-   "label": "تصدير CSV",
-   "proof": {
-    "id_ref": "migration-plan-ui.js"
-   },
-   "handler": "$('xcsv').onclick = function () { if (plan) save('tahsin-migration-plan-' + today() + (isSample ? '-SAMPLE' : '') + '.csv', P.toCSV(plan, is"
-  },
-  {
-   "page": "migration-plan.html",
-   "id": "xjson",
-   "label": "تصدير JSON",
-   "proof": {
-    "id_ref": "migration-plan-ui.js"
-   },
-   "handler": "$('xjson').onclick = function () {"
-  },
-  {
-   "page": "migration-plan.html",
-   "id": "xprint",
-   "label": "طباعة / PDF",
-   "proof": {
-    "id_ref": "migration-plan-ui.js"
-   },
-   "handler": "$('xprint').onclick = function () { window.print(); };"
-  },
-  {
-   "page": "migration-plan.html",
-   "id": "cmpclear",
-   "label": "إلغاء المقارنة",
-   "proof": {
-    "id_ref": "migration-plan-ui.js"
-   },
-   "handler": "$('cmpclear').onclick = function () { compareWith = null; compareLabel = ''; $('cmp').value = ''; $('cmpst').innerHTML = ''; lastDiff = null"
-  },
-  {
-   "page": "presenter.html",
-   "id": "openbtn",
-   "label": "افتح المجموعة",
-   "proof": {
-    "id_ref": "presenter.html"
-   },
-   "handler": "$('openbtn').addEventListener('click', async function () {"
-  },
-  {
-   "page": "presenter.html",
-   "id": "plainbtn",
-   "label": "افتح",
-   "proof": {
-    "id_ref": "presenter.html"
-   },
-   "handler": "$('plainbtn').addEventListener('click', function () { var f = $('plain').files; if (f && f.length) openPlain(f); });"
-  },
-  {
-   "page": "presenter.html",
-   "id": "demobtn",
-   "label": "افتح بيانات العرض الصناعية",
-   "proof": {
-    "id_ref": "presenter.html"
-   },
-   "handler": "$('demobtn').addEventListener('click', async function () {"
-  },
-  {
-   "page": "presenter.html",
-   "id": "printbtn",
-   "label": "طباعة التقرير",
-   "proof": {
-    "id_ref": "presenter.html"
-   },
-   "handler": "$('printbtn').addEventListener('click', function () { window.print(); });"
-  },
-  {
-   "page": "presenter.html",
-   "id": "reset",
-   "label": "أغلق",
-   "proof": {
-    "id_ref": "presenter.html"
-   },
-   "handler": "$('reset').addEventListener('click', function () { S = { items: [], cur: 0, base: 0, cmp: 1, filter: 'all', pass: '', consent: [] }; $('dash"
-  },
-  {
-   "page": "presenter.html",
-   "id": "cadd",
-   "label": "أضف السجل",
-   "proof": {
-    "id_ref": "presenter.html"
-   },
-   "handler": "$('cadd').addEventListener('click', function () {"
-  },
-  {
-   "page": "presenter.html",
-   "id": "sealbtn",
-   "label": "اختم ونزّل",
-   "proof": {
-    "id_ref": "presenter.html"
-   },
-   "handler": "$('sealbtn').addEventListener('click', async function () {"
-  },
-  {
-   "page": "quantum.html",
-   "id": "kRead",
-   "label": "اقرأ المفتاح وقدّر",
-   "proof": {
-    "id_ref": "src/quantum-key-ui.js"
-   },
-   "handler": "$('kRead').onclick = function () {"
-  },
-  {
-   "page": "quantum.html",
-   "id": "qRun",
-   "label": "نفّذ",
-   "proof": {
-    "id_ref": "src/quantum-ui.js"
-   },
-   "handler": "$('qRun').onclick = run; $('qN').onkeydown = function (e) { if (e.key === 'Enter') run(); };"
-  },
-  {
-   "page": "readiness-badge.html",
-   "id": "pmanual",
-   "label": "أدخل القيم يدويًا",
-   "proof": {
-    "id_ref": "readiness-badge.html"
-   },
-   "handler": "document.getElementById('pmanual').onclick=function(){"
-  },
-  {
-   "page": "readiness-badge.html",
-   "id": "dl",
-   "label": "تنزيل SVG",
-   "proof": {
-    "id_ref": "readiness-badge.html"
-   },
-   "handler": "['dl','csvg','cmd'].forEach(function(id){document.getElementById(id).disabled=!valid});"
-  },
-  {
-   "page": "readiness-badge.html",
-   "id": "csvg",
-   "label": "نسخ كود SVG",
-   "proof": {
-    "id_ref": "readiness-badge.html"
-   },
-   "handler": "['dl','csvg','cmd'].forEach(function(id){document.getElementById(id).disabled=!valid});"
-  },
-  {
-   "page": "readiness-badge.html",
-   "id": "cmd",
-   "label": "نسخ Markdown",
-   "proof": {
-    "id_ref": "readiness-badge.html"
-   },
-   "handler": "['dl','csvg','cmd'].forEach(function(id){document.getElementById(id).disabled=!valid});"
-  },
-  {
-   "page": "rehearsal.html",
-   "id": "bbuild",
-   "label": "ابنِ البروفة",
-   "proof": {
-    "id_ref": "rehearsal-ui.js"
-   },
-   "handler": "$('bbuild').addEventListener('click', build);"
-  },
-  {
-   "page": "rehearsal.html",
-   "id": "bsample",
-   "label": "جرّب مثالًا جاهزًا",
-   "proof": {
-    "id_ref": "rehearsal-ui.js"
-   },
-   "handler": "$('bsample').addEventListener('click', function () { isSample = true; $('src').value = SAMPLE; build(); });"
-  },
-  {
-   "page": "rehearsal.html",
-   "id": "bclear",
-   "label": "مسح",
-   "proof": {
-    "id_ref": "rehearsal-ui.js"
-   },
-   "handler": "$('bclear').addEventListener('click', function () {"
-  },
-  {
-   "page": "rehearsal.html",
-   "id": "xprint",
-   "label": "طباعة / PDF",
-   "proof": {
-    "id_ref": "rehearsal-ui.js"
-   },
-   "handler": "$('xprint').addEventListener('click', function () {"
-  },
-  {
-   "page": "rehearsal.html",
-   "id": "xjsonl",
-   "label": "تنزيل السجل (JSONL)",
-   "proof": {
-    "id_ref": "rehearsal-ui.js"
-   },
-   "handler": "$('xjsonl').addEventListener('click', function () { if (curLog) download('tahsin-rehearsal-' + today() + '.jsonl', A.logToJSONL(curLog)); })"
-  },
-  {
-   "page": "rehearsal.html",
-   "id": "brecord",
-   "label": "سجّل",
-   "proof": {
-    "id_ref": "rehearsal-ui.js"
-   },
-   "handler": "$('brecord').addEventListener('click', record);"
-  },
-  {
-   "page": "rehearsal.html",
-   "id": "bverify",
-   "label": "التحقق",
-   "proof": {
-    "id_ref": "rehearsal-ui.js"
-   },
-   "handler": "$('bverify').addEventListener('click', verify);"
-  },
-  {
-   "page": "scan-diff.html",
-   "id": "xa",
-   "label": "مسح",
-   "proof": {
-    "computed": "scan-diff.js",
-    "prefix": "x"
-   },
-   "handler": "$('x' + k).onclick = function () { $('t' + k).value = ''; $('i' + k).textContent = ''; sampleMode = false; };"
-  },
-  {
-   "page": "scan-diff.html",
-   "id": "xb",
-   "label": "مسح",
-   "proof": {
-    "computed": "scan-diff.js",
-    "prefix": "x"
-   },
-   "handler": "$('x' + k).onclick = function () { $('t' + k).value = ''; $('i' + k).textContent = ''; sampleMode = false; };"
-  },
-  {
-   "page": "scan-diff.html",
-   "id": "go",
-   "label": "قارن",
-   "proof": {
-    "id_ref": "scan-diff.js"
-   },
-   "handler": "$('go').onclick = compare;"
-  },
-  {
-   "page": "scan-diff.html",
-   "id": "demo",
-   "label": "حمّل عيّنة نموذجية",
-   "proof": {
-    "id_ref": "scan-diff.js"
-   },
-   "handler": "$('demo').onclick = function () {"
-  },
-  {
-   "page": "scan-diff.html",
-   "id": "csv",
-   "label": "تنزيل الفروق CSV",
-   "proof": {
-    "id_ref": "src/parsers.js"
-   },
-   "handler": "const LIMITS = { maxBytes: 2 * 1024 * 1024, maxFileText: 32 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom"
-  },
-  {
-   "page": "sql.html",
-   "id": "run",
-   "label": "نفّذ",
-   "proof": {
-    "id_ref": "sql.html"
-   },
-   "handler": "function enable(on){var b=$('run');b.disabled=!on;b.classList.toggle('off',!on)}"
-  },
-  {
-   "page": "sql.html",
-   "id": "csv",
-   "label": "تنزيل CSV",
-   "proof": {
-    "id_ref": "sql.html"
-   },
-   "handler": "$('csv').hidden=!rows.length;"
-  },
-  {
-   "page": "verify.html",
-   "id": "reset",
-   "label": "ابدأ من جديد",
-   "proof": {
-    "id_ref": "verify.html"
-   },
-   "handler": "var rs = document.getElementById('reset'); if (rs) rs.addEventListener('click', function () { location.reload(); });"
-  },
-  {
-   "page": "verify.html",
-   "id": "pasteGo",
-   "label": "تحقّق من النص",
-   "proof": {
-    "id_ref": "verify.html"
-   },
-   "handler": "var pb = document.getElementById('pasteGo');"
-  },
-  {
-   "page": "verify.html",
-   "id": "hashGo",
-   "label": "تحقّق من البصمة",
-   "proof": {
-    "id_ref": "verify.html"
-   },
-   "handler": "var hb = document.getElementById('hashGo');"
-  },
-  {
-   "page": "witness.html",
-   "id": "go",
-   "label": "أصدر الوثيقة",
-   "proof": {
-    "id_ref": "witness.html"
-   },
-   "handler": "S.running = true; $('go').disabled = true;"
-  },
-  {
-   "page": "witness.html",
-   "id": "vgo",
-   "label": "التحقق",
-   "proof": {
-    "id_ref": "witness.html"
-   },
-   "handler": "$('vgo').addEventListener('click', function () { verifyText($('vtxt').value); });"
-  },
-  {
-   "page": "witness.html",
-   "id": "cgo",
-   "label": "قارن",
-   "proof": {
-    "id_ref": "witness.html"
-   },
-   "handler": "$('cgo').addEventListener('click', function () { compareDocs($('ctxa').value, $('ctxb').value); });"
-  },
-  {
-   "page": "witness.html",
-   "id": "wdl",
-   "label": "' + B('نزّل الوثيقة (.jsonl)', 'Download",
-   "proof": {
-    "id_ref": "witness.html"
-   },
-   "handler": "h += '<div class=\"d-form w-act\"><div><button class=\"qb\" id=\"wdl\" type=\"button\">' + B('نزّل الوثيقة (.jsonl)', 'Download the document (.jsonl"
-  },
-  {
-   "page": "witness.html",
-   "id": "wpr",
-   "label": "' + B('اطبع / احفظ PDF', 'Print / save a",
-   "proof": {
-    "id_ref": "witness.html"
-   },
-   "handler": "h += '<div class=\"d-form w-act\"><div><button class=\"qb\" id=\"wdl\" type=\"button\">' + B('نزّل الوثيقة (.jsonl)', 'Download the document (.jsonl"
-  }
- ]
+  "note": "Every control a published page exposes. A control not listed here fails tests/truth-sweep.test.js, and every entry names the code that handles it.",
+  "controls": [
+    {
+      "page": "blast.html",
+      "id": "go",
+      "label": "ارسم",
+      "proof": {
+        "id_ref": "blast-ui.js"
+      },
+      "handler": "$('go').onclick = go; $('dgo').onclick = goDiff;"
+    },
+    {
+      "page": "blast.html",
+      "id": "demo",
+      "label": "حمّل عيّنة",
+      "proof": {
+        "id_ref": "blast-ui.js"
+      },
+      "handler": "$('demo').onclick = function () { var sm = B.sample(); $('ta').value = sm.a; $('tb').value = ''; S.sample = true; info('ia', 'عيّنة: nmap XM"
+    },
+    {
+      "page": "blast.html",
+      "id": "demo2",
+      "label": "حمّل عيّنة فحصين",
+      "proof": {
+        "id_ref": "blast-ui.js"
+      },
+      "handler": "$('demo2').onclick = function () { var sm = B.sample(); $('ta').value = sm.a; $('tb').value = sm.b; S.sample = true; info('ia', 'عيّنة: الفح"
+    },
+    {
+      "page": "blast.html",
+      "id": "clr",
+      "label": "مسح",
+      "proof": {
+        "id_ref": "blast-ui.js"
+      },
+      "handler": "$('clr').onclick = function () { $('ta').value = ''; $('tb').value = ''; info('ia', '', ''); info('ib', '', ''); info('gi', '', ''); setStag"
+    },
+    {
+      "page": "blast.html",
+      "id": "z3",
+      "label": "3D",
+      "proof": {
+        "id_ref": "blast-ui.js"
+      },
+      "handler": "var ts = $('ztilt'); if (ts && document.activeElement !== ts) ts.value = String(Math.round(P.rx * 57.3)); var b3 = $('z3'); if (b3) { b3.tex"
+    },
+    {
+      "page": "blast.html",
+      "id": "zv",
+      "label": "&#8634;",
+      "proof": {
+        "id_ref": "blast-ui.js"
+      },
+      "handler": "$('zv').onclick = function () { stop(); S.view.d3 = true; spin(performance.now(), 0.35, 0.18, 500); };"
+    },
+    {
+      "page": "blast.html",
+      "id": "zout",
+      "label": "&minus;",
+      "proof": {
+        "id_ref": "blast-ui.js"
+      },
+      "handler": "$('zin').onclick = function () { zoom(S.zoom + 0.5); }; $('zout').onclick = function () { zoom(S.zoom - 0.5); }; $('zrs').onclick = function"
+    },
+    {
+      "page": "blast.html",
+      "id": "zrs",
+      "label": "1&times;",
+      "proof": {
+        "id_ref": "blast-ui.js"
+      },
+      "handler": "$('zin').onclick = function () { zoom(S.zoom + 0.5); }; $('zout').onclick = function () { zoom(S.zoom - 0.5); }; $('zrs').onclick = function"
+    },
+    {
+      "page": "blast.html",
+      "id": "zin",
+      "label": "+",
+      "proof": {
+        "id_ref": "blast-ui.js"
+      },
+      "handler": "$('zin').onclick = function () { zoom(S.zoom + 0.5); }; $('zout').onclick = function () { zoom(S.zoom - 0.5); }; $('zrs').onclick = function"
+    },
+    {
+      "page": "blast.html",
+      "id": "dgo",
+      "label": "قارن",
+      "proof": {
+        "id_ref": "blast-ui.js"
+      },
+      "handler": "var dg = $('dgo'); dg.classList.toggle('on', S.diff);"
+    },
+    {
+      "page": "blast.html",
+      "id": "csv",
+      "label": "تنزيل القائمة CSV",
+      "proof": {
+        "id_ref": "src/parsers.js"
+      },
+      "handler": "const LIMITS = { maxBytes: 2 * 1024 * 1024, maxFileText: 32 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom"
+    },
+    {
+      "page": "blast.html",
+      "id": "copy",
+      "label": "انسخ القائمة",
+      "proof": {
+        "id_ref": "blast-ui.js"
+      },
+      "handler": "if (S.change === 'none' && !S.diff) { info.innerHTML = bi('لم يُختر تغيير. اختر واحدًا من الأزرار فوق الرسم.', 'No change is picked. Choose "
+    },
+    {
+      "page": "commitment.html",
+      "id": "sample",
+      "label": "تحميل بيانات نموذجية",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "$('sample').addEventListener('click', function () { inp.value = SAMPLE; st.sample = true; $('samplenote').hidden = false; $('label').value ="
+    },
+    {
+      "page": "commitment.html",
+      "id": "build",
+      "label": "ابنِ الشجرة",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "$('build').disabled = true; $('fields').innerHTML = '';"
+    },
+    {
+      "page": "commitment.html",
+      "id": "sign",
+      "label": "وقّع الجذر",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "var k = await subtle.generateKey(ALG, true, ['sign', 'verify']);"
+    },
+    {
+      "page": "commitment.html",
+      "id": "dlpq",
+      "label": "تنزيل مفتاح ML-DSA",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "$('dlpq').addEventListener('click', function () { if (st.pq) dl('tahsin-mldsa-key.json', JSON.stringify(window.TahsinPQ.keyFile(st.pq), null"
+    },
+    {
+      "page": "commitment.html",
+      "id": "dlart",
+      "label": "تنزيل للتحقق خارج المتصفح",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "$('dlart').addEventListener('click', function () {"
+    },
+    {
+      "page": "commitment.html",
+      "id": "dlc",
+      "label": "تنزيل الالتزام الموقّع",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "$('dlc').addEventListener('click', function () { if (st.signed) dl('tahsin-commitment.json', JSON.stringify(st.signed, null, 2)); });"
+    },
+    {
+      "page": "commitment.html",
+      "id": "cpc",
+      "label": "نسخ",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "$('cpc').addEventListener('click', function () { if (st.signed) copy(JSON.stringify(st.signed, null, 2), $('cpc')); });"
+    },
+    {
+      "page": "commitment.html",
+      "id": "dlb",
+      "label": "تنزيل الحزمة الخاصة",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "$('dlb').addEventListener('click', function () { if (st.tree) dl('tahsin-commitment-private.json', JSON.stringify(C.bundle(st.tree, $('label"
+    },
+    {
+      "page": "commitment.html",
+      "id": "dlkey",
+      "label": "تنزيل المفتاح الخاص (PEM)",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "$('dlkey').hidden = !gen;"
+    },
+    {
+      "page": "commitment.html",
+      "id": "kgo",
+      "label": "تحقّق من الملف",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "$('kgo').addEventListener('click', kcheck);"
+    },
+    {
+      "page": "commitment.html",
+      "id": "kuse",
+      "label": "استخدم ما وقّعته للتو",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "if ($('kuse')) $('kuse').hidden = false;"
+    },
+    {
+      "page": "commitment.html",
+      "id": "kdlb",
+      "label": "' + B('تنزيل البايتات', 'Download the by",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "h += '<div class=\"row\"><button class=\"qb ghost\" id=\"kdlb\" type=\"button\">' + B('تنزيل البايتات', 'Download the bytes') + '</button><button cl"
+    },
+    {
+      "page": "commitment.html",
+      "id": "kdls",
+      "label": "' + B('تنزيل التوقيع (DER)', 'Download t",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "h += '<div class=\"row\"><button class=\"qb ghost\" id=\"kdlb\" type=\"button\">' + B('تنزيل البايتات', 'Download the bytes') + '</button><button cl"
+    },
+    {
+      "page": "commitment.html",
+      "id": "kdlp",
+      "label": "' + B('تنزيل المفتاح العام (PEM)', 'Down",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "h += '<div class=\"row\"><button class=\"qb ghost\" id=\"kdlb\" type=\"button\">' + B('تنزيل البايتات', 'Download the bytes') + '</button><button cl"
+    },
+    {
+      "page": "commitment.html",
+      "id": "kreport",
+      "label": "' + B('تنزيل تقرير التحقق (JSON)', 'Down",
+      "proof": {
+        "id_ref": "commitment.html"
+      },
+      "handler": "h += '<div class=\"row\"><button class=\"qb ghost\" id=\"kreport\" type=\"button\">' + B('تنزيل تقرير التحقق (JSON)', 'Download the verification rep"
+    },
+    {
+      "page": "deep.html",
+      "id": "edgego",
+      "label": "افحص من حافة Vercel",
+      "proof": {
+        "id_ref": "deep.html"
+      },
+      "handler": "var host=document.getElementById('edgehost'),go=document.getElementById('edgego'),out=document.getElementById('edgeout');"
+    },
+    {
+      "page": "disclosure.html",
+      "id": "bload",
+      "label": "حمّل",
+      "proof": {
+        "id_ref": "disclosure.html"
+      },
+      "handler": "$('bload').addEventListener('click', function () {"
+    },
+    {
+      "page": "disclosure.html",
+      "id": "mk",
+      "label": "أنشئ الدليل",
+      "proof": {
+        "id_ref": "disclosure.html"
+      },
+      "handler": "$('mk').disabled = !n; if (n) sel.selectedIndex = 0; showrec();"
+    },
+    {
+      "page": "disclosure.html",
+      "id": "dlp",
+      "label": "تنزيل الدليل",
+      "proof": {
+        "id_ref": "disclosure.html"
+      },
+      "handler": "$('dlp').addEventListener('click', function () { if (st.proof) dl('tahsin-proof.json', JSON.stringify(st.proof, null, 2)); });"
+    },
+    {
+      "page": "disclosure.html",
+      "id": "cpp",
+      "label": "نسخ",
+      "proof": {
+        "id_ref": "disclosure.html"
+      },
+      "handler": "$('cpp').addEventListener('click', function () { if (st.proof) copy(JSON.stringify(st.proof, null, 2), $('cpp')); });"
+    },
+    {
+      "page": "disclosure.html",
+      "id": "usep",
+      "label": "جرّبه في القسم 2",
+      "proof": {
+        "id_ref": "disclosure.html"
+      },
+      "handler": "$('usep').addEventListener('click', function () { if (st.proof) { $('vproof').value = JSON.stringify(st.proof, null, 2); $('vroot').value = "
+    },
+    {
+      "page": "disclosure.html",
+      "id": "vgo",
+      "label": "تحقق",
+      "proof": {
+        "id_ref": "disclosure.html"
+      },
+      "handler": "$('vgo').addEventListener('click', verify);"
+    },
+    {
+      "page": "disclosure.html",
+      "id": "vreport",
+      "label": "' + B('تنزيل تقرير التحقق (JSON)', 'Down",
+      "proof": {
+        "id_ref": "disclosure.html"
+      },
+      "handler": "'<div class=\"row\"><button class=\"qb ghost\" id=\"vreport\" type=\"button\">' + B('تنزيل تقرير التحقق (JSON)', 'Download the verification report ("
+    },
+    {
+      "page": "domain.html",
+      "id": "go",
+      "label": "تحقق",
+      "proof": {
+        "id_ref": "domain.html"
+      },
+      "handler": "var btn = $('go');"
+    },
+    {
+      "page": "domain.html",
+      "id": "mgo",
+      "label": "' + B('أعد الحساب', 'Recalculate') + '",
+      "proof": {
+        "id_ref": "domain.html"
+      },
+      "handler": "'<div><button class=\"qb ghost\" id=\"mgo\" type=\"button\">' + B('أعد الحساب', 'Recalculate') + '</button></div></div>';"
+    },
+    {
+      "page": "evidence-pack.html",
+      "id": "add",
+      "label": "أضف الأصل",
+      "proof": {
+        "id_ref": "evidence-pack.html"
+      },
+      "handler": "Object.assign(__exports, { \"add\": add, \"add3H\": add3H, \"add3L\": add3L, \"add4H\": add4H, \"add4L\": add4L, \"add5H\": add5H, \"add5L\": add5L, \"from"
+    },
+    {
+      "page": "evidence-pack.html",
+      "id": "sample",
+      "label": "أضف مجموعة نموذجية",
+      "proof": {
+        "id_ref": "evidence-pack.html"
+      },
+      "handler": "document.getElementById('sample').onclick=function(){"
+    },
+    {
+      "page": "evidence-pack.html",
+      "id": "build",
+      "label": "جمّع الحزمة واختمها",
+      "proof": {
+        "id_ref": "evidence-pack.html"
+      },
+      "handler": "document.getElementById('build').disabled=!assets.length;"
+    },
+    {
+      "page": "evidence-pack.html",
+      "id": "dl",
+      "label": "تنزيل JSON",
+      "proof": {
+        "id_ref": "evidence-pack.html"
+      },
+      "handler": "function syncOut(){var o=document.getElementById('out');o.hidden=!pack;document.getElementById('overify').hidden=!pack;document.getElementBy"
+    },
+    {
+      "page": "evidence-pack.html",
+      "id": "pr",
+      "label": "طباعة الملخص",
+      "proof": {
+        "id_ref": "evidence-pack.html"
+      },
+      "handler": "function syncOut(){var o=document.getElementById('out');o.hidden=!pack;document.getElementById('overify').hidden=!pack;document.getElementBy"
+    },
+    {
+      "page": "evidence-pack.html",
+      "id": "vgo",
+      "label": "التحقق",
+      "proof": {
+        "id_ref": "evidence-pack.html"
+      },
+      "handler": "document.getElementById('vgo').onclick=function(){"
+    },
+    {
+      "page": "evidence-pack.html",
+      "id": "cgo",
+      "label": "قارن الحزمتين",
+      "proof": {
+        "id_ref": "evidence-pack.html"
+      },
+      "handler": "document.getElementById('cgo').disabled=!(cA&&cB);"
+    },
+    {
+      "page": "evidence-pack.html",
+      "id": "cdiff",
+      "label": "تنزيل الفروق JSON",
+      "proof": {
+        "id_ref": "evidence-pack.html"
+      },
+      "handler": "cdiff=null;document.getElementById('cres').hidden=true;document.getElementById('cdiff').disabled=true;"
+    },
+    {
+      "page": "index.html",
+      "id": "demo",
+      "label": "جرّب مثالًا جاهزًا",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "$('demo').onclick = () => { loadSample(); runAnalysis(); };"
+    },
+    {
+      "page": "index.html",
+      "id": "st3",
+      "label": "النتائج",
+      "proof": {
+        "delegated": "index.html",
+        "selector": "#stepper button"
+      },
+      "handler": "querySelectorAll('#stepper button')"
+    },
+    {
+      "page": "index.html",
+      "id": "add",
+      "label": "إضافة مصدر يدويًا",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "$('add').onclick = () => { if (S.length >= 10) return showErr(['too-many']); S.push(newSrc()); renderSources(); };"
+    },
+    {
+      "page": "index.html",
+      "id": "discGo",
+      "label": "اكتشف",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "const el = $('discOut'), btn = $('discGo'), inp = $('discDom');"
+    },
+    {
+      "page": "index.html",
+      "id": "ksgo",
+      "label": "اقرأ",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "const el = $('ksOut'), btn = $('ksgo'), inp = $('ksf'), pw = $('ksp');"
+    },
+    {
+      "page": "index.html",
+      "id": "jsgo",
+      "label": "افحص",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "const el = $('jsOut'), btn = $('jsgo'), inp = $('jsf'), ta = $('jst');"
+    },
+    {
+      "page": "index.html",
+      "id": "to2",
+      "label": "التالي: الافتراضات",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "$('to2').onclick = () => goStep(2); $('to1').onclick = () => goStep(1);"
+    },
+    {
+      "page": "index.html",
+      "id": "to1",
+      "label": "رجوع",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "$('to2').onclick = () => goStep(2); $('to1').onclick = () => goStep(1);"
+    },
+    {
+      "page": "index.html",
+      "id": "smp",
+      "label": "تحميل مثال (مصدران)",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "$('smp').onclick = loadSample;"
+    },
+    {
+      "page": "index.html",
+      "id": "run",
+      "label": "حلّل",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "$('run').onclick = runAnalysis;"
+    },
+    {
+      "page": "index.html",
+      "id": "pr",
+      "label": "طباعة / حفظ PDF",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "f.push({ k: 'pr', pr: g.pr });"
+    },
+    {
+      "page": "index.html",
+      "id": "xcsv",
+      "label": "CSV",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "$('xcsv').onclick = () => last && xdl('tahsin-assets.csv', M.exporter.toCSV(last), 'text/csv;charset=utf-8', last.list.length);"
+    },
+    {
+      "page": "index.html",
+      "id": "xjson",
+      "label": "JSON",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "$('xjson').onclick = () => last && xdl('tahsin-report.json', M.exporter.toJSON(last, today()), 'application/json', last.list.length);"
+    },
+    {
+      "page": "index.html",
+      "id": "xexec",
+      "label": "ملخص تنفيذي",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "$('xexec').onclick = () => last && xdl('tahsin-exec.html', M.report.exec(last, rlang === 'both' ? 'both' : rlang, today()), 'text/html;chars"
+    },
+    {
+      "page": "index.html",
+      "id": "xcbom",
+      "label": "CBOM",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "$('xcbom').onclick = () => last && xdl('tahsin-cbom.json', M.exporter.toCBOM(last, today()), 'application/json', last.list.length);"
+    },
+    {
+      "page": "index.html",
+      "id": "xsarif",
+      "label": "SARIF",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "$('xsarif').onclick = () => last && xdl('tahsin-results.sarif', M.exporter.toSARIF(last, today()), 'application/sarif+json', last.list.lengt"
+    },
+    {
+      "page": "index.html",
+      "id": "hclr",
+      "label": "${T('مسح السجل كله', 'Clear all history'",
+      "proof": {
+        "id_ref": "index.html"
+      },
+      "handler": "(H.length ? `<div class=\"hist\">${H.map((x, i) => { const p = H.slice(i + 1).find(r => r.org === x.org), dl2 = p ? x.atRisk - p.atRisk : null"
+    },
+    {
+      "page": "island.html",
+      "id": "open",
+      "label": "فتح state.json / decisions.jsonl من القرص",
+      "proof": {
+        "id_ref": "island.html"
+      },
+      "handler": "{\"brand\":\"k9Bch5mTZKK-H\",\"tool\":\"ksDVdCyDGWXee\",\"sigTool\":\"kxVeWjjv0dPzH\",\"h1\":\"kXC6Un8B4ujGJ\",\"lead\":\"krcT1-Ubk1SdF\",\"proofT\":\"kB9nw6tALt7f"
+    },
+    {
+      "page": "island.html",
+      "id": "reload",
+      "label": "إعادة التحميل",
+      "proof": {
+        "id_ref": "island.html"
+      },
+      "handler": "{\"brand\":\"k9Bch5mTZKK-H\",\"tool\":\"ksDVdCyDGWXee\",\"sigTool\":\"kxVeWjjv0dPzH\",\"h1\":\"kXC6Un8B4ujGJ\",\"lead\":\"krcT1-Ubk1SdF\",\"proofT\":\"kB9nw6tALt7f"
+    },
+    {
+      "page": "migration-plan.html",
+      "id": "bbuild",
+      "label": "ابنِ الخطة",
+      "proof": {
+        "id_ref": "migration-plan-ui.js"
+      },
+      "handler": "$('bbuild').onclick = build;"
+    },
+    {
+      "page": "migration-plan.html",
+      "id": "bsample",
+      "label": "جرّب عيّنة",
+      "proof": {
+        "id_ref": "migration-plan-ui.js"
+      },
+      "handler": "$('bsample').onclick = function () { $('src').value = JSON.stringify({ assets: SAMPLE }, null, 1); $('rules').value = SAMPLE_RULES; isSample"
+    },
+    {
+      "page": "migration-plan.html",
+      "id": "bclear",
+      "label": "مسح",
+      "proof": {
+        "id_ref": "migration-plan-ui.js"
+      },
+      "handler": "$('bclear').onclick = function () {"
+    },
+    {
+      "page": "migration-plan.html",
+      "id": "ball",
+      "label": "علّم الكل كمنجز",
+      "proof": {
+        "id_ref": "migration-plan-ui.js"
+      },
+      "handler": "$('ball').onclick = function () { if (!plan) return; setDone(doneKeys().concat(plan.steps.map(function (s) { return s.key; }))); build(true)"
+    },
+    {
+      "page": "migration-plan.html",
+      "id": "bdoneclear",
+      "label": "مسح المنجز",
+      "proof": {
+        "id_ref": "migration-plan-ui.js"
+      },
+      "handler": "$('bdoneclear').onclick = function () { $('done').value = ''; build(true); };"
+    },
+    {
+      "page": "migration-plan.html",
+      "id": "bcopydone",
+      "label": "نسخ قائمة المنجز",
+      "proof": {
+        "id_ref": "migration-plan-ui.js"
+      },
+      "handler": "$('bcopydone').onclick = function () { copyText(doneKeys().join('\\n')); };"
+    },
+    {
+      "page": "migration-plan.html",
+      "id": "bcopysum",
+      "label": "نسخ ملخص للخطة",
+      "proof": {
+        "id_ref": "migration-plan-ui.js"
+      },
+      "handler": "$('bcopysum').onclick = function () { if (plan) copyText(summaryText(plan)); };"
+    },
+    {
+      "page": "migration-plan.html",
+      "id": "xcsv",
+      "label": "تصدير CSV",
+      "proof": {
+        "id_ref": "migration-plan-ui.js"
+      },
+      "handler": "$('xcsv').onclick = function () { if (plan) save('tahsin-migration-plan-' + today() + (isSample ? '-SAMPLE' : '') + '.csv', P.toCSV(plan, is"
+    },
+    {
+      "page": "migration-plan.html",
+      "id": "xjson",
+      "label": "تصدير JSON",
+      "proof": {
+        "id_ref": "migration-plan-ui.js"
+      },
+      "handler": "$('xjson').onclick = function () {"
+    },
+    {
+      "page": "migration-plan.html",
+      "id": "xprint",
+      "label": "طباعة / PDF",
+      "proof": {
+        "id_ref": "migration-plan-ui.js"
+      },
+      "handler": "$('xprint').onclick = function () { window.print(); };"
+    },
+    {
+      "page": "migration-plan.html",
+      "id": "cmpclear",
+      "label": "إلغاء المقارنة",
+      "proof": {
+        "id_ref": "migration-plan-ui.js"
+      },
+      "handler": "$('cmpclear').onclick = function () { compareWith = null; compareLabel = ''; $('cmp').value = ''; $('cmpst').innerHTML = ''; lastDiff = null"
+    },
+    {
+      "page": "presenter.html",
+      "id": "openbtn",
+      "label": "افتح المجموعة",
+      "proof": {
+        "id_ref": "presenter.html"
+      },
+      "handler": "$('openbtn').addEventListener('click', async function () {"
+    },
+    {
+      "page": "presenter.html",
+      "id": "plainbtn",
+      "label": "افتح",
+      "proof": {
+        "id_ref": "presenter.html"
+      },
+      "handler": "$('plainbtn').addEventListener('click', function () { var f = $('plain').files; if (f && f.length) openPlain(f); });"
+    },
+    {
+      "page": "presenter.html",
+      "id": "demobtn",
+      "label": "افتح بيانات العرض الصناعية",
+      "proof": {
+        "id_ref": "presenter.html"
+      },
+      "handler": "$('demobtn').addEventListener('click', async function () {"
+    },
+    {
+      "page": "presenter.html",
+      "id": "printbtn",
+      "label": "طباعة التقرير",
+      "proof": {
+        "id_ref": "presenter.html"
+      },
+      "handler": "$('printbtn').addEventListener('click', function () { window.print(); });"
+    },
+    {
+      "page": "presenter.html",
+      "id": "reset",
+      "label": "أغلق",
+      "proof": {
+        "id_ref": "presenter.html"
+      },
+      "handler": "$('reset').addEventListener('click', function () { S = { items: [], cur: 0, base: 0, cmp: 1, filter: 'all', pass: '', consent: [] }; $('dash"
+    },
+    {
+      "page": "presenter.html",
+      "id": "cadd",
+      "label": "أضف السجل",
+      "proof": {
+        "id_ref": "presenter.html"
+      },
+      "handler": "$('cadd').addEventListener('click', function () {"
+    },
+    {
+      "page": "presenter.html",
+      "id": "sealbtn",
+      "label": "اختم ونزّل",
+      "proof": {
+        "id_ref": "presenter.html"
+      },
+      "handler": "$('sealbtn').addEventListener('click', async function () {"
+    },
+    {
+      "page": "quantum.html",
+      "id": "kRead",
+      "label": "اقرأ المفتاح وقدّر",
+      "proof": {
+        "id_ref": "src/quantum-key-ui.js"
+      },
+      "handler": "$('kRead').onclick = function () {"
+    },
+    {
+      "page": "quantum.html",
+      "id": "qRun",
+      "label": "نفّذ",
+      "proof": {
+        "id_ref": "src/quantum-ui.js"
+      },
+      "handler": "$('qRun').onclick = run; $('qN').onkeydown = function (e) { if (e.key === 'Enter') run(); };"
+    },
+    {
+      "page": "readiness-badge.html",
+      "id": "pmanual",
+      "label": "أدخل القيم يدويًا",
+      "proof": {
+        "id_ref": "readiness-badge.html"
+      },
+      "handler": "document.getElementById('pmanual').onclick=function(){"
+    },
+    {
+      "page": "readiness-badge.html",
+      "id": "dl",
+      "label": "تنزيل SVG",
+      "proof": {
+        "id_ref": "readiness-badge.html"
+      },
+      "handler": "['dl','csvg','cmd'].forEach(function(id){document.getElementById(id).disabled=!valid});"
+    },
+    {
+      "page": "readiness-badge.html",
+      "id": "csvg",
+      "label": "نسخ كود SVG",
+      "proof": {
+        "id_ref": "readiness-badge.html"
+      },
+      "handler": "['dl','csvg','cmd'].forEach(function(id){document.getElementById(id).disabled=!valid});"
+    },
+    {
+      "page": "readiness-badge.html",
+      "id": "cmd",
+      "label": "نسخ Markdown",
+      "proof": {
+        "id_ref": "readiness-badge.html"
+      },
+      "handler": "['dl','csvg','cmd'].forEach(function(id){document.getElementById(id).disabled=!valid});"
+    },
+    {
+      "page": "rehearsal.html",
+      "id": "bbuild",
+      "label": "ابنِ البروفة",
+      "proof": {
+        "id_ref": "rehearsal-ui.js"
+      },
+      "handler": "$('bbuild').addEventListener('click', build);"
+    },
+    {
+      "page": "rehearsal.html",
+      "id": "bsample",
+      "label": "جرّب مثالًا جاهزًا",
+      "proof": {
+        "id_ref": "rehearsal-ui.js"
+      },
+      "handler": "$('bsample').addEventListener('click', function () { isSample = true; $('src').value = SAMPLE; build(); });"
+    },
+    {
+      "page": "rehearsal.html",
+      "id": "bclear",
+      "label": "مسح",
+      "proof": {
+        "id_ref": "rehearsal-ui.js"
+      },
+      "handler": "$('bclear').addEventListener('click', function () {"
+    },
+    {
+      "page": "rehearsal.html",
+      "id": "xprint",
+      "label": "طباعة / PDF",
+      "proof": {
+        "id_ref": "rehearsal-ui.js"
+      },
+      "handler": "$('xprint').addEventListener('click', function () {"
+    },
+    {
+      "page": "rehearsal.html",
+      "id": "xjsonl",
+      "label": "تنزيل السجل (JSONL)",
+      "proof": {
+        "id_ref": "rehearsal-ui.js"
+      },
+      "handler": "$('xjsonl').addEventListener('click', function () { if (curLog) download('tahsin-rehearsal-' + today() + '.jsonl', A.logToJSONL(curLog)); })"
+    },
+    {
+      "page": "rehearsal.html",
+      "id": "brecord",
+      "label": "سجّل",
+      "proof": {
+        "id_ref": "rehearsal-ui.js"
+      },
+      "handler": "$('brecord').addEventListener('click', record);"
+    },
+    {
+      "page": "rehearsal.html",
+      "id": "bverify",
+      "label": "التحقق",
+      "proof": {
+        "id_ref": "rehearsal-ui.js"
+      },
+      "handler": "$('bverify').addEventListener('click', verify);"
+    },
+    {
+      "page": "scan-diff.html",
+      "id": "xa",
+      "label": "مسح",
+      "proof": {
+        "computed": "scan-diff.js",
+        "prefix": "x"
+      },
+      "handler": "$('x' + k).onclick = function () { $('t' + k).value = ''; $('i' + k).textContent = ''; sampleMode = false; };"
+    },
+    {
+      "page": "scan-diff.html",
+      "id": "xb",
+      "label": "مسح",
+      "proof": {
+        "computed": "scan-diff.js",
+        "prefix": "x"
+      },
+      "handler": "$('x' + k).onclick = function () { $('t' + k).value = ''; $('i' + k).textContent = ''; sampleMode = false; };"
+    },
+    {
+      "page": "scan-diff.html",
+      "id": "go",
+      "label": "قارن",
+      "proof": {
+        "id_ref": "scan-diff.js"
+      },
+      "handler": "$('go').onclick = compare;"
+    },
+    {
+      "page": "scan-diff.html",
+      "id": "demo",
+      "label": "حمّل عيّنة نموذجية",
+      "proof": {
+        "id_ref": "scan-diff.js"
+      },
+      "handler": "$('demo').onclick = function () {"
+    },
+    {
+      "page": "scan-diff.html",
+      "id": "csv",
+      "label": "تنزيل الفروق CSV",
+      "proof": {
+        "id_ref": "src/parsers.js"
+      },
+      "handler": "const LIMITS = { maxBytes: 2 * 1024 * 1024, maxFileText: 32 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom"
+    },
+    {
+      "page": "sql.html",
+      "id": "run",
+      "label": "نفّذ",
+      "proof": {
+        "id_ref": "sql.html"
+      },
+      "handler": "function enable(on){var b=$('run');b.disabled=!on;b.classList.toggle('off',!on)}"
+    },
+    {
+      "page": "sql.html",
+      "id": "csv",
+      "label": "تنزيل CSV",
+      "proof": {
+        "id_ref": "sql.html"
+      },
+      "handler": "$('csv').hidden=!rows.length;"
+    },
+    {
+      "page": "verify.html",
+      "id": "reset",
+      "label": "ابدأ من جديد",
+      "proof": {
+        "id_ref": "verify.html"
+      },
+      "handler": "var rs = document.getElementById('reset'); if (rs) rs.addEventListener('click', function () { location.reload(); });"
+    },
+    {
+      "page": "verify.html",
+      "id": "pasteGo",
+      "label": "تحقّق من النص",
+      "proof": {
+        "id_ref": "verify.html"
+      },
+      "handler": "var pb = document.getElementById('pasteGo');"
+    },
+    {
+      "page": "verify.html",
+      "id": "hashGo",
+      "label": "تحقّق من البصمة",
+      "proof": {
+        "id_ref": "verify.html"
+      },
+      "handler": "var hb = document.getElementById('hashGo');"
+    },
+    {
+      "page": "witness.html",
+      "id": "go",
+      "label": "أصدر الوثيقة",
+      "proof": {
+        "id_ref": "witness.html"
+      },
+      "handler": "S.running = true; $('go').disabled = true;"
+    },
+    {
+      "page": "witness.html",
+      "id": "vgo",
+      "label": "التحقق",
+      "proof": {
+        "id_ref": "witness.html"
+      },
+      "handler": "$('vgo').addEventListener('click', function () { verifyText($('vtxt').value); });"
+    },
+    {
+      "page": "witness.html",
+      "id": "cgo",
+      "label": "قارن",
+      "proof": {
+        "id_ref": "witness.html"
+      },
+      "handler": "$('cgo').addEventListener('click', function () { compareDocs($('ctxa').value, $('ctxb').value); });"
+    },
+    {
+      "page": "witness.html",
+      "id": "wdl",
+      "label": "' + B('نزّل الوثيقة (.jsonl)', 'Download",
+      "proof": {
+        "id_ref": "witness.html"
+      },
+      "handler": "h += '<div class=\"d-form w-act\"><div><button class=\"qb\" id=\"wdl\" type=\"button\">' + B('نزّل الوثيقة (.jsonl)', 'Download the document (.jsonl"
+    },
+    {
+      "page": "witness.html",
+      "id": "wpr",
+      "label": "' + B('اطبع / احفظ PDF', 'Print / save a",
+      "proof": {
+        "id_ref": "witness.html"
+      },
+      "handler": "h += '<div class=\"d-form w-act\"><div><button class=\"qb\" id=\"wdl\" type=\"button\">' + B('نزّل الوثيقة (.jsonl)', 'Download the document (.jsonl"
+    },
+    {
+      "page": "readiness-map.html",
+      "id": "go",
+      "label": "ارسم الخريطة",
+      "proof": {
+        "id_ref": "readiness-map.js"
+      },
+      "handler": "if (go) go.addEventListener('click', function () { ... show(analyze(text, ...)) ... });"
+    },
+    {
+      "page": "readiness-map.html",
+      "id": "clear",
+      "label": "امسح الترشيح",
+      "proof": {
+        "id_ref": "readiness-map.js"
+      },
+      "handler": "if (clr) clr.addEventListener('click', function () { S.sel = null; render(); });"
+    }
+  ]
 }
