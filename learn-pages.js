@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Learning pages: migration playbook, glossary and FAQ. Same helpers as dev-page.js.
 // Every external claim below links to the source it was checked against (read in Dec 2026).
+const { claimNegative } = require('./scripts/claims.js');
 module.exports = function ({ sec, P, UL, B, REPO }) {
   // The version this tree builds, so a sentence that says "part of this release set" stays true in the
   // next tree without an edit, and cannot name a release the tree is not.
@@ -101,7 +102,7 @@ module.exports = function ({ sec, P, UL, B, REPO }) {
         ['<b>لا شهادات مدفوعة.</b> لا ISO 27001 ولا SOC 2 ولا أي شهادة تجارية، وليست مطلوبة ولا مُدّعاة.', '<b>No paid certifications.</b> No ISO 27001, no SOC 2, no commercial certificate, none claimed.'],
         ['<b>ترويسات الأمان محدودة بالمنصة.</b> GitHub Pages لا تتيح ضبطها، ولهذا درجة D أعلاه لا تتغير بجهد من داخل المشروع.', '<b>Security headers are capped by the platform.</b> GitHub Pages does not allow setting them, which is why the D above will not move from inside this project.'],
         ['<b>حماية الفرع مفعّلة بقاعدتين فقط: لا معطّلة ولا كاملة.</b> هناك ruleset نشط اسمه Protect main (رقمه 28515428) يستهدف الفرع main، والمفعّل فيه قاعدتان: منع الحذف، ومنع الدفع القسري. وغير المفعّل: مراجعات طلبات الدمج الإلزامية، وفحوص الحالة الإلزامية، وتوقيع الالتزامات، والتاريخ الخطي، ونتائج فحص الشيفرة. لذلك يمنح Scorecard بند Branch-Protection ثلاث درجات من عشر ويصف الحماية بأنها ليست بأقصى درجة، ونقولها كما هي.', '<b>Branch protection is on, with exactly two rules: neither off nor complete.</b> An active ruleset named Protect main (id 28515428) targets main, and two rules are enabled in it: deletions blocked, and force pushes blocked. Not enabled: required pull-request reviews, required status checks, signed commits, linear history, and code scanning results. That is why Scorecard scores Branch-Protection 3 out of 10 and calls the protection not maximal, and we state it as it is.'],
-        ['<b>مدخلات ماسحات حقيقية لم تُختبر بعد.</b> الاختبار جرى على ملفات أمثلة عامة وقائمة في <a href="docs.html">التوثيق</a>، لا على مخرجات ماسحات من شبكات حقيقية.', '<b>Real scanner output has not been tested yet.</b> Testing used public example files listed in the <a href="docs.html">documentation</a>, not output from scans of real networks.'],
+        claimNegative('real_scanner_output'),
         ['<b>مؤشر الجاهزية ليس معيارًا.</b> النسبة المئوية داخل الأداة مقياس داخلي، وليست درجة رسمية ولا شهادة.', '<b>The readiness percentage is not a standard.</b> It is an internal indicator, not an official score or a certificate.']
       ])),
 

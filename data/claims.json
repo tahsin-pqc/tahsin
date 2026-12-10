@@ -1,0 +1,169 @@
+{
+  "as_of": "2026-12-10",
+  "claims": {
+    "timeline": {
+      "lead": {
+        "en": "Tested on {n} cases",
+        "ar": "اختُبر على {n} حالات"
+      },
+      "join": "comma",
+      "cases": {
+        "en": [
+          "data still secret past Z is listed with its date",
+          "data ending before Z is not listed",
+          "a user-entered confidentiality lifetime moves an asset between those two",
+          "and the rows order by deadline"
+        ],
+        "ar": [
+          "بيانات تبقى سرية بعد Z فتُدرج بتاريخها",
+          "وبيانات تنتهي قبل Z فلا تُدرج",
+          "ومدة سرية يدخلها المستخدم تنقل الأصل بين الحالتين",
+          "وترتيب الأصول بالموعد النهائي"
+        ]
+      },
+      "not_run": {
+        "en": "Not tested on a real organisation timeline; the chart shows only the first 12 assets.",
+        "ar": "لم يُختبر على خط زمني لمؤسسة حقيقية، والرسم يعرض أول 12 أصلًا فقط."
+      }
+    },
+    "conflicts": {
+      "lead": {
+        "en": "Tested on {n} cases",
+        "ar": "اختُبر على {n} حالات"
+      },
+      "join": "comma",
+      "cases": {
+        "en": [
+          "one asset in two sources with different priorities is listed",
+          "two agreeing sources produce nothing",
+          "and three sources are all named in one conflict"
+        ],
+        "ar": [
+          "أصل واحد في مصدرين بأولويتين مختلفتين فيُدرج",
+          "ومصدران متفقان فلا يُدرج شيء",
+          "وثلاثة مصادر تُسمّى كلها في تعارض واحد"
+        ]
+      },
+      "not_run": {
+        "en": "Not tested on a conflict between a real certificate and a real scanner report for the same host, nor on asset names written differently in two sources (RSA-2048 against rsa2048), which is not detected today.",
+        "ar": "لم يُختبر على تعارض بين شهادة حقيقية وتقرير ماسح حقيقي لنفس المضيف، ولا على أسماء أصول تختلف صياغتها بين مصدرين (RSA-2048 مقابل rsa2048)، وهي حالة لا تُلتقط اليوم."
+      }
+    },
+    "impact": {
+      "lead": {
+        "en": "Tested on {n} cases",
+        "ar": "اختُبر على {n} حالات"
+      },
+      "join": "comma",
+      "cases": {
+        "en": [
+          "a quantum key exchange",
+          "a quantum signature",
+          "a certificate",
+          "a small RSA key",
+          "MD5",
+          "and a sound asset"
+        ],
+        "ar": [
+          "تبادل مفاتيح كمّي",
+          "توقيع كمّي",
+          "شهادة",
+          "مفتاح RSA صغير",
+          "MD5",
+          "وأصل سليم"
+        ]
+      },
+      "not_run": {
+        "en": "Not tested on a real organisation assets; the sentences come from the asset type and role, not from a specific attack scenario, so they do not say who can do it or when.",
+        "ar": "لم يُختبر على أصول مؤسسة حقيقية، والعبارات مكتوبة من نوع الأصل ودوره لا من سيناريو هجوم محدد، فلا تقول من يستطيع ذلك ولا متى."
+      }
+    },
+    "integrity": {
+      "lead": {
+        "en": "Tested on {n} cases",
+        "ar": "اختُبر على {n} حالات"
+      },
+      "join": "comma",
+      "cases": {
+        "en": [
+          "a file fingerprint reaching the report and the export",
+          "a pasted input with no fingerprint and the wording that says so",
+          "and the hash printed unchanged"
+        ],
+        "ar": [
+          "بصمة ملف تصل إلى التقرير والتصدير",
+          "ونص ملصق بلا بصمة يظهر بذلك النص",
+          "والبصمة تُطبع كما هي دون تغيير"
+        ]
+      },
+      "not_run": {
+        "en": "Not tested on a large real file, nor against a manual sha256sum comparison on another machine.",
+        "ar": "لم يُختبر على ملف حقيقي بحجم كبير، ولا على مقارنة يدوية بـ sha256sum على جهاز آخر."
+      }
+    },
+    "jscode": {
+      "lead": {
+        "en": "Tested on {n} files in the repository",
+        "ar": "اختُبر على {n} ملفات في المستودع"
+      },
+      "join": "semicolon",
+      "cases": {
+        "en": [
+          "a TypeScript file with WebCrypto, a dynamic algorithm, Math.random and an old TLS setting",
+          "a JavaScript file with a JWT using alg=none, 3DES and SHA-1",
+          "and a file with no crypto calls"
+        ],
+        "ar": [
+          "ملف TypeScript فيه WebCrypto وخوارزمية متغيرة وMath.random وإعداد TLS قديم",
+          "ملف JavaScript فيه JWT بـ alg=none و3DES وSHA-1",
+          "ملف بلا استدعاءات تشفير"
+        ]
+      },
+      "not_run": {
+        "en": "Not tested on minified code, nor on aliased imports (import { subtle as s }), nor on JSX or TSX containing real crypto, nor on files above the limits.",
+        "ar": "لم يُختبر على كود مصغّر (minified)، ولا على أسماء مستعارة للاستيراد (import { subtle as s })، ولا على كود JSX أو TSX فيه تشفير فعلي، ولا على ملفات أكبر من الحد."
+      }
+    },
+    "keystores": {
+      "lead": {
+        "en": "Tested on real files created by keytool",
+        "ar": "اختُبر على ملفين حقيقيين أنشأهما keytool"
+      },
+      "join": "comma",
+      "cases": {
+        "en": [
+          "a JKS keystore with a trusted certificate",
+          "an encrypted PKCS#12 keystore with a certificate",
+          "and a PKCS#12 keystore holding a private key (to confirm it is neither decrypted nor displayed)"
+        ],
+        "ar": [
+          "مخزن JKS فيه شهادة موثوقة",
+          "ومخزن PKCS#12 مشفّر فيه شهادة",
+          "ومخزن PKCS#12 فيه مفتاح خاص (للتأكد من أنه لا يُفك ولا يظهر)"
+        ]
+      },
+      "not_run": {
+        "en": "Not tested on JKS files from very old Java releases, nor on legacy encryption because that is refused by design, nor on JKS keystores holding Sun-encrypted private keys (which are only reported).",
+        "ar": "لم يُختبر على ملفات JKS من إصدارات Java قديمة جدًا، ولا على تشفير قديم لأنه مرفوض بالتصميم، ولا على مخازن JKS فيها مفاتيح خاصة مشفّرة بنظام Sun الخاص (تُذكر فقط)."
+      }
+    }
+  },
+  "negatives": {
+    "real_scanner_output": {
+      "text": {
+        "ar": "<b>مدخلات ماسحات حقيقية لم تُختبر بعد.</b> الاختبار جرى على ملفات أمثلة عامة وقائمة في <a href=\"docs.html\">التوثيق</a>، لا على مخرجات ماسحات من شبكات حقيقية.",
+        "en": "<b>Real scanner output has not been tested yet.</b> Testing used public example files listed in the <a href=\"docs.html\">documentation</a>, not output from scans of real networks."
+      },
+      "runs": [],
+      "as_of": "2026-12-10"
+    },
+    "deep_not_tested": {
+      "text": {
+        "ar": "<b>ما لم نجرّبه.</b> Termux لم يُجرّب على هاتف حقيقي، والمتصفحات غير Chrome لم تُجرّب، والملفات التنفيذية غير موقّعة رقميًا. التقرير نفسه يقول ما لم يُفحص في كل جولة.",
+        "en": "<b>What we have not tested.</b> Termux has not been tried on a real phone, browsers other than Chrome have not been tried, and the executables are not code-signed. The report itself says what was not checked in each run."
+      },
+      "runs": [],
+      "as_of": "2026-12-10"
+    }
+  }
+}
