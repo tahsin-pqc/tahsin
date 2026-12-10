@@ -433,12 +433,12 @@
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   const P = M.core;
-  const LIMITS = { maxBytes: 2 * 1024 * 1024, maxFileText: 32 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom', 'out', 'md', 'text', 'pem', 'crt', 'cer', 'conf', 'cnf', 'cfg', 'key', 'yaml', 'yml', 'ini', ''] };
+  const LIMITS = { maxBytes: 2 * 1024 * 1024, lineChars: 4096, maxFileText: 32 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom', 'out', 'md', 'text', 'pem', 'crt', 'cer', 'conf', 'cnf', 'cfg', 'key', 'yaml', 'yml', 'ini', ''] };
   // maxBytes = pasted text. maxFileText = JSON/XML FILES (read fully, then parsed; the parse, not
   // the read, is the memory cost). Line-oriented file formats stream with no size cap (src/stream.js).
   const TEXT_EXT = ['txt', 'log', 'csv', 'out', 'md', 'text', 'pem', 'crt', 'cer', 'conf', 'cnf', 'cfg', 'key', 'yaml', 'yml', 'ini', ''], STRUCT_EXT = ['json', 'xml', 'cbom'];
   const SUPPORTED_CDX = ['1.6', '1.7'];
-  const TOK = /TLS_[A-Z0-9_]+|(?:ECDHE|DHE|ECDH|DH)-[A-Z0-9-]+|DES-CBC3-SHA|[A-Za-z0-9]+WithRSA\w*|ecdsa-with-SHA\d+|rsaEncryption|id-ecPublicKey|TLSv?1\.\d|SSLv\d|X25519\w*|secp\d+r1|prime256v1|ML-?KEM-?\d*|Kyber\d*|ML-?DSA-?\d*|Dilithium\d*|SLH-?DSA\S*|AES-?(?:128|192|256)-?[A-Z0-9-]*|CHACHA20-POLY1305|SHA-?(?:1|224|256|384|512)\b|MD5/gi;
+  const TOK = /TLS_[A-Z0-9_]+|(?:ECDHE|DHE|ECDH|DH)-[A-Z0-9-]+|DES-CBC3-SHA|[A-Za-z0-9]{1,64}WithRSA\w{0,32}|ecdsa-with-SHA\d+|rsaEncryption|id-ecPublicKey|TLSv?1\.\d|SSLv\d|X25519\w*|secp\d+r1|prime256v1|ML-?KEM-?\d*|Kyber\d*|ML-?DSA-?\d*|Dilithium\d*|SLH-?DSA\S*|AES-?(?:128|192|256)-?[A-Z0-9-]*|CHACHA20-POLY1305|SHA-?(?:1|224|256|384|512)\b|MD5/gi;
   // Lines that say something is absent or safe must not create findings ("SSLv2 not offered (OK)", sslscan "disabled").
   const NEG = /(not offered|\bno [a-z ]{0,20}offered|\bdisabled\b|not vulnerable|not supported|not present|\bno support|\bno (?:ssl|tls)v?\d)/i;
   const PROTO_ID = { SSLv2: 'SSLv2', SSLv3: 'SSLv3', TLS1: 'TLSv1.0', TLS1_1: 'TLSv1.1', TLS1_2: 'TLSv1.2', TLS1_3: 'TLSv1.3' };
@@ -527,7 +527,13 @@
   // testssl "heading then ' - ' beneath" rule. Kept separate so the streaming reader
   // (src/stream.js) gets byte-for-byte identical results to the whole-text path.
   function textScanLine(state, line, nextLine) {
-    line = collectJwt(state, line);
+    line = collectJwt(state, line); // the JWT audit reads the whole line, however long it is
+    // Everything below is classification, and it reads at most LIMITS.lineChars of the line. The
+    // algorithm pattern was quadratic on a long run of word characters: one pasted 324,711-character
+    // line among ordinary testssl output cost 42 seconds in a browser tab (scripts/fuzz-parsers.js,
+    // seed 1, iteration 118). The cap is reported with the line's full length, because the tool has to
+    // say what it did not analyse rather than read less than it appears to.
+    if (line.length > LIMITS.lineChars) line = line.slice(0, LIMITS.lineChars);
     const out = state.out;
     // testssl lists a protocol heading with " - " beneath it when nothing is offered
     if (/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(line) && String(nextLine || '').trim() === '-') return;
@@ -545,14 +551,18 @@
   }
   // Stateful streaming scanner: push lines, end() flushes and returns items.
   function createTextScan() {
-    const state = { out: [], lastRsa: null, jwt: new Map(), jwtBad: 0, jwtCut: false, warnings: [] }; let prev = null;
+    const state = { out: [], lastRsa: null, jwt: new Map(), jwtBad: 0, jwtCut: false, warnings: [], longLines: 0, longestLine: 0 }; let prev = null;
     return {
-      push(line) { if (prev !== null) textScanLine(state, prev, line); prev = line; },
+      push(line) {
+        if (line.length > LIMITS.lineChars) { state.longLines++; if (line.length > state.longestLine) state.longestLine = line.length; }
+        if (prev !== null) textScanLine(state, prev, line); prev = line;
+      },
       count() { return state.out.length; },
       end() {
         if (prev !== null) { textScanLine(state, prev, ''); prev = null; }
         state.out.push(...jwtItems(state.jwt, state.jwtBad));
         state.out.warnings = state.warnings; // scan notices (e.g. jwt-scan-truncated) travel with the items
+        if (state.longLines) { state.out.skippedLines = state.longLines; state.out.longestLine = state.longestLine; }
         return state.out;
       }
     };
@@ -745,6 +755,7 @@
     }
     if (/(Signature Algorithm|Public Key Algorithm|Public-Key|Accepted|Preferred|Cipher|TLSv|SSLv|Protocol|testssl|sslscan|Certificate|Server key size)/i.test(stripped)) {
       res.mode = 'scan'; res.items = textScan(stripped);
+      if (res.items.skippedLines) { res.warnings.push('lines-too-long'); res.skippedLines = res.items.skippedLines; res.longestLine = res.items.longestLine; }
       // Keep the union with the plain-list reading: lines like "RSA-1024" or "ECDSA P-256" must not be lost
       // just because another line (e.g. "TLSv1.2") made the input look like scanner output.
       try {
@@ -2658,7 +2669,7 @@
       const ps = s.items ? { mode: s.mode || 'scan', items: s.items, warnings: s.warnings || [], errors: [], unparsed: [], nonCrypto: 0 } : parseSource(s.text || '');
       (ps.unparsed || []).forEach(u => { if (unparsed.length < 200) unparsed.push(Object.assign({ src: label }, u)); }); nonCrypto += ps.nonCrypto || 0;
       ps.errors.forEach(c => issues.push({ src: label, code: c, level: 'error' }));
-      ps.warnings.forEach(c => { const iss = { src: label, code: c, level: 'warning' }; const n = ps.items && ps.items.skipped; if (c === 'key-material-skipped' && n) iss.n = n; issues.push(iss); });
+      ps.warnings.forEach(c => { const iss = { src: label, code: c, level: 'warning' }; const n = ps.items && ps.items.skipped; if (c === 'key-material-skipped' && n) iss.n = n; if (c === 'lines-too-long') { iss.n = ps.skippedLines; iss.max = ps.longestLine; } issues.push(iss); });
       const lifeGiven = !(s.life == null || s.life === ''), life = num(s.life, 0, 100, 10), sens = ['high', 'medium', 'low'].includes(s.sens) ? s.sens : 'high', impact = ['high', 'medium', 'low'].includes(s.impact) ? s.impact : 'medium';
       let stripped = 0;
       const items = ps.items.map(i => {
@@ -3029,6 +3040,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'no-spec-version': ['لا يوجد specVersion في ملف CycloneDX.', 'No specVersion in the CycloneDX file.'],
     'no-components': ['لا توجد components أو services في الملف.', 'No components or services in the file.'],
     'cbom-without-crypto': ['ملف CycloneDX لا يحوي أصولًا تشفيرية (cryptoProperties). تحتاج CycloneDX 1.6 أو أحدث مع CBOM.', 'The CycloneDX file has no cryptographic assets (cryptoProperties). A CBOM needs CycloneDX 1.6 or newer.'],
+    'lines-too-long': ['أسطر أطول من الحد: يُقرأ من كل سطر منها أول 4096 حرفًا فقط، وما بعد ذلك لا يُحلَّل ولا يُحتسب. العدد وأطول سطر مذكوران أدناه.', 'Lines over the limit: only the first 4,096 characters of each such line were read, and nothing beyond that point was analysed. The count and the longest line are stated below.'],
     'key-material-skipped': ['تم تخطي مواد مفاتيح لا تحدد خوارزمية (مثل مفاتيح سرية بمعرّفات عشوائية). لا تُصنَّف بدون خوارزمية.', 'Skipped key-material entries that name no algorithm (for example secret keys with random IDs). They cannot be classified without an algorithm.'],
     'binary-input': ['هذا الملف أو النص يبدو بيانات ثنائية لا نصًا مقروءًا (نسبة الأحرف غير القابلة للطباعة عالية). لم يُحلَّل شيء. مرّر مخرجات الماسح النصية (testssl, sslscan, nmap, OpenSSL) أو ملف CBOM.', 'This file or text looks like binary data, not readable text (too many non-printable bytes). Nothing was analysed. Pass text scanner output (testssl, sslscan, nmap, OpenSSL) or a CBOM file.'],
     'no-recognised-algorithm': ['لم يُعثر في هذا النص على أي اسم خوارزمية معروف، فلا شيء يُحتسب أصلًا. الأسطر التي لا تسمّي خوارزمية ليست أصولًا: تأكد أنك لصقت مخرجات ماسح (testssl، sslscan، nmap -oX، إعداد OpenSSL أو SSH) أو ملف CycloneDX CBOM.', 'No recognised algorithm name was found in this text, so nothing was counted as an asset. Lines that name no algorithm are not assets: check that you pasted scanner output (testssl, sslscan, nmap -oX, OpenSSL or SSH config) or a CycloneDX CBOM.'],
@@ -3130,7 +3142,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     const modeN = { cbom: 'CycloneDX CBOM', scan: T('مخرجات ماسح نصية (openssl/testssl/sslscan)', 'Text scan output (openssl/testssl/sslscan)'), list: T('قائمة نصية', 'Plain list'), ct: T('شفافية الشهادات (سجلات عامة)', 'Certificate Transparency (public records)'), error: T('لم يُقرأ', 'Not read') }, sensN = { high: T('عالية', 'High'), medium: T('متوسطة', 'Medium'), low: T('منخفضة', 'Low') };
     a.srcInfo.forEach(s => h += `<tr><td>${esc(s.label)}</td><td>${modeN[s.mode] || esc(String(s.mode || '—'))}</td><td>${s.n}</td><td>${s.life}</td><td>${sensN[s.sens]}</td></tr>`);
     h += `</tbody></table></div>${a.srcInfo.some(x => x.sha256) ? `<p class="small muted">${T('بصمة SHA-256 لكل ملف مُدخل مطبوعة أدناه. أي طرف ثالث يستطيع حساب sha256sum للملف نفسه ومقارنة البصمة، فيتأكد أن هذا التقرير يطابق الفحص الذي جاء منه، دون أن يثق بالأداة. الملفات التي لم تُقرأ كملف (نص ملصق، أو قراءة بتدفق) لا تحمل بصمة ملف.', 'The SHA-256 of every input file is printed below. A third party can run sha256sum on the same file and compare, confirming this report matches the scan it came from without trusting the tool. Inputs that were not read as a file (pasted text, streamed reads) carry no file fingerprint.')}</p><div class="tw"><table><thead><tr><th>${T('الملف', 'File')}</th><th>${T('الحجم (بايت)', 'Bytes')}</th><th>SHA-256</th></tr></thead><tbody>${a.srcInfo.map(x => `<tr><td>${esc(x.label)}</td><td>${x.bytes || '—'}</td><td dir="ltr" class="mono" style="overflow-wrap:anywhere">${esc(x.sha256 || T('لا بصمة (ليس ملفًا)', 'no fingerprint (not a file)'))}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>`;
-    if (a.issues.length) h += `<section><h2>${T('تنبيهات المدخلات', 'Input notices')}</h2><ul>${a.issues.map(x => `<li><b>${esc(x.src)}</b>: ${esc(issueText(x.code, lang))}${x.n ? ' ' + esc(T(`(${x.n} عنصرًا)`, `(${x.n} entries)`)) : ''}</li>`).join('')}</ul></section>`;
+    if (a.issues.length) h += `<section><h2>${T('تنبيهات المدخلات', 'Input notices')}</h2><ul>${a.issues.map(x => `<li><b>${esc(x.src)}</b>: ${esc(issueText(x.code, lang))}${x.n ? ' ' + esc(x.max ? T(`(${x.n} سطرًا، أطولها ${x.max} حرفًا)`, `(${x.n} line${x.n === 1 ? '' : 's'}, longest ${x.max} characters)`) : T(`(${x.n} عنصرًا)`, `(${x.n} entries)`)) : ''}</li>`).join('')}</ul></section>`;
     if (a.unparsed && (a.unparsed.length || a.nonCrypto)) h += `<section><h2>${T('ما لم تفسّره الأداة', 'Not interpreted by the tool')}</h2><p class="muted">${T(`مكوّنات بلا خوارزمية مسمّاة (مواد مفاتيح): ${a.unparsed.length}. مكوّنات ليست أصولًا تشفيرية وتم تجاهلها: ${a.nonCrypto}.`, `Key material with no named algorithm: ${a.unparsed.length}. Components that are not cryptographic assets and were ignored: ${a.nonCrypto}.`)}</p>${a.unparsed.length ? `<ul>${a.unparsed.slice(0, 20).map(u => `<li dir="ltr" class="mono">${esc(u.src)}: ${esc(u.name || '(unnamed)')}</li>`).join('')}${a.unparsed.length > 20 ? `<li>${T('والمزيد...', 'and more...')}</li>` : ''}</ul>` : ''}</section>`;
     // findings
     h += `<section><h2>${T('النتائج حسب الأولوية', 'Findings by priority')}</h2>`;
