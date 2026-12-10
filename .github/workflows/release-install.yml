@@ -1,0 +1,314 @@
+# Installs the PUBLISHED release the way the install guides tell a reader to install it, on the two
+# platforms those guides cover: Windows 10/11 through install.ps1, and Kali through the .deb on the
+# release page. Free runners only; nothing here needs a paid account, a certificate or a store.
+#
+# Why this exists beside cli-build.yml: that workflow builds the .deb and the .exe from the tree and
+# smoke-tests them. It never downloads the files a reader downloads, so it cannot catch a release whose
+# attached .deb differs from the tree's, an installer whose baked version is stale, or a guide that
+# names a version the release page does not carry. Every step below is a line from docs/INSTALL.md or
+# cli/INSTALL.md, run against the release page over the public internet with no token, which is the
+# route a reader takes. A step that is in the guides and not here is a claim nobody checks, so the
+# guides name this file and the job that covers each step.
+#
+# It runs when a release is published (the moment the claim becomes checkable), on a push that touches
+# the guides, on demand, and weekly, so a guide that drifts from the release page fails within a week.
+name: release-install
+on:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-install.yml'
+      - 'docs/INSTALL.md'
+      - 'cli/INSTALL.md'
+      - 'cli/README.md'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release to install, x.y.z (default: the newest published release)'
+        required: false
+        type: string
+  schedule:
+    - cron: '0 6 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: release-install
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: which release, and do the guides name it
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      # On a release event the tree at the tag is what shipped, so its guides are the ones to check.
+      # On every other trigger the default branch is what a reader sees today.
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.ref }}
+      - name: the version to install, and the release page that carries it
+        id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -eu
+          V="${INPUT_VERSION:-}"
+          if [ -z "$V" ] && [ -n "${TAG:-}" ]; then V="${TAG#v}"; fi
+          if [ -z "$V" ]; then
+            V="$(curl -fsSL "https://api.github.com/repos/${{ github.repository }}/releases/latest" | jq -r .tag_name)"
+            V="${V#v}"
+          fi
+          case "$V" in *[!0-9.]*|'') echo "::error title=bad-version::'$V' is not an x.y.z release version"; exit 1;; esac
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "installing v$V from the release page" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: the release is published, and carries every file the guides name
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          set -eu
+          api="https://api.github.com/repos/${{ github.repository }}/releases/tags/v$V"
+          json="$(curl -fsSL "$api")" || { echo "::error title=no-release::there is no release tagged v$V"; exit 1; }
+          [ "$(echo "$json" | jq -r .draft)" = "false" ] || { echo "::error title=draft::v$V is a draft, so a reader cannot install it yet"; exit 1; }
+          names="$(echo "$json" | jq -r '.assets[].name')"
+          echo "$names" | sed 's/^/  asset: /'
+          for f in "pqcheck_${V}_all.deb" install.ps1 install.sh pqcheck.js pqcheck-win-x64.exe SHA256SUMS-cli.txt; do
+            echo "$names" | grep -qx "$f" || { echo "::error title=missing-asset::v$V does not carry $f, and the guides name it"; exit 1; }
+          done
+      # The guides are the claim; this is the half of it that can be checked without a machine. Every
+      # release URL in them must name this release, and both the release's .deb and the tree's must be
+      # named in the Kali guide (a reader downloads one and builds the other).
+      - name: the guides name this release and this package
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          set -eu
+          fail=0
+          for f in docs/INSTALL.md cli/INSTALL.md cli/README.md; do
+            grep -q "releases/download/v$V/" "$f" || { echo "::error title=guide-names-another-release::$f has no releases/download/v$V/ URL: it sends a reader to another release"; fail=1; }
+            grep -q "pqcheck_${V}_all.deb" "$f" || { echo "::error title=guide-names-another-package::$f does not name pqcheck_${V}_all.deb"; fail=1; }
+          done
+          grep -q "release-install.yml" docs/INSTALL.md || { echo "::error title=guide-does-not-name-its-job::docs/INSTALL.md does not say which job covers these steps"; fail=1; }
+          [ "$fail" -eq 0 ] || exit 1
+          echo "the guides name v$V, its .deb, and the job that runs them" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    name: 'Windows: install.ps1 from the release page'
+    needs: resolve
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      V: ${{ needs.resolve.outputs.version }}
+      BASE: https://github.com/${{ github.repository }}/releases/download/v${{ needs.resolve.outputs.version }}
+    steps:
+      # No checkout. If a file from the tree were on this runner, a passing run would prove nothing
+      # about the release page; the only pqcheck here is the one the installer wrote.
+      - name: the one line the Windows guide gives
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Host "`$ irm $env:BASE/install.ps1 | iex"
+          irm "$env:BASE/install.ps1" | iex
+      - name: a new terminal gets the installer's directory, and the file is the published one
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:LOCALAPPDATA 'pqcheck'
+          $exe = Join-Path $dir 'pqcheck.exe'
+          if (-not (Test-Path $exe)) { throw "install.ps1 reported success but $exe does not exist" }
+          # The installer writes the directory into the user PATH; a new terminal reads it from there.
+          $userPath = [Environment]::GetEnvironmentVariable('Path','User')
+          if ($userPath -notlike "*$dir*") { throw "the installer did not add $dir to the user PATH, so 'pqcheck' would not resolve in a new terminal" }
+          Add-Content -Path $env:GITHUB_PATH -Value $dir
+          # Independent of the installer's own check: the file on disk must be the file the release lists.
+          $sums = (Invoke-WebRequest "$env:BASE/SHA256SUMS-cli.txt" -UseBasicParsing).Content
+          $line = $sums -split "`n" | Where-Object { $_ -match '\spqcheck-win-x64\.exe\s*$' } | Select-Object -First 1
+          if (-not $line) { throw "v$env:V lists no pqcheck-win-x64.exe, so the guide names a file the release does not carry" }
+          $want = ($line -split '\s+')[0].ToLower()
+          $got = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          if ($want -ne $got) { throw "the installed exe is not the published one: want $want, got $got" }
+          Write-Host "installed $exe, sha256 $got = the release's line for pqcheck-win-x64.exe"
+          # The comparison has to be able to fail, or it proves nothing: one flipped byte must miss.
+          $flipped = Join-Path $env:RUNNER_TEMP 'flipped.exe'
+          Copy-Item $exe $flipped
+          $bytes = [IO.File]::ReadAllBytes($flipped); $bytes[4096] = $bytes[4096] -bxor 0xFF
+          [IO.File]::WriteAllBytes($flipped, $bytes)
+          if ((Get-FileHash $flipped -Algorithm SHA256).Hash.ToLower() -eq $want) { throw "a copy with one byte changed still matched the published hash, so the check cannot fail" }
+          Write-Host "a copy with one byte changed does not match: the check can fail"
+      - name: version, selftest and doctor through the installed command
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = (& pqcheck version 2>&1 | Out-String).Trim()
+          Write-Host $v
+          if ($LASTEXITCODE -ne 0) { throw "pqcheck version exited $LASTEXITCODE" }
+          if ($v -notmatch ("^pqcheck " + [regex]::Escape($env:V) + " \(engine [^)]+\) - by Osama Mohamed$")) {
+            throw "the installed CLI does not report v$env:V: '$v'"
+          }
+          $s = (& pqcheck selftest 2>&1 | Out-String)
+          Write-Host $s
+          if ($LASTEXITCODE -ne 0) { throw "pqcheck selftest exited $LASTEXITCODE" }
+          if ($s -notmatch 'All checks passed') { throw "selftest did not end with 'All checks passed'" }
+          & pqcheck doctor | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw "pqcheck doctor exited $LASTEXITCODE" }
+      - name: a signed report, from a document this job writes
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'work'
+          New-Item -ItemType Directory -Force $work | Out-Null
+          Set-Location $work
+          # A CycloneDX 1.6 CBOM with three algorithms: no external tool, no network, same bytes on
+          # every platform, so the expected counts below are a real assertion and not a shape.
+          @'
+          {"bomFormat":"CycloneDX","specVersion":"1.6","version":1,"components":[
+            {"type":"cryptographic-asset","name":"RSA-2048","bom-ref":"crypto/algorithm/rsa-2048@1.2.840.113549.1.1.1",
+             "cryptoProperties":{"assetType":"algorithm","algorithmProperties":{"parameterSetIdentifier":"2048","cryptoFunctions":["encrypt","decrypt"]},"oid":"1.2.840.113549.1.1.1"}},
+            {"type":"cryptographic-asset","name":"ML-KEM-768","bom-ref":"crypto/algorithm/ml-kem-768@2.16.840.1.101.3.4.4.2",
+             "cryptoProperties":{"assetType":"algorithm","algorithmProperties":{"parameterSetIdentifier":"768","cryptoFunctions":["encapsulate","decapsulate"]},"oid":"2.16.840.1.101.3.4.4.2"}},
+            {"type":"cryptographic-asset","name":"AES-128-GCM","bom-ref":"crypto/algorithm/aes-128-gcm@2.16.840.1.101.3.4.1.6",
+             "cryptoProperties":{"assetType":"algorithm","algorithmProperties":{"parameterSetIdentifier":"128","primitive":"ae","cryptoFunctions":["encrypt","decrypt"]},"oid":"2.16.840.1.101.3.4.1.6"}}]}
+          '@ | Set-Content -Path ci-cbom.json -Encoding ascii
+          $imp = (& pqcheck import ci-cbom.json --key key.json --out ci.json 2>&1 | Out-String)
+          Write-Host $imp
+          if ($LASTEXITCODE -ne 0) { throw "pqcheck import exited $LASTEXITCODE" }
+          foreach ($want in @('assets 3', 'quantum-vulnerable 1', 'pqc 1', 'ok 1', 'readiness: 50%')) {
+            if ($imp -notmatch [regex]::Escape($want)) { throw "the report does not say '$want': the importer or the classifier changed" }
+          }
+          $ver = (& pqcheck verify ci.json --key key.json 2>&1 | Out-String)
+          Write-Host $ver
+          if ($LASTEXITCODE -ne 0) { throw "pqcheck verify exited $LASTEXITCODE on a report it just signed" }
+          if ($ver -notmatch 'VALID\.') { throw "a freshly signed report did not verify" }
+          (Get-Content ci.json -Raw) -replace '"risk_level": "[a-z]*"', '"risk_level": "x"' | Set-Content -Path tampered.json -Encoding ascii
+          & pqcheck verify tampered.json --key key.json | Out-Null
+          if ($LASTEXITCODE -eq 0) { throw "a report with an edited field verified" }
+          Write-Host "an edited report is refused, exit $LASTEXITCODE"
+          & pqcheck report ci.json --out ci.html --key key.json | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw "pqcheck report exited $LASTEXITCODE" }
+          if (-not (Test-Path ci.html) -or (Get-Item ci.html).Length -lt 1000) { throw "pqcheck report wrote no usable HTML" }
+      - name: the scope rule still holds on this platform
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location (Join-Path $env:RUNNER_TEMP 'work')
+          & pqcheck scan 127.0.0.1 --own example.org --ports 1 | Out-Null
+          if ($LASTEXITCODE -ne 2) { throw "a scan of an undeclared host exited $LASTEXITCODE instead of 2" }
+          Write-Host "a scan of a host that was not declared is refused with exit 2"
+      - name: what this run proved
+        if: always()
+        run: |
+          $summary = @(
+            '### Windows: the install.ps1 route, from the published release',
+            '',
+            ('- release: v' + $env:V),
+            ('- install line: the first Windows line in the guide, `irm .../releases/download/v' + $env:V + '/install.ps1 | iex`'),
+            ('- checked: the installed exe is the release''s pqcheck-win-x64.exe by SHA-256, and a copy with one byte changed does not match; the user PATH carries the install directory; `version` prints v' + $env:V + '; `selftest` ends "All checks passed"; `doctor` exits 0; a CBOM imports to a signed report that verifies; an edited report is refused; a scan of an undeclared host exits 2.'),
+            '- not proved: that a person ran it on a real Windows PC. This is a hosted runner.'
+          )
+          $summary | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+
+  kali:
+    name: 'Kali: the .deb from the release page'
+    needs: resolve
+    runs-on: ubuntu-latest
+    container:
+      image: kalilinux/kali-rolling
+    env:
+      V: ${{ needs.resolve.outputs.version }}
+    steps:
+      - name: the first line of the Kali guide
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          # sudo, curl and ca-certificates are the container's own setup, not a step a reader runs:
+          # the guide's lines below are typed by a user who already has them.
+          apt-get install -y -qq sudo ca-certificates curl libcap2-bin
+      - name: download the package and the checksum list, and check it
+        run: |
+          set -eu
+          B="https://github.com/${{ github.repository }}/releases/download/v$V"
+          curl -fLO "$B/pqcheck_${V}_all.deb"
+          curl -fsSLO "$B/SHA256SUMS-cli.txt"
+          grep "  pqcheck_${V}_all.deb\$" SHA256SUMS-cli.txt > deb.sum
+          sha256sum -c deb.sum
+      - name: install it the way the guide says
+        run: |
+          set -eu
+          export DEBIAN_FRONTEND=noninteractive
+          sudo apt update -qq
+          # The guide's line, plus -y: the prompt is the only difference, and a container cannot answer it.
+          sudo apt install -y "./pqcheck_${V}_all.deb"
+      - name: what apt installed, and that it is the published program
+        run: |
+          set -eu
+          pqcheck version | tee version.txt
+          grep -q "^pqcheck ${V} " version.txt
+          # The .deb wraps the release's own pqcheck.js; the installed copy must be that byte-identical file.
+          want="$(grep ' pqcheck.js$' SHA256SUMS-cli.txt | cut -d' ' -f1)"
+          got="$(sha256sum /usr/lib/pqcheck/pqcheck.js | cut -d' ' -f1)"
+          [ "$want" = "$got" ] || { echo "::error title=deb-carries-another-build::/usr/lib/pqcheck/pqcheck.js is $got, the release's pqcheck.js is $want"; exit 1; }
+          echo "the installed program is the release's pqcheck.js ($got)"
+          command -v pqcheck-scan pqcheck-verify-install
+          # The Kali nmap binary carries file capabilities this container may not grant, which makes it
+          # fail to start for a container reason and not a product one (run 47164184325). Same fix as
+          # the kali-deb job; the binary is still the one apt installed.
+          if command -v nmap >/dev/null && ! nmap --version >/dev/null 2>&1; then setcap -r /usr/lib/nmap/nmap && echo 'removed file capabilities from /usr/lib/nmap/nmap (CI container only)'; fi
+          pqcheck doctor | tee doctor.txt
+          # The package Recommends the four external tools, and apt installs recommends by default.
+          for t in nmap tshark sslyze testssl.sh; do
+            grep -q "^missing  $t" doctor.txt && { echo "::error title=recommend-not-installed::doctor reports $t missing after 'apt install ./pqcheck_${V}_all.deb', which the guide says installs it"; exit 1; }
+          done
+      - name: every command once, the third line of the guide
+        run: |
+          set -eu
+          set +e; pqcheck-verify-install > verify-install.txt 2>&1; rc=$?; set -e
+          cat verify-install.txt
+          [ "$rc" -eq 0 ] || { echo "::error title=verify-install-failed::pqcheck-verify-install exited $rc"; exit 1; }
+          grep -q ' 0 failed' verify-install.txt
+      - name: a signed report, from a document this job writes
+        run: |
+          set -eu
+          W="$(mktemp -d)"; cd "$W"
+          cat > ci-cbom.json <<'JSON'
+          {"bomFormat":"CycloneDX","specVersion":"1.6","version":1,"components":[
+            {"type":"cryptographic-asset","name":"RSA-2048","bom-ref":"crypto/algorithm/rsa-2048@1.2.840.113549.1.1.1",
+             "cryptoProperties":{"assetType":"algorithm","algorithmProperties":{"parameterSetIdentifier":"2048","cryptoFunctions":["encrypt","decrypt"]},"oid":"1.2.840.113549.1.1.1"}},
+            {"type":"cryptographic-asset","name":"ML-KEM-768","bom-ref":"crypto/algorithm/ml-kem-768@2.16.840.1.101.3.4.4.2",
+             "cryptoProperties":{"assetType":"algorithm","algorithmProperties":{"parameterSetIdentifier":"768","cryptoFunctions":["encapsulate","decapsulate"]},"oid":"2.16.840.1.101.3.4.4.2"}},
+            {"type":"cryptographic-asset","name":"AES-128-GCM","bom-ref":"crypto/algorithm/aes-128-gcm@2.16.840.1.101.3.4.1.6",
+             "cryptoProperties":{"assetType":"algorithm","algorithmProperties":{"parameterSetIdentifier":"128","primitive":"ae","cryptoFunctions":["encrypt","decrypt"]},"oid":"2.16.840.1.101.3.4.1.6"}}]}
+          JSON
+          pqcheck import ci-cbom.json --key key.json --out ci.json | tee import.txt
+          for want in 'assets 3' 'quantum-vulnerable 1' 'pqc 1' 'ok 1' 'readiness: 50%'; do
+            grep -qF "$want" import.txt || { echo "::error title=report-changed::the report does not say '$want'"; exit 1; }
+          done
+          pqcheck verify ci.json --key key.json | tee verify.txt
+          grep -q '^VALID\.' verify.txt
+          sed 's/"risk_level": "[a-z]*"/"risk_level": "x"/' ci.json > tampered.json
+          if pqcheck verify tampered.json --key key.json >/dev/null 2>&1; then echo "::error title=tamper-accepted::a report with an edited field verified"; exit 1; fi
+          pqcheck report ci.json --out ci.html --key key.json
+          [ -s ci.html ]
+      - name: the no-.deb fallback the guide names, and its --uninstall
+        run: |
+          set -eu
+          B="https://github.com/${{ github.repository }}/releases/download/v$V"
+          sudo apt remove -y pqcheck >/dev/null
+          if command -v pqcheck >/dev/null 2>&1; then echo "::error title=remove-left-a-file::pqcheck is still on PATH after 'apt remove pqcheck'"; exit 1; fi
+          curl -fsSL -o install.sh "$B/install.sh"
+          PREFIX=/opt/pq sh install.sh
+          /opt/pq/bin/pqcheck version | tee fallback.txt
+          grep -q "^pqcheck ${V} " fallback.txt
+          PREFIX=/opt/pq sh install.sh --uninstall
+          if [ -e /opt/pq/lib/pqcheck/pqcheck.js ]; then echo "::error title=uninstall-left-a-file::--uninstall left /opt/pq/lib/pqcheck/pqcheck.js behind"; exit 1; fi
+          echo "install.sh installed v$V under a prefix, and --uninstall removed it"
+      - name: what this run proved
+        if: always()
+        run: |
+          {
+            echo '### Kali: the .deb route, from the published release'
+            echo
+            echo "- release: v$V"
+            echo "- lines run: the guide's \`sudo apt update\`, download + \`sha256sum -c\`, \`sudo apt install ./pqcheck_${V}_all.deb\`, \`pqcheck-verify-install\`"
+            echo "- checked: the .deb's own hash; the installed pqcheck.js is the release's pqcheck.js byte for byte; \`version\` prints v$V; the four Recommends are present; \`pqcheck-verify-install\` reports 0 failed; a CBOM imports to a signed report that verifies and an edited one is refused; the install.sh fallback installs and --uninstall removes it."
+            echo "- not proved: that a person ran it on a real Kali machine. This is a container."
+          } >> "$GITHUB_STEP_SUMMARY"

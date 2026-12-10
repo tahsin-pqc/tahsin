@@ -14,23 +14,39 @@ pqcheck selftest
 
 ## Status of each route (read this first)
 
-| Route | State |
-|---|---|
-| Linux, Node script (`pqcheck.js`) | built and smoke-tested by the release workflow on a Linux runner; the run id is in the release notes, not in this tree |
-| Kali `.deb` | CI installs it in a Kali container and imports real nmap, sslyze, testssl and tshark output (same run, green). **Not yet installed by a person on a real Kali machine.** |
-| Windows `.exe` | built and smoke-tested by CI on a Windows runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Windows machine. Not code-signed.** |
-| macOS (arm64) | **Not in v1.29.37.** The current macOS build is the v1.29.33 one, built and smoke-tested by CI on an Apple Silicon runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Mac, not code-signed and not notarised**, and the security advisory does not affect it. The Node script route below is the same program. |
-| Termux (Android) | installer tested with a fake prefix only. **No real device.** |
+| Route | Built and tested from this tree | Installed from the release page |
+|---|---|---|
+| Linux, Node script (`pqcheck.js`) | the release workflow builds it on a Linux runner; the run id is in the release notes, not in this tree | not run: the guides below cover Kali and Windows, and those two are the jobs that exist |
+| Kali `.deb` | `cli-build.yml` jobs `kali-deb` and `kali-clean` install it in a Kali container and import real nmap, sslyze, testssl and tshark output | `release-install.yml` job `kali`: the published `.deb`, checked against the release's own `SHA256SUMS-cli.txt`, installed with the lines below, then `pqcheck-verify-install`. **Not yet installed by a person on a real Kali machine.** |
+| Windows `.exe` | `cli-build.yml` job `executables` smoke-tests it on a Windows runner: version, doctor, import, verify, and a scan refused with exit 2 | `release-install.yml` job `windows`: the published `install.ps1` one-liner, then version, selftest, doctor, a signed report that verifies, and the same refusal. **Not run by a person on a real Windows machine. Not code-signed.** |
+| macOS (arm64) | **No macOS file in v1.29.49.** The last macOS build is the v1.29.33 one, built and smoke-tested by CI on an Apple Silicon runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Mac, not code-signed and not notarised**, and the security advisory does not affect it. The Node script route below is the same program. | no job installs on macOS: the release carries no macOS file, so there is nothing to install |
+| Termux (Android) | installer tested with a fake prefix only. **No real device.** | no job: there is no Termux runner, and inventing one would not be a device |
+
+A step written below and not run by `release-install.yml` is a claim nobody checks. The two jobs in
+that file are the whole list of install steps this project proves on Windows and on Kali; the macOS
+and Termux sections say plainly that no job covers them.
 
 The Node route works on Linux, Windows and macOS with Node 18 or newer (Node 24 or newer also tests hybrid key exchange with its own OpenSSL).
 
 ## Kali Linux / Debian / Ubuntu
 
 ```
+curl -fLO https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.49/pqcheck_1.29.49_all.deb
+curl -fsSLO https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.49/SHA256SUMS-cli.txt
+grep '  pqcheck_1.29.49_all.deb$' SHA256SUMS-cli.txt > deb.sum
+sha256sum -c deb.sum                             # must print: pqcheck_1.29.49_all.deb: OK
 sudo apt update
 sudo apt install ./pqcheck_1.29.49_all.deb      # the package the published release carries; apt also installs what it needs
 pqcheck-verify-install                           # runs every command once, prints ok / FAIL / SKIP
 ```
+
+Job `kali` in `.github/workflows/release-install.yml` runs exactly these lines against the release
+page, and then checks three things a reader cannot see from the output: the installed
+`/usr/lib/pqcheck/pqcheck.js` is the release's own `pqcheck.js` byte for byte, `pqcheck version` prints
+the version the release is tagged with, and the four Recommends (`nmap`, `tshark`, `sslyze`,
+`testssl.sh`) really were installed, which is the one line of the table above that could quietly stop
+being true. It runs `apt install` with `-y`; that flag is the only difference, because a container
+cannot answer the prompt.
 
 What apt does with the package (`Depends` and `Recommends` in its control file):
 
@@ -50,14 +66,65 @@ No .deb? `sh install.sh` (from the same Releases page) installs the Node script 
 
 ## Windows 10/11
 
-1. Install Node 18 or newer from nodejs.org (free) and run `node pqcheck.js selftest` with the pqcheck.js from the release. Or, once the release workflow has produced it, `irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.49/install.ps1 | iex`, which downloads pqcheck-win-x64.exe, checks it against SHA256SUMS-cli.txt and refuses on mismatch.
-2. Then `pqcheck selftest` in a new terminal.
-3. The `.exe` is **not code-signed** (signing costs money). SmartScreen may warn: "More info", then "Run anyway", only after comparing its SHA-256 yourself if you did not use install.ps1: `Get-FileHash pqcheck-win-x64.exe -Algorithm SHA256` against SHA256SUMS-cli.txt.
-4. `pqcheck dash` takes `--ascii`, and `NO_COLOR=1` turns colour off. Not tested on Windows by us. Any check the local Node/OpenSSL cannot perform is meant to print "not assessed"; selftest shows which.
+Job `windows` in `.github/workflows/release-install.yml` runs the steps below on a hosted Windows
+runner, in this order, against the release page. A step that is not in that job is a claim nobody
+checks, so this list stops where the job stops.
+
+1. Install it, in PowerShell:
+
+   ```
+   irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.49/install.ps1 | iex
+   ```
+
+   It downloads `pqcheck-win-x64.exe`, reads the line for it in the release's `SHA256SUMS-cli.txt`,
+   hashes the download, and refuses on a mismatch; on success it moves the file to
+   `%LOCALAPPDATA%\pqcheck\pqcheck.exe` and adds that directory to your user `PATH`. Nothing is
+   installed when the release lists no Windows build or the hash does not match.
+2. Open a new terminal, so `pqcheck` resolves. The job reads the directory back out of the user `PATH`
+   and fails when the installer did not write it: that is the part of "open a new terminal" a script
+   can check.
+3. `pqcheck version` must print the release's version and `- by Osama Mohamed`; `pqcheck selftest`
+   must end with `All checks passed`; `pqcheck doctor` must exit 0.
+4. A signed report, with no network and no external tool:
+
+   ```
+   pqcheck import ci-cbom.json --key key.json --out ci.json
+   pqcheck verify ci.json --key key.json
+   pqcheck report ci.json --out ci.html --key key.json
+   ```
+
+   `import` reads a CycloneDX CBOM, `verify` prints `VALID.`, and `report` writes one self-contained
+   HTML page. The job writes its own three-algorithm CBOM and checks the counts it produces, so a
+   change in the importer or the classifier fails the job instead of passing quietly.
+5. An edited report must be refused: the job changes one field of that report and requires `verify` to
+   exit non-zero.
+6. `pqcheck scan 127.0.0.1 --own example.org --ports 1` must exit 2: the tool refuses to scan a host
+   that was not declared.
+
+Two things are true and are not checked by that job. The `.exe` is **not code-signed** (a certificate
+costs money), so SmartScreen may warn: "More info", then "Run anyway". And no person has run any of
+this on a real Windows PC, only a hosted runner. If you would rather check the file yourself than
+trust `install.ps1`, compare it to the release's own list:
+
+```
+Get-FileHash $env:LOCALAPPDATA\pqcheck\pqcheck.exe -Algorithm SHA256
+```
+
+against the `pqcheck-win-x64.exe` line of `SHA256SUMS-cli.txt`. The job does that comparison too, and
+flips one byte of a copy to prove the comparison can fail.
+
+`pqcheck dash` takes `--ascii`, and `NO_COLOR=1` turns colour off. Any check the local OpenSSL cannot
+perform prints "not assessed"; `selftest` shows which.
 
 ## macOS
 
-v1.29.49 carries no macOS file. The last macOS build is the v1.29.33 `pqcheck-macos-arm64`, built and smoke-tested on a GitHub Apple Silicon runner and never run on a real Mac; the security advisory does not affect it. It is unsigned and not notarised, so Gatekeeper will warn; compare its SHA-256 with the `pqcheck-macos-arm64` line in the v1.29.33 `SHA256SUMS-cli.txt` before you keep it. The Node script is the same program:
+v1.29.49 carries no macOS file, so there is nothing here for a job to install: no workflow downloads
+or installs pqcheck on macOS, and this section is recorded as untested rather than given a route that
+no job runs. The last macOS build is the v1.29.33 `pqcheck-macos-arm64`, built and smoke-tested on a
+GitHub Apple Silicon runner and never run on a real Mac; the security advisory does not affect it. It
+is unsigned and not notarised, so Gatekeeper will warn; compare its SHA-256 with the
+`pqcheck-macos-arm64` line in the v1.29.33 `SHA256SUMS-cli.txt` before you keep it. The Node script is
+the same program, and that route is the one tested on Linux and Windows:
 
 1. `brew install node` (free) or nodejs.org.
 2. Download `pqcheck.js` and `SHA256SUMS-cli.txt` from the release page, check it: `shasum -a 256 pqcheck.js` against the line for pqcheck.js.
@@ -108,6 +175,6 @@ Any capture you are allowed to read works: a handshake on a host you own, or one
 
 ## Rebuilding pqcheck.js from source
 
-The source of record for the published release is the tagged tree itself: `git archive --format=tar.gz v1.29.37` writes it, and the "Source code" archives GitHub attaches to the tag are the same files. Unpack it, run `node cli/build.js`, and `sha256sum pqcheck.js` should match the `pqcheck.js` line in `SHA256SUMS-cli.txt`.
+The source of record for the published release is the tagged tree itself: `git archive --format=tar.gz v1.29.49` writes it, and the "Source code" archives GitHub attaches to the tag are the same files. Unpack it, run `node cli/build.js`, and `sha256sum pqcheck.js` should match the `pqcheck.js` line in `SHA256SUMS-cli.txt`.
 
 `SHA256SUMS.txt` covers the published site files, not the CLI build: pqcheck.js is not produced from them. The tagged tree is the only input the CLI needs.

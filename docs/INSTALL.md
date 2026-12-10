@@ -64,14 +64,21 @@ does not match, treat the download as compromised and report it.
 
 | System | Command | State |
 |---|---|---|
-| Kali / Debian / Ubuntu | `sudo apt install ./pqcheck_1.29.49_all.deb` (the package the published release carries) | Built and tested in a Kali container in CI; not yet installed by a person on a real Kali machine. This tree builds its own package locally: `sh packaging/build-deb.sh` writes `dist/pqcheck_1.29.49_all.deb`, which has no release page yet. |
-| Any Unix with Node | `curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.49/install.sh \| sh` | Installs under `~/.local` (or a prefix you choose) and checks SHA-256 before keeping the file. |
-| Windows 10/11 | `irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.49/install.ps1 \| iex`, or `node pqcheck.js selftest` with the script from the release | Smoke-tested on a GitHub runner; **not run by a person on a real Windows PC**. The executable is **not code-signed**; SmartScreen will warn. |
+| Kali / Debian / Ubuntu | Download `pqcheck_1.29.49_all.deb` from the release page, check it against the release's `SHA256SUMS-cli.txt`, then `sudo apt install ./pqcheck_1.29.49_all.deb` | Run by `release-install.yml` job `kali` against the release page: the published `.deb`, its hash, the install, and `pqcheck-verify-install`. Not yet installed by a person on a real Kali machine. This tree builds its own package locally: `sh packaging/build-deb.sh` writes `dist/pqcheck_1.29.49_all.deb`, which has no release page yet. |
+| Any Unix with Node | `curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.49/install.sh \| sh` | Installs under `~/.local` (or a prefix you choose) and checks SHA-256 before keeping the file. The same job (`release-install.yml` job `kali`) runs this line from the release page, then `--uninstall`, and requires the files to be gone. |
+| Windows 10/11 | `irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.49/install.ps1 \| iex` | Run by `release-install.yml` job `windows` against the release page: that one line, then `version`, `selftest`, `doctor`, a signed report, and the refusal of an undeclared host. **Not run by a person on a real Windows PC**. The executable is **not code-signed**; SmartScreen will warn. |
 | macOS | **No macOS file in v1.29.49.** Use the v1.29.33 build (`pqcheck-macos-arm64`, from that release page) or the Node script: `node pqcheck.js selftest`. | The v1.29.33 build was smoke-tested on an Apple Silicon runner only and has not been run on a real Mac. macOS is out of this release because the Apple Silicon runner pool has given no machine (15 attempts on 2026-12-08). The security advisory does not affect it. |
 | Termux (Android) | `pkg install nodejs`, then `PQCHECK_FILE=pqcheck.js sh install.sh` | Installer branch tested against a fake prefix; no real device. |
 
 `cli/INSTALL.md` has the per-system detail, including what the `.deb` depends on and what happens
 when an optional tool is missing.
+
+Every install line in that table is run by a job except where the row says otherwise.
+`.github/workflows/release-install.yml` installs the **published release** the way these rows say: job
+`kali` for the `.deb` and the `install.sh` fallback, job `windows` for `install.ps1`. Both download from
+the release page over the public internet with no token, which is the route a reader takes, and both
+assert the installed program is the published file by SHA-256. macOS and Termux have no job, and their
+rows say so instead of implying coverage.
 
 ## 3. First run
 
