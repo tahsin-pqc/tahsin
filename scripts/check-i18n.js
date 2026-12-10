@@ -38,11 +38,16 @@ const withoutScripts = html => html.replace(/<script[\s\S]*?<\/script>/gi, '<scr
 const PAIR = /class="[^"]*\bar\b[^"]*"[^>]*>(?:[^<]|<(?!\/span>))*<\/span>\s*<span class="[^"]*\ben\b[^"]*"/g;
 const PH = /\sdata-ph-ar="/g;
 const TIP = /\sdata-ar="[^"]*"\s+data-en="/g;
+// The generator's own regions are exempt here for the same reason the language layer exempts them: a
+// sentence that changes at the signature (verify.html's list of files the last signature does not cover
+// yet) cannot live in the JSON files the signature covers, so it ships as a bilingual pair the language
+// CSS switches. Everything outside those markers still has to go through the layer.
+const KEEP = /<!--i18n-keep-->[\s\S]*?<!--\/i18n-keep-->/g;
 
 const used = new Set();
 for (const f of pages) {
   const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
-  const body = withoutScripts(html);
+  const body = withoutScripts(html).replace(KEEP, '');
   if (!html.includes('window.TahsinI18n')) problems.push(f + ': no language runtime in the page');
   const pairs = body.match(PAIR);
   if (pairs) problems.push(f + ': ' + pairs.length + ' hand-written ar/en pair(s) outside a script; write them through the layer so the text reaches i18n/*.json');

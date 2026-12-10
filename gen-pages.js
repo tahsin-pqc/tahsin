@@ -186,6 +186,7 @@ const PAGES = {
         ['<a href="index.html">التقييم</a> — تقرأ الأداة مخرجات ماسحاتك وتصنّف كل أصل وتعطي أولوية وسطر سبب.', '<a href="index.html">Assessment</a> — read your scanner output, classify each asset, and get a priority and a reason line.'],
         ['<a href="dashboard.html">لوحة الجاهزية</a> — الأرقام في شاشة واحدة: الأصول، والمعرّضة، والجاهزية، وتوزيع الأولويات. بأرقام نموذجية معلَّمة.', '<a href="dashboard.html">Readiness dashboard</a> — the numbers in one screen: assets, exposed, readiness and the priority split, with sample numbers labelled as such.'],
         ['<a href="tools.html">فهرس الأدوات</a> — الوحدات، وما هو مبنيّ منها وما هو قيد البناء.', '<a href="tools.html">Tools index</a> — the modules, which are built and which are being built.'],
+        ['<a href="readiness-map.html">خريطة الجاهزية</a> — رسم واحد يوزّع أصول مستندك على حالات الجاهزية وأنواعها، بلا درجة مجمّعة.', '<a href="readiness-map.html">Readiness map</a> — one drawing that splits a document\'s assets by readiness class and type, with no combined score.'],
         ['<a href="commitment.html">الالتزام الموقّع</a> — الالتزام الموقّع.', '<a href="commitment.html">Signed commitment</a> — Signed commitment.'],
         ['<a href="disclosure.html">الإفصاح الانتقائي</a> — الإفصاح الانتقائي.', '<a href="disclosure.html">Selective disclosure</a> — Selective disclosure.'],
         ['<a href="scan-diff.html">مقارنة الفحص</a> — مقارنة الفحص.', '<a href="scan-diff.html">Scan diff</a> — Scan diff.'],
@@ -691,7 +692,7 @@ for (const f of Object.keys(PAGES)) if (!ONLY || ONLY.includes(f)) {
 }
 console.log('generated', Object.keys(PAGES).join(', '));
 
-const MAP = ['index.html', 'dashboard.html', 'sql.html', 'tools.html', 'verify.html', 'quantum.html', 'domain.html', 'witness.html', 'docs.html',
+const MAP = ['index.html', 'dashboard.html', 'readiness-map.html', 'sql.html', 'tools.html', 'verify.html', 'quantum.html', 'domain.html', 'witness.html', 'docs.html',
   'checklist.html', 'playbook.html', 'glossary.html', 'faq.html', 'i18n.html', 'trust.html', 'developers.html',
   'api.html', 'privacy.html', 'terms.html', 'copyright.html', 'sitemap.html', 'services.html', 'island.html', 'faest/', 'attestation/', 'simulator/',
   'pqcheck.html', 'deep.html', 'commitment.html', 'disclosure.html', 'scan-diff.html', 'migration-plan.html', 'rehearsal.html', 'blast.html', 'evidence-pack.html', 'readiness-badge.html',

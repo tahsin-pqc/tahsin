@@ -63,6 +63,15 @@ const signedNow = (() => {
     return fs.existsSync('proof/signature.b64') && msg.includes(M.root);
   } catch { return false; }
 })();
+// "Signed for its own version" is a narrower question than signedNow, and it is the one the pending
+// category turns on. signedNow says a signature file exists and its message names this manifest's root,
+// which stays true while a tree adds files for the next release: adding a published file does not move
+// the root of a manifest that has not been rebuilt. The release named in the signed message is what
+// moves, so a tree is signed for its own version only when that release is the version this tree builds.
+// While it is not, a published file the signature does not cover is expected and named as pending; once
+// it is, the same file is a failure. Bumping the version is therefore part of preparing a release, and
+// v1.29.50 is the first one that carries this rule.
+const signedForThisVersion = signedNow && SIGNED_RELEASE === 'v' + TREE;
 // What the site serves, and what sits outside the signed set, both computed from the tree when this page
 // is built. The served set is every path this repository publishes: _config.yml says which paths GitHub
 // Pages drops, and the two Jekyll rules below (dot-paths and underscore-paths are skipped unless the
@@ -120,6 +129,23 @@ const PROOF_EXTRA = ['proof/message.txt', 'proof/public-key.pem', 'proof/signatu
 const SOURCE_DIRS = ['daemon', 'docs', 'src', 'verify-offline', 'data', 'examples', 'shahed', 'scanner', 'attestation/demo', 'brand'];
 const SOURCE_FILES = ['.well-known/security.txt', 'fonts/README.txt'];
 const ROOT_FILES = ['README.md', 'LICENSE', 'AUTHORS', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'SECURITY.md', 'SECURITY-ADVISORY-2026-01-local-tls-key.md', 'VENDORED.md', 'classify.wasm', 'sample-cbom.json', 'sample-scan.txt'];
+// The last decision over the outside set: a served path that no category claims is either waiting for
+// the next signing or a failure, and which one depends on the tree, never on what the reader would like
+// it to be. While this tree is unsigned, a path the published hash list carries is expected: it was added
+// after the last signed release and the next signing covers it, so it is named as pending. Once the tree
+// is signed, that same path is a failure, because a published file the signature does not cover is not
+// vouched for by this page, and a category that quietly listed it would remove the guard that caught real
+// defects. Both halves are held by tests/claims.test.js.
+function outsideResidual({ outside, claimed, sums, signed }) {
+  const pending = signed ? [] : outside.filter(p => !claimed.has(p) && sums.has(p));
+  const uncovered = outside.filter(p => !claimed.has(p) && !pending.includes(p));
+  if (uncovered.length) {
+    throw new Error(signed
+      ? 'verify page: this tree is signed and the signature does not cover ' + uncovered.join(', ')
+      : 'verify page: no category for ' + uncovered.join(', '));
+  }
+  return { pending, uncovered };
+}
 const OUTSIDE = (() => {
   const served = servedPaths();
   const signed = new Set(M.files.map(f => (typeof f === 'string' ? f : f.path)));
@@ -130,12 +156,36 @@ const OUTSIDE = (() => {
   const source = pick(p => SOURCE_DIRS.some(d => p.startsWith(d + '/')) || SOURCE_FILES.includes(p));
   const root = pick(p => ROOT_FILES.includes(p));
   const claimed = new Set([].concat(structural, proofMaterial, source, root));
-  const unclaimed = outside.filter(p => !claimed.has(p));
-  if (unclaimed.length) throw new Error('verify page: no category for ' + unclaimed.join(', '));
-  return { served, signed, outside, structural, proofMaterial, source, root };
+  // A file this tree publishes that the last signature does not cover yet: a page or a script added
+  // after the previous release. It is in SHA256SUMS.txt and the next signing covers it, so on a tree
+  // that is still unsigned it is named as pending rather than dropped from the counts. On a tree the
+  // signature does cover, the same file is a failure: outsideResidual decides, from the tree's own
+  // state, and this comment is not the rule. Nothing is listed by hand either way: the moment the file
+  // joins the signed set it stops being outside and the line goes with it.
+  const sums = new Set(fs.readFileSync('SHA256SUMS.txt', 'utf8')
+    .split('\n').filter(l => l && !l.startsWith('#')).map(l => l.split(/\s+/)[1]));
+  const { pending } = outsideResidual({ outside, claimed, sums, signed: signedForThisVersion });
+  return { served, signed, outside, structural, proofMaterial, source, root, pending };
 })();
 const joinAr = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join('، و') + '، و' + a[a.length - 1]);
 const joinEn = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+// The one list item that only exists before a release is signed: the files this tree publishes that
+// the last signature does not cover. Built here, outside the page template, so the template stays a
+// template. It disappears on its own once those files join the signed set, and outsideResidual throws
+// instead if a signed tree ever finds one.
+//
+// It is a kept region, not a keyed sentence, for the reason the i18n layer has that marker at all: this
+// item changes at the signature, and the rebuild after signing would otherwise leave i18n/en.json and
+// i18n/ar.json different from the bytes that were signed, which is the failure v1.29.44 was. The pair
+// inside is switched by the language CSS like any other, and verify.html is outside the signed set, so
+// the item is free to change there.
+const PENDING_LI = !OUTSIDE.pending.length ? '' : '<!--i18n-keep--><li>' + B(
+  '<b>منشور في هذا الشجر ولم يغطّه التوقيع بعد، ' + OUTSIDE.pending.length + ':</b> ' +
+  joinAr(OUTSIDE.pending.map(p => '<code dir="ltr">' + p + '</code>')) +
+  '. أُضيف بعد الإصدار الموقّع الأخير، فهو في قائمة البصمات المنشورة، والتوقيع القادم يغطيه؛ وحتى ذلك الحين لا تصادق عليه هذه الصفحة.',
+  '<b>Published in this tree and not covered by the last signature yet, ' + OUTSIDE.pending.length + ':</b> ' +
+  joinEn(OUTSIDE.pending.map(p => '<code dir="ltr">' + p + '</code>')) +
+  '. Added after the last signed release, so it is in the published hash list and the next signing covers it; until then this page does not vouch for it.') + '</li><!--/i18n-keep-->';
 const srcCount = d => OUTSIDE.source.filter(p => p.startsWith(d + '/')).length;
 const exampleCount = OUTSIDE.proofMaterial.filter(p => p.startsWith('proof/examples/')).length;
 const bundle = fs.readFileSync('vendor/noble/tahsin-dsa.bundle.js', 'utf8');
@@ -198,6 +248,7 @@ ${P('العدد. الأعداد أعلاه تُحسب عند بناء هذه ا�
 <li>${B(`<b>مواد الإثبات، ${OUTSIDE.proofMaterial.length}:</b> <code dir="ltr">proof/examples/</code> (${exampleCount}) تُظهر شكل الالتزام والإفصاح وتوقيعهما، ليقرأ القارئ الشكل، لا ليُصدّق ملفًا بعينه؛ و<code dir="ltr">proof/message.txt</code> و<code dir="ltr">proof/public-key.pem</code> و<code dir="ltr">proof/signature.b64</code>، وهي البايتات التي وُقّعت، والمفتاح، والتوقيع، بالصيغ التي تقرأها أداة قياسية، بينما تتحقق هذه الصفحة من صورتها JSON.`, `<b>The proof material, ${OUTSIDE.proofMaterial.length}:</b> the ${exampleCount} files under <code dir="ltr">proof/examples/</code>, which show the shape of a commitment and a disclosure and their signature, there to show the form, not to vouch for any one file; and <code dir="ltr">proof/message.txt</code>, <code dir="ltr">proof/public-key.pem</code> and <code dir="ltr">proof/signature.b64</code>, the bytes that were signed, the key, and the signature in the formats a standard tool reads, while this page checks their JSON forms.`)}</li>
 <li>${B(`<b>المصدر والتوثيق والبيانات، ${OUTSIDE.source.length}:</b> ${joinAr([].concat(SOURCE_DIRS.map(d => `<code dir="ltr">${d}/</code> (${srcCount(d)})`), SOURCE_FILES.map(f => `<code dir="ltr">${f}</code>`)))}. تُخدم لأن الموقع يُنشر من جذر المستودع؛ أما <code dir="ltr">style.css</code> و<code dir="ltr">ui.css</code> و<code dir="ltr">cli.js</code> و<code dir="ltr">scripts/</code> و<code dir="ltr">tests/</code> فمستبعدة في <code dir="ltr">_config.yml</code> ولا تُخدم أصلًا.`, `<b>Source, documentation and data, ${OUTSIDE.source.length}:</b> ${joinEn([].concat(SOURCE_DIRS.map(d => `<code dir="ltr">${d}/</code> (${srcCount(d)})`), SOURCE_FILES.map(f => `<code dir="ltr">${f}</code>`)))}. They are served because the site is published from the repository root; <code dir="ltr">style.css</code>, <code dir="ltr">ui.css</code>, <code dir="ltr">cli.js</code>, <code dir="ltr">scripts/</code> and <code dir="ltr">tests/</code> are excluded in <code dir="ltr">_config.yml</code> and are not served at all.`)}</li>
 <li>${B(`<b>ملفات في جذر المستودع، ${OUTSIDE.root.length}:</b> <code dir="ltr">README.md</code> و<code dir="ltr">LICENSE</code> و<code dir="ltr">AUTHORS</code> و<code dir="ltr">CODE_OF_CONDUCT.md</code> و<code dir="ltr">CONTRIBUTING.md</code> و<code dir="ltr">SECURITY.md</code> و<code dir="ltr">SECURITY-ADVISORY-2026-01-local-tls-key.md</code> و<code dir="ltr">VENDORED.md</code> و<code dir="ltr">classify.wasm</code> و<code dir="ltr">sample-cbom.json</code> و<code dir="ltr">sample-scan.txt</code>. والنموذجان الآخران مثالان، لا ملفان يستعملهما الموقع.`, `<b>Files at the repository root, ${OUTSIDE.root.length}:</b> <code dir="ltr">README.md</code>, <code dir="ltr">LICENSE</code>, <code dir="ltr">AUTHORS</code>, <code dir="ltr">CODE_OF_CONDUCT.md</code>, <code dir="ltr">CONTRIBUTING.md</code>, <code dir="ltr">SECURITY.md</code>, <code dir="ltr">SECURITY-ADVISORY-2026-01-local-tls-key.md</code>, <code dir="ltr">VENDORED.md</code>, <code dir="ltr">classify.wasm</code>, <code dir="ltr">sample-cbom.json</code> and <code dir="ltr">sample-scan.txt</code>. The last two are samples, not files the site uses.`)}</li>
+${PENDING_LI}
 </ul>
 ${P('وما كان من هذه خارج المجموعة، فالصفحة لا تصادق عليه: إن أعطيتها أحدها قالت إنه ليس من ملفات هذه النسخة وأعطتك بصمته، لا أن الملف سليم.', 'For any of these the page vouches for nothing: hand it one and it says the file is not one of this release\'s files and shows you its hash, not that the file is sound.')}</section>`,
   `<section class="card" id="limits"><h2>${B('الحدود', 'The limits')}</h2>
@@ -230,8 +281,12 @@ module.exports = {
   lead: ['افحص توقيع هذا الموقع بنفسك: التوقيع، وجذر القائمة، وسلسلة السجل، وبصمة أي ملف تعطيه للصفحة. كل شيء داخل متصفحك.',
     'Check this site\'s signature yourself: the signature, the manifest root, the log chain, and the hash of any file you hand it. Everything happens in your browser.'],
   signedNow,
+  signedForThisVersion,
   // The card's own lists, so a test can hold the numbers it prints to the files they count.
   outsideSets: OUTSIDE,
+  // And the decision behind the pending category, so a test can hold both halves of it: named on an
+  // unsigned tree, refused on a signed one.
+  outsideResidual,
   icon: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="6"/><path d="M9 15.5 8 22l4-2 4 2-1-6.5"/></svg>',
   body,
   script,

@@ -26,7 +26,7 @@ const { navHtml, footerHtml } = require(path.join(__dirname, '..', 'nav.js'));
 
 const NAV_PAGES = ['404.html', 'about.html', 'api.html', 'checklist.html', 'copyright.html', 'dashboard.html', 'developers.html',
   'docs.html', 'evidence-pack.html', 'faq.html', 'glossary.html', 'measurement.html', 'migration-plan.html', 'playbook.html',
-  'domain.html', 'witness.html', 'deep.html', 'pqcheck.html', 'presenter.html', 'privacy.html', 'quantum.html', 'readiness-badge.html', 'scan-diff.html', 'blast.html', 'services.html', 'sitemap.html', 'sql.html',
+  'domain.html', 'witness.html', 'deep.html', 'pqcheck.html', 'presenter.html', 'readiness-map.html', 'privacy.html', 'quantum.html', 'readiness-badge.html', 'scan-diff.html', 'blast.html', 'services.html', 'sitemap.html', 'sql.html',
   'terms.html', 'tools.html', 'trust.html', 'verify.html',
   // The nine pages that explain the product as a whole were reachable only by direct link until they
   // joined the menu; they are in the list now so a stale menu on one of them fails the build too.

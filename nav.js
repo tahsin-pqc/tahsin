@@ -18,7 +18,7 @@ const MARK = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-h
 // Every page on the site, grouped so the menu panel and the footer sitemap read as sections.
 const GROUPS = [
   ['الأداة والعمل', 'Tool and work', [
-    ['index.html', 'الأداة', 'Tool'], ['dashboard.html', 'اللوحة', 'Dashboard'], ['sql.html', 'وحدة SQL', 'SQL console'], ['tools.html', 'الأدوات', 'Tools'],
+    ['index.html', 'الأداة', 'Tool'], ['dashboard.html', 'اللوحة', 'Dashboard'], ['readiness-map.html', 'خريطة الجاهزية', 'Readiness map'], ['sql.html', 'وحدة SQL', 'SQL console'], ['tools.html', 'الأدوات', 'Tools'],
     ['services.html', 'الخدمات', 'Services'], ['measurement.html', 'قياس الخليج', 'Gulf measurement'], ['pqcheck.html', 'ثبّت الأداة', 'Install the tool'], ['verify.html', 'التحقق', 'Verify'], ['quantum.html', 'محاكي Shor', 'Shor demo'], ['domain.html', 'فحص النطاق', 'Domain check'], ['witness.html', 'وثيقة شاهد', 'Witness document'], ['deep.html', 'الفحص العميق', 'Deep scan'], ['island.html', 'وضع الجزيرة', 'Island mode']]],
   ['الوحدات', 'Modules', [
     ['commitment.html', 'الالتزام الموقّع', 'Signed commitment'], ['disclosure.html', 'الإفصاح الانتقائي', 'Selective disclosure'],

@@ -47,11 +47,18 @@ test('the verify page counts what the site serves, and its categories cover the 
   // release that adds a file cannot leave a stale count behind. This holds the printed numbers to those
   // lists, and the lists to the outside set that the manifest and the publish scope define between them.
   const { outsideSets } = require('../verify-page.js');
-  const { served, signed, outside, structural, proofMaterial, source, root } = outsideSets;
+  const { served, signed, outside, structural, proofMaterial, source, root, pending } = outsideSets;
   assert.equal(signed.size, manifest.files.length, 'the signed count is not the manifest size');
   assert.equal(served.length - signed.size, outside.length, 'served minus signed is not the outside count');
-  assert.equal(structural.length + proofMaterial.length + source.length + root.length, outside.length,
-    'the four categories do not add up to the outside count');
+  // Five categories, because one of them only exists before a release is signed: a page or a script
+  // this tree publishes that the last signature does not cover yet. It is named on the page with the
+  // reason, it leaves the list by itself when the next signing covers it, and it is held here to the
+  // published hash list so the category cannot quietly become a place to park a stray file.
+  assert.equal(structural.length + proofMaterial.length + source.length + root.length + pending.length, outside.length,
+    'the categories do not add up to the outside count');
+  const sums = new Set(read('SHA256SUMS.txt').split('\n').filter(l => l && !l.startsWith('#')).map(l => l.split(/\s+/)[1]));
+  const notPublished = pending.filter(p => !sums.has(p));
+  assert.deepEqual(notPublished, [], 'the pending category names a file the published hash list does not carry');
   // The counts are data elements, never numbers inside a translated string: a number in the key makes
   // a new key every time the number moves, and the language files are inside the signed set, so a
   // release that adds one file would rewrite them after signing. v1.29.39 hit exactly that.
@@ -64,6 +71,34 @@ test('the verify page counts what the site serves, and its categories cover the 
   assert.ok(countKey, 'the count sentence is missing from en.json');
   assert.ok(!/[0-9]{2,}/.test(en[countKey]), 'the count sentence carries numbers, so its key moves with them: ' + en[countKey]);
   assert.ok(!/[0-9]{2,}/.test(ar[countKey]), 'the Arabic count sentence carries numbers');
+});
+
+test('the pending category exists only on an unsigned tree, and a signed tree refuses the same file', () => {
+  // Both halves of one rule, held against the function the page itself calls. Before a signing, a
+  // published file the signature does not cover is expected and named. After it, that same file is
+  // exactly the failure this page exists to catch, so the check throws instead of listing it. Without
+  // the second half the category would be a place for a stray published file to sit quietly inside a
+  // signed release, and the guard that caught real defects this week would be gone.
+  const { outsideResidual, outsideSets, signedForThisVersion } = require('../verify-page.js');
+  const claimed = new Set();
+  const sums = new Set(['new-page.html']);
+  const unsigned = outsideResidual({ outside: ['new-page.html'], claimed, sums, signed: false });
+  assert.deepEqual(unsigned.pending, ['new-page.html'], 'an unsigned tree does not name the file waiting for the next signing');
+  assert.throws(
+    () => outsideResidual({ outside: ['new-page.html'], claimed, sums, signed: true }),
+    /this tree is signed and the signature does not cover new-page\.html/,
+    'a signed tree lists a published file the signature does not cover instead of refusing it');
+  // A file that fits no category fails on either tree: the pending category is the only state-dependent
+  // one, and it never becomes a place to park a file that is not even in the published hash list. The
+  // sentence differs because the two trees are failing for different reasons, and the message says which.
+  assert.throws(() => outsideResidual({ outside: ['stray.html'], claimed, sums, signed: false }), /no category for stray\.html/);
+  assert.throws(() => outsideResidual({ outside: ['stray.html'], claimed, sums, signed: true }), /signature does not cover stray\.html/);
+  // And this tree's own page agrees with its own state: the item is there exactly when something is
+  // pending, and a signed tree reports nothing pending at all.
+  const page = read('verify.html');
+  const printed = /<!--i18n-keep-->/.test(page) && /not covered by the last signature/.test(page);
+  assert.equal(printed, outsideSets.pending.length > 0, 'the page and the computed pending list disagree');
+  if (signedForThisVersion) assert.deepEqual(outsideSets.pending, [], 'a tree signed for its own version still reports pending files');
 });
 
 test('every file the verify page names as published exists', () => {
