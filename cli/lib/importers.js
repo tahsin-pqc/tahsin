@@ -24,7 +24,10 @@ function detect(buf) {
 function viaParser(text, kind) {
   const ps = M.parsers.parseSource(text);
   const notes = ps.warnings.map(w => 'parser warning: ' + w).concat(ps.errors.map(e => 'parser error: ' + e));
-  return { kind: ps.mode && ps.mode !== 'list' ? ps.mode : kind, items: ps.items || [], notes, failed: ps.mode === 'error' };
+  // A CBOM in a dialect the parser refuses is still a CBOM: it is read as a document, so the run needs no
+  // host declaration and the reader gets the sentence that names the dialect instead of a scope complaint.
+  const k = ps.mode === 'error' && (ps.errors || []).includes('cbom-1.0-dialect') ? 'cbom' : (ps.mode && ps.mode !== 'list' ? ps.mode : kind);
+  return { kind: k, items: ps.items || [], notes, failed: ps.mode === 'error' };
 }
 function readFile(file, o) {
   const st = fs.statSync(file); if (!st.isFile()) throw new Error(file + ' is not a file'); if (st.size > LIMIT) throw new Error(file + ' is larger than 512 MB');

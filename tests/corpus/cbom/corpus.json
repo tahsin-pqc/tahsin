@@ -1,0 +1,174 @@
+{
+  "note": "Real CBOMs from public sources, with the counts this tool produces for each one. tests/cbom-corpus.test.js fails when a parser change moves any of them, so a skip that grows is a decision rather than a surprise. Every file here is permissive-licensed; nothing from a GPL-licensed project is included.",
+  "generated": "counts measured by scripts/corpus-cbom.js; run node scripts/corpus-cbom.js --check to hold them",
+  "files": [
+    {
+      "file": "cbomkit-kafka.json",
+      "source": "cbomkit/cbomkit",
+      "url": "https://github.com/cbomkit/cbomkit/blob/26ed20907e11d9b012929cc8e9d9f88569f4679c/example/kafka-cbom.json",
+      "commit": "26ed20907e11d9b012929cc8e9d9f88569f4679c",
+      "licence": "Apache-2.0",
+      "proves": "Scanner output for Apache Kafka: 11 crypto components, 4 of them secret key material with no algorithm.",
+      "expected": {
+        "mode": "cbom",
+        "items": 7,
+        "skipped": 4,
+        "nonCrypto": 0
+      }
+    },
+    {
+      "file": "cbomkit-keycloak.json",
+      "source": "cbomkit/cbomkit",
+      "url": "https://github.com/cbomkit/cbomkit/blob/26ed20907e11d9b012929cc8e9d9f88569f4679c/example/keycloak-cbom.json",
+      "commit": "26ed20907e11d9b012929cc8e9d9f88569f4679c",
+      "licence": "Apache-2.0",
+      "proves": "The largest public CBOM found: 56 crypto components, 33 of them secret keys named key@<uuid> with no algorithm, so they cannot be classified by any parser.",
+      "expected": {
+        "mode": "cbom",
+        "items": 23,
+        "skipped": 33,
+        "nonCrypto": 0
+      }
+    },
+    {
+      "file": "cbomkit-theia-unknown-key-size.json",
+      "source": "cbomkit/cbomkit-theia",
+      "url": "https://github.com/cbomkit/cbomkit-theia/blob/387eaa419b7c810c34677c7e7ea2f0ae5623eb25/testdata/unknown_key_size/bom.json",
+      "commit": "387eaa419b7c810c34677c7e7ea2f0ae5623eb25",
+      "licence": "Apache-2.0",
+      "proves": "A filesystem scanner's output where a key size is unknown: the estimate must be labelled, not guessed silently.",
+      "expected": {
+        "mode": "cbom",
+        "items": 9,
+        "skipped": 0,
+        "nonCrypto": 0
+      }
+    },
+    {
+      "file": "cdxgen-draft-kyber.json",
+      "source": "AppThreat/cdxgen",
+      "url": "https://github.com/AppThreat/cdxgen/blob/ab2f277a5503fc68f30b044c7b081b9c5b374cdc/test/data/trace-crypto/cbom-draft-kyber.json",
+      "commit": "ab2f277a5503fc68f30b044c7b081b9c5b374cdc",
+      "licence": "Apache-2.0",
+      "proves": "Post-quantum naming drift: the same algorithm appears as Kyber and as ML-KEM across scanners.",
+      "expected": {
+        "mode": "cbom",
+        "items": 5,
+        "skipped": 0,
+        "nonCrypto": 0
+      }
+    },
+    {
+      "file": "cdxgen-tracebom-chain.json",
+      "source": "AppThreat/cdxgen",
+      "url": "https://github.com/AppThreat/cdxgen/blob/ab2f277a5503fc68f30b044c7b081b9c5b374cdc/test/data/tracebom-chain/bom.json",
+      "commit": "ab2f277a5503fc68f30b044c7b081b9c5b374cdc",
+      "licence": "Apache-2.0",
+      "proves": "A second scanner's output, and the only file here that mixes non-crypto components with crypto ones.",
+      "expected": {
+        "mode": "cbom",
+        "items": 24,
+        "skipped": 0,
+        "nonCrypto": 3
+      }
+    },
+    {
+      "file": "cyclonedx-certificate.json",
+      "source": "CycloneDX/bom-examples",
+      "url": "https://github.com/CycloneDX/bom-examples/blob/7d9172d00c88c05a8f1ccb90589d111870fc9d86/CBOM/Certificate/bom.json",
+      "commit": "7d9172d00c88c05a8f1ccb90589d111870fc9d86",
+      "licence": "CC0-1.0",
+      "proves": "A certificate asset whose algorithms arrive through refs to other components.",
+      "expected": {
+        "mode": "cbom",
+        "items": 4,
+        "skipped": 0,
+        "nonCrypto": 0
+      }
+    },
+    {
+      "file": "cyclonedx-key.json",
+      "source": "CycloneDX/bom-examples",
+      "url": "https://github.com/CycloneDX/bom-examples/blob/7d9172d00c88c05a8f1ccb90589d111870fc9d86/CBOM/Key/bom.json",
+      "commit": "7d9172d00c88c05a8f1ccb90589d111870fc9d86",
+      "licence": "CC0-1.0",
+      "proves": "A key that names its algorithm: the case that must be classified, not skipped.",
+      "expected": {
+        "mode": "cbom",
+        "items": 3,
+        "skipped": 0,
+        "nonCrypto": 0
+      }
+    },
+    {
+      "file": "cyclonedx-protocol.json",
+      "source": "CycloneDX/bom-examples",
+      "url": "https://github.com/CycloneDX/bom-examples/blob/7d9172d00c88c05a8f1ccb90589d111870fc9d86/CBOM/Protocol/bom.json",
+      "commit": "7d9172d00c88c05a8f1ccb90589d111870fc9d86",
+      "licence": "CC0-1.0",
+      "proves": "The spec team's own protocol example: a protocol asset and its cipher suites.",
+      "expected": {
+        "mode": "cbom",
+        "items": 9,
+        "skipped": 0,
+        "nonCrypto": 0
+      }
+    },
+    {
+      "file": "dynamiccbom-crypto-all-ground-truth.json",
+      "source": "SEG-UNIBE/DynamicCBOM",
+      "url": "https://github.com/SEG-UNIBE/DynamicCBOM/blob/9ba070cdf07ffd24dffb14673fa4d9eb03473f40/src/tests/ground_truth/crypto_all_cbom_gt.json",
+      "commit": "9ba070cdf07ffd24dffb14673fa4d9eb03473f40",
+      "licence": "MIT",
+      "proves": "Mixed algorithms from one runtime trace, with two secret keys that name no algorithm.",
+      "expected": {
+        "mode": "cbom",
+        "items": 10,
+        "skipped": 2,
+        "nonCrypto": 0
+      }
+    },
+    {
+      "file": "dynamiccbom-hashing-ground-truth.json",
+      "source": "SEG-UNIBE/DynamicCBOM",
+      "url": "https://github.com/SEG-UNIBE/DynamicCBOM/blob/9ba070cdf07ffd24dffb14673fa4d9eb03473f40/src/tests/ground_truth/hashing_cbom_gt.json",
+      "commit": "9ba070cdf07ffd24dffb14673fa4d9eb03473f40",
+      "licence": "MIT",
+      "proves": "A research ground truth with 38 hashing assets and no skips: the largest fully classifiable file found.",
+      "expected": {
+        "mode": "cbom",
+        "items": 38,
+        "skipped": 0,
+        "nonCrypto": 0
+      }
+    },
+    {
+      "file": "qtonic-nginx.json",
+      "source": "qtonicquantum/cbom-cyclonedx-examples",
+      "url": "https://github.com/qtonicquantum/cbom-cyclonedx-examples/blob/a9e73291865fee7241aa798da26739104e320784/examples/nginx/nginx.cbom.json",
+      "commit": "a9e73291865fee7241aa798da26739104e320784",
+      "licence": "MIT (code), CC-BY-4.0 (content)",
+      "proves": "CycloneDX 1.7 with no evidence occurrences: the shape that exposed the scope gate, because its only \"location\" is the asset id.",
+      "expected": {
+        "mode": "cbom",
+        "items": 11,
+        "skipped": 0,
+        "nonCrypto": 0
+      }
+    },
+    {
+      "file": "qtonic-python-venv.json",
+      "source": "qtonicquantum/cbom-cyclonedx-examples",
+      "url": "https://github.com/qtonicquantum/cbom-cyclonedx-examples/blob/a9e73291865fee7241aa798da26739104e320784/examples/python-venv/python-venv.cbom.json",
+      "commit": "a9e73291865fee7241aa798da26739104e320784",
+      "licence": "MIT (code), CC-BY-4.0 (content)",
+      "proves": "The same generator, a different ecosystem, and the smallest 1.7 file here.",
+      "expected": {
+        "mode": "cbom",
+        "items": 5,
+        "skipped": 0,
+        "nonCrypto": 0
+      }
+    }
+  ]
+}

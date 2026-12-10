@@ -26,6 +26,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     'total-truncated': ['بلغ مجموع الأصول عبر كل المصادر الحد الأقصى (50,000) وتم تجاهل الباقي.', 'Total assets across all sources reached the cap (50,000); the rest was ignored.'],
     'too-deep': ['تجاوز الملف عمق التداخل المسموح (50 مستوى) وتم تجاهل ما تحته.', 'The file nests deeper than the allowed 50 levels; anything below that depth was ignored.'],
     'not-cyclonedx': ['JSON ليس بصيغة CycloneDX (لا يوجد bomFormat).', 'JSON is not CycloneDX (no bomFormat field).'],
+    'cbom-1.0-dialect': ['هذا ملف CBOM بصيغة IBM الأقدم (bomFormat هو CBOM، وspecVersion هو 1.4-cbom-1.0)، وليس CycloneDX. لا تقرأ الأداة هذه الصيغة؛ حوّله إلى CycloneDX 1.6 أو أحدث. لم يُحلَّل شيء من هذا المصدر.', 'This is a CBOM in the older IBM format (bomFormat CBOM, specVersion 1.4-cbom-1.0), not CycloneDX. Tahsin does not read that dialect: convert it to CycloneDX 1.6 or later. Nothing from this source was analysed.'],
     'no-spec-version': ['لا يوجد specVersion في ملف CycloneDX.', 'No specVersion in the CycloneDX file.'],
     'no-components': ['لا توجد components أو services في الملف.', 'No components or services in the file.'],
     'cbom-without-crypto': ['ملف CycloneDX لا يحوي أصولًا تشفيرية (cryptoProperties). تحتاج CycloneDX 1.6 أو أحدث مع CBOM.', 'The CycloneDX file has no cryptographic assets (cryptoProperties). A CBOM needs CycloneDX 1.6 or newer.'],

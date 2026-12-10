@@ -206,7 +206,14 @@
   // Validate a CycloneDX document. Returns warnings/errors; never throws.
   function validateCbom(d) {
     const w = [], e = [];
-    if (d.bomFormat !== 'CycloneDX') e.push('not-cyclonedx');
+    if (d.bomFormat !== 'CycloneDX') {
+      // Name the document instead of only refusing it. The one bank-authored CBOM generator found in the
+      // wild (Santander's cryptobom-forge) writes the older IBM dialect: bomFormat "CBOM" with specVersion
+      // "1.4-cbom-1.0". A reader who hands that in deserves to be told what it is and what to do with it,
+      // not "not-cyclonedx", which is true and useless.
+      if (/^cbom$/i.test(String(d.bomFormat || ''))) e.push('cbom-1.0-dialect');
+      else e.push('not-cyclonedx');
+    }
     else {
       const v = String(d.specVersion || '');
       if (!v) w.push('no-spec-version'); else if (!SUPPORTED_CDX.includes(v)) w.push('spec-version:' + v);

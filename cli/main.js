@@ -83,8 +83,14 @@ function loadScope(a, needed) {
   if (needed && !entries.length) die('no scope declared. Declare what you own first:\n  pqcheck scope add example.org 10.0.0.0/24\nor pass --own example.org for this run. Tahsin never touches anything outside the declaration.');
   return { entries, decl: decl || S.declaration([], a.one('by'), false), inline };
 }
-function filterScope(items, entries, host) {
+function filterScope(items, entries, host, kind) {
   const kept = []; let excluded = 0, unattr = 0; const outHosts = new Set();
+  // A CBOM is a document a reader was handed, not a set of hosts. Its "where" is the file and line a
+  // scanner found the algorithm in, or the asset's own bom-ref when it carries no evidence: neither is a
+  // host, and neither can be covered by a declaration. Gating it dropped every asset of every real-world
+  // CBOM tested (ten public files, ten empty reports), which reads as a tool that does not work. A CBOM is
+  // therefore analysed in full, and the run says so instead of pretending a scope covered it.
+  if (kind === 'cbom') { items.forEach(i => kept.push(i)); return { kept, excluded, unattr, outHosts, cbom: true }; }
   items.forEach(i => {
     let h = S.hostOf(i.where);
     if (!h) { if (host) { h = host.toLowerCase(); i = Object.assign({}, i, { where: host }); } else { unattr++; return; } }
@@ -94,7 +100,7 @@ function filterScope(items, entries, host) {
 }
 function summary(r, file) {
   const c = r.summary.counts, top = r.findings.filter(f => ['weak', 'vulnerable'].includes(f.status)).slice(0, 12);
-  const L = ['', ...(r.assessment === 'public-view' ? ['*** ' + r.scope.statement, ''] : []), 'Tahsin readiness  ' + r.generated_at.slice(0, 10), (r.assessment === 'public-view' ? 'name (not declared): ' : 'scope: ') + r.scope.entries.map(e => e.value).join(', '),
+  const L = ['', ...(r.assessment === 'public-view' ? ['*** ' + r.scope.statement, ''] : []), 'Tahsin readiness  ' + r.generated_at.slice(0, 10), (r.assessment === 'public-view' ? 'name (not declared): ' : 'scope: ') + (r.scope.entries.length ? r.scope.entries.map(e => e.value).join(', ') : '(no host declared: imported documents only)'),
     'assets ' + c.total + '   broken-today ' + c.weak + '   quantum-vulnerable ' + c.vulnerable + '   review ' + c.review + '   hybrid ' + c.hybrid + '   pqc ' + c.pqc + '   ok ' + c.ok,
     'readiness: ' + (r.summary.readiness_percent == null ? 'n/a (nothing to migrate yet counted)' : r.summary.readiness_percent + '%') + '   overall risk: ' + r.summary.risk_level, ''];
   top.forEach(f => L.push(('  ' + f.priority).padEnd(5) + f.status.padEnd(11) + f.asset.slice(0, 44).padEnd(46) + (f.where[0] || '') + (f.where.length > 1 ? ' +' + (f.where.length - 1) : '')));
@@ -120,11 +126,22 @@ async function finish(a, ev, notes, ctx) {
   console.log(summary(rep, out)); notes.forEach(n => console.error('note: ' + n));
   return rep.findings.some(f => f.priority === 'P0') ? 1 : 0;
 }
-async function collect(a, files, scopeCtx, hostOpt) {
-  const ev = [], notes = [];
+async function readInputs(a, files) {
+  const out = [];
   for (const f of files) {
-    let r; try { r = I.readFile(f, { kind: a.one('kind') }); } catch (e) { notes.push(f + ': ' + e.message); ev.push({ label: path.basename(f), kind: 'unreadable', items: [], notes: [e.message], sha256: null }); continue; }
-    const fl = filterScope(r.items, scopeCtx.entries, hostOpt);
+    try { out.push({ file: f, r: I.readFile(f, { kind: a.one('kind') }) }); } catch (e) { out.push({ file: f, error: e.message }); }
+  }
+  return out;
+}
+async function collect(a, files, scopeCtx, hostOpt, pre) {
+  const ev = [], notes = [];
+  const inputs = pre || await readInputs(a, files);
+  for (const inp of inputs) {
+    const f = inp.file;
+    if (inp.error) { notes.push(f + ': ' + inp.error); ev.push({ label: path.basename(f), kind: 'unreadable', items: [], notes: [inp.error], sha256: null }); continue; }
+    const r = inp.r;
+    const fl = filterScope(r.items, scopeCtx.entries, hostOpt, r.kind);
+    if (fl.cbom) notes.push(path.basename(f) + ': read as a CBOM, so every asset in it is analysed. A CBOM names the file and line where a scanner found each algorithm, or the asset id it gave it, never a host, so no host scope applies to it; nothing was probed.');
     if (fl.unattr) notes.push(path.basename(f) + ': ' + fl.unattr + ' finding(s) name no host, so they cannot be tied to your scope and were left out. Pass --host NAME if the whole file is about one declared host.');
     if (fl.excluded) notes.push(path.basename(f) + ': ' + fl.excluded + ' finding(s) on hosts outside your declaration were left out (' + [...fl.outHosts].slice(0, 5).join(', ') + (fl.outHosts.size > 5 ? ', ...' : '') + ')');
     ev.push({ label: path.basename(f), kind: r.kind, items: fl.kept, notes: (r.notes || []), bytes: r.bytes, sha256: sha256(r.buf), excluded: fl.excluded, unattributed: fl.unattr });
@@ -299,13 +316,24 @@ async function main() {
   }
   if (cmd === 'import') {
     if (!a.pos.length && !(a.one('from') === 'msf' && a.has('workspace'))) die('usage: pqcheck import FILE... [--host NAME]   |   pqcheck import --from msf FILE.xml   |   pqcheck import --from msf --workspace NAME');
-    const sc = loadScope(a, true); let files = a.pos.slice(), tmp = null;
+    let files = a.pos.slice(), tmp = null;
     if (a.one('from') === 'msf' && a.has('workspace')) {
       const mc = D.which('msfconsole'); if (!mc) die('msfconsole is not installed. Run in Metasploit: db_export -f xml workspace.xml and give that file to pqcheck import.');
       const w = a.one('workspace'); if (!/^[A-Za-z0-9_.-]{1,40}$/.test(w)) die('bad workspace name'); tmp = path.join(require('os').tmpdir(), 'pqcheck-msf-' + process.pid + '.xml');
       await new Promise((res, rej) => require('child_process').execFile(mc, ['-q', '-x', 'workspace ' + w + '; db_export -f xml ' + tmp + '; exit'], { timeout: 300000 }, e => e ? rej(e) : res())).catch(e => die('msfconsole export failed: ' + e.message)); files.push(tmp);
     }
-    const { ev, notes } = await collect(a, files, sc, a.one('host')); if (tmp) { try { fs.unlinkSync(tmp); } catch (e) {} }
+    // Read the files before asking for a declaration: a CBOM is analysed on its own evidence, so a run
+    // that imports only CBOMs needs no host declaration at all. Any other input still does.
+    const pre = await readInputs(a, files);
+    // A document in a CBOM dialect this tool does not read stops here with the sentence that names the
+    // dialect, rather than asking for a host declaration it does not need or signing an empty report.
+    for (const x of pre) {
+      const bad = (x.r && (x.r.notes || []).find(n => /^parser error: cbom-1\.0-dialect/.test(n))) || (x.error && /cbom-1\.0-dialect/.test(x.error));
+      if (bad) die(path.basename(x.file) + ': ' + M.report.issueText('cbom-1.0-dialect', 'en') + ' No report was written.');
+    }
+    const cbomOnly = pre.length > 0 && pre.every(x => x.r && x.r.kind === 'cbom');
+    const sc = loadScope(a, !cbomOnly);
+    const { ev, notes } = await collect(a, files, sc, a.one('host'), pre); if (tmp) { try { fs.unlinkSync(tmp); } catch (e) {} }
     const dep = await dsum(); process.exitCode = await finish(a, ev, notes, { scope: sc, command: 'import ' + a.pos.map(p => path.basename(p)).join(' '), missing: [] }); return;
   }
   if (cmd === 'host') { if (a.pos.length !== 1) die('usage: pqcheck host NAME'); }
