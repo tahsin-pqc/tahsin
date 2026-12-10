@@ -99,10 +99,10 @@ Files are processed in the browser and never uploaded; there is no server. Scan 
 - `build.js` inlines the modules into a single `index.html`. `tpl-main.html`, `style.css`, `ui.css` are the page template and styles.
 - `cli.js` is the older command-line report generator.
 - `python/` is an experimental Python companion sent by the project owner, vendored as-is: the website does not run it and nothing from it is deployed. See `python/README.md` for its honest status and what was ported from it.
-- `tests/` run with `npm test` (Node 18+, no dependencies). The test command builds `classify.wasm` from
-  `cpp/classify.cpp` before it runs, so it needs the pinned Zig toolchain once: `pip install ziglang==0.17.1`.
-  Without it the run stops with that line; it does not skip the wasm parity tests. `tests/xss.html` is a browser
-  check you can open through a local web server.
+- `tests/` run with `npm test` (Node 18+, no dependencies, nothing else installed). `tests/lab/` holds the
+  checks that need a Zig toolchain to build `classify.wasm` from `cpp/classify.cpp`; run those with
+  `npm run test:wasm` after `pip install ziglang==0.17.1`, and `tests/lab/README.md` says why they are
+  separate. `tests/xss.html` is a browser check you can open through a local web server.
 
 ## Rules that outrank convenience
 
@@ -131,9 +131,11 @@ npm test
 npm run verify
 ```
 
-`npm test` and `npm run verify` build `classify.wasm` first (from `cpp/classify.cpp`, with `python3 -m ziglang` or
-a `zig` on PATH), so the wasm parity tests always run against a build of the source in the tree. Install the pinned
-compiler once with `pip install ziglang==0.17.1`; the build is skipped when `classify.wasm` is newer than `cpp/`.
+`npm run test:wasm` and `npm run verify` build `classify.wasm` first (from `cpp/classify.cpp`, with
+`python3 -m ziglang` or a `zig` on PATH), so the wasm parity tests always run against a build of the source in the
+tree. Install the pinned compiler once with `pip install ziglang==0.17.1`; the build is skipped when
+`classify.wasm` is newer than `cpp/`. `npm test` does not need it: a clean checkout runs the whole suite with Node
+alone.
 
 ### `npm run verify`: one command, offline, Node only
 
@@ -151,7 +153,8 @@ failure (`&&`, so the exit code is the first failing step's):
 8. `node hash-assets.js --check` fails if `SHA256SUMS.txt` does not match the published files on disk.
 9. `node check-repro.js` regenerates the pages in a temporary copy and fails if a page that would
    ship differs from the one on disk, if the fonts are not pinned, or if a published hash does not verify.
-10. `node scripts/build-wasm.mjs` rebuilds `classify.wasm` from `cpp/classify.cpp`.
+10. `npm run test:wasm` rebuilds `classify.wasm` from `cpp/classify.cpp` and runs the parity checks in
+    `tests/lab/`; `node scripts/build-wasm.mjs` does the rebuild alone.
 11. `node scripts/make-examples.mjs` re-derives the worked examples on `/verify` and fails if any of
     them no longer matches the openssl and sha256sum recipe printed beside it.
 12. `node scripts/proof.mjs verify` checks the release signature, the manifest root, the key id, the

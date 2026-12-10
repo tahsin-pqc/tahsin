@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Parity: the C++/WASM classifier must give the same status as the JS classifier.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), core = require(path.join(root, 'src/core.js'));
+const root = path.join(__dirname, '..', '..'), core = require(path.join(root, 'src/core.js'));
 const NAMES = ['unknown', 'ok', 'pqc', 'hybrid', 'vulnerable', 'weak'];
 const JSMAP = { review: 0, ok: 1, pqc: 2, hybrid: 3, vulnerable: 4, weak: 5 };
 let wasm;
@@ -27,7 +27,7 @@ function corpus() {
 const has = fs.existsSync(path.join(root, 'classify.wasm'));
 // A missing classify.wasm used to skip these tests, so a parity break could hide exactly where it happened:
 // the local run said "1 skipped" and green while CI built the wasm and failed. Missing wasm is now a failure.
-const MISSING = 'classify.wasm is not built: run npm run build:wasm (pip install ziglang) first. CI runs it before npm test.';
+const MISSING = 'classify.wasm is not built: run npm run test:wasm, which builds it first (it needs pip install ziglang==0.17.1). This file is outside npm test on purpose; see tests/lab/README.md.';
 test('wasm classifier matches the JS classifier on real and tricky inputs', async () => {
   assert.ok(has, MISSING);
   const w = await load(), C = corpus(); let bad = [];

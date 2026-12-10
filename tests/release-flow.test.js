@@ -61,3 +61,44 @@ test('a push to main is refused unless the tree it leaves is signed', () => {
   assert.ok(guard.includes('node scripts/make-release-manifest.mjs --check'),
     'the guard does not check that the release manifest describes the tree');
 });
+
+// v1.29.40 shipped main red: the merge landed with no test run on the commit it left behind, because the
+// push that moves main is made with the workflow's own token and a push made that way starts no
+// workflows. These hold the two halves of the fix: the documents that go stale are rewritten before the
+// signature, and the suite runs on the signed tree before main moves.
+test('the install documents and the readiness file are written before the signature', () => {
+  const docs = at('node scripts/sync-install-docs.mjs --release');
+  const readiness = at('python3 scripts/release-readiness.py');
+  const sign = at('Sign the published files, the last writer of the signed set');
+  assert.ok(docs < sign, 'the install-document rewrite runs after the signature, so the signed tree carries the old names');
+  assert.ok(readiness < sign, 'the readiness file is regenerated after the signature, so the signed tree names the previous release');
+});
+
+test('the suite runs on the signed tree before main moves', () => {
+  const signed = at('Sign the published files, the last writer of the signed set');
+  const tests = at('Run the tests on the signed tree, before it reaches main');
+  const merge = at('git merge --no-ff');
+  assert.ok(tests > signed, 'the tests run before the signature, when the proof cannot verify yet');
+  assert.ok(merge > tests, 'main moves before the tests run: that is the hole v1.29.40 fell through');
+  assert.ok(proof.includes('npm test'), 'the suite is not run in the flow at all');
+  assert.ok(proof.includes('npm run test:py'), 'the Python suite is not run in the flow');
+  assert.ok(proof.includes('tests-moved-the-tree'),
+    'the flow does not refuse a suite that changed the tree it just tested');
+});
+
+test('test.yml installs no toolchain the suite does not use', () => {
+  const test = read('.github/workflows/test.yml');
+  assert.ok(!/ziglang/.test(test), 'test.yml still installs Zig for a build npm test no longer runs');
+  // The step, not the word: the comment above the suite explains why the build left, and a test that
+  // matched the explanation would forbid saying so.
+  assert.ok(!/^\s*- run: npm run build:wasm/m.test(test),
+    'test.yml still builds classify.wasm, whose parity tests live in tests/lab');
+  assert.ok(test.includes('npm test'), 'test.yml no longer runs the suite');
+});
+
+test('a scheduled job runs the fuzz harness with a fixed seed', () => {
+  const fuzz = read('.github/workflows/fuzz.yml');
+  assert.ok(/schedule:/.test(fuzz), 'the fuzz workflow has no schedule');
+  assert.ok(fuzz.includes('node scripts/fuzz-parsers.js --iterations 50000 --seed 1'),
+    'the scheduled run is not the seeded, bounded harness command');
+});

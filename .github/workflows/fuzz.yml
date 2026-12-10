@@ -1,0 +1,24 @@
+name: fuzz
+# The parser fuzz harness found the stall v1.29.41 fixes: one pasted line held the parse for 42 seconds.
+# An input it finds becomes a test in tests/fuzz-regressions.test.js; the harness itself runs here on a
+# schedule, so the next one is found by CI and not by a user pasting a file.
+#
+# Seeded and bounded on purpose: the same seed and iteration count every night, so a red run reproduces
+# on a laptop with one command. A failure writes the exact input under the working directory and prints
+# the seed and the iteration number, which is everything needed to add it to the regression file.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with: { node-version: 20 }
+      # One step. The job's result is this step's result: a non-zero exit from the harness fails it.
+      - name: Fuzz every parser
+        run: node scripts/fuzz-parsers.js --iterations 50000 --seed 1

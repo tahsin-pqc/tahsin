@@ -4,12 +4,12 @@
 (function (root) {
   const M = root.PQCM = root.PQCM || {};
   const P = M.core;
-  const LIMITS = { maxBytes: 2 * 1024 * 1024, maxFileText: 32 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom', 'out', 'md', 'text', 'pem', 'crt', 'cer', 'conf', 'cnf', 'cfg', 'key', 'yaml', 'yml', 'ini', ''] };
+  const LIMITS = { maxBytes: 2 * 1024 * 1024, lineChars: 4096, maxFileText: 32 * 1024 * 1024, maxItems: 20000, exts: ['xml', 'json', 'txt', 'log', 'csv', 'cbom', 'out', 'md', 'text', 'pem', 'crt', 'cer', 'conf', 'cnf', 'cfg', 'key', 'yaml', 'yml', 'ini', ''] };
   // maxBytes = pasted text. maxFileText = JSON/XML FILES (read fully, then parsed; the parse, not
   // the read, is the memory cost). Line-oriented file formats stream with no size cap (src/stream.js).
   const TEXT_EXT = ['txt', 'log', 'csv', 'out', 'md', 'text', 'pem', 'crt', 'cer', 'conf', 'cnf', 'cfg', 'key', 'yaml', 'yml', 'ini', ''], STRUCT_EXT = ['json', 'xml', 'cbom'];
   const SUPPORTED_CDX = ['1.6', '1.7'];
-  const TOK = /TLS_[A-Z0-9_]+|(?:ECDHE|DHE|ECDH|DH)-[A-Z0-9-]+|DES-CBC3-SHA|[A-Za-z0-9]+WithRSA\w*|ecdsa-with-SHA\d+|rsaEncryption|id-ecPublicKey|TLSv?1\.\d|SSLv\d|X25519\w*|secp\d+r1|prime256v1|ML-?KEM-?\d*|Kyber\d*|ML-?DSA-?\d*|Dilithium\d*|SLH-?DSA\S*|AES-?(?:128|192|256)-?[A-Z0-9-]*|CHACHA20-POLY1305|SHA-?(?:1|224|256|384|512)\b|MD5/gi;
+  const TOK = /TLS_[A-Z0-9_]+|(?:ECDHE|DHE|ECDH|DH)-[A-Z0-9-]+|DES-CBC3-SHA|[A-Za-z0-9]{1,64}WithRSA\w{0,32}|ecdsa-with-SHA\d+|rsaEncryption|id-ecPublicKey|TLSv?1\.\d|SSLv\d|X25519\w*|secp\d+r1|prime256v1|ML-?KEM-?\d*|Kyber\d*|ML-?DSA-?\d*|Dilithium\d*|SLH-?DSA\S*|AES-?(?:128|192|256)-?[A-Z0-9-]*|CHACHA20-POLY1305|SHA-?(?:1|224|256|384|512)\b|MD5/gi;
   // Lines that say something is absent or safe must not create findings ("SSLv2 not offered (OK)", sslscan "disabled").
   const NEG = /(not offered|\bno [a-z ]{0,20}offered|\bdisabled\b|not vulnerable|not supported|not present|\bno support|\bno (?:ssl|tls)v?\d)/i;
   const PROTO_ID = { SSLv2: 'SSLv2', SSLv3: 'SSLv3', TLS1: 'TLSv1.0', TLS1_1: 'TLSv1.1', TLS1_2: 'TLSv1.2', TLS1_3: 'TLSv1.3' };
@@ -98,7 +98,13 @@
   // testssl "heading then ' - ' beneath" rule. Kept separate so the streaming reader
   // (src/stream.js) gets byte-for-byte identical results to the whole-text path.
   function textScanLine(state, line, nextLine) {
-    line = collectJwt(state, line);
+    line = collectJwt(state, line); // the JWT audit reads the whole line, however long it is
+    // Everything below is classification, and it reads at most LIMITS.lineChars of the line. The
+    // algorithm pattern was quadratic on a long run of word characters: one pasted 324,711-character
+    // line among ordinary testssl output cost 42 seconds in a browser tab (scripts/fuzz-parsers.js,
+    // seed 1, iteration 118). The cap is reported with the line's full length, because the tool has to
+    // say what it did not analyse rather than read less than it appears to.
+    if (line.length > LIMITS.lineChars) line = line.slice(0, LIMITS.lineChars);
     const out = state.out;
     // testssl lists a protocol heading with " - " beneath it when nothing is offered
     if (/^\s*(SSLv\d|TLSv?1(\.\d)?)\b[^:]*$/i.test(line) && String(nextLine || '').trim() === '-') return;
@@ -116,14 +122,18 @@
   }
   // Stateful streaming scanner: push lines, end() flushes and returns items.
   function createTextScan() {
-    const state = { out: [], lastRsa: null, jwt: new Map(), jwtBad: 0, jwtCut: false, warnings: [] }; let prev = null;
+    const state = { out: [], lastRsa: null, jwt: new Map(), jwtBad: 0, jwtCut: false, warnings: [], longLines: 0, longestLine: 0 }; let prev = null;
     return {
-      push(line) { if (prev !== null) textScanLine(state, prev, line); prev = line; },
+      push(line) {
+        if (line.length > LIMITS.lineChars) { state.longLines++; if (line.length > state.longestLine) state.longestLine = line.length; }
+        if (prev !== null) textScanLine(state, prev, line); prev = line;
+      },
       count() { return state.out.length; },
       end() {
         if (prev !== null) { textScanLine(state, prev, ''); prev = null; }
         state.out.push(...jwtItems(state.jwt, state.jwtBad));
         state.out.warnings = state.warnings; // scan notices (e.g. jwt-scan-truncated) travel with the items
+        if (state.longLines) { state.out.skippedLines = state.longLines; state.out.longestLine = state.longestLine; }
         return state.out;
       }
     };
@@ -316,6 +326,7 @@
     }
     if (/(Signature Algorithm|Public Key Algorithm|Public-Key|Accepted|Preferred|Cipher|TLSv|SSLv|Protocol|testssl|sslscan|Certificate|Server key size)/i.test(stripped)) {
       res.mode = 'scan'; res.items = textScan(stripped);
+      if (res.items.skippedLines) { res.warnings.push('lines-too-long'); res.skippedLines = res.items.skippedLines; res.longestLine = res.items.longestLine; }
       // Keep the union with the plain-list reading: lines like "RSA-1024" or "ECDSA P-256" must not be lost
       // just because another line (e.g. "TLSv1.2") made the input look like scanner output.
       try {

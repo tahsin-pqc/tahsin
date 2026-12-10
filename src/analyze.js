@@ -82,7 +82,7 @@
       const ps = s.items ? { mode: s.mode || 'scan', items: s.items, warnings: s.warnings || [], errors: [], unparsed: [], nonCrypto: 0 } : parseSource(s.text || '');
       (ps.unparsed || []).forEach(u => { if (unparsed.length < 200) unparsed.push(Object.assign({ src: label }, u)); }); nonCrypto += ps.nonCrypto || 0;
       ps.errors.forEach(c => issues.push({ src: label, code: c, level: 'error' }));
-      ps.warnings.forEach(c => { const iss = { src: label, code: c, level: 'warning' }; const n = ps.items && ps.items.skipped; if (c === 'key-material-skipped' && n) iss.n = n; issues.push(iss); });
+      ps.warnings.forEach(c => { const iss = { src: label, code: c, level: 'warning' }; const n = ps.items && ps.items.skipped; if (c === 'key-material-skipped' && n) iss.n = n; if (c === 'lines-too-long') { iss.n = ps.skippedLines; iss.max = ps.longestLine; } issues.push(iss); });
       const lifeGiven = !(s.life == null || s.life === ''), life = num(s.life, 0, 100, 10), sens = ['high', 'medium', 'low'].includes(s.sens) ? s.sens : 'high', impact = ['high', 'medium', 'low'].includes(s.impact) ? s.impact : 'medium';
       let stripped = 0;
       const items = ps.items.map(i => {

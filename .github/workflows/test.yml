@@ -18,7 +18,11 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
         with: { python-version: "3.12" }
-      - run: 'pip install --require-hashes --only-binary :all: -r .github/requirements/ziglang.txt'
+      # No Zig here. It used to be installed so the pretest hook could rebuild classify.wasm before
+      # `npm test`. The wasm parity tests moved to tests/lab (`npm run test:wasm`, which builds the
+      # artifact first) because a checkout that could not install a compiler failed four tests that had
+      # nothing to do with the change under test. `npm test` now needs Node and nothing else, so the
+      # pinned toolchain is not installed for a build that no longer runs here.
       # The attestation interop tests probe for a python-cryptography build with ML-DSA-65 and skip
       # themselves when it is missing. Installing it here is what makes those three tests run instead
       # of skipping, so a green run means JS/Python signature interop was actually checked.
@@ -62,7 +66,11 @@ jobs:
       # root, the anchor pins the page), so the tree holds them to each other here, on every push.
       - name: The verify page and the anchor example agree with this tree
         run: node --test tests/verify-agreement.test.js
-      - run: npm run build:wasm
+      # `npm run build:wasm` used to run here, rebuilding classify.wasm from cpp/classify.cpp with the
+      # pinned Zig. Its output is the committed classify.wasm and the tests that compare it with the
+      # JavaScript parser live in tests/lab now, so this step would either rebuild a file no test here
+      # reads or, without a toolchain, print that it used the committed one. The C++ core keeps its own
+      # build and parity tests below, which need cmake and a C++ compiler and no Zig.
       - run: npm test
       - run: npm run test:py
       # The C++ core is the engine everything else will call, so its parity tests run on every
