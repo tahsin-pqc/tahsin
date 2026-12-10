@@ -1,0 +1,6 @@
+{
+  "tag": "v1.29.33",
+  "asset": "pqcheck-macos-arm64",
+  "published": "2026-12-08",
+  "note": "The last macOS build published before this release. Later releases carried no macOS asset because the Apple Silicon runner pool gave no machine."
+}
