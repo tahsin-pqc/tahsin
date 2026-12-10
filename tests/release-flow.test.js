@@ -25,6 +25,12 @@ test('proof.yml signs on a release branch, not on main', () => {
     'the signing commit is not pushed to the release branch');
 });
 
+test('the checkout keeps the history the merge needs', () => {
+  // A shallow clone made the signed commit and main look unrelated, and git refused the merge on
+  // v1.29.40's first attempt ("refusing to merge unrelated histories").
+  assert.ok(/fetch-depth:\s*0/.test(proof), 'the checkout is shallow, so the merge step cannot find the shared history');
+});
+
 test('the signing commit reaches main only by a merge, after the signature', () => {
   const signed = at('Sign the published pages with ML-DSA-65');
   const pushBranch = at('git push origin "HEAD:${{ env.RELEASE_BRANCH }}"');
