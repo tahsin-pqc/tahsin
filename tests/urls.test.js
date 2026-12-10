@@ -13,7 +13,7 @@ const PAGES = ['index.html', 'verify.html', 'docs.html', 'trust.html', 'develope
 // Published paths people may already link to, or that a release hands out.
 const INVENTORY = PAGES.concat([
   'tahsin.mjs', 'tahsin-0.4.4.mjs', 'fonts/fonts.css', 'favicon.svg', 'favicon-32.png',
-  'apple-touch-icon.png', 'og.png', 'SHA256SUMS.txt', 'verify-bundle.json', 'data/module-hash.json',
+  'apple-touch-icon.png', 'og.png', 'SHA256SUMS.txt', 'data/module-hash.json',
   'docs/schema/tahsin-report-1.0.schema.json'
 ]);
 // Published but owned by another maintainer, so a working copy may not carry it. Checked when it is

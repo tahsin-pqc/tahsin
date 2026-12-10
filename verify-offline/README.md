@@ -122,7 +122,9 @@ field.
 
 `page:` is optional and is written only when `--make-anchor` finds a `verify.html` in the tree. The
 page is outside both the manifest and the published hash list, as are the five files under
-`verify-offline/` and `verify-bundle.json`: six artefacts the release signature does not reach. What is
+`verify-offline/`: six artefacts the release signature does not reach. `verify-bundle.json` used to be
+listed here too; it now ships as a release asset rather than a file in the tree, so it is not an
+artefact of this repository at all. What is
 different about the page is that it is published at the site and readers arrive at it from every other
 page, and the manifest cannot list it, because it prints the manifest. Pinning it in the anchor gives
 a reader who holds the anchor a way to check the page's bytes even though no manifest entry exists

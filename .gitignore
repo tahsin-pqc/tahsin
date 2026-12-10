@@ -3,3 +3,7 @@ keys/
 dist/
 out/
 core/build/
+.zig-cache/
+.venv/
+*.deb
+*.cpuprofile
