@@ -217,3 +217,27 @@ jobs:
           done
           echo "the served set never matched the manifest"
           exit 1
+      # The gap this step closes: check-served.mjs compares the served files against the served manifest,
+      # so it proves the site is internally consistent and says nothing about whether this run's deploy
+      # landed. In v1.29.44 the deploy failed on a stray symlink and the run still went green while the
+      # site served the previous release. This step asks the served site which release it is serving and
+      # fails the run when the answer is not the release just published. It waits for the deploy in a
+      # bounded window, so a slow deploy is not a failure and a missing one is.
+      - name: The served site names the release this run published
+        run: |
+          set -eu
+          want="v${{ inputs.version }}"
+          base="https://tahsin-pqc.github.io/tahsin"
+          for i in $(seq 1 40); do
+            got="$(curl -fsSL "$base/proof/manifest.json?cb=$(date +%s%N)" \
+              | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).release||""))}catch{}})' || true)"
+            page="$(curl -fsSL "$base/verify.html?cb=$(date +%s%N)" || true)"
+            if [ "$got" = "$want" ] && printf '%s' "$page" | grep -q "signed release <code dir=\"ltr\">$want</code>"; then
+              echo "the served site names $got, on the manifest and on the verify page"
+              exit 0
+            fi
+            echo "attempt $i: the served site names ${got:-nothing}, waiting 15s for the deploy"
+            sleep 15
+          done
+          echo "::error title=site-still-serves-the-previous-release::the site never named $want, so the release is published while readers still get the previous one. Check the pages-build-deployment run for this commit."
+          exit 1
