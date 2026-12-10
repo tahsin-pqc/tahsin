@@ -108,6 +108,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           Write-Host "`$ irm $env:BASE/install.ps1 | iex"
           irm "$env:BASE/install.ps1" | iex
+          exit 0
       - name: a new terminal gets the installer's directory, and the file is the published one
         run: |
           $ErrorActionPreference = 'Stop'
@@ -141,6 +142,7 @@ jobs:
           [IO.File]::WriteAllBytes($flipped, $bytes)
           if ((Get-FileHash $flipped -Algorithm SHA256).Hash.ToLower() -eq $want) { throw "a copy with one byte changed still matched the published hash, so the check cannot fail" }
           Write-Host "a copy with one byte changed does not match: the check can fail"
+          exit 0
       - name: version, selftest and doctor through the installed command
         run: |
           $ErrorActionPreference = 'Stop'
@@ -156,6 +158,7 @@ jobs:
           if ($s -notmatch 'All checks passed') { throw "selftest did not end with 'All checks passed'" }
           & pqcheck doctor | Write-Host
           if ($LASTEXITCODE -ne 0) { throw "pqcheck doctor exited $LASTEXITCODE" }
+          exit 0
       - name: a signed report, from a document this job writes
         run: |
           $ErrorActionPreference = 'Stop'
@@ -190,13 +193,19 @@ jobs:
           & pqcheck report ci.json --out ci.html --key key.json | Write-Host
           if ($LASTEXITCODE -ne 0) { throw "pqcheck report exited $LASTEXITCODE" }
           if (-not (Test-Path ci.html) -or (Get-Item ci.html).Length -lt 1000) { throw "pqcheck report wrote no usable HTML" }
+          exit 0
       - name: the scope rule still holds on this platform
         run: |
           $ErrorActionPreference = 'Stop'
           Set-Location (Join-Path $env:RUNNER_TEMP 'work')
           & pqcheck scan 127.0.0.1 --own example.org --ports 1 | Out-Null
-          if ($LASTEXITCODE -ne 2) { throw "a scan of an undeclared host exited $LASTEXITCODE instead of 2" }
+          $rc = $LASTEXITCODE
+          if ($rc -ne 2) { throw "a scan of an undeclared host exited $rc instead of 2" }
           Write-Host "a scan of a host that was not declared is refused with exit 2"
+          # The command above exits 2 on purpose. GitHub's pwsh wrapper ends the step with $LASTEXITCODE
+          # when that variable is set, so a step whose last command is a deliberate refusal fails after
+          # passing its own assertion (run 48548676806). End deliberately instead.
+          exit 0
       - name: what this run proved
         if: always()
         run: |
@@ -209,7 +218,7 @@ jobs:
             '- not proved: that a person ran it on a real Windows PC. This is a hosted runner.'
           )
           $summary | Add-Content -Path $env:GITHUB_STEP_SUMMARY
-
+          exit 0
   kali:
     name: 'Kali: the .deb from the release page'
     needs: resolve
