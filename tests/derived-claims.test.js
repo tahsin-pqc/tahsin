@@ -84,3 +84,22 @@ test('no page links a macOS build that is neither this release nor the recorded 
     assert.ok(ok, 'a page links macOS build ' + tag + ', which is neither this release nor ' + last.tag);
   }
 });
+
+// A negative claim about work a run can complete is the one kind of sentence that a green run falsifies
+// without anyone editing the page. What a macOS run proved lives in data/macos-run.json, and the page must
+// follow it in both languages.
+const MACOS_RUN = () => JSON.parse(read('data/macos-run.json'));
+
+test('the macOS run sentence follows its record, in both languages', () => {
+  const run = MACOS_RUN();
+  const en = Object.values(JSON.parse(read('i18n/en.json')).strings).join('\n');
+  const ar = Object.values(JSON.parse(read('i18n/ar.json')).strings).join('\n');
+  if (run && run.run_id && run.proved && run.proved.length) {
+    for (const [lang, text] of [['en', en], ['ar', ar]]) {
+      assert.ok(text.includes(String(run.run_id)), 'the ' + lang + ' page does not name run ' + run.run_id);
+      assert.ok(text.includes(run.date), 'the ' + lang + ' page does not date run ' + run.run_id);
+    }
+    assert.ok(!/We have not run any of this on a Mac|لم نشغّل شيئًا من هذا على جهاز ماك/i.test(en + ar),
+      'a successful macOS run is recorded and a page still says none was run');
+  }
+});
