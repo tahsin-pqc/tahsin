@@ -46,8 +46,9 @@ std::string hashOf(const std::string& tok) {
   if (tok == "AEAD" || tok.empty()) return "";
   if (tok == "MD5") return "MD5";
   if (startsWith(tok, "SHA") && isDigits(tok, 3)) return "SHA-" + tok.substr(3);
-  // Anything else in the last position (CCM, GCM, POLY1305) is kept as written, the same way the
-  // Python parser keeps it, rather than dropped.
+  // Anything else in the last position (CCM, GCM, POLY1305) is kept as written rather than dropped.
+  // src/suites.js drops it instead, so this is the one place the two splitters disagree today: the
+  // parity test names that case (KNOWN_SPLITTER_DIVERGENCES) instead of hiding it.
   return tok;
 }
 

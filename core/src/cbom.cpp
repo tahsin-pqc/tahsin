@@ -67,7 +67,7 @@ std::vector<CbomAsset> readCbom(const std::string& text, std::string* error, con
     if (a.name.empty()) continue;
     a.assetType = cp0->getString("assetType");
     // Only the three asset types the analysis understands. Key material, implementation and the
-    // rest are not assets here, and the Python parser skips them too.
+    // rest are not assets here, and the engine the site runs skips them too.
     if (!a.assetType.empty() && a.assetType != "algorithm" && a.assetType != "certificate" && a.assetType != "protocol")
       continue;
     a.ref = c->getString("bom-ref");
@@ -84,7 +84,7 @@ std::vector<CbomAsset> readCbom(const std::string& text, std::string* error, con
       }
     }
     // A certificate names the algorithm that signed it and the key it carries, through bom-refs.
-    // Same rule as the Python parser: follow the reference, fall back to the name written inline.
+    // Follow the reference, and fall back to the name written inline when one is missing.
     if (a.assetType == "certificate") {
       ValuePtr ccp = cp->get("certificateProperties");
       if (ccp && ccp->isObject()) {
@@ -98,7 +98,7 @@ std::vector<CbomAsset> readCbom(const std::string& text, std::string* error, con
       }
     }
     // A protocol asset carries its own name plus the algorithms of its cipher suites,
-    // expanded the same way the Python parser does, so the two paths count the same assets.
+    // expanded the way src/suites.js expands them, so the two paths count the same assets.
     if (a.assetType == "protocol") {
       ValuePtr pp = cp->get("protocolProperties");
       if (pp && pp->isObject()) {
@@ -109,7 +109,7 @@ std::vector<CbomAsset> readCbom(const std::string& text, std::string* error, con
         base.name = (kind.empty() ? std::string("TLS") : kind) + " " + ver;
         ValuePtr suites = pp->get("cipherSuites");
         // A protocol with no version line names nothing the analysis can use; its suites are
-        // still read, exactly as the Python parser does.
+        // still read, because the suite names are the part the analysis uses.
         if (!ver.empty()) out.push_back(base);
         if (suites && suites->isArray())
           for (const auto& cs : suites->arr)
@@ -123,8 +123,8 @@ std::vector<CbomAsset> readCbom(const std::string& text, std::string* error, con
       if (occ && occ->isArray() && !occ->arr.empty() && occ->arr[0] && occ->arr[0]->isObject())
         a.location = occ->arr[0]->getString("location");
     }
-    // An algorithm component keeps the name the document gives it, exactly as the Python parser
-    // does; only protocol cipher suites are split into their parts.
+    // An algorithm component keeps the name the document gives it; only protocol cipher suites
+    // are split into their parts.
     out.push_back(a);
   }
   return out;
