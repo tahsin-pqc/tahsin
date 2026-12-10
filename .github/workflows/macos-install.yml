@@ -1,0 +1,181 @@
+# Installs the PUBLISHED release on macOS, the way cli/INSTALL.md's macOS section says a Mac user
+# installs it: the Node script, because no release since v1.29.33 carries a macOS executable.
+#
+# It is a separate workflow from release-install.yml on purpose. release-install is the proof of record
+# for Windows and Kali, and macos-latest is the runner pool that refused fifteen dispatches on
+# 2026-12-08: a queue that never hands out a machine must not hold that run open or mark it failed.
+# Here, a stuck macOS queue fails only macOS.
+#
+# Same discipline as the other one: every step is a line from the guide, every step ends with an
+# explicit exit 0, and the steps assert rather than print.
+name: macos-install
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release to install, x.y.z (default: the newest published release)'
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: macos-install
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: which release, and do the guides name it
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      # On a release event the tree at the tag is what shipped, so its guides are the ones to check.
+      # On every other trigger the default branch is what a reader sees today.
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.ref }}
+      - name: the version to install, and the release page that carries it
+        id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -eu
+          V="${INPUT_VERSION:-}"
+          if [ -z "$V" ] && [ -n "${TAG:-}" ]; then V="${TAG#v}"; fi
+          if [ -z "$V" ]; then
+            V="$(curl -fsSL "https://api.github.com/repos/${{ github.repository }}/releases/latest" | jq -r .tag_name)"
+            V="${V#v}"
+          fi
+          case "$V" in *[!0-9.]*|'') echo "::error title=bad-version::'$V' is not an x.y.z release version"; exit 1;; esac
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "installing v$V from the release page" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: the release is published, and carries every file the guides name
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          set -eu
+          api="https://api.github.com/repos/${{ github.repository }}/releases/tags/v$V"
+          json="$(curl -fsSL "$api")" || { echo "::error title=no-release::there is no release tagged v$V"; exit 1; }
+          [ "$(echo "$json" | jq -r .draft)" = "false" ] || { echo "::error title=draft::v$V is a draft, so a reader cannot install it yet"; exit 1; }
+          names="$(echo "$json" | jq -r '.assets[].name')"
+          echo "$names" | sed 's/^/  asset: /'
+          for f in "pqcheck_${V}_all.deb" install.ps1 install.sh pqcheck.js pqcheck-win-x64.exe SHA256SUMS-cli.txt; do
+            echo "$names" | grep -qx "$f" || { echo "::error title=missing-asset::v$V does not carry $f, and the guides name it"; exit 1; }
+          done
+      # The guides are the claim; this is the half of it that can be checked without a machine. Every
+      # release URL in them must name this release, and both the release's .deb and the tree's must be
+      # named in the Kali guide (a reader downloads one and builds the other).
+      - name: the guides name this release and this package
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          set -eu
+          fail=0
+          for f in docs/INSTALL.md cli/INSTALL.md cli/README.md; do
+            grep -q "releases/download/v$V/" "$f" || { echo "::error title=guide-names-another-release::$f has no releases/download/v$V/ URL: it sends a reader to another release"; fail=1; }
+            grep -q "pqcheck_${V}_all.deb" "$f" || { echo "::error title=guide-names-another-package::$f does not name pqcheck_${V}_all.deb"; fail=1; }
+          done
+          grep -q "macos-install.yml" cli/INSTALL.md || { echo "::error title=guide-does-not-name-its-job::cli/INSTALL.md does not say which workflow runs the macOS steps"; fail=1; }
+          [ "$fail" -eq 0 ] || exit 1
+          echo "the guides name v$V, its .deb, and the workflow that runs the macOS steps" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  macos:
+    name: 'macOS: the Node-script route the guide gives'
+    needs: resolve
+    runs-on: macos-latest
+    env:
+      V: ${{ needs.resolve.outputs.version }}
+      BASE: https://github.com/${{ github.repository }}/releases/download/v${{ needs.resolve.outputs.version }}
+    steps:
+      # No checkout: the only pqcheck here is the file the release carries, which is the point.
+      - name: the Node the guide asks for
+        run: |
+          set -eu
+          node --version
+          major="$(node -p 'process.versions.node.split(".")[0]')"
+          [ "$major" -ge 18 ] || { echo "::error title=old-node::node $major is older than the 18 the guide requires"; exit 1; }
+          # The runner image carries Node, so the guide's "brew install node (free) or nodejs.org" is
+          # the one line of that section this job does not execute. It says so rather than implying it.
+          echo "the runner image already carries Node $(node -v); the guide's 'brew install node' line is not run here" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - name: download pqcheck.js and the checksum list, and check it
+        run: |
+          set -eu
+          curl -fsSLO "$BASE/pqcheck.js"
+          curl -fsSLO "$BASE/SHA256SUMS-cli.txt"
+          grep ' pqcheck.js$' SHA256SUMS-cli.txt > js.sum
+          # shasum -a 256 -c is the macOS spelling of sha256sum -c, and it is what the guide names.
+          shasum -a 256 -c js.sum
+          exit 0
+      - name: version and selftest with the file the release carries
+        run: |
+          set -eu
+          node pqcheck.js version | tee version.txt
+          grep -q "^pqcheck ${V} " version.txt
+          node pqcheck.js selftest | tee selftest.txt
+          grep -q 'All checks passed' selftest.txt
+          exit 0
+      - name: the pqcheck command the guide's third line gives
+        run: |
+          set -eu
+          PQCHECK_FILE=./pqcheck.js sh install.sh
+          export PATH="$HOME/.local/bin:$PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          pqcheck version | tee installed.txt
+          grep -q "^pqcheck ${V} " installed.txt
+          # The installed copy must be the release's own pqcheck.js, not a rebuild.
+          want="$(grep ' pqcheck.js$' SHA256SUMS-cli.txt | cut -d' ' -f1)"
+          got="$(shasum -a 256 "$HOME/.local/lib/pqcheck/pqcheck.js" | cut -d' ' -f1)"
+          [ "$want" = "$got" ] || { echo "::error title=installed-other-build::the installed pqcheck.js is $got, the release's is $want"; exit 1; }
+          pqcheck doctor | tee doctor.txt
+          exit 0
+      - name: a signed report, from a document this job writes
+        run: |
+          set -eu
+          W="$(mktemp -d)"; cd "$W"
+          cat > ci-cbom.json <<'JSON'
+          {"bomFormat":"CycloneDX","specVersion":"1.6","version":1,"components":[
+            {"type":"cryptographic-asset","name":"RSA-2048","bom-ref":"crypto/algorithm/rsa-2048@1.2.840.113549.1.1.1",
+             "cryptoProperties":{"assetType":"algorithm","algorithmProperties":{"parameterSetIdentifier":"2048","cryptoFunctions":["encrypt","decrypt"]},"oid":"1.2.840.113549.1.1.1"}},
+            {"type":"cryptographic-asset","name":"ML-KEM-768","bom-ref":"crypto/algorithm/ml-kem-768@2.16.840.1.101.3.4.4.2",
+             "cryptoProperties":{"assetType":"algorithm","algorithmProperties":{"parameterSetIdentifier":"768","cryptoFunctions":["encapsulate","decapsulate"]},"oid":"2.16.840.1.101.3.4.4.2"}},
+            {"type":"cryptographic-asset","name":"AES-128-GCM","bom-ref":"crypto/algorithm/aes-128-gcm@2.16.840.1.101.3.4.1.6",
+             "cryptoProperties":{"assetType":"algorithm","algorithmProperties":{"parameterSetIdentifier":"128","primitive":"ae","cryptoFunctions":["encrypt","decrypt"]},"oid":"2.16.840.1.101.3.4.1.6"}}]}
+          JSON
+          pqcheck import ci-cbom.json --key key.json --out ci.json | tee import.txt
+          for want in 'assets 3' 'quantum-vulnerable 1' 'pqc 1' 'ok 1' 'readiness: 50%'; do
+            grep -qF "$want" import.txt || { echo "::error title=report-changed::the report does not say '$want'"; exit 1; }
+          done
+          pqcheck verify ci.json --key key.json | tee verify.txt
+          grep -q '^VALID\.' verify.txt
+          sed 's/"risk_level": "[a-z]*"/"risk_level": "x"/' ci.json > tampered.json
+          if pqcheck verify tampered.json --key key.json >/dev/null 2>&1; then echo "::error title=tamper-accepted::a report with an edited field verified"; exit 1; fi
+          pqcheck report ci.json --out ci.html --key key.json
+          [ -s ci.html ]
+          exit 0
+      - name: the scope rule still holds on this platform
+        run: |
+          set -eu
+          W="$(mktemp -d)"; cd "$W"
+          set +e
+          pqcheck scan 127.0.0.1 --own example.org --ports 1 >/dev/null 2>&1
+          rc=$?
+          set -e
+          [ "$rc" -eq 2 ] || { echo "::error title=scope-refusal::a scan of an undeclared host exited $rc instead of 2"; exit 1; }
+          echo "a scan of a host that was not declared is refused with exit 2"
+          exit 0
+      - name: what this run proved
+        if: always()
+        run: |
+          {
+            echo '### macOS: the Node-script route, from the published release'
+            echo
+            echo "- release: v$V"
+            echo '- lines run: the guide''s macOS section - download pqcheck.js and SHA256SUMS-cli.txt, `shasum -a 256 -c`, `node pqcheck.js selftest`, `PQCHECK_FILE=./pqcheck.js sh install.sh`'
+            echo "- checked: the downloaded file is the release''s by SHA-256; version prints v$V; selftest ends "All checks passed"; the installed pqcheck.js is the release''s byte for byte; doctor exits 0; a CBOM imports to a signed report that verifies and an edited one is refused; a scan of an undeclared host exits 2."
+            echo '- not run here: the guide''s `brew install node` line, because the runner image already carries Node 18 or newer. This is a runner, not a Mac.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0

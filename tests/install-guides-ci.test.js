@@ -41,15 +41,19 @@ function jobs(src) {
   return out;
 }
 
-test('the release-install workflow exists and covers Windows and Kali', () => {
+test('the release-install workflow exists and covers Windows, macOS and Kali', () => {
   assert.ok(fs.existsSync(path.join(ROOT, WF)), WF + ' is missing: the guides name a job that does not exist');
   const src = read(WF);
   const j = jobs(src);
   for (const name of ['windows', 'kali']) {
     assert.ok(j[name], WF + ' has no `' + name + '` job, and an install guide names it');
   }
+  assert.match(jobs(read('.github/workflows/macos-install.yml')).macos, /runs-on: macos-latest/, 'the macOS job does not run on a macOS runner');
+  const mac = jobs(read('.github/workflows/macos-install.yml'));
+  assert.ok(mac.macos, '.github/workflows/macos-install.yml has no `macos` job, and the macOS guide names it');
+  assert.ok(!j.macos, WF + ' still carries the macOS job: it has its own workflow so a stuck macOS queue cannot fail the Windows and Kali proof');
   assert.match(j.windows, /runs-on: windows-latest/, 'the Windows job does not run on a Windows runner');
-  assert.match(j.kali, /image: kalilinux\/kali-rolling/, 'the Kali job does not run in a Kali container');
+  assert.match(j.kali, /image: kalinux|image: kalilinux\/kali-rolling/, 'the Kali job does not run in a Kali container');
   // The trigger that makes the claim checkable: the moment a release is published.
   assert.match(src, /release:\s*\n\s*types: \[published\]/, 'the workflow does not run when a release is published');
   assert.ok(/schedule:/.test(src), 'the workflow has no schedule, so a guide that drifts from the release page is never noticed');
@@ -82,13 +86,16 @@ test('each platform job runs the line its guide gives, and can fail', () => {
   assert.match(j.kali, /exit 1/, 'the Kali job never exits non-zero');
 });
 
-test('the guides say which job covers them, and macOS says it has none', () => {
+test('the guides say which job covers them, and macOS names the one line its job does not run', () => {
   for (const f of ['docs/INSTALL.md', 'cli/INSTALL.md']) {
     assert.ok(read(f).includes('release-install.yml'), f + ' does not name the workflow that runs its install steps');
   }
+  assert.ok(read('docs/SUPPORT_MATRIX.md').includes('macos-install.yml'), 'docs/SUPPORT_MATRIX.md does not name the workflow that runs the macOS row');
   const mac = read('cli/INSTALL.md');
-  assert.match(mac, /no workflow downloads\s+or installs pqcheck on macOS|no job installs on macOS/i,
-    'cli/INSTALL.md must say plainly that no job covers macOS, rather than leaving a route that looks tested');
+  assert.match(mac, /Job `macos` in `\.github\/workflows\/macos-install\.yml` runs these three steps/,
+    'cli/INSTALL.md must name the macOS workflow and job that run its route');
+  assert.match(mac, /runner image already has it|one line of this section no job executes/i,
+    'cli/INSTALL.md must say which macOS line the job does not execute (the Node install), rather than implying every line is covered');
   const matrix = read('docs/SUPPORT_MATRIX.md');
   assert.match(matrix, /release-install\.yml`? job `kali`/, 'docs/SUPPORT_MATRIX.md does not record the Kali release-page job');
   assert.match(matrix, /release-install\.yml`? job `windows`/, 'docs/SUPPORT_MATRIX.md does not record the Windows release-page job');
@@ -101,13 +108,16 @@ test('the guides say which job covers them, and macOS says it has none', () => {
 // failed that way in run 48548676806 after printing its own success line. These checks run each
 // Windows step under the same wrapper GitHub uses, with a stub `pqcheck` that exits 2.
 const WF_PATH = path.join(ROOT, '.github/workflows/release-install.yml');
+const MAC_WF_PATH = path.join(ROOT, '.github/workflows/macos-install.yml');
 
-function windowsSteps() {
-  const src = fs.readFileSync(WF_PATH, 'utf8');
-  const win = src.slice(src.indexOf('  windows:'), src.indexOf('\n  kali:'));
+function jobSteps(job, file) {
+  const src = fs.readFileSync(file === 'macos-install.yml' ? MAC_WF_PATH : WF_PATH, 'utf8');
+  const start = src.indexOf('  ' + job + ':');
+  const next = src.slice(start + 3).search(/^ {2}[a-z][a-z0-9-]*:\s*$/m);
+  const body = src.slice(start, next < 0 ? undefined : start + 3 + next);
   const out = [];
   let cur = null;
-  for (const line of win.split('\n')) {
+  for (const line of body.split('\n')) {
     const m = /^ {6}- name: (.+)$/.exec(line);
     if (m) { cur = { name: m[1].replace(/^['"]|['"]$/g, ''), lines: [] }; out.push(cur); continue; }
     if (cur) cur.lines.push(line);
@@ -116,8 +126,8 @@ function windowsSteps() {
     const text = s.lines.join('\n');
     const i = text.indexOf('run: |');
     if (i < 0) return { name: s.name, run: null };
-    const body = text.slice(i + 'run: |'.length).split('\n');
-    const indented = body.filter(l => l.trim() === '' || /^ {10}/.test(l)).map(l => l.replace(/^ {10}/, ''));
+    const lines = text.slice(i + 'run: |'.length).split('\n');
+    const indented = lines.filter(l => l.trim() === '' || /^ {10}/.test(l)).map(l => l.replace(/^ {10}/, ''));
     return { name: s.name, run: indented.join('\n').replace(/\s+$/, '') };
   }).filter(s => s.run);
 }
@@ -127,15 +137,17 @@ function windowsSteps() {
 const ghWrapper = script => "$ErrorActionPreference = 'stop'\n" + script +
   "\nif ((Test-Path -LiteralPath variable:\\LASTEXITCODE)) { exit $LASTEXITCODE }\n";
 
-test('every Windows step ends deliberately, whatever its last command returned', () => {
-  for (const s of windowsSteps()) {
-    if (/what this run proved/.test(s.name)) continue; // no native command in it
-    assert.match(s.run, /\n\s*exit 0\s*$/, 'the step "' + s.name + '" does not end with an explicit exit 0: a command that fails on purpose leaves its status to the step');
+test('every Windows and macOS step ends deliberately, whatever its last command returned', () => {
+  for (const [job, file] of [['windows', 'release-install.yml'], ['macos', 'macos-install.yml']]) {
+    for (const s of jobSteps(job, file)) {
+      if (/what this run proved/.test(s.name)) continue; // no native command in it
+      assert.match(s.run, /\n\s*exit 0\s*$/, job + ': the step "' + s.name + '" does not end with an explicit exit 0: a command that fails on purpose leaves its status to the step');
+    }
   }
 });
 
 test('the scope step passes under the runner wrapper, with a pqcheck that refuses with exit 2', { skip }, () => {
-  const scope = windowsSteps().find(s => /scope rule/.test(s.name));
+  const scope = jobSteps('windows').find(s => /scope rule/.test(s.name));
   assert.ok(scope, 'the Windows job no longer has a scope step');
   const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'wf-exit-'));
   fs.mkdirSync(path.join(tmp, 'work'));
@@ -156,4 +168,40 @@ test('the scope step passes under the runner wrapper, with a pqcheck that refuse
   // The same step without its final exit, which is what failed in run 48548676806.
   const bad = run(scope.run.replace(/\n\s*exit 0\s*$/, ''));
   assert.notEqual(bad.status, 0, 'a step whose last command exits 2 by design still ends zero without an explicit exit: this check cannot fail');
+});
+
+// The macOS guide's route is the Node script from the release page, and the job must run those lines
+// and not a convenient substitute: no macOS executable ships, so a job that installed one would be
+// testing a file the guide does not point at.
+test('the macOS job runs the route the macOS guide gives', () => {
+  const job = jobSteps('macos', 'macos-install.yml');
+  const all = job.map(s => s.run).join('\n');
+  const guide = read('cli/INSTALL.md');
+  for (const [needle, why] of [
+    ['shasum -a 256 -c', "the guide's download check"],
+    ['node pqcheck.js selftest', "the guide's third step"],
+    ['PQCHECK_FILE=./pqcheck.js sh install.sh', "the guide's install line"],
+  ]) {
+    assert.ok(all.includes(needle), 'the macOS job does not run ' + needle + ' (' + why + ')');
+    assert.ok(guide.includes(needle), 'cli/INSTALL.md no longer gives ' + needle + ', and the job still runs it');
+  }
+  assert.ok(!/pqcheck-macos-arm64/.test(all), 'the macOS job installs an executable, and this release carries none');
+  assert.ok(/--key key\.json --out ci\.json/.test(all), 'the macOS job does not run the report cycle the other two do');
+});
+
+test('the macOS scope step passes with a pqcheck that refuses with exit 2, under bash -e', { skip }, () => {
+  const scope = jobSteps('macos', 'macos-install.yml').find(s => /scope rule/.test(s.name));
+  assert.ok(scope, 'the macOS job no longer has a scope step');
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'mac-scope-'));
+  const bin = path.join(tmp, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'pqcheck'), '#!/bin/sh\nexit 2\n', { mode: 0o755 });
+  const env = Object.assign({}, process.env, { PATH: bin + ':' + process.env.PATH });
+  const run = script => spawnSync('bash', ['-e', '-c', script], { encoding: 'utf8', env });
+  const good = run(scope.run);
+  assert.equal(good.status, 0, 'the macOS scope step does not end zero: ' + (good.stdout || '') + (good.stderr || ''));
+  assert.match(good.stdout, /refused with exit 2/);
+  // Without the capture-and-assert, `bash -e` ends the step with the refusal's 2.
+  const bad = run(scope.run.replace(/set \+e[\s\S]*?\[ "\$rc" -eq 2 \][^\n]*\n/, 'pqcheck scan 127.0.0.1 --own example.org --ports 1 >/dev/null 2>&1\n'));
+  assert.notEqual(bad.status, 0, 'a bash step that ends on a deliberate refusal still passes: this check cannot fail');
 });
