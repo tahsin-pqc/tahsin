@@ -14,7 +14,8 @@
     "verify": "node scripts/sync-version.mjs --check && node build-esm.js && node build.js && node gen-pages.js && node attestation-build.js && node scripts/gen-cli-doc.mjs --check && node scripts/check-i18n.js && node hash-assets.js --check && node check-repro.js && node scripts/build-wasm.mjs && node scripts/make-examples.mjs && node scripts/proof.mjs verify && node --test tests/*.test.js",
     "bundle": "node scripts/make-bundle.mjs",
     "version:sync": "node scripts/sync-version.mjs",
-    "docs:cli": "node scripts/gen-cli-doc.mjs"
+    "docs:cli": "node scripts/gen-cli-doc.mjs",
+    "fuzz": "node scripts/fuzz-parsers.js"
   },
   "engines": {
     "node": ">=18"
