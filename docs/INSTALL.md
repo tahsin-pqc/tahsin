@@ -16,7 +16,7 @@ flag reference; [VERIFY.md](VERIFY.md) explains what the signature proves; and
 | Node.js 18 or newer | The CLI is plain Node with no dependencies; there is nothing to `npm install`. | `node --version` |
 | A directory you can write to | Reports, the signing key and the scope file are written to disk. | — |
 | Optional: nmap, tshark, sslyze, testssl.sh, msfconsole | Each adds evidence. None is bundled, linked or called by Tahsin: it reads the files they write. `pqcheck doctor` lists what is missing and what each would add. | `pqcheck doctor` |
-| Only for the project's own test suite: Python 3 and Zig | `npm test` builds `classify.wasm` from `cpp/classify.cpp` first. | `python3 -m ziglang version` |
+| Only for the project's own wasm parity tests: Python 3 and Zig | `npm run test:wasm` builds `classify.wasm` from `cpp/classify.cpp` and then compares it with the JavaScript parser. `npm test` needs Node alone. | `python3 -m ziglang version` |
 
 **Node versions actually tested:** Node 22.23.5 on Linux x64 is the version this tree was built and
 run on. `package.json` declares `>=18`, but the full `npm run verify` chain has not been run on Node

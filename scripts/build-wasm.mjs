@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Build classify.wasm, the compiled copy of cpp/classify.cpp that the wasm parity tests load.
 //
-// `npm test` runs this through the pretest hook, so the documented test command builds the
-// artifact it tests. Before this existed, a clean checkout ran `npm test` and four parity tests
-// failed on a missing classify.wasm while a machine that happened to have a stale build passed:
-// the command's result depended on a file nobody was told to build.
+// `npm run test:wasm` runs this first and then the parity tests in tests/lab, so the command that
+// tests the artifact is the command that builds it. `npm test` used to run it through a pretest hook,
+// and a checkout that could not install a compiler then failed four parity tests that had nothing to do
+// with the change under test; those tests live in tests/lab now and `npm test` needs Node alone.
 //
 // The build is skipped when classify.wasm is newer than every file under cpp/, so repeated runs
 // cost nothing. Pass --force to rebuild regardless.
@@ -51,18 +51,19 @@ const toolchains = [
 const toolchain = toolchains.find(t => spawnSync(t.cmd, [...t.prefix, 'version'], { encoding: 'utf8' }).status === 0);
 
 if (!toolchain) {
-  // classify.wasm is committed, so a checkout without a Zig toolchain can still run the parity tests.
-  // CI installs the pinned toolchain and rebuilds with --force, so the source is still what CI tests.
+  // classify.wasm is committed, so a checkout without a Zig toolchain still has the artifact the parity
+  // tests load. No CI job installs the toolchain now: `npm run test:wasm` is where the file is compared
+  // with cpp/classify.cpp, and a machine that runs it needs the pinned compiler.
   if (fs.existsSync(out)) {
     console.log(
-      'no Zig toolchain here, so classify.wasm is used as committed; CI rebuilds it from cpp/classify.cpp ' +
-      `with the pinned toolchain (pip install ziglang==${PIN}) on every push`);
+      'no Zig toolchain here, so classify.wasm is used as committed; `npm run test:wasm` rebuilds it ' +
+      `from cpp/classify.cpp with the pinned toolchain (pip install ziglang==${PIN})`);
     process.exit(0);
   }
   console.error(
     'classify.wasm is missing and no Zig toolchain was found.\n' +
     `Install the pinned one: pip install ziglang==${PIN}\n` +
-    'Then run npm test again. CI installs that version before running the same build.');
+    'Then run npm run test:wasm again, which builds it and then compares it with the JavaScript parser.');
   process.exit(1);
 }
 
