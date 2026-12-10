@@ -1,0 +1,37 @@
+# Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+# main is what Pages deploys, so main must only ever carry a tree whose signature verifies.
+#
+# Why this exists: the site is served from main, and a release used to put its page edits on main one
+# commit at a time, before the proof workflow signed anything. Pages served those commits, so the site
+# carried pages whose anchor pinned the previous release for as long as the release took (v1.29.39: 13
+# minutes). v1.29.39 moved release work onto a release branch and made proof.yml the only writer that
+# brings it to main, in one merge of an already-signed tree. A written rule would be broken by the next
+# hurried push; this check fails instead.
+#
+# What it refuses: a tree on main whose committed manifest and signature do not verify, or whose pages
+# are not reproducible from the generators. A commit that only touches files outside the published set
+# (RELEASE_READINESS.md, for one) leaves a verifiable tree behind and passes, which is correct: those
+# files are not what the site serves.
+name: main carries a signed tree
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  signed:
+    name: the tree on main verifies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with: { node-version: '20' }
+      - name: the committed signature covers this tree
+        run: node scripts/proof.mjs verify
+      - name: the pages are the ones the generators write
+        run: node check-repro.js
+      - name: the release manifest in this tree describes its own files
+        run: node scripts/make-release-manifest.mjs --check
