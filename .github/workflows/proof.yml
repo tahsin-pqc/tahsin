@@ -100,6 +100,20 @@ jobs:
           # manifest, so they are written in this order, before anything is signed.
           node hash-assets.js --check
           node scripts/make-release-manifest.mjs --check
+      # The engine's own tests, run on the tree this run is about to sign. The test workflow already runs
+      # them on every push, but a tag is not a push: v1.29.45 and v1.29.46 were both tagged from a tree
+      # whose "Core parity tests" step failed, and this workflow signed them and reported success. A
+      # signature over a tree that does not pass its tests is a claim the project cannot support, so the
+      # build and the tests happen here, before the key is used, and a failure stops the run with nothing
+      # signed. The build writes only into core/build/, which is ignored, so the tree the fixed-point
+      # check above proved still is the tree that gets signed.
+      - name: Build the C++ core and check it against the engine, before anything is signed
+        run: |
+          set -eu
+          cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build core/build -j
+          pip install --require-hashes --only-binary :all: -r .github/requirements/pytest.txt
+          python3 -m pytest core/tests -q
       - name: Sign the published files, the last writer of the signed set
         env:
           PROOF_KEY: ${{ secrets.PROOF_KEY }}

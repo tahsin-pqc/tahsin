@@ -1,9 +1,9 @@
 {
   "schema": "tahsin-release-manifest-1",
-  "release": "v1.29.46",
+  "release": "v1.29.47",
   "algorithm": "SHA-256",
-  "count": 246,
-  "root": "45ef8938ba6eaa05de132e88b49167652ac6a7db4f2aa7a29bdd09cc7a583769",
+  "count": 247,
+  "root": "940162dd799e2249d656b9ee2840d79151f8e88b104a674c14488e65f115a9a0",
   "files": [
     {
       "path": "404.html",
@@ -102,7 +102,7 @@
     },
     {
       "path": "developers.html",
-      "sha256": "2a710d1349ceabfc2e5c9acee6a97c05ef72b46638ff341238d216aab7070e34",
+      "sha256": "b3a7fb1d7e40fc272c122695714d574cde8ec4e28b3150b7e9dcbd3f3e160ac6",
       "bytes": 43191
     },
     {
@@ -212,12 +212,12 @@
     },
     {
       "path": "i18n/ar.json",
-      "sha256": "a83b458be5d3af96bd802d1c6a07f9677dfe3109a75ff0262bd1cbc4ebe51c85",
+      "sha256": "d994a2fcf8c496d6fc46ebd046677ef7f51e5fa04e6c4fa2641b1604924ac971",
       "bytes": 356221
     },
     {
       "path": "i18n/en.json",
-      "sha256": "a303710c6fa1aa89fac5cc110e19f62083e786950bd6eff3d3f619f936e9d6a3",
+      "sha256": "23c238c0eafc122be757e0348ac6c42a097a27051eacdb428047371c9cd7b78d",
       "bytes": 277756
     },
     {
@@ -227,7 +227,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "1be10af082603033c23ad9a77d9570f63fe8768d33b7ea8f681e973b7a5c8796",
+      "sha256": "50dd45c576703f3547c8b8e26b9029f320b07976ae740dbb4cbb16032af1524f",
       "bytes": 516596
     },
     {
@@ -1076,6 +1076,11 @@
       "bytes": 353341
     },
     {
+      "path": "tahsin-1.29.47.mjs",
+      "sha256": "12aac4e7aa973a1a5eb1fb192b72f3635fef6255a80bba7c704d19d91e04fc99",
+      "bytes": 353341
+    },
+    {
       "path": "tahsin-1.29.5.mjs",
       "sha256": "d21e375b19369a51fe44a9a8e5e86fbe8149b371001a4ed6cc2b1d09582f8b23",
       "bytes": 343050
@@ -1102,7 +1107,7 @@
     },
     {
       "path": "tahsin.mjs",
-      "sha256": "430c9e14a2a8cfaab8d79e448f1be229c0786ef16b7479947fc884f6c1284e3c",
+      "sha256": "12aac4e7aa973a1a5eb1fb192b72f3635fef6255a80bba7c704d19d91e04fc99",
       "bytes": 353341
     },
     {
