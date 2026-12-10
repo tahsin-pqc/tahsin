@@ -139,6 +139,15 @@ const joinEn = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' a
 const srcCount = d => OUTSIDE.source.filter(p => p.startsWith(d + '/')).length;
 const exampleCount = OUTSIDE.proofMaterial.filter(p => p.startsWith('proof/examples/')).length;
 const bundle = fs.readFileSync('vendor/noble/tahsin-dsa.bundle.js', 'utf8');
+// The verify bundle ships as a release asset, not as a file on this site: the site path 404s, so the
+// sentence that used to point at "verify-bundle.json" was retired instead of fixed. It comes back here
+// against the release asset, built from the release this page covers, so it follows the release and
+// cannot drift the way the install documents' URLs did.
+// The URL names the release this tree builds, which is the release being signed. It must not be
+// taken from the signature: proof.yml generates the pages before the sign step and rebuilds them
+// after it, so a sentence that changes at the signature rewrites i18n/en.json and i18n/ar.json,
+// both inside the signed set, after they were signed, and the flow refuses the tree (v1.29.44).
+const BUNDLE_URL = 'https://github.com/tahsin-pqc/tahsin/releases/download/v' + TREE + '/verify-bundle.json';
 
 const body = [
   `<section class="card" id="sealcard"><h2>${B('الختم', 'The seal')}</h2>
@@ -176,7 +185,9 @@ const body = [
 <li>${B('<b>الجذر:</b> يُعاد حساب بصمة قائمة الملفات من الملف نفسه، ويُقارن بالجذر الذي وقّعه المستودع.', '<b>The root:</b> the hash of the file list is recomputed from the list itself and compared with the root the repository signed.')}</li>
 <li>${B('<b>السجل:</b> يُعاد حساب بصمة كل سطر من حقوله وتُقارن بما سُجّل فيه، ويجب أن يشير كل سطر إلى الذي قبله، وأن يطابق آخر سطر القائمة والتوقيع المنشورين هنا. والتوقيع نفسه يحمل بصمة آخر سطر سبقه (رأس السجل)، فتُتحقق أن السطر الجديد يبني عليه.', '<b>The log:</b> the hash of each line is recomputed from its own fields and compared with the one recorded, each line must point at the one before it, and the last line must match the manifest and signature published here. The signature itself names the hash of the last line before it (the log head), and the page checks that the new line extends it.')}</li>
 <li>${B('<b>الملفات:</b> كل ملف تعطيه للصفحة تُحسب بصمته ويُقارن بالبصمة المنشورة.', '<b>The files:</b> every file you hand the page is hashed and compared with the published hash.')}</li>
-</ul></section>`,
+</ul>
+${P('أسرع طريق: نزّل <a href="' + BUNDLE_URL + '" download>verify-bundle.json</a> من صفحة الإصدار، وهو ملف واحد يحمل كل الملفات المنشورة. أعطه الصفحة فتفحص كل مدخل فيه مقابل القائمة الموقّعة، وتسمّي أي ملف ناقص أو زائد، ولا تُغلق الختم إلا إذا طابق العدد والمسارات والبصمات. الملف كبير (عشرات الميغابايت)، فعلى شبكة الجوال استعمل واي فاي أو أعطِ الصفحة ملفات قليلة بدل ذلك.', 'Fastest route: download <a href="' + BUNDLE_URL + '" download>verify-bundle.json</a> from the release page, one file that holds every published file. Hand it to the page and it checks each entry against the signed list, names any file that is missing or extra, and closes the seal only when the count, the paths and the hashes all match. It is large (tens of megabytes), so on a mobile connection use Wi-Fi, or hand the page a few files instead.')}
+</section>`,
   `<section class="card" id="outside"><h2>${B('ما هو خارج المجموعة الموقّعة', 'What is outside the signed set')}</h2>
 ${P('المجموعة الموقّعة هي الصفحات المنشورة والشيفرات والأنماط التي تحمّلها، وملفات الخطوط العشرة وأيقونات الموقع، والوحدة التي تعمل عليها الأداة، وكل ملف تحت vendor/، وهي ما تعدّه هذه الصفحة. والموقع يخدم غيرها، وهذه هي، ولماذا هي خارجه:', 'The signed set is the published pages, the scripts and stylesheets they load, the ten font files and the site icons, the module the tool runs, and every file under vendor/, the ones this page counts. The site serves other files too; these are they, and why they are outside it:')}
 <p class="muted">${B('عدد الملفات في مجموعة الإصدار', 'files in the release set')}: <b dir="ltr">${M.files.length}</b></p>
