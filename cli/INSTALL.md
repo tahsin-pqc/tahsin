@@ -128,8 +128,9 @@ why an Intel runner can prove it.
 1. Node 18 or newer: `brew install node` (free) or nodejs.org. The job checks the runner's Node is 18
    or newer instead of running `brew install node`, because the runner image already has it; that is
    the one line of this section no job executes, and it is a package install, not this project's code.
-2. Download `pqcheck.js` and `SHA256SUMS-cli.txt` from the release page and check the download:
-   `shasum -a 256 -c` against the `pqcheck.js` line.
+2. Download `pqcheck.js`, `install.sh` and `SHA256SUMS-cli.txt` from the release page and check both
+   downloads: `shasum -a 256 -c` against the `pqcheck.js` line and against the `install.sh` line. The
+   next step runs `install.sh`, so it has to be fetched too, and it is checked the same way.
 3. `node pqcheck.js selftest`, then `PQCHECK_FILE=./pqcheck.js sh install.sh` to get a `pqcheck`
    command under `~/.local`. The job then checks the installed file is the release's `pqcheck.js` byte
    for byte, runs `version` and `doctor`, imports a CBOM to a signed report that verifies, refuses an

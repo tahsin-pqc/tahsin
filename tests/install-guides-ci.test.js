@@ -142,6 +142,58 @@ function jobSteps(job, file) {
 const ghWrapper = script => "$ErrorActionPreference = 'stop'\n" + script +
   "\nif ((Test-Path -LiteralPath variable:\\LASTEXITCODE)) { exit $LASTEXITCODE }\n";
 
+// A step that runs a script has to be a step whose job has that file: fetched from the release page
+// earlier in the job, written earlier in the job, or carried in the tree. The macOS job ran
+// `PQCHECK_FILE=./pqcheck.js sh install.sh` while its download step fetched only pqcheck.js and
+// SHA256SUMS-cli.txt, so it died on `sh: install.sh: No such file or directory` (exit 127) the first
+// time a macOS runner was ever granted - nothing could catch it because no run had reached the step.
+// This is that catch, and it is static: it reads the job, not the run.
+function stepBlocks(jobText) {
+  return jobText.split(/\n(?=      - )/).slice(1);
+}
+function matches(text, re) {
+  const out = [];
+  let m;
+  while ((m = re.exec(text))) out.push(m[1]);
+  return out;
+}
+function scriptsRun(block) {
+  return [
+    // sh install.sh, node pqcheck.js, bash cli/build.js
+    ...matches(block, /(?:^|[\s;&|(])(?:sh|bash|zsh|dash|node)\s+["']?\.?\/?([\w.@+-]+\.(?:sh|js|mjs))["']?/gm),
+    // & .\install.ps1, pwsh -File install.ps1, . "install.ps1"
+    ...matches(block, /(?:&\s*|(?:pwsh|powershell)(?:\.exe)?\s+-File\s+|\.\s+)["']?([\w.@+-]+\.ps1)["']?/gm),
+  ];
+}
+function filesTheJobGets(block) {
+  return [
+    // anything named on a curl line, and anything curl -o or a redirect or tee writes
+    ...block.split('\n').filter(l => /\bcurl\b/.test(l)).flatMap(l => matches(l, /([\w.@+-]+\.(?:sh|js|mjs|ps1|exe|deb))\b/g)),
+    ...matches(block, /(?:>>?|tee\s+(?:-a\s+)?|-o\s+)["']?([\w.@+-]+\.(?:sh|js|mjs|ps1|json|txt|sum|html))["']?/g),
+    ...matches(block, /\b(?:iwr|irm|Invoke-WebRequest)\b[^\n]*\/([\w.@+-]+\.ps1)/g),
+  ];
+}
+
+test('every script a step runs is a file the job downloads, writes, or carries in the tree', () => {
+  const targets = [
+    [WF, WF_PATH, ['windows', 'kali']],
+    ['.github/workflows/macos-install.yml', MAC_WF_PATH, ['macos']],
+  ];
+  for (const [name, file, jobNames] of targets) {
+    const j = jobs(fs.readFileSync(file, 'utf8'));
+    for (const jobName of jobNames) {
+      const have = new Set();
+      for (const block of stepBlocks(j[jobName])) {
+        for (const f of filesTheJobGets(block)) have.add(f);
+        for (const run of scriptsRun(block)) {
+          assert.ok(have.has(run) || fs.existsSync(path.join(ROOT, run)),
+            name + ' job `' + jobName + '` runs `' + run + '`, and no step of that job downloads it from the release page, writes it, or carries it in the tree: that step fails with "No such file or directory" the first time it is reached');
+        }
+      }
+    }
+  }
+});
+
 test('every Windows and macOS step ends deliberately, whatever its last command returned', () => {
   for (const [job, file] of [['windows', 'release-install.yml'], ['macos', 'macos-install.yml']]) {
     for (const s of jobSteps(job, file)) {

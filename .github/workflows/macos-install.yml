@@ -115,14 +115,26 @@ jobs:
           # the one line of that section this job does not execute. It says so rather than implying it.
           echo "the runner image already carries Node $(node -v); the guide's 'brew install node' line is not run here" | tee -a "$GITHUB_STEP_SUMMARY"
           exit 0
-      - name: download pqcheck.js and the checksum list, and check it
+      - name: download the three files the guide names, and check them
         run: |
           set -eu
           curl -fsSLO "$BASE/pqcheck.js"
+          curl -fsSLO "$BASE/install.sh"
           curl -fsSLO "$BASE/SHA256SUMS-cli.txt"
           grep ' pqcheck.js$' SHA256SUMS-cli.txt > js.sum
+          grep ' install.sh$' SHA256SUMS-cli.txt > sh.sum
           # shasum -a 256 -c is the macOS spelling of sha256sum -c, and it is what the guide names.
           shasum -a 256 -c js.sum
+          shasum -a 256 -c sh.sum
+          # The check has to be able to fail: a copy with one byte more must miss.
+          cp install.sh tampered.sh
+          printf 'x' >> tampered.sh
+          sed 's|install.sh|tampered.sh|' sh.sum > tampered.sum
+          if shasum -a 256 -c tampered.sum >/dev/null 2>&1; then
+            echo "::error title=hash-check-cannot-fail::a copy of install.sh with a byte added still matched the published hash"; exit 1
+          fi
+          rm -f tampered.sh tampered.sum
+          echo "pqcheck.js and install.sh are the release's, by SHA-256, and a changed copy misses" | tee -a "$GITHUB_STEP_SUMMARY"
           exit 0
       - name: version and selftest with the file the release carries
         run: |
@@ -188,7 +200,7 @@ jobs:
             echo '### macOS: the Node-script route, from the published release'
             echo
             echo "- release: v$V"
-            echo '- lines run: the guide''s macOS section - download pqcheck.js and SHA256SUMS-cli.txt, `shasum -a 256 -c`, `node pqcheck.js selftest`, `PQCHECK_FILE=./pqcheck.js sh install.sh`'
+            echo '- lines run: the guide''s macOS section - download pqcheck.js, install.sh and SHA256SUMS-cli.txt, `shasum -a 256 -c`, `node pqcheck.js selftest`, `PQCHECK_FILE=./pqcheck.js sh install.sh`'
             echo "- checked: the downloaded file is the release''s by SHA-256; version prints v$V; selftest ends "All checks passed"; the installed pqcheck.js is the release''s byte for byte; doctor exits 0; a CBOM imports to a signed report that verifies and an edited one is refused; a scan of an undeclared host exits 2."
             echo '- not run here: the guide''s `brew install node` line, because the runner image already carries Node 18 or newer. This is a runner, not a Mac.'
           } >> "$GITHUB_STEP_SUMMARY"
