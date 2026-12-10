@@ -36,7 +36,7 @@ The rule for anything generated:
   keeping it out of the repository.
 
 One cleanup still follows from this rule and is not done, because it changes what the site publishes:
-43 engine copies (`tahsin-1.29.0.mjs` to `tahsin-1.29.42.mjs`, 15.0 MB together) are in the tree against the
+44 engine copies (`tahsin-1.29.0.mjs` to `tahsin-1.29.43.mjs`, 15.3 MB together) are in the tree against the
 "current and last released" rule. They are signed files, and an older anchor resolves against them, so pruning
 them is a statement about how long the project stands behind old releases rather than a tidy-up.
 
