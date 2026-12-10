@@ -98,7 +98,6 @@ Files are processed in the browser and never uploaded; there is no server. Scan 
 - `src/` modules: `core` (classifier), `util`, `parsers`, `suites` (cipher-suite decomposition), `stream` (bounded-memory streaming reader), `equations`, `regs`, `analyze`, `report`, `solutions`, `history`, `compare` (scan-to-scan diff), `export`, `ui`.
 - `build.js` inlines the modules into a single `index.html`. `tpl-main.html`, `style.css`, `ui.css` are the page template and styles.
 - `cli.js` is the older command-line report generator.
-- `python/` is an experimental Python companion sent by the project owner, vendored as-is: the website does not run it and nothing from it is deployed. See `python/README.md` for its honest status and what was ported from it.
 - `tests/` run with `npm test` (Node 18+, no dependencies, nothing else installed). `tests/lab/` holds the
   checks that need a Zig toolchain to build `classify.wasm` from `cpp/classify.cpp`; run those with
   `npm run test:wasm` after `pip install ziglang==0.17.1`, and `tests/lab/README.md` says why they are
@@ -174,11 +173,15 @@ release key), it does not run the pages in a browser, and it does not run the Py
 (`npm run test:py`). Before a release re-signs, step 12 fails by design when a published file has
 changed: that failure is the signal to re-sign, not a bug to patch around.
 
-**Where the chain stands.** At v1.29.34 the signature covers this tree. `node scripts/proof.mjs verify`
-reports 236 files verified against the manifest, the log chain of 138 entries, and the signature over
-the head it extends; `hash-assets.js --check` matches `SHA256SUMS.txt` to all 235 published files;
-`check-i18n` reports 46 pages keyed and 2075 keys in use; and `node --test tests/*.test.js` runs 858
-tests with 858 passing and none skipped. Any commit that touches a published file moves the tree
+**Where the chain stands.** On the signed commit of a release the signature covers the tree and the
+four checks below pass together. The counts they print move with every release, so this paragraph
+gives the shape and not the numbers: `node scripts/proof.mjs verify` reports the files it verified
+against the manifest, the log chain and how many entries it links, and the signature over the head it
+extends; `hash-assets.js --check` matches `SHA256SUMS.txt` to every published file; `check-i18n`
+reports the pages keyed and the keys in use; and `node --test tests/*.test.js` runs the suite and
+prints its own totals. Run them for the numbers on the commit you have: a count written here was
+stale in the release it shipped in, which is the defect this paragraph used to have. Any commit that
+touches a published file moves the tree
 ahead of the signature: step 12 then fails on one line naming the files that no longer match the
 manifest the signature covers, and that failure is the signal to re-sign, not a bug to patch around.
 The BLOCKED label is the one the tests use for a check that depends on a signature this tree does not

@@ -12,7 +12,8 @@ The C++17 engine that will be the single source of truth for analysis, with the 
   location. A component without `cryptoProperties` is skipped, not guessed at.
 - `src/main.cpp` — `tahsin-core <cbom.json>` prints the JSON contract `cbom-assets/1`.
 - `include/tahsin/expand.hpp`, `src/expand.cpp` — splitting composite names (cipher suites and
-  signature algorithms) into their parts, a port of `expand()` in `python/tahsin/algorithms.py`.
+  signature algorithms) into their parts, a port of `expand()` from the Python companion the project owner
+  sent earlier (removed from the tree in v1.29.45; this port is the reference now).
   Both paths read the same names the same way: `TLS 1.2` becomes `ECDHE`, `RSA`, `AES-128`,
   `SHA-256`, and the static-RSA suite becomes `RSA`, `3DES`, `SHA-1`. TLS 1.3 style names with no
   `WITH` clause are handled too.

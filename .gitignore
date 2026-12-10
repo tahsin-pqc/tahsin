@@ -7,3 +7,5 @@ core/build/
 .venv/
 *.deb
 *.cpuprofile
+# built by scripts/make-bundle.mjs for the release to attach; never in the tree
+verify-bundle.json

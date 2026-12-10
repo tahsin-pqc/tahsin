@@ -35,10 +35,13 @@ The rule for anything generated:
   70 MB on one line it was 70 of the 144 MB a clone paid for, and it is not signed, so nothing is lost by
   keeping it out of the repository.
 
-One cleanup still follows from this rule and is not done, because it changes what the site publishes:
-44 engine copies (`tahsin-1.29.0.mjs` to `tahsin-1.29.43.mjs`, 15.3 MB together) are in the tree against the
-"current and last released" rule. They are signed files, and an older anchor resolves against them, so pruning
-them is a statement about how long the project stands behind old releases rather than a tidy-up.
+One cleanup still follows from this rule and is not done, because it changes what the site publishes: every
+release adds an engine copy (`tahsin-<version>.mjs`, about 350 KB each; `ls tahsin-*.mjs | wc -l` counts them,
+roughly 40 MB together) against the "current and last released" rule. They are signed files, and an older
+anchor resolves against them, so pruning them is a statement about how long the project stands behind old
+releases rather than a tidy-up. Keeping only the current copy and the last released one would cut about 40 MB
+from the tree and from the release bundle, and would break every older pinned import and every older anchor at
+once. That is the owner's decision, so nothing is pruned here.
 
 ## Requirements for a pull request
 
@@ -61,7 +64,7 @@ them is a statement about how long the project stands behind old releases rather
 
 - `src/` modules: `core` (classifier), `util`, `parsers`, `regs`, `analyze`, `report`, `solutions`, `history`, `export`, `ui`.
 - `build.js` inlines the modules into `index.html`. Do not edit `index.html` by hand; run `npm run build`.
-- `cli.js` is the command-line report generator. `python/` is the Python package, `scanner/` the inventory scanner, `cpp/` the WebAssembly classifier.
+- `cli.js` is the command-line report generator. `scanner/` is the inventory scanner and `cpp/` the WebAssembly classifier.
 - `tests/` holds the Node tests. `tests/fixtures/SOURCES.md` records where test fixtures came from.
 
 ## Style
