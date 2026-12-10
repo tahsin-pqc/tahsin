@@ -6,17 +6,20 @@ const root = path.join(__dirname, '..'), fx = f => path.join(root, 'cli/test/fix
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'serve-'));
 process.env.PQCHECK_KEY = path.join(tmp, 'key.json');
 const SV = require('../cli/lib/serve');
+// The TLS identity for the local target is made in this process, not read from a file: a private key
+// committed to the tree ships in every source archive and every scanner flags it (GHSA-5qfq-96qp-h265).
+const ID = require('../cli/lib/loopcert').newPair();
 
 async function withServer(fn) {
   const hits = [];
-  const srv = https.createServer({ key: fs.readFileSync(fx('test-key.pem')), cert: fs.readFileSync(fx('test-cert.pem')) }, (q, r) => {
+  const srv = https.createServer({ key: ID.key, cert: ID.cert }, (q, r) => {
     hits.push(q.url);
     r.setHeader('content-type', 'text/html');
     r.end('<html><head><title>t</title></head><body><a href="/a">a</a></body></html>');
   });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const port = srv.address().port;
-  try { return await fn('https://127.0.0.1:' + port, hits, fs.readFileSync(fx('test-cert.pem'))); } finally { await new Promise(r => srv.close(r)); }
+  try { return await fn('https://127.0.0.1:' + port, hits, ID.cert); } finally { await new Promise(r => srv.close(r)); }
 }
 
 const post = (url, fields) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() });

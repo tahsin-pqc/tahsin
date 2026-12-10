@@ -89,9 +89,11 @@ test('every allowlisted hit still exists, so the list cannot hide a new file', (
         'allowlist says ' + entry.path + ' is a known ' + rule + ', but the scan no longer finds one: remove the entry');
     }
   }
-  // The one real private key in the tree is the fixture, and it is the only one.
+  // No private key at all, allowed or not. The tree carried one fixture key until v1.29.48; every test
+  // that needs a TLS identity now makes one in its own process (cli/lib/loopcert.js), so the only key in
+  // the tree would be a new one somebody committed, and there is none.
   const pemKeys = result.allowed.filter(h => h.rule === 'private-key-pem').map(h => h.path);
-  assert.deepEqual([...new Set(pemKeys)], ['cli/test/fixtures/test-key.pem']);
+  assert.deepEqual([...new Set(pemKeys)], [], 'a private key is back in the tree: ' + JSON.stringify(pemKeys));
 });
 
 // ---- what a build writes ----
@@ -103,14 +105,36 @@ test('the built single file carries no private key, in any form', () => {
   assert.ok(!/LOOP_KEY|LOOP_CERT/.test(dist.toString('latin1')), 'the build still names the removed key constants');
 });
 
-test('the loopback fixture key is not in the build, and the build does not change between runs', () => {
-  const fixture = fs.readFileSync(path.join(root, 'cli/test/fixtures/test-key.pem'), 'utf8');
-  const body = fixture.split('\n').filter(l => l && !l.startsWith('-----')).join('');
+test('no private key reaches the build, and the build does not change between runs', () => {
+  // The key used here is made in this process, so this cannot pass by the key having been deleted from
+  // the tree: it asks whether the build can carry key material at all.
+  const pair = require('../cli/lib/loopcert').newPair();
+  const body = String(pair.key).split('\n').filter(l => l && !l.startsWith('-----')).join('');
   const dir = tree();
   const first = build(dir), second = build(dir);
   assert.equal(sha(first), sha(second), 'two builds of the same tree differ: something at build time is random or keyed');
-  assert.ok(!first.toString('latin1').includes(body.slice(0, 64)), 'the loopback fixture key material reached the build');
+  assert.ok(!first.toString('latin1').includes(body.slice(0, 64)), 'key material generated for a test reached the build');
+  assert.ok(!/-----BEGIN (?:RSA |EC |ENCRYPTED )?PRIVATE KEY-----/.test(first.toString('latin1')),
+    'the build carries a PEM private key');
   assert.ok(!first.toString('latin1').includes('test-key.pem'));
+  assert.ok(!first.toString('latin1').includes('test-cert.pem'));
+});
+
+test('the test key that shipped until v1.29.48 is gone, and nothing still reads it', () => {
+  const fixtures = path.join(root, 'cli', 'test', 'fixtures');
+  for (const f of ['test-key.pem', 'test-cert.pem']) {
+    assert.ok(!fs.existsSync(path.join(fixtures, f)),
+      f + ' is back in the tree: a private key committed to the source ships in every archive and every ' +
+      'scanner flags it. Tests that need a TLS identity call cli/lib/loopcert.js newPair() instead.');
+  }
+  const readers = [];
+  for (const f of fs.readdirSync(path.join(root, 'tests'))) {
+    const p = path.join(root, 'tests', f);
+    if (!f.endsWith('.js') || f === 'build-secrets.test.js' || !fs.statSync(p).isFile()) continue; // this file names them on purpose
+    const text = fs.readFileSync(p, 'utf8');
+    if (text.includes('test-key.pem') || text.includes('test-cert.pem')) readers.push(f);
+  }
+  assert.deepEqual(readers, [], 'these tests still name the removed fixture files: ' + JSON.stringify(readers));
 });
 
 test('the build scripts do not read a private key into anything they write', () => {

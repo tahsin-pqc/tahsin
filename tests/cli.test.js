@@ -7,6 +7,8 @@ const env = Object.assign({}, process.env, { PQCHECK_KEY: path.join(tmp, 'key.js
 const run = (args, o) => spawnSync(process.execPath, [main, ...args], Object.assign({ cwd: tmp, env, encoding: 'utf8' }, o || {}));
 const readJson = f => JSON.parse(fs.readFileSync(path.join(tmp, f), 'utf8'));
 const S = require('../cli/lib/scope'), msf = require('../cli/lib/msf');
+// One TLS identity for the local targets below, made in this process rather than read from the tree.
+const ID = require('../cli/lib/loopcert').newPair();
 
 test('scope: domains, hosts and CIDRs cover exactly what was declared', () => {
   const e = ['example.org', '10.0.0.0/24', '192.0.2.5'].map(S.parseEntry);
@@ -57,7 +59,7 @@ test('metasploit: XML in, resource script out, and scan data cannot add a comman
   assert.throws(() => msf.readMsfXml('<!DOCTYPE x [<!ENTITY a "b">]><MetasploitV5/>'), /DOCTYPE/);
 });
 test('scan: a real handshake against a local server is read and signed', async () => {
-  const server = tls.createServer({ key: fs.readFileSync(fx('test-key.pem')), cert: fs.readFileSync(fx('test-cert.pem')), minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' }, s => s.end());
+  const server = tls.createServer({ key: ID.key, cert: ID.cert, minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' }, s => s.end());
   await new Promise(r => server.listen(0, '127.0.0.1', r)); const port = server.address().port;
   assert.equal(run(['scope', 'add', '127.0.0.1', '--scope', 'sc61.json']).status, 0); assert.equal(run(['scope', 'consent', '127.0.0.1', '--scope', 'sc61.json', '--person', 'Test Person', '--email', 'tp@example.org']).status, 0);
   const r = await new Promise(res => require('child_process').execFile(process.execPath, [main, 'scan', '127.0.0.1', '--scope', 'sc61.json', '--ports', String(port), '--out', 'scan.json'], { cwd: tmp, env }, (e, so, se) => res({ status: e ? e.code : 0, so, se })));
@@ -79,7 +81,7 @@ test('post-quantum probe: parses a ServerHello that selects X25519MLKEM768, and 
   assert.equal(pq.parse(Buffer.from([21, 3, 3, 0, 2, 2, 40])).alert_name, 'handshake_failure');
   assert.equal(pq.mlkem768Ek().length, 1184);
   // A real local TLS 1.3 server restricted to X25519: the control must answer, the PQ-only offer must not be accepted.
-  const server = tls.createServer({ key: fs.readFileSync(fx('test-key.pem')), cert: fs.readFileSync(fx('test-cert.pem')), minVersion: 'TLSv1.3', ecdhCurve: 'X25519' }, s => { s.on('error', () => {}); s.end(); });
+  const server = tls.createServer({ key: ID.key, cert: ID.cert, minVersion: 'TLSv1.3', ecdhCurve: 'X25519' }, s => { s.on('error', () => {}); s.end(); });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const res = await pq.probe('127.0.0.1', server.address().port, 3000); server.close();
   assert.equal(res.control.outcome, 'server-hello'); assert.equal(res.accepted, false); assert.match(res.verdict, /NOT ACCEPTED/);
@@ -186,7 +188,7 @@ test('look (public view): refuses IP literals and non-public names in code, neve
 });
 test('look (public view): stays within 13 operations, paces them, makes one GET /, labels the report as an unauthorised public view, and its output carries no declared-scope language', async () => {
   const L = require('../cli/lib/look'), https = require('https'), hits = [];
-  const srv = https.createServer({ key: fs.readFileSync(fx('test-key.pem')), cert: fs.readFileSync(fx('test-cert.pem')), ecdhCurve: 'X25519' }, (q, r) => { hits.push(q.method + ' ' + q.url + ' host=' + q.headers.host); r.setHeader('Set-Cookie', 'sid=1'); r.setHeader('content-type', 'text/html'); r.end('<html>x</html>'); });
+  const srv = https.createServer({ key: ID.key, cert: ID.cert, ecdhCurve: 'X25519' }, (q, r) => { hits.push(q.method + ' ' + q.url + ' host=' + q.headers.host); r.setHeader('Set-Cookie', 'sid=1'); r.setHeader('content-type', 'text/html'); r.end('<html>x</html>'); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port, seen = [];
   const res = { resolveMx: async () => [{ priority: 10, exchange: 'mx.pub.example.org' }], resolveNs: async () => ['ns1.pub.example.org'], resolveCaa: async () => { throw Object.assign(new Error('x'), { code: 'ENODATA' }); },
     resolveTxt: async n => { seen.push(n); return n === 'pub.example.org' ? [['v=spf1 -all']] : n.startsWith('_dmarc.') ? [['v=DMARC1; p=none']] : (() => { throw Object.assign(new Error('x'), { code: 'ENODATA' }); })(); } };
