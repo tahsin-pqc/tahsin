@@ -64,10 +64,10 @@ does not match, treat the download as compromised and report it.
 
 | System | Command | State |
 |---|---|---|
-| Kali / Debian / Ubuntu | `sudo apt install ./pqcheck_1.29.48_all.deb` (the package the published release carries) | Built and tested in a Kali container in CI; not yet installed by a person on a real Kali machine. This tree builds its own package locally: `sh packaging/build-deb.sh` writes `dist/pqcheck_1.29.49_all.deb`, which has no release page yet. |
-| Any Unix with Node | `curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.48/install.sh \| sh` | Installs under `~/.local` (or a prefix you choose) and checks SHA-256 before keeping the file. |
-| Windows 10/11 | `irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.48/install.ps1 \| iex`, or `node pqcheck.js selftest` with the script from the release | Smoke-tested on a GitHub runner; **not run by a person on a real Windows PC**. The executable is **not code-signed**; SmartScreen will warn. |
-| macOS | **No macOS file in v1.29.48.** Use the v1.29.33 build (`pqcheck-macos-arm64`, from that release page) or the Node script: `node pqcheck.js selftest`. | The v1.29.33 build was smoke-tested on an Apple Silicon runner only and has not been run on a real Mac. macOS is out of this release because the Apple Silicon runner pool has given no machine (15 attempts on 2026-12-08). The security advisory does not affect it. |
+| Kali / Debian / Ubuntu | `sudo apt install ./pqcheck_1.29.49_all.deb` (the package the published release carries) | Built and tested in a Kali container in CI; not yet installed by a person on a real Kali machine. This tree builds its own package locally: `sh packaging/build-deb.sh` writes `dist/pqcheck_1.29.49_all.deb`, which has no release page yet. |
+| Any Unix with Node | `curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.49/install.sh \| sh` | Installs under `~/.local` (or a prefix you choose) and checks SHA-256 before keeping the file. |
+| Windows 10/11 | `irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.49/install.ps1 \| iex`, or `node pqcheck.js selftest` with the script from the release | Smoke-tested on a GitHub runner; **not run by a person on a real Windows PC**. The executable is **not code-signed**; SmartScreen will warn. |
+| macOS | **No macOS file in v1.29.49.** Use the v1.29.33 build (`pqcheck-macos-arm64`, from that release page) or the Node script: `node pqcheck.js selftest`. | The v1.29.33 build was smoke-tested on an Apple Silicon runner only and has not been run on a real Mac. macOS is out of this release because the Apple Silicon runner pool has given no machine (15 attempts on 2026-12-08). The security advisory does not affect it. |
 | Termux (Android) | `pkg install nodejs`, then `PQCHECK_FILE=pqcheck.js sh install.sh` | Installer branch tested against a fake prefix; no real device. |
 
 `cli/INSTALL.md` has the per-system detail, including what the `.deb` depends on and what happens
@@ -154,7 +154,7 @@ Each route is undone by its own tool, and neither one touches your reports, keys
 - **install.sh (the curl route):** run the same script with `--uninstall` and the same prefix you installed with. Without a prefix it picks the same one it installed to (root: `/usr/local`, otherwise `~/.local`); with one, pass it again:
 
   ```
-  curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.48/install.sh | sh -s -- --uninstall
+  curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.49/install.sh | sh -s -- --uninstall
   PREFIX=/usr/local sh install.sh --uninstall
   ```
 
