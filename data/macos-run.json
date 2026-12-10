@@ -1,0 +1,47 @@
+{
+  "run_id": 48569003898,
+  "date": "2026-12-10",
+  "workflow": "macos-install.yml",
+  "commit": "b2adf64",
+  "conclusion": "success",
+  "release": "1.29.55",
+  "runner": {
+    "label": "macos-15-intel",
+    "en": "a hosted Intel macOS 15 runner",
+    "ar": "مشغّل Intel مُستضاف بنظام macOS 15"
+  },
+  "proved": [
+    {
+      "en": "pqcheck.js, install.sh and SHA256SUMS-cli.txt came from the v1.29.55 release and checked with shasum -a 256 -c, and a copy of install.sh with one byte added was refused",
+      "ar": "نُزّلت pqcheck.js وinstall.sh وSHA256SUMS-cli.txt من إصدار v1.29.55 وتحقّقت بـ shasum -a 256 -c، ونسخة من install.sh زيد فيها بايت واحد رُفضت"
+    },
+    {
+      "en": "pqcheck ran on darwin x64 and its selftest ended \"All checks passed\"",
+      "ar": "عمل pqcheck على darwin x64 وانتهى فحصه الذاتي بـ \"All checks passed\""
+    },
+    {
+      "en": "install.sh into a fresh home left an installed pqcheck.js byte-identical to the release's",
+      "ar": "تثبيت install.sh في مجلد منزلي جديد ترك pqcheck.js مطابقًا بايتًا ببايت لملف الإصدار"
+    },
+    {
+      "en": "doctor ran",
+      "ar": "عمل الأمر doctor"
+    },
+    {
+      "en": "a CBOM imported to a signed report that verifies, and a report with an edited field was refused",
+      "ar": "استُورد ملف CBOM إلى تقرير موقّع يتحقّق، ورُفض تقرير عُدّل فيه حقل"
+    },
+    {
+      "en": "a scan of an undeclared host was refused with exit 2",
+      "ar": "رُفض مسح مضيف غير معلن بالخروج بالرمز 2"
+    }
+  ],
+  "not_run": {
+    "en": "The guide's brew install node line was not run, because the runner image already carries Node.",
+    "ar": "لم يُشغَّل سطر brew install node من الدليل، لأن صورة المشغّل تحمل Node أصلًا."
+  },
+  "limit": {
+    "en": "This was a hosted runner, not a real Mac and not Apple Silicon.",
+    "ar": "كان هذا مشغّلًا مُستضافًا، وليس جهاز ماك حقيقيًا ولا Apple Silicon."
+  }
+}

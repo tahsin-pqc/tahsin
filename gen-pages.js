@@ -53,6 +53,20 @@ const CLI_ASSETS = (() => {
 })();
 const MACOS_ASSET = CLI_ASSETS.filter(n => /macos|darwin/i.test(n))[0] || null;
 const LAST_MACOS = JSON.parse(fs.readFileSync(__dirname + '/data/cli-last-macos.json', 'utf8'));
+// What a macOS run proved is a record, not a sentence: data/macos-run.json holds the run and the checks it
+// passed, so a later run is a data edit. "We have not run any of this on a Mac" was true when v1.29.55 was
+// signed and false 14 minutes later, when macos-install went green on a hosted Intel runner.
+const MACOS_RUN = JSON.parse(fs.readFileSync(__dirname + '/data/macos-run.json', 'utf8'));
+const macosRun = lang => {
+  const t = v => (typeof v === 'string' ? v : v[lang]);
+  if (!MACOS_RUN || !MACOS_RUN.run_id || !MACOS_RUN.proved || !MACOS_RUN.proved.length) {
+    return lang === 'ar' ? 'لا يوجد سجل تشغيل ماك في data/macos-run.json.' : 'No macOS run is recorded in data/macos-run.json.';
+  }
+  const steps = MACOS_RUN.proved.map(t).join(lang === 'ar' ? '؛ و' : '; ');
+  return lang === 'ar'
+    ? 'التشغيل ' + MACOS_RUN.run_id + ' بتاريخ ' + MACOS_RUN.date + ' على ' + t(MACOS_RUN.runner) + ': ' + steps + '. ' + t(MACOS_RUN.not_run) + ' ' + t(MACOS_RUN.limit)
+    : 'Run ' + MACOS_RUN.run_id + ' on ' + MACOS_RUN.date + ' on ' + t(MACOS_RUN.runner) + ': ' + steps + '. ' + t(MACOS_RUN.not_run) + ' ' + t(MACOS_RUN.limit);
+};
 const assetHref = (tag, name) => REPO + '/releases/download/' + tag + '/' + name;
 const macLinkHere = MACOS_ASSET ? '<a href="' + assetHref('v' + RELEASE, MACOS_ASSET) + '" dir="ltr">' + MACOS_ASSET + '</a>' : '';
 const macLinkLast = '<a href="' + assetHref(LAST_MACOS.tag, LAST_MACOS.asset) + '" dir="ltr">' + LAST_MACOS.tag + '</a>';
@@ -467,7 +481,7 @@ const PAGES = {
             code('curl -LO ' + assetHref('v' + RELEASE, MACOS_ASSET) + '\nshasum -a 256 ' + MACOS_ASSET + '   # compare with the ' + MACOS_ASSET + ' line in the v' + RELEASE + ' SHA256SUMS-cli.txt\nchmod +x ' + MACOS_ASSET + ' && ./' + MACOS_ASSET + ' selftest')
           : P('لا يوجد ملف ماك في هذا الإصدار. استعمل ' + macLinkLast + '، وهو آخر ملف ماك صدر بتاريخ ' + LAST_MACOS.published + ' وغير متأثر بالتنبيه الأمني، وقارن بصمته بقائمة ذلك الإصدار. أو استعمل سكربت Node، وهو البرنامج نفسه:',
               'There is no macOS file in this release. Use the ' + macLinkLast + ' file, the last macOS build published, dated ' + LAST_MACOS.published + ', and one the security advisory does not affect, and compare its hash with that release\'s list. Or use the Node script, which is the same program:') +
-            code('curl -LO ' + assetHref(LAST_MACOS.tag, LAST_MACOS.asset) + '\nshasum -a 256 ' + LAST_MACOS.asset + '   # compare with the ' + LAST_MACOS.asset + ' line in the ' + LAST_MACOS.tag + ' SHA256SUMS-cli.txt\nchmod +x ' + LAST_MACOS.asset + ' && ./' + LAST_MACOS.asset + ' selftest\n# or, with Node 18 or newer:\nbrew install node\nnode pqcheck.js selftest')) + P('لم نشغّل شيئًا من هذا على جهاز ماك.', 'We have not run any of this on a Mac.') +
+            code('curl -LO ' + assetHref(LAST_MACOS.tag, LAST_MACOS.asset) + '\nshasum -a 256 ' + LAST_MACOS.asset + '   # compare with the ' + LAST_MACOS.asset + ' line in the ' + LAST_MACOS.tag + ' SHA256SUMS-cli.txt\nchmod +x ' + LAST_MACOS.asset + ' && ./' + LAST_MACOS.asset + ' selftest\n# or, with Node 18 or newer:\nbrew install node\nnode pqcheck.js selftest')) + P(macosRun('ar'), macosRun('en')) +
         '<h3>Termux</h3>' + code('pkg install nodejs\nPQCHECK_FILE=pqcheck.js sh install.sh\npqcheck selftest')),
       sec('remove', 'إزالة التثبيت', 'Removing it', P('أمر واحد، ولا يزيل إلا ما كتبه المثبّت. بالسكربت: <code dir="ltr">curl -fsSL ' + TAG + '/install.sh | sh -s -- --uninstall</code>. من نسخة عندك: <code dir="ltr">sh install.sh --uninstall</code>. ومن الحزمة: <code dir="ltr">sudo apt remove pqcheck</code>. يزيل السكربت ملف <code dir="ltr">pqcheck.js</code> الذي ثبّته، بعد أن يقارنه بالبصمة التي سجّلها عند التثبيت، وملفات <code dir="ltr">pqcheck-*</code> التي كتب سطر تنفيذها هو، والمجلد الذي أنشأه. وأي ملف لا يستطيع أن يحسبه يتركه في مكانه ويسمّيه في مخرجاته، فسكربتك الخاص في المجلد نفسه يبقى.',
         'One command, and it removes only what the installer wrote. With the script: <code dir="ltr">curl -fsSL ' + TAG + '/install.sh | sh -s -- --uninstall</code>. From a copy you already have: <code dir="ltr">sh install.sh --uninstall</code>. From the package: <code dir="ltr">sudo apt remove pqcheck</code>. The script removes the <code dir="ltr">pqcheck.js</code> it installed, after checking it against the hash recorded at install time, the <code dir="ltr">pqcheck-*</code> files whose exec line it wrote, and the directory it made. A file it cannot account for is left where it is and named in the output, so a script of your own in the same prefix survives.')),

@@ -62,8 +62,12 @@ test('no page prints a release number from an older series', () => {
     // which stays on its own release when a release ships without macOS. It is read from that document
     // rather than typed here, so the exception is the release's own statement of what it ships.
     const mac = (read("cli/INSTALL.md").match(/last macOS build is the v(\d+\.\d+\.\d+)/) || [])[1];
+    // The fourth number a page may print is the release the recorded macOS run installed, which stays on
+    // that release when a later release ships: it is a record of a past run, not a pointer to a download.
+    // It is read from the record rather than typed here, the same way the last macOS build is.
+    const runRelease = (read("data/macos-run.json").match(/"release":\s*"(\d+\.\d+\.\d+)"/) || [])[1];
     const older = [...new Set(read(page).match(/1\.2\d\.\d+/g) || [])]
-      .filter(v => v !== pkgVersion && v !== release && v !== signed && v !== mac);
+      .filter(v => v !== pkgVersion && v !== release && v !== signed && v !== mac && v !== runRelease);
     assert.deepStrictEqual(older, [], page + ' still prints an older release number: ' + older.join(', '));
   }
 });
