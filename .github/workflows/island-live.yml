@@ -1,0 +1,130 @@
+# Tahsin · تحصين | Island mode: the daemon running on a real host, and the page reading its live status.
+# Needs no secret and no paid feature: GitHub-hosted ubuntu runner, free for public repositories.
+# It starts daemon/islandd.py by hand against a fresh temporary state directory, disarmed and with probes off,
+# waits for it to compute a dry-run ruleset, then serves a copy of island.html with the daemon's own status file
+# and decision log published next to it and opens that page in headless Chrome, in Arabic and in English.
+# It FAILS LOUDLY: if the daemon exits, writes no status file, records no dry run, if the page does not show the
+# live reading, if the log chain does not verify in the browser, or if anything was armed or cut, the job is red
+# and the summary says which check failed. It never passes quietly.
+# What a green run says: on this runner, on this date, the daemon process ran on the host's own kernel and stack
+# (not inside a network namespace), wrote its status file and its hash-chained decision log, computed a dry-run
+# ruleset and applied nothing, and the page read that status file, said it was live, and verified the chain in the
+# browser. It does NOT say the ruleset loaded in a kernel, that any network was cut, that a return ran, that
+# detection works, that the daemon is installed as a service, or anything about any other host.
+name: island-live
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/island-live-read.sh"          # the check itself
+      - "daemon/**"                            # a change to the daemon is a change to what this run shows
+      - "island.html"                          # and so is a change to the page that reads it
+      - ".github/workflows/island-live.yml"    # a change to this file is a change to the evidence
+  pull_request:
+    paths:
+      - "scripts/island-live-read.sh"
+      - "daemon/**"
+      - "island.html"
+      - ".github/workflows/island-live.yml"
+permissions:
+  contents: read
+env:
+  OUT: island-live-out     # artifact directory, under the runner's temp dir
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - name: Record the machine
+        run: |
+          uname -srm
+          python3 --version
+          (google-chrome --version || chromium --version) 2>/dev/null || echo "no chrome on PATH"
+          date -u +%FT%TZ
+          echo "runner image: ${ImageOS:-unknown} ${ImageVersion:-unknown}"
+
+      - name: Install nftables (the check itself installs nothing)
+        # The daemon reports whether an nft binary is on this host. With it installed the status file carries a
+        # real answer for that fact instead of "not found". It is not needed for the dry run, which only prints.
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y nftables
+
+      - name: Run the daemon and read its status with the page
+        id: run
+        run: |
+          set +e
+          bash scripts/island-live-read.sh --out "${RUNNER_TEMP}/${OUT}" 2>&1 | tee live-read.log
+          rc=${PIPESTATUS[0]}
+          echo "live_read_exit_code=$rc" | tee -a live-read.log
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Put the result block in the job summary
+        if: always()
+        run: |
+          {
+            echo '### island-live result'
+            echo
+            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} | commit ${GITHUB_SHA}"
+            echo
+            echo '```'
+            SUMMARY="${RUNNER_TEMP}/${OUT}/summary.json"
+            if [ -f "$SUMMARY" ]; then
+              jq -r '
+                "what this is: \(.what_this_is)",
+                "host:     \(.host.hostname), \(.host.kernel), python \(.host.python)",
+                "chrome:   \(.host.chrome)",
+                "daemon:   v\(.daemon.version) pid \(.host.daemon_pid) mode \(.daemon.mode) armed \(.daemon.armed) cut \(.daemon.cut), \(.daemon.log_entries) log entries, head \(.daemon.log_head_hash)",
+                "dry run:  \(.dry_run.ts), ruleset sha256 \(.dry_run.ruleset_sha256), applied false",
+                "host facts: nft \(.host.nft_found), root \(.host.root), table loaded now \(.host.table_loaded_now)",
+                "page:     \(.page.url) read \(.page.state_file_read)",
+                "not shown by this run: \(.what_it_does_not_show | join("; "))"
+              ' "$SUMMARY"
+            else
+              echo "no summary.json: the check did not get as far as writing one"
+            fi
+            echo '```'
+            echo
+            echo '```'
+            tail -25 live-read.log 2>/dev/null || echo "no live-read.log: the check did not run"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the run record and the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: island-live-read
+          path: |
+            ${{ runner.temp }}/${{ env.OUT }}
+            live-read.log
+          if-no-files-found: error
+
+      - name: Fail loudly unless the page showed the live reading
+        if: always()
+        run: |
+          if [ "${{ steps.run.outputs.rc }}" != "0" ]; then
+            echo "::error::island-live-read.sh exited ${{ steps.run.outputs.rc }}. See the job summary for the check that failed."
+            exit 1
+          fi
+          SUMMARY="${RUNNER_TEMP}/${OUT}/summary.json"
+          if [ ! -f "$SUMMARY" ]; then
+            echo "::error::no summary.json was written, so nothing about this run is recorded"
+            exit 1
+          fi
+          jq -e '.daemon.mode == "dry-run"
+                 and (.daemon.armed | not)
+                 and (.daemon.cut | not)
+                 and (.daemon.log_entries > 0)
+                 and (.daemon.log_head_hash != null)
+                 and (.dry_run.ruleset_sha256 != null)
+                 and (.dry_run.applied == false)' "$SUMMARY" >/dev/null || {
+            echo "::error::the run record does not show a disarmed dry run with a log head and a ruleset hash:"
+            jq -c '{mode: .daemon.mode, armed: .daemon.armed, cut: .daemon.cut, entries: .daemon.log_entries, head: .daemon.log_head_hash, ruleset: .dry_run.ruleset_sha256, applied: .dry_run.applied}' "$SUMMARY"
+            exit 1
+          }
+          echo "PASS: the daemon ran on this host, the page read its live status and verified the log chain."
