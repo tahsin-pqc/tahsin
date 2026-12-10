@@ -11,12 +11,13 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const root = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
-test('npm test builds classify.wasm first, through a script that exists', () => {
-  assert.ok(pkg.scripts.pretest, 'package.json has no pretest hook, so npm test runs without building the wasm');
-  assert.match(pkg.scripts.pretest, /scripts\/build-wasm\.mjs/);
+test('the wasm parity check is opt-in: npm test needs no toolchain, npm run test:wasm builds first', () => {
+  assert.equal(pkg.scripts.pretest, undefined, 'npm test must not build the wasm: a clean checkout has no Zig toolchain, and four parity tests used to fail on the missing artifact');
+  assert.match(pkg.scripts['test:wasm'], /scripts\/build-wasm\.mjs/, 'the opt-in command must build the wasm before it tests it');
+  assert.match(pkg.scripts['test:wasm'], /tests\/lab/, 'and it must run the tests in tests/lab');
   assert.ok(fs.existsSync(path.join(root, 'scripts/build-wasm.mjs')), 'scripts/build-wasm.mjs is missing');
   // One definition of the build flags: the named build:wasm command goes through the same script.
   assert.match(pkg.scripts['build:wasm'], /scripts\/build-wasm\.mjs/);
