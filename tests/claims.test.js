@@ -52,9 +52,18 @@ test('the verify page counts what the site serves, and its categories cover the 
   assert.equal(served.length - signed.size, outside.length, 'served minus signed is not the outside count');
   assert.equal(structural.length + proofMaterial.length + source.length + root.length, outside.length,
     'the four categories do not add up to the outside count');
-  const page = pageText('verify.html');
-  assert.ok(page.includes('The site serves ' + served.length + ' files'), 'the page does not print the derived served count');
-  assert.ok(page.includes('and the ' + outside.length + ' below are the rest'), 'the page does not print the derived outside count');
+  // The counts are data elements, never numbers inside a translated string: a number in the key makes
+  // a new key every time the number moves, and the language files are inside the signed set, so a
+  // release that adds one file would rewrite them after signing. v1.29.39 hit exactly that.
+  const page = read('verify.html');
+  assert.ok(page.includes('<b dir="ltr">' + served.length + '</b>'), 'the page does not print the derived served count');
+  assert.ok(page.includes('<b dir="ltr">' + outside.length + '</b>'), 'the page does not print the derived outside count');
+  const en = JSON.parse(read('i18n/en.json')).strings;
+  const ar = JSON.parse(read('i18n/ar.json')).strings;
+  const countKey = Object.keys(en).find(k => en[k].startsWith('The count.'));
+  assert.ok(countKey, 'the count sentence is missing from en.json');
+  assert.ok(!/[0-9]{2,}/.test(en[countKey]), 'the count sentence carries numbers, so its key moves with them: ' + en[countKey]);
+  assert.ok(!/[0-9]{2,}/.test(ar[countKey]), 'the Arabic count sentence carries numbers');
 });
 
 test('every file the verify page names as published exists', () => {
