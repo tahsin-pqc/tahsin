@@ -402,6 +402,20 @@ jobs:
       # and this project signs its site with ML-DSA-65 instead. That signature is the stronger statement
       # about the pages; this step adds the one a reader's own tooling can check without this project's
       # verifier: GitHub's build provenance for every attached asset.
+      # The verify bundle is every published file in one container: 70 MB that cannot live in the tree.
+      # It carries SHA256SUMS.txt, so it cannot also be described by it, and in the tree it made every
+      # patch touching the published set a 140 MB patch. It ships as a release asset instead, built here
+      # from the tagged tree: it embeds RELEASE-MANIFEST.json and the proof files, so a bundle built
+      # before the signature carries the previous manifest, which is how v1.29.34 shipped a tag whose own
+      # tests failed on it. --check rebuilds and compares, so the attached bytes are the ones these
+      # published files produce.
+      - name: Build the verify bundle from this tag
+        run: |
+          set -eu
+          node scripts/make-bundle.mjs
+          node scripts/make-bundle.mjs --check
+          cp dist/verify-bundle.json rel/verify-bundle.json
+          ls -l rel/verify-bundle.json
       - id: attest
         uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3.0.0
         with:
@@ -414,3 +428,23 @@ jobs:
         with:
           files: rel/*
           draft: true
+      # The verify page tells a reader the bundle is attached to the release. A release without it makes
+      # that sentence false, and nothing on the site would show the gap: the page is generated from the
+      # repository, and the repository never carried the asset. So the run asks the release what it
+      # actually carries, and fails when the bundle is missing or its bytes are not the ones built here.
+      - name: The release carries the bundle the page promises
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          want="$(sha256sum rel/verify-bundle.json | cut -d' ' -f1)"
+          size="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[] | select(.name=="verify-bundle.json") | .size')"
+          if [ -z "${size:-}" ]; then
+            echo "::error title=bundle-not-attached::the release carries no verify-bundle.json, and the verify page says it does"
+            gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name'
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/check"
+          gh release download "$GITHUB_REF_NAME" -p verify-bundle.json -D "$RUNNER_TEMP/check" --clobber
+          echo "$want  $RUNNER_TEMP/check/verify-bundle.json" | sha256sum -c -
+          echo "the release carries verify-bundle.json ($size bytes), and its digest is the bundle built from this tag"

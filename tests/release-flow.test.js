@@ -102,3 +102,31 @@ test('a scheduled job runs the fuzz harness with a fixed seed', () => {
   assert.ok(fuzz.includes('node scripts/fuzz-parsers.js --iterations 50000 --seed 1'),
     'the scheduled run is not the seeded, bounded harness command');
 });
+
+// v1.29.42 moved the verify bundle out of the tree and onto the release. The page tells a reader it is
+// attached, so the attach is part of the release, not a step somebody remembers: the release job builds
+// it from the tagged tree and then asks the release what it actually carries.
+test('the release builds the verify bundle and fails when it is not attached', () => {
+  const cli = read('.github/workflows/cli-build.yml');
+  const build = cli.indexOf('node scripts/make-bundle.mjs');
+  const attach = cli.indexOf('softprops/action-gh-release');
+  const verify = cli.indexOf('The release carries the bundle the page promises');
+  assert.ok(build > 0, 'the release job does not build the verify bundle');
+  assert.ok(attach > build, 'the bundle is attached before it is built');
+  assert.ok(verify > attach, 'nothing checks that the release carries the bundle the page promises');
+  assert.ok(cli.includes('node scripts/make-bundle.mjs --check'),
+    'the release does not check the bundle against the published files it was built from');
+  assert.ok(cli.includes('bundle-not-attached'), 'the missing-bundle failure is not loud');
+  assert.ok(cli.includes('verify-bundle.json'), 'the asset name the page promises is not in the workflow');
+});
+
+test('the bundle is build output, and the proof still refuses a tree that moved after the signature', () => {
+  const gitignore = read('.gitignore');
+  assert.ok(/^dist\/$/m.test(gitignore), 'dist/ is not ignored, so the 70 MB bundle would be committed');
+  // The bundle is written to dist/ by the signing run, after the signature. The guard compares the tree
+  // with itself around the signature, and an ignored file cannot move it: that is why the bundle can be
+  // rebuilt there at all.
+  assert.ok(proof.includes('node scripts/make-bundle.mjs'), 'the signing run no longer rebuilds the bundle');
+  assert.ok(proof.includes('Fail if anything changed after the signature'),
+    'the after-the-signature guard is gone, and the bundle is rebuilt in that window');
+});
