@@ -19,7 +19,7 @@ pqcheck selftest
 | Linux, Node script (`pqcheck.js`) | the release workflow builds it on a Linux runner; the run id is in the release notes, not in this tree | not run: the guides below cover Kali and Windows, and those two are the jobs that exist |
 | Kali `.deb` | `cli-build.yml` jobs `kali-deb` and `kali-clean` install it in a Kali container and import real nmap, sslyze, testssl and tshark output | `release-install.yml` job `kali`: the published `.deb`, checked against the release's own `SHA256SUMS-cli.txt`, installed with the lines below, then `pqcheck-verify-install`. **Not yet installed by a person on a real Kali machine.** |
 | Windows `.exe` | `cli-build.yml` job `executables` smoke-tests it on a Windows runner: version, doctor, import, verify, and a scan refused with exit 2 | `release-install.yml` job `windows`: the published `install.ps1` one-liner, then version, selftest, doctor, a signed report that verifies, and the same refusal. **Not run by a person on a real Windows machine. Not code-signed.** |
-| macOS (arm64) | **No macOS file in v1.29.58.** The last macOS build is the v1.29.33 one, built and smoke-tested by CI on an Apple Silicon runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Mac, not code-signed and not notarised**, and the security advisory does not affect it. The Node script route below is the same program. | `macos-install.yml` job `macos`: the Node route from the release page - the download and its `shasum -a 256 -c`, `node pqcheck.js selftest`, `PQCHECK_FILE=./pqcheck.js sh install.sh`, then version, doctor, the report cycle and the scope refusal. **Not run by a person on a real Mac.** |
+| macOS (arm64) | **No macOS file in v1.29.59.** The last macOS build is the v1.29.33 one, built and smoke-tested by CI on an Apple Silicon runner (version, doctor, import, verify, scope refusal; same run, green). **Not run by a person on a real Mac, not code-signed and not notarised**, and the security advisory does not affect it. The Node script route below is the same program. | `macos-install.yml` job `macos`: the Node route from the release page - the download and its `shasum -a 256 -c`, `node pqcheck.js selftest`, `PQCHECK_FILE=./pqcheck.js sh install.sh`, then version, doctor, the report cycle and the scope refusal. **Not run by a person on a real Mac.** |
 | Termux (Android) | installer tested with a fake prefix only. **No real device.** | no job: there is no Termux runner, and inventing one would not be a device |
 
 A step written below and not run by a job is a claim nobody checks. `release-install.yml` (`kali`,
@@ -31,12 +31,12 @@ The Node route works on Linux, Windows and macOS with Node 18 or newer (Node 24 
 ## Kali Linux / Debian / Ubuntu
 
 ```
-curl -fLO https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.58/pqcheck_1.29.58_all.deb
-curl -fsSLO https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.58/SHA256SUMS-cli.txt
-grep '  pqcheck_1.29.58_all.deb$' SHA256SUMS-cli.txt > deb.sum
-sha256sum -c deb.sum                             # must print: pqcheck_1.29.58_all.deb: OK
+curl -fLO https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.59/pqcheck_1.29.59_all.deb
+curl -fsSLO https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.59/SHA256SUMS-cli.txt
+grep '  pqcheck_1.29.59_all.deb$' SHA256SUMS-cli.txt > deb.sum
+sha256sum -c deb.sum                             # must print: pqcheck_1.29.59_all.deb: OK
 sudo apt update
-sudo apt install ./pqcheck_1.29.58_all.deb      # the package the published release carries; apt also installs what it needs
+sudo apt install ./pqcheck_1.29.59_all.deb      # the package the published release carries; apt also installs what it needs
 pqcheck-verify-install                           # runs every command once, prints ok / FAIL / SKIP
 ```
 
@@ -58,7 +58,7 @@ What apt does with the package (`Depends` and `Recommends` in its control file):
 
 Nothing from those tools is bundled. Kali installs testssl.sh as the command `testssl`; pqcheck looks for both names.
 
-**One `.deb` name.** `pqcheck_1.29.58_all.deb` is the package the published release carries: download it from the Releases page. `sh packaging/build-deb.sh` builds the same package from this tree into `dist/pqcheck_1.29.58_all.deb`, and the installed `pqcheck version` reports 1.29.58.
+**One `.deb` name.** `pqcheck_1.29.59_all.deb` is the package the published release carries: download it from the Releases page. `sh packaging/build-deb.sh` builds the same package from this tree into `dist/pqcheck_1.29.59_all.deb`, and the installed `pqcheck version` reports 1.29.59.
 
 Commands after install: `pqcheck COMMAND`, and each command also as its own program: pqcheck-scan, pqcheck-host, pqcheck-web, pqcheck-look, pqcheck-osint, pqcheck-import, pqcheck-export, pqcheck-verify, pqcheck-scope, pqcheck-selftest, pqcheck-doctor, pqcheck-keygen, pqcheck-dash, pqcheck-chain, pqcheck-diff, pqcheck-config, pqcheck-report, pqcheck-repo, pqcheck-update-check. `pqcheck-scan HOST` is the same as `pqcheck scan HOST`. `pqcheck-verify-install --online` also runs the three commands that use the internet (look, osint, update-check). Tab completion for bash and zsh and `man pqcheck` come with the package. Remove: `sudo apt remove pqcheck`.
 
@@ -73,7 +73,7 @@ checks, so this list stops where the job stops.
 1. Install it, in PowerShell:
 
    ```
-   irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.58/install.ps1 | iex
+   irm https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.59/install.ps1 | iex
    ```
 
    It downloads `pqcheck-win-x64.exe`, reads the line for it in the release's `SHA256SUMS-cli.txt`,
@@ -171,7 +171,7 @@ Each route is undone by its own tool, and neither one touches your reports, keys
 - **install.sh (the curl route):** run the same script with `--uninstall` and the same prefix you installed with. Without a prefix it picks the same one it installed to (root: `/usr/local`, otherwise `~/.local`); with one, pass it again:
 
   ```
-  curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.58/install.sh | sh -s -- --uninstall
+  curl -fsSL https://github.com/tahsin-pqc/tahsin/releases/download/v1.29.59/install.sh | sh -s -- --uninstall
   PREFIX=/usr/local sh install.sh --uninstall
   ```
 
