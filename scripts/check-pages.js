@@ -32,7 +32,7 @@ const NAV_PAGES = ['404.html', 'about.html', 'api.html', 'checklist.html', 'copy
   // joined the menu; they are in the list now so a stale menu on one of them fails the build too.
   'assessment.html', 'cbom.html', 'contact.html', 'migration.html', 'platform.html', 'pricing.html',
   'reports.html', 'risk.html', 'security.html'];
-const PAGES = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html') && f !== 'tpl-main.html').sort();
+const PAGES = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html') && f !== 'tpl-main.html' && !f.startsWith('.')).sort();
 
 const sha = b => 'sha256-' + crypto.createHash('sha256').update(b, 'utf8').digest('base64');
 const sri = f => 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(f)).digest('base64');

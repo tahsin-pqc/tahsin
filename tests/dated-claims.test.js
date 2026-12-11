@@ -76,10 +76,18 @@ test('no dated claim renders in more than one rect at phone width, in both langu
     const name = path.join(ROOT, '.probe-' + lang + '-' + page.replace(/[\/]/g, '_'));
     const at = src.lastIndexOf('</body>');
     fs.writeFileSync(name, at < 0 ? src + js : src.slice(0, at) + js + src.slice(at));
-    const out = cp.execFileSync(bin, ['--headless=new', '--disable-gpu', '--no-sandbox', '--window-size=390,900',
-      '--virtual-time-budget=25000', '--dump-dom', 'http://127.0.0.1:8791/' + path.relative(ROOT, name)],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 90000 });
-    fs.rmSync(name, { force: true });
+    // The copy lives at the repository root, because the page has to load its own stylesheets and
+    // scripts for the measurement to mean anything. A Chrome that times out throws out of
+    // execFileSync, and the copy then stayed in the tree for every suite that enumerates the pages
+    // published here. It is removed in a finally so a failed render leaves nothing behind.
+    let out;
+    try {
+      out = cp.execFileSync(bin, ['--headless=new', '--disable-gpu', '--no-sandbox', '--window-size=390,900',
+        '--virtual-time-budget=25000', '--dump-dom', 'http://127.0.0.1:8791/' + path.relative(ROOT, name)],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 90000 });
+    } finally {
+      fs.rmSync(name, { force: true });
+    }
     const m = out.match(/data-probe="([A-Za-z0-9+\/=]+)"/);
     if (!m) return null;
     try { return JSON.parse(Buffer.from(m[1], 'base64').toString('utf8')); } catch { return null; }
