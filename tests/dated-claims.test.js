@@ -45,6 +45,21 @@ test('every dated claim in the English strings carries the non-breaking span', (
   assert.deepEqual(bad, [], 'a dated claim would break at its hyphens: ' + bad.join('; '));
 });
 
+// The Arabic strings are the ones a phone actually shows, and three of them carried the stamp without
+// the span until v1.29.61: the guard watched English only, so a fix that reached en.json could miss the
+// language most visitors read. Same invariant, both files.
+test('every dated claim in the Arabic strings carries the non-breaking span', () => {
+  const ar = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'ar.json'), 'utf8')).strings;
+  const bad = [];
+  for (const [k, v] of Object.entries(ar)) {
+    if (typeof v !== 'string') continue;
+    for (const m of v.matchAll(STAMP)) {
+      if (!m[0].includes('<span dir="ltr" style="white-space:nowrap">')) bad.push(k + ': ' + m[1]);
+    }
+  }
+  assert.deepEqual(bad, [], 'a dated claim would break at its hyphens: ' + bad.join('; '));
+});
+
 function chrome() {
   for (const c of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
     try { cp.execFileSync('which', [c], { stdio: 'pipe' }); return c; } catch { /* next */ }
