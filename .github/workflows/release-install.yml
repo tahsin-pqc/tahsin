@@ -318,6 +318,8 @@ jobs:
           sudo apt remove -y pqcheck >/dev/null
           if command -v pqcheck >/dev/null 2>&1; then echo "::error title=remove-left-a-file::pqcheck is still on PATH after 'apt remove pqcheck'"; exit 1; fi
           curl -fsSL -o install.sh "$B/install.sh"
+          grep "  install.sh\$" SHA256SUMS-cli.txt > sh.sum
+          sha256sum -c sh.sum
           PREFIX=/opt/pq sh install.sh
           /opt/pq/bin/pqcheck version | tee fallback.txt
           grep -q "^pqcheck ${V} " fallback.txt

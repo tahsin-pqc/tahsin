@@ -144,6 +144,12 @@ body[data-lang=en] .kpi span.k{letter-spacing:.06em;text-transform:uppercase}
 .sw.down{border-top:3px dashed var(--bad)}
 .dot2{width:12px;height:12px;border-radius:50%;background:#16233c;border:2.5px solid var(--ok);flex:none}
 .dot2.iso{background:rgba(242,106,27,.20);border-color:var(--acc)}
+</style><style>/* site navigation bar: a way out of a standalone page */
+.tnav{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;padding:8px 20px;border-bottom:1px solid rgba(255,255,255,.08);background:#0a101d;font-size:.82rem}
+.tnav a{color:#9fb0c6;text-decoration:none;padding:6px 2px;border-radius:6px}
+.tnav a:hover{color:#ff9a5a}
+.tnav a:focus-visible{outline:2px solid #ff9a5a;outline-offset:2px;color:#ff9a5a}
+@media (max-width:520px){.tnav{gap:2px 12px;font-size:.78rem;padding:8px 12px}}
 </style></head><body data-lang="ar" data-t-ar="تحصين | محاكاة انقطاع الشبكة" data-t-en="Tahsin | Network failover simulator">
 <a class="skip" href="#main"><span class="ar">تجاوز إلى المحتوى</span><span class="en">Skip to content</span></a>
 <nav><div class="wrap">
@@ -151,6 +157,7 @@ body[data-lang=en] .kpi span.k{letter-spacing:.06em;text-transform:uppercase}
 <span class="sp"></span>
 <div class="lang"><button class="lba" id="lar" data-l="ar" type="button">عربي</button><button class="lbe" id="len" data-l="en" type="button">English</button></div>
 </div></nav>
+<nav class="tnav" aria-label="روابط الموقع · Site links"><a href="../index.html">الرئيسية · Home</a><a href="../services.html">الخدمات · Services</a><a href="../pricing.html">الأسعار · Pricing</a><a href="../tools.html">الأدوات · Tools</a><a href="../docs.html">التوثيق · Docs</a><a href="../contact.html">اتصل بنا · Contact</a></nav>
 <header class="hero"><div class="wrap">
 <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9a5a" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="2.4"/><circle cx="4.5" cy="5.5" r="1.8"/><circle cx="19.5" cy="5.5" r="1.8"/><circle cx="4.5" cy="18.5" r="1.8"/><circle cx="19.5" cy="18.5" r="1.8"/><path d="M10 10.5 6 7M14 10.5 18 7M10 13.5 6 17M14 13.5 18 17"/></svg></div>
 <h1><span class="ar">اقطع رابطًا وشاهد من ينعزل</span><span class="en">Cut a link and watch who gets isolated</span></h1>

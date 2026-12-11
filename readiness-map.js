@@ -24,7 +24,7 @@
   var GREY = '#8fa8cf';
   var CX = 170, CY = 170, R0 = 54, R1 = 100, R2 = 104, R3 = 152;
   var MAX_ROWS = 300;
-  var S = { res: null, name: '', sel: null };
+  var S = { res: null, name: '', sel: null, sample: false };
 
   function $(id) { return document.getElementById(id); }
   function lang() { try { return (window.TahsinI18n && window.TahsinI18n.lang()) || 'ar'; } catch (e) { return 'ar'; } }
@@ -36,6 +36,9 @@
     return t || fb || name;
   }
   function fill(tpl, map) { return String(tpl).replace(/\{(\w+)\}/g, function (m, k) { return map[k] == null ? '' : String(map[k]); }); }
+  // A file name or a format token is Latin text inside an Arabic sentence: isolate it so the
+  // browser cannot reorder it into the numbers around it.
+  function bd(v) { return '<bdi dir="ltr">' + esc(v) + '</bdi>'; }
   function stName(st) { return lbl('st:' + st, st); }
   // A table cell's label on a phone comes from the header the page already prints, so the stacked
   // table and the header cannot disagree.
@@ -56,7 +59,7 @@
     fr.onload = function () {
       var text = String(fr.result || '');
       if (!text.trim()) { say('err', lbl('ui:errempty')); return; }
-      try { show(analyze(text, file.name), file.name); } catch (e) { say('err', lbl('ui:err') + ' ' + (e && e.message ? e.message : '')); }
+      try { show(analyze(text, file.name), file.name); } catch (e) { say('err', esc(lbl('ui:err') + ' ' + (e && e.message ? e.message : ''))); }
     };
     fr.readAsText(file);
   }
@@ -64,7 +67,7 @@
     var el = $('status');
     if (!el) return;
     el.className = 'info' + (kind === 'err' ? ' err' : '');
-    el.textContent = text || '';
+    el.innerHTML = text || '';
   }
 
   // ---- the shape of what was read ----------------------------------------------------------
@@ -88,7 +91,9 @@
       s.list = Object.keys(s.types).map(function (t) { return { ty: t, n: s.types[t] }; })
         .sort(function (a, b) { return b.n - a.n || tOrder(a.ty) - tOrder(b.ty); });
     });
-    return { sts: sts, types: types, extra: extra, total: res.list.length, raw: res.counts.raw };
+    var tlist = Object.keys(types).map(function (t) { return { ty: t, n: types[t] }; })
+      .sort(function (a, b) { return b.n - a.n || tOrder(a.ty) - tOrder(b.ty); });
+    return { sts: sts, types: types, tlist: tlist, extra: extra, total: res.list.length, raw: res.counts.raw };
   }
   function tOrder(t) { var i = TYPE_ORDER.indexOf(t); return i < 0 ? 99 : i; }
 
@@ -146,7 +151,7 @@
       var b = a;
       s.list.forEach(function (t) {
         var tsp = t.n / total * Math.PI * 2;
-        var onT = S.sel && S.sel.st === s.st && S.sel.ty === t.ty;
+        var onT = S.sel && S.sel.ty === t.ty && (!S.sel.st || S.sel.st === s.st);
         var label = stName(s.st) + ' · ' + tyName(t.ty) + ' — ' + fill(lbl('ui:seg'), { n: t.n });
         body += '<g class="wedge' + (onT ? ' on' : '') + '" data-st="' + esc(s.st) + '" data-ty="' + esc(t.ty) + '" tabindex="0" role="button"' +
           ' aria-label="' + esc(label) + '"><title>' + esc(label) + '</title>' +
@@ -165,7 +170,7 @@
       '<defs>' + defs + '</defs>' + body + centre + '</svg>';
   }
 
-  function legend(g) {
+  function classLegend(g) {
     var rows = g.sts.map(function (s) {
       var color = COLOR[s.st] || GREY;
       var on = S.sel && S.sel.st === s.st && !S.sel.ty;
@@ -174,6 +179,16 @@
     });
     // A class the page has no word for is shown with the token it came with, not renamed.
     return rows.join('');
+  }
+  // The outer ring has no colour of its own: a segment is a type by where it sits and how much
+  // room it takes. The list therefore carries a neutral ring mark, never a class colour.
+  function typeLegend(g) {
+    return g.tlist.map(function (t) {
+      var on = S.sel && S.sel.ty === t.ty && !S.sel.st;
+      return '<button type="button" class="lg" data-ty="' + esc(t.ty) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<svg class="sw" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6a6.4 6.4 0 0 1 6.4 6.4" fill="none" stroke="#8fa8cf" stroke-width="3"/></svg>' +
+        '<span class="nm">' + esc(tyName(t.ty)) + '</span><b>' + t.n + '</b></button>';
+    }).join('');
   }
   function swatch(st, color) {
     var def = patternDef(st, color), fillc = fillOf(st, color);
@@ -187,8 +202,9 @@
   function rows(g) {
     var out = S.res.list.filter(function (it) {
       if (!S.sel) return true;
-      if (String(it.status) !== S.sel.st) return false;
-      return S.sel.ty ? String(it.type) === S.sel.ty : true;
+      if (S.sel.st && String(it.status) !== S.sel.st) return false;
+      if (S.sel.ty && String(it.type) !== S.sel.ty) return false;
+      return true;
     });
     return out;
   }
@@ -212,14 +228,14 @@
   function caption(g) {
     var el = $('cap');
     if (!el) return;
-    var parts = [fill(lbl('ui:read'), { f: S.name, n: g.total, r: g.raw, m: S.res.srcInfo[0] ? S.res.srcInfo[0].mode : '—' })];
+    var parts = [fill(lbl('ui:read'), { f: bd(S.name), n: g.total, r: g.raw, m: bd(S.res.srcInfo[0] ? S.res.srcInfo[0].mode : '—') })];
     if (S.sel) {
-      var s = stName(S.sel.st) + (S.sel.ty ? ' · ' + tyName(S.sel.ty) : '');
+      var s = (S.sel.st ? stName(S.sel.st) : '') + (S.sel.ty ? (S.sel.st ? ' · ' : '') + tyName(S.sel.ty) : '');
       var n = rows(g).length;
-      parts.push(fill(lbl('ui:filter'), { s: s, n: n, m: g.total }));
+      parts.push(fill(lbl('ui:filter'), { s: esc(s), n: n, m: g.total }));
     }
     // Two sentences, not one run-on: what the document said, then what the reader narrowed it to.
-    el.textContent = parts.join('. ');
+    el.innerHTML = parts.join('. ');
     var clr = $('clear');
     if (clr) clr.hidden = !S.sel;
   }
@@ -241,21 +257,27 @@
   }
 
   function render() {
-    var wrap = $('sbwrap'), lg = $('legend');
+    var wrap = $('sbwrap'), lg = $('legend'), lg2 = $('legend2'), legs = $('legs'), note = $('samplenote');
+    if (note) note.hidden = !S.sample;
     if (!S.res) {
+      if (legs) legs.hidden = true;
       if (wrap) wrap.innerHTML = '<p class="muted empty">' + esc(lbl('ui:none')) + '</p>';
       if (lg) lg.innerHTML = '';
+      if (lg2) lg2.innerHTML = '';
       return;
     }
     var g = shape(S.res);
+    if (legs) legs.hidden = !g.total;
     if (!g.total) {
       if (wrap) wrap.innerHTML = '<p class="muted empty">' + esc(lbl('ui:noassets')) + '</p>';
       if (lg) lg.innerHTML = '';
+      if (lg2) lg2.innerHTML = '';
       $('assets').hidden = true;
       return;
     }
     if (wrap) wrap.innerHTML = draw(g);
-    if (lg) lg.innerHTML = legend(g);
+    if (lg) lg.innerHTML = classLegend(g);
+    if (lg2) lg2.innerHTML = typeLegend(g);
     $('assets').hidden = false;
     var list = rows(g);
     var shown = table(list);
@@ -277,18 +299,39 @@
     Array.prototype.forEach.call(document.querySelectorAll('#legend .lg'), function (el) {
       el.addEventListener('click', function () { pick(el.getAttribute('data-st'), null); });
     });
+    Array.prototype.forEach.call(document.querySelectorAll('#legend2 .lg'), function (el) {
+      el.addEventListener('click', function () { pick(null, el.getAttribute('data-ty')); });
+    });
   }
   function pick(st, ty) {
-    if (S.sel && S.sel.st === st && S.sel.ty === (ty || null)) S.sel = null;
-    else S.sel = { st: st, ty: ty || null };
+    st = st || null; ty = ty || null;
+    if (S.sel && S.sel.st === st && S.sel.ty === ty) S.sel = null;
+    else S.sel = { st: st, ty: ty };
     render();
   }
 
   function show(res, name) {
-    S.res = res; S.name = name || ''; S.sel = null;
+    S.res = res; S.name = name || ''; S.sel = null; S.sample = false;
     render();
     var g = shape(res);
-    say('ok', fill(lbl('ui:loaded'), { f: S.name, n: g.total }));
+    say('ok', fill(lbl('ui:loaded'), { f: bd(S.name), n: g.total }));
+  }
+
+  // ---- the sample document ------------------------------------------------------------------
+  // The page ships a small CBOM of its own so a first visit shows the shape instead of a sentence
+  // about a shape. It is fetched from this site only, named as a sample in the caption and in the
+  // notice above the chart, and any document the visitor loads replaces it.
+  var SAMPLE = 'sample-cbom.json';
+  function loadSample() {
+    if (!window.fetch) return;
+    fetch(SAMPLE, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (text) {
+      if (!text || !text.trim() || S.res) return;
+      var res = analyze(text, SAMPLE);
+      if (!res.list.length) return;
+      S.res = res; S.name = SAMPLE; S.sample = true; S.sel = null;
+      render();
+      say('ok', fill(lbl('ui:loaded'), { f: bd(S.name), n: shape(res).total }));
+    }, function () {});
   }
 
   // ---- wiring ------------------------------------------------------------------------------
@@ -306,13 +349,17 @@
     if (go) go.addEventListener('click', function () {
       var text = ta ? ta.value : '';
       if (!text.trim()) { say('err', lbl('ui:errempty')); return; }
-      try { show(analyze(text, lbl('ui:pasted')), lbl('ui:pasted')); } catch (e) { say('err', lbl('ui:err') + ' ' + (e && e.message ? e.message : '')); }
+      try { show(analyze(text, lbl('ui:pasted')), lbl('ui:pasted')); } catch (e) { say('err', esc(lbl('ui:err') + ' ' + (e && e.message ? e.message : ''))); }
     });
     if (clr) clr.addEventListener('click', function () { S.sel = null; render(); });
-    window.addEventListener('tahsin:lang', function () { render(); if (S.res) say('ok', fill(lbl('ui:loaded'), { f: S.name, n: S.res.list.length })); });
+    window.addEventListener('tahsin:lang', function () { render(); if (S.res) say('ok', fill(lbl('ui:loaded'), { f: bd(S.name), n: S.res.list.length })); });
   }
 
   if (document.readyState !== 'loading') wire(); else document.addEventListener('DOMContentLoaded', wire);
+  // The page ships a dash where the chart will be. Replace it with the sentence that says why the
+  // chart is empty, then fetch the sample that fills it, so a first visit is not a blank box.
+  render();
+  loadSample();
   // A stored language is applied by the layer after this file runs; one deferred paint picks it up.
   setTimeout(function () { if (S.res) render(); }, 80);
 })();

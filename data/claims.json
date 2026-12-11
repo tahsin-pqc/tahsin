@@ -151,11 +151,12 @@
   "negatives": {
     "real_scanner_output": {
       "text": {
-        "ar": "<b>مدخلات ماسحات حقيقية لم تُختبر بعد.</b> الاختبار جرى على ملفات أمثلة عامة وقائمة في <a href=\"docs.html\">التوثيق</a>، لا على مخرجات ماسحات من شبكات حقيقية.",
-        "en": "<b>Real scanner output has not been tested yet.</b> Testing used public example files listed in the <a href=\"docs.html\">documentation</a>, not output from scans of real networks."
+        "ar": "<b>مخرجات ماسحات من شبكة مؤسسة حقيقية لم تُختبر بعد.</b> الذي يُختبر هو مجموعة ملفات CBOM: {total} ملفًا، {real} منها مخرجات ماسحات حقيقية نشرتها {sources} مشاريع مفتوحة المصدر، والباقي كُتب في المستودع. ولم يمرّ عليها جرد إنتاجي حقيقي.",
+        "en": "<b>Scanner output from a real organisation's network has not been tested yet.</b> What is tested is the CBOM corpus: {total} documents, {real} of them real scanner output published by {sources} open-source projects, the rest written here. No production inventory has been through it."
       },
       "runs": [],
-      "as_of": "2026-12-10"
+      "as_of": "2026-12-10",
+      "derive": "cbom_corpus"
     },
     "deep_not_tested": {
       "text": {
