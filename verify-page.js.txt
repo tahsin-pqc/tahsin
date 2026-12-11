@@ -110,7 +110,7 @@
     if (!logState.ok && logState.why) el('log').title = logState.why;
   }
   // The seal centre has an Arabic line and an English line in the markup; show only the one for the active language.
-  function paintCentre() { var a = el('fpar'), e = el('fpsub'); if (a) a.style.display = lang() ? '' : 'none'; if (e) e.style.display = lang() ? 'none' : ''; }
+  function paintCentre() { var a = el('fpar'), e = el('fpsub'); if (a) a.style.display = lang() ? '' : 'none'; if (e) e.style.display = lang() ? 'none' : ''; var d = el('sealtitle'); if (d) d.textContent = T('الختم: قطعة لكل ملف في مجموعة الإصدار', 'The seal: one piece for each file in the release set'); }
   paints.push(paintCentre); paintCentre();
   paints.push(paintLog);
   function logResult(ok, why) { logState = { ok: ok, n: LOG.length, why: why }; paintLog(); }
@@ -149,13 +149,43 @@
   // 5. the files the site itself serves: no picker, no bundle, no upload. The page reads each file
   // its own origin serves, hashes it, and compares it with the signed list it already verified above.
   // A mismatch is named and the seal stays cracked: an honest red beats a green nobody can trust.
-  var walk = { on: false, done: 0, bytes: 0, bad: [], miss: [] };
+  var walk = { on: false, done: 0, bytes: 0, bad: [], miss: [], t0: 0, last: 0, tick: 0, end: false };
+  // Arabic agrees the counted word with the number: 3 to 10 take the plural, 11 and up the singular, so the
+  // note says "منذ 10 ثوانٍ" and "منذ 11 ثانية" rather than one form for both.
+  function secWord(n) { return (n >= 3 && n <= 10) ? 'ثوانٍ' : 'ثانية'; }
   var TOTAL = M.files.reduce(function (a, f) { return a + (f.bytes || 0); }, 0);
   function paintWalk() {
     if (!walk.on) return;
     var mb = function (n) { return (n / 1048576).toFixed(1); };
     var t = T('يقرأ ما يخدمه هذا الموقع نفسه: ' + walk.done + ' من ' + M.files.length + ' ملفًا، ' + mb(walk.bytes) + ' ميغابايت من أصل ' + mb(TOTAL) + ' ميغابايت. لا حاجة إلى تنزيل حزمة ولا إلى اختيار ملفات.',
               'Reading the files this site itself serves: ' + walk.done + ' of ' + M.files.length + ', ' + mb(walk.bytes) + ' MB of ' + mb(TOTAL) + ' MB in all. No bundle to download and no files to pick.');
+    // A visitor on a slow link watches a counter move a few files a minute with no way to tell progress
+    // from a hang. Once there is something to measure - ten files and three seconds of walking - the note
+    // says how much longer at the speed this walk has actually managed. The speed is bytes per second, not
+    // files per second: the published set mixes 1 KB icons with 12 MB scripts, and a file count reads the
+    // big files as no progress at all. It is measured here rather than assumed about the visitor's link, it
+    // is rounded up to five seconds and it says "about", and it is dropped the moment the walk ends or a
+    // file is reported, so a failure never carries a promise.
+    // A note that only moves when a file finishes goes quiet for as long as a stalled request lasts, and a
+    // number painted before the stall sits there promising a finish that is not coming. So the walk repaints
+    // once a second while it runs, and when nothing has finished for ten seconds it says that instead of a
+    // countdown: a measured silence is honest, an estimate over a stalled link is not.
+    var quiet = (walk.last && walk.done < M.files.length) ? Math.floor((Date.now() - walk.last) / 1000) : 0;
+    if (quiet >= 10) {
+      t += T(' لم ينتهِ أي ملف منذ ' + quiet + ' ' + secWord(quiet) + '؛ الصفحة ما زالت تحاول.',
+             ' Nothing has finished for ' + quiet + ' s; the page is still trying.');
+    } else if (walk.done < M.files.length && walk.done >= 10 && walk.t0 && walk.bytes > 0) {
+      var walked = (Date.now() - walk.t0) / 1000;
+      if (walked >= 3) {
+        var left = Math.round(Math.max(0, TOTAL - walk.bytes) / (walk.bytes / walked));
+        var secs = left < 10 ? 10 : Math.ceil(left / 5) * 5;
+        t += left >= 90
+          ? T(' بقيت نحو ' + Math.max(2, Math.round(left / 60)) + ' دقيقة على السرعة المقيسة حتى الآن.',
+              ' About ' + Math.max(2, Math.round(left / 60)) + ' min left at the speed measured so far.')
+          : T(' بقيت نحو ' + secs + ' ' + secWord(secs) + ' على السرعة المقيسة حتى الآن.',
+              ' About ' + secs + ' s left at the speed measured so far.');
+      }
+    }
     // A long list of names reads as a wall of errors, so the note names a handful and counts the rest.
     var few = function (a) {
       var h = a.slice(0, 4), r = a.length - h.length;
@@ -172,7 +202,8 @@
   paints.push(paintWalk);
   function walkServed() {
     if (walk.on) return;
-    walk.on = true; paintWalk();
+    walk.on = true; walk.t0 = Date.now(); walk.last = walk.t0; paintWalk();
+    walk.tick = setInterval(function () { if (walk.end) { clearInterval(walk.tick); return; } paintWalk(); }, 1000);
     if (!(globalThis.crypto && crypto.subtle && globalThis.fetch)) {
       note(T('هذا المتصفح لا يوفّر SHA-256 داخل الصفحة على هذا الاتصال، فاستعمل حزمة الإصدار أو الأمر أدناه.',
              'This browser does not offer SHA-256 in the page on this connection; use the release bundle or the command below.'));
@@ -216,7 +247,7 @@
           return sha256(buf).then(function (h) {
             if (h === f.sha256) close(k);
             else { walk.bad.push(f.path); crack(k); addLog(f.path, h, 'bad'); }
-            walk.done++; paintWalk();
+            walk.done++; walk.last = Date.now(); paintWalk();
           });
         })
         .catch(function (e) {
@@ -224,13 +255,15 @@
             ? T('ما ردّ في محاولتين، ' + secs + ' ثانية لكل منهما', 'no answer in two tries of ' + secs + ' seconds')
             : (e && e.message ? e.message : 'error');
           walk.miss.push(f.path + ' (' + why + ')');
-          walk.done++; crack(k); addLog(f.path, '', 'miss', why); paintWalk();
+          walk.done++; walk.last = Date.now(); crack(k); addLog(f.path, '', 'miss', why); paintWalk();
         })
         .then(one);
     }
     var running = [];
     for (var c = 0; c < 3; c++) running.push(one());
-    Promise.all(running).then(function () { paintWalk(); setCount(); });
+    Promise.all(running).then(function () {
+      walk.end = true; clearInterval(walk.tick); paintWalk(); setCount();
+    });
   }
 
   // 3b. the key id must be the hash of the public key, as the command line checks it

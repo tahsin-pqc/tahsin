@@ -111,6 +111,10 @@ function check(file) {
   // them. docs.html says this in those words; this rule keeps the list side of it true.
   const sums = new Set(fs.readFileSync(path.join(__dirname, '..', 'SHA256SUMS.txt'), 'utf8').split('\n')
     .filter(l => l && !l.startsWith('#')).map(l => l.trim().split(/\s+/)[1]));
+  // A page with no design.css link renders as unstyled HTML: Times New Roman on white, the menu as a list
+  // of blue links. The link is added by scripts/apply-design.js, which for a while could only add it to a
+  // page that already had a <style> block, so nine pages shipped without it and nothing here noticed.
+  if (!/<link\s+rel="stylesheet"\s+href="design\.css/.test(s)) problems.push('the page does not link design.css, so it renders unstyled');
   (s.match(/<link\s+rel="stylesheet"[^>]*>/g) || []).forEach(tag => {
     const href = /href="([^"]+)"/.exec(tag);
     if (!href) return problems.push('a stylesheet link has no href');
