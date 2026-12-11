@@ -21,7 +21,7 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: '22' }
       - run: node --test tests/cli.test.js
@@ -42,7 +42,7 @@ jobs:
           # the Kali package installs testssl.sh as 'testssl' (run 47164184325: 'testssl.sh: not found')
           command -v testssl || command -v testssl.sh
           echo "node $(node -v)"; nmap --version | head -1; sslyze --help | head -1; (testssl --version 2>&1 || testssl.sh --version 2>&1) | head -3; tshark --version | head -1
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: build the .deb
         run: sh packaging/build-deb.sh
       - name: install it the way a user does
@@ -127,7 +127,7 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get update -qq
           apt-get install -y -qq git ca-certificates nodejs openssl dpkg-dev libcap2-bin
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: build the .deb
         run: sh packaging/build-deb.sh
       - name: install it the way a user does (apt install ./file.deb)
@@ -179,7 +179,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     defaults: { run: { shell: bash } }
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: '22' }
       - name: build the single file and the executable (Node single-executable application)
@@ -248,7 +248,7 @@ jobs:
           done
           echo "::error title=no-artifacts::the build jobs produced no artifacts in 60 minutes"
           exit 1
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: '22' }
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -333,7 +333,7 @@ jobs:
       id-token: write        # the attestation below is signed by GitHub, not by this repository's key
       attestations: write
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: which prepared build this release carries
         run: |
           set -eu

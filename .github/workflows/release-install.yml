@@ -47,7 +47,7 @@ jobs:
     steps:
       # On a release event the tree at the tag is what shipped, so its guides are the ones to check.
       # On every other trigger the default branch is what a reader sees today.
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.ref }}
       - name: the version to install, and the release page that carries it
