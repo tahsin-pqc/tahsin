@@ -71,20 +71,51 @@ jobs:
       - name: Generate the pages for the release being signed
         run: |
           set -e
-          # The pages print two counts that this run rewrites: one read from SHA256SUMS.txt and one from
-          # proof/manifest.json. Generating the pages first and the counts after leaves the signed pages
-          # carrying the previous numbers, and the rebuild after the signature then rewrites them, which
-          # is a signed file moving after it was signed. So the counts are written first and the pages
-          # are generated from them, and the whole trio is run until the tree stops moving.
-          trio() {
-            node scripts/make-release-manifest.mjs
-            node hash-assets.js
-            node gen-pages.js --release "${{ inputs.version }}"
+          # The pages print counts read from proof/manifest.json and from SHA256SUMS.txt, and verify.html
+          # quotes facts about the set that manifest lists. Before this step the manifest in the tree is
+          # the previous release's, so pages generated against it describe the old set, and the
+          # post-signature generation below then prunes the strings they used. That rewrote two files
+          # inside the signed set after the signature and left SHA256SUMS.txt stale, which is how
+          # v1.29.60 was refused twice: the signed set grew by two root files, the sentence quoting how
+          # many sit outside it changed from 13 to 11, and the old string was pruned after signing.
+          #
+          # So the manifest this run is about to sign is built here first, from SHA256SUMS.txt, and the
+          # pages are generated against it. It iterates because the manifest carries the hash of every
+          # published file: generating the pages rewrites verify.html and SHA256SUMS.txt, which changes
+          # the manifest, which can change the pages again. The loop stops when a whole pass changes
+          # nothing, and the fixed point is then asserted once more below rather than assumed.
+          AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          VERSION="${{ inputs.version }}"
+          stage_manifest() {
+            VERSION="$VERSION" AT="$AT" node --input-type=module -e '
+              import fs from "fs";
+              import cp from "child_process";
+              import { buildManifest, messageFor, readLog } from "./scripts/proof.mjs";
+              const log = readLog(".");
+              const head = log.length ? log[log.length - 1].entry : "0".repeat(64);
+              const commit = cp.execSync("git rev-parse HEAD").toString().trim();
+              const release = "v" + String(process.env.VERSION).replace(/^v/, "");
+              const m = buildManifest(".", { release, commit, at: process.env.AT });
+              fs.writeFileSync("proof/manifest.json", JSON.stringify(m, null, 2) + "\n");
+              fs.writeFileSync("proof/message.txt", messageFor(m, head).toString("utf8"));
+              console.log("staged the manifest this run will sign: count " + m.count + " root " + m.root);
+            '
           }
-          trio
-          trio
-          node scripts/make-release-manifest.mjs
-          node hash-assets.js
+          settled=''
+          prev=''
+          for pass in 1 2 3 4 5 6; do
+            node hash-assets.js
+            stage_manifest
+            node scripts/make-release-manifest.mjs
+            node gen-pages.js --release "$VERSION"
+            now="$(git diff | sha256sum)"
+            if [ "$now" = "$prev" ]; then echo "the tree stopped moving after $pass passes"; settled=yes; break; fi
+            prev="$now"
+          done
+          if [ "$settled" != yes ]; then
+            echo "::error title=tree-not-a-fixed-point::six passes did not settle the tree, so it cannot be signed"
+            exit 1
+          fi
           # The counts this build actually saw, so a failure below says which number moved.
           echo "sums files: $(grep -vc '^#' SHA256SUMS.txt) manifest count: $(node -p "require('./proof/manifest.json').count") release: ${{ inputs.version }}"
           # The fixed point is asserted, not assumed: one more generation from the final counts must
