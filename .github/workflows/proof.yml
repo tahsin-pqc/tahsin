@@ -96,9 +96,18 @@ jobs:
               const commit = cp.execSync("git rev-parse HEAD").toString().trim();
               const release = "v" + String(process.env.VERSION).replace(/^v/, "");
               const m = buildManifest(".", { release, commit, at: process.env.AT });
-              fs.writeFileSync("proof/manifest.json", JSON.stringify(m, null, 2) + "\n");
-              fs.writeFileSync("proof/message.txt", messageFor(m, head).toString("utf8"));
-              console.log("staged the manifest this run will sign: count " + m.count + " root " + m.root);
+              // A tree whose published set is already signed keeps the manifest it was signed with.
+              // Rewriting it with the timestamp of this run would leave the last log entry describing
+              // different bytes, and the signer below would skip because the root already matches.
+              const cur = fs.existsSync("proof/manifest.json")
+                ? JSON.parse(fs.readFileSync("proof/manifest.json", "utf8")) : null;
+              if (cur && cur.root === m.root) {
+                console.log("the published set is already signed as it stands; keeping the manifest in the tree");
+              } else {
+                fs.writeFileSync("proof/manifest.json", JSON.stringify(m, null, 2) + "\n");
+                fs.writeFileSync("proof/message.txt", messageFor(m, head).toString("utf8"));
+                console.log("staged the manifest this run will sign: count " + m.count + " root " + m.root);
+              }
             '
           }
           settled=''
