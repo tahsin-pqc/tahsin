@@ -19,6 +19,9 @@ for (const f of process.argv.slice(2)) {
     for (const [a, b] of REPL) own = own.split(a).join(b);
     return designLink() + (own ? '<style>' + own + '</style>' : '');
   });
+  // A page with no <style> block gave the design link nowhere to go: the insertion above happens inside
+  // the style replacement, so the page shipped with no design.css at all and rendered as unstyled HTML.
+  if (!/<link rel="stylesheet" href="design\.css/.test(s)) s = s.replace('</head>', designLink() + '</head>');
   // Replace any skip links already in front of the nav together with the nav, so re-running this
   // script cannot stack a second one (navHtml emits exactly one).
   s = s.replace(/(?:<a class="skip" href="#main">[\s\S]*?<\/a>)*\s*<nav>[\s\S]*?<\/nav>/, navHtml(f));

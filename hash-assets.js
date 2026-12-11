@@ -49,6 +49,7 @@ const RUNTIME_LOADED = [
   ['i18n/languages.json', 'the language runtime fetches it at load: the list of languages the switch offers'],
   ['i18n/ar.json', 'the language runtime fetches it when Arabic is chosen: the Arabic strings'],
   ['i18n/en.json', 'the language runtime fetches it when English is chosen: the English strings, and the fallback for any other language'],
+  ['sample-cbom.json', 'the readiness map fetches it on a first visit: the sample CBOM that ships with the tool so the map has a shape before a visitor loads their own document'],
 ];
 
 // Scripts at the repository root that are not in the manifest, each with the reason it is not. They are

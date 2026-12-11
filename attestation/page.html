@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="author" content="Osama Mohamed">
 <meta name="description" content="Sign and check a Tahsin readiness attestation in the browser: ECDSA P-256 with ML-DSA-65, nothing uploaded. وقّع شهادة جاهزية تحصين وتحقق منها في المتصفح: ECDSA P-256 مع ML-DSA-65، ولا يُرفع أي شيء.">
@@ -63,7 +63,13 @@ label.fbtn:has(+input[type=file]:focus-visible){outline:2px solid var(--ac);outl
 .fname{display:inline-block;margin-inline-start:10px;color:var(--mut);font-size:.85rem}
 @media(max-width:520px){main{padding:12px}dl{grid-template-columns:1fr}dt{margin-top:6px}header{padding:10px 12px}.card{padding:14px}}
 </style>
-</head>
+<style>/* site navigation bar: a way out of a standalone page */
+.tnav{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;padding:8px 20px;border-bottom:1px solid rgba(255,255,255,.08);background:#0a101d;font-size:.82rem}
+.tnav a{color:#9fb0c6;text-decoration:none;padding:6px 2px;border-radius:6px}
+.tnav a:hover{color:#ff9a5a}
+.tnav a:focus-visible{outline:2px solid #ff9a5a;outline-offset:2px;color:#ff9a5a}
+@media (max-width:520px){.tnav{gap:2px 12px;font-size:.78rem;padding:8px 12px}}
+</style></head>
 <body>
 <header>
   <div><h1 data-i="title"></h1><small data-i="offline"></small></div>
@@ -73,6 +79,7 @@ label.fbtn:has(+input[type=file]:focus-visible){outline:2px solid var(--ac);outl
     <button id="langBtn" aria-label="Language / اللغة">العربية</button>
   </div>
 </header>
+<nav class="tnav" aria-label="روابط الموقع · Site links"><a href="../index.html">الرئيسية · Home</a><a href="../services.html">الخدمات · Services</a><a href="../pricing.html">الأسعار · Pricing</a><a href="../tools.html">الأدوات · Tools</a><a href="../docs.html">التوثيق · Docs</a><a href="../contact.html">اتصل بنا · Contact</a></nav>
 <main>
 <section id="pgA">
   <div class="limit" data-i="limit"></div>

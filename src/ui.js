@@ -45,7 +45,7 @@
   // ---------- steps ----------
   function goStep(n) {
     step = n; document.querySelectorAll('.stepp').forEach((e, i) => e.classList.toggle('on', i + 1 === n));
-    document.querySelectorAll('#stepper button').forEach(b => { const s = +b.dataset.s; b.classList.toggle('on', s === n); b.classList.toggle('done', s < n); });
+    document.querySelectorAll('#stepper button').forEach(b => { const s = +b.dataset.s; b.classList.toggle('on', s === n); b.classList.toggle('done', s < n); b.setAttribute('aria-selected', s === n ? 'true' : 'false'); b.tabIndex = s === n ? 0 : -1; });
     $('pg').firstElementChild.style.width = (n * 33.34) + '%';
   }
   document.querySelectorAll('#stepper button').forEach(b => b.onclick = () => { const s = +b.dataset.s; if (s === 3 && !last) { runAnalysis(); return; } goStep(s); });
@@ -581,9 +581,32 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
 
   // ---------- tabs ----------
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
-    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('#tabs button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); x.tabIndex = on ? 0 : -1; });
     document.querySelectorAll('.tp').forEach(p => p.classList.toggle('on', p.id === 'tp-' + b.dataset.t));
   });
+
+  // Roving tabindex and arrow keys for both tablists, so a keyboard user can step through
+  // the tool the way a mouse user does. Left/right follow the document direction.
+  function tabKeys(listSel, btnSel) {
+    const list = document.querySelector(listSel); if (!list) return;
+    list.addEventListener('keydown', e => {
+      const btns = Array.from(list.querySelectorAll(btnSel)), i = btns.indexOf(document.activeElement);
+      if (i < 0) return;
+      const rtl = (document.documentElement.dir || 'rtl') === 'rtl';
+      let t = null;
+      if (e.key === 'ArrowDown' || e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) t = btns[(i + 1) % btns.length];
+      else if (e.key === 'ArrowUp' || e.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) t = btns[(i - 1 + btns.length) % btns.length];
+      else if (e.key === 'Home') t = btns[0];
+      else if (e.key === 'End') t = btns[btns.length - 1];
+      if (!t) return;
+      // Manual activation: arrows and Home/End move focus and the roving tabindex only. Enter or Space
+      // (the button's own activation) selects the tab. Automatic activation would fire step 3's analysis
+      // run just by arrowing across it, which threw the user back to step 1.
+      e.preventDefault(); btns.forEach(b => { b.tabIndex = b === t ? 0 : -1; }); t.focus();
+    });
+  }
+  tabKeys('#stepper', 'button');
+  tabKeys('#tabs', 'button');
 
   // ---------- regulation board ----------
   function renderReg() {

@@ -30,7 +30,7 @@ const head = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين">
 <meta property="og:title" content="Witness document | تحصين"><meta property="og:description" content="A sealed record of public data about your domain, made in your browser. Nothing is stored or published.">
 <meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><link rel="canonical" href="https://tahsin-pqc.github.io/tahsin/witness.html"><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/witness.html"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon">
 <link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7">
 <style>${css}</style><style>
 #doc .w-head{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid #c2410c;padding-bottom:10px;margin-bottom:12px}
@@ -86,8 +86,8 @@ const form = `<section class="card" id="check"><h2>${T('1 · النطاق', '1 �
 
 const compare = `<section class="card" id="compare"><h2>${T('قارن وثيقتين', 'Compare two documents')}</h2>
 <p>${T('وثيقتان لنطاق واحد في تاريخين: تُفحص كل منهما أولًا بالقواعد نفسها، ثم يُعرض ما تغيّر في الحقول المقاسة. يجري كل شيء في المتصفح.', 'Two documents for one domain at two dates: each is verified first by the same rules, then what changed in the measured fields is shown. Everything happens in your browser.')}</p>
-<label class="fl" for="cfa">${T('الوثيقة الأولى', 'First document')}</label><input id="cfa" type="file" accept=".jsonl,.json,.txt"><textarea id="ctxa" class="in" rows="3" dir="ltr" spellcheck="false" style="width:100%"></textarea>
-<label class="fl" for="cfb">${T('الوثيقة الثانية', 'Second document')}</label><input id="cfb" type="file" accept=".jsonl,.json,.txt"><textarea id="ctxb" class="in" rows="3" dir="ltr" spellcheck="false" style="width:100%"></textarea>
+<label class="fl" for="cfa">${T('الوثيقة الأولى', 'First document')}</label><input id="cfa" type="file" accept=".jsonl,.json,.txt"><textarea id="ctxa" class="in" rows="3" dir="ltr" spellcheck="false" style="width:100%" aria-label="الوثيقة الأولى، ملصوقة / first document, pasted"></textarea>
+<label class="fl" for="cfb">${T('الوثيقة الثانية', 'Second document')}</label><input id="cfb" type="file" accept=".jsonl,.json,.txt"><textarea id="ctxb" class="in" rows="3" dir="ltr" spellcheck="false" style="width:100%" aria-label="الوثيقة الثانية، ملصوقة / second document, pasted"></textarea>
 <div class="d-form"><div><button class="qb ghost" id="cgo" type="button">${T('قارن', 'Compare')}</button></div></div>
 <div id="cres" class="msg" hidden></div></section>`;
 
