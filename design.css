@@ -61,6 +61,17 @@ input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
 textarea{width:100%;min-height:120px;font:12px/1.55 var(--fm);padding:12px;border-radius:12px;direction:ltr;text-align:left;resize:vertical}
 :focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 
+/* ---- one row of controls inside a tool block (.discrow) ----
+   A text or password input starts about twenty characters wide and will not shrink by
+   itself, so on a narrow card it used to push past the card and off the page: at 320px
+   the domain field and the keystore password field rendered 343px wide inside a 250px
+   row, and the page hid the overflow. Here the field keeps its desktop width and gives
+   way first; the button keeps its size and drops to the next line when it has to. */
+.discrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.discrow>input[type=text],.discrow>input[type=password]{flex:0 1 21rem;min-width:0;max-width:100%}
+.discrow>label.btn,.discrow>button.btn{flex:0 0 auto}
+.discrow>.fname{min-width:0;overflow-wrap:anywhere}
+
 /* ---- buttons: one primary (accent), one secondary (ghost) ---- */
 .btn,.qb,.pick{font:inherit;font-weight:600;border-radius:13px;padding:12px 24px;border:1px solid transparent;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,background .2s,border-color .2s;background:var(--acc);color:#0b1324;box-shadow:0 8px 20px -8px rgba(242,106,27,.7)}
 .btn:hover{transform:translateY(-1px)}
@@ -228,7 +239,7 @@ body[data-lang=en] .mg b{letter-spacing:.06em;text-transform:uppercase}
 body[data-lang=en] .fg b{letter-spacing:.06em;text-transform:uppercase}
 .fg a{color:#9fb0cc;text-decoration:none;padding:3px 0;font-size:.88rem}
 .fg a:hover,.fg a.on{color:#fff}
-.fbot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-top:1px solid rgba(255,255,255,.1);padding-top:14px;font-size:.85rem}
+.fbot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-top:1px solid rgba(255,255,255,.1);padding-top:14px;font-size:.85rem}.fbot .ficon{display:inline-flex;align-items:center;justify-content:center;line-height:0;padding:2px 3px}.fbot .ficon svg{width:20px;height:20px;display:block}
 .fnote{font-size:.8rem;color:#8fa0bb;margin-top:10px}
 
 /* the browser's own "Choose File" button, styled to the page instead of the grey default.

@@ -61,7 +61,6 @@ compare the copy you are about to run with that table before you trust its verdi
 ## What it is not
 - Not a platform, an audit, or compliance advice. It does not discover assets itself; it reads the output of scanners you already run.
 - Not unique. Established tools exist in this space (for example IBM Quantum Safe, SandboxAQ, Open Quantum Safe). What this offers is an Arabic-first interface and regulation references with a verification status per item.
-- Not tested on real-world CBOM files from many scanners yet. Only the included samples and synthetic cases are covered by tests.
 
 ## Inputs
 CycloneDX CBOM JSON (1.6 and 1.7, plus the IBM CBOM 1.0 dialect that the open-source cryptobom-forge generator from Santander Security Research writes; other versions give a warning), openssl / testssl / sslscan text output, nmap -oX XML (nmap runs on your machine; the site only reads the XML), X.509 certificates in PEM form (.pem/.crt/.cer, DER parsed locally, expiry warnings), TLS server config files (nginx, Apache, OpenSSL; cipher expressions are not expanded and a notice says so), SSH config and public keys (sshd_config, authorized_keys, known_hosts; keys aggregated by type and size only, no key material kept), JWT tokens and JWKS files (only the header algorithm is read; the token and key material are discarded), or a plain list of algorithm names. Line-oriented files stream with no size limit; JSON/XML up to 32 MB; pasted text up to 2 MB; 20,000 items per source. Files that look like they contain private keys or passwords are refused.

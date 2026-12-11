@@ -103,3 +103,23 @@ test('the macOS run sentence follows its record, in both languages', () => {
       'a successful macOS run is recorded and a page still says none was run');
   }
 });
+
+// The trust page says how widely the tool has been tested. Those counts are a record in this repository
+// (tests/corpus/cbom/corpus.json), so the sentence is read from it: add a file there and the sentence
+// moves. This fails if the page and the record disagree, if the retired sentence that said no real
+// scanner output had been tested comes back, or if the README's stale twin of it returns.
+const CORPUS_FILES = () => JSON.parse(read('tests/corpus/cbom/corpus.json')).files;
+
+test('the trust page counts the CBOM corpus from its record, and does not say real scanner output is untested', () => {
+  const files = CORPUS_FILES(), real = files.filter(f => !f.built);
+  const sources = new Set(real.map(f => f.source)).size;
+  const text = PAGE_STRINGS();
+  assert.ok(text.includes(files.length + ' documents, ' + real.length + ' of them real scanner output published by ' + sources + ' open-source projects'),
+    'the trust page does not carry the corpus counts ' + files.length + ', ' + real.length + ', ' + sources + ': regenerate the pages');
+  assert.ok(text.includes(files.length + ' \u0645\u0644\u0641\u064b\u0627\u060c ' + real.length + ' \u0645\u0646\u0647\u0627'),
+    'the Arabic sentence does not carry the same two counts');
+  assert.ok(!/Real scanner output has not been tested yet|\u0645\u062f\u062e\u0644\u0627\u062a \u0645\u0627\u0633\u062d\u0627\u062a \u062d\u0642\u064a\u0642\u064a\u0629 \u0644\u0645 \u062a\u064f\u062e\u062a\u0628\u0631 \u0628\u0639\u062f/.test(text),
+    'a page still says real scanner output has not been tested, and the corpus is real scanner output');
+  assert.ok(!/Not tested on real-world CBOM files from many scanners yet/.test(read('README.md')),
+    'README still carries the sentence that contradicts its own known-limits list');
+});

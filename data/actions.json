@@ -427,6 +427,86 @@
     },
     {
       "page": "index.html",
+      "id": "stb1",
+      "label": "الخطوة 1: المصادر",
+      "proof": {
+        "delegated": "index.html",
+        "selector": "#stepper button"
+      },
+      "handler": "document.querySelectorAll('#stepper button').forEach(b => b.onclick = () => { const s = +b.dataset.s; if (s === 3 && !last) { runAnalysis(); return; } goStep(s); });"
+    },
+    {
+      "page": "index.html",
+      "id": "stb2",
+      "label": "الخطوة 2: الافتراضات",
+      "proof": {
+        "delegated": "index.html",
+        "selector": "#stepper button"
+      },
+      "handler": "document.querySelectorAll('#stepper button').forEach(b => b.onclick = () => { const s = +b.dataset.s; if (s === 3 && !last) { runAnalysis(); return; } goStep(s); });"
+    },
+    {
+      "page": "index.html",
+      "id": "tb-dash",
+      "label": "لوحة المؤشرات",
+      "proof": {
+        "delegated": "index.html",
+        "selector": "#tabs button"
+      },
+      "handler": "document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {"
+    },
+    {
+      "page": "index.html",
+      "id": "tb-assets",
+      "label": "الأصول",
+      "proof": {
+        "delegated": "index.html",
+        "selector": "#tabs button"
+      },
+      "handler": "document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {"
+    },
+    {
+      "page": "index.html",
+      "id": "tb-report",
+      "label": "التقرير",
+      "proof": {
+        "delegated": "index.html",
+        "selector": "#tabs button"
+      },
+      "handler": "document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {"
+    },
+    {
+      "page": "index.html",
+      "id": "tb-fix",
+      "label": "الحلول",
+      "proof": {
+        "delegated": "index.html",
+        "selector": "#tabs button"
+      },
+      "handler": "document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {"
+    },
+    {
+      "page": "index.html",
+      "id": "tb-agil",
+      "label": "المرونة",
+      "proof": {
+        "delegated": "index.html",
+        "selector": "#tabs button"
+      },
+      "handler": "document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {"
+    },
+    {
+      "page": "index.html",
+      "id": "tb-hist",
+      "label": "السجل",
+      "proof": {
+        "delegated": "index.html",
+        "selector": "#tabs button"
+      },
+      "handler": "document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {"
+    },
+    {
+      "page": "index.html",
       "id": "add",
       "label": "إضافة مصدر يدويًا",
       "proof": {

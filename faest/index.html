@@ -202,12 +202,19 @@ footer{border-top:1px solid var(--line);padding:26px 0 50px;color:var(--mut);fon
  table.cards tr.grp td::before{content:none}
  table.cards td.first{font-weight:600;color:var(--ink);display:block}table.cards td.first::before{content:none}
 }
+</style><style>/* site navigation bar: a way out of a standalone page */
+.tnav{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;padding:8px 20px;border-bottom:1px solid rgba(255,255,255,.08);background:#0a101d;font-size:.82rem}
+.tnav a{color:#9fb0c6;text-decoration:none;padding:6px 2px;border-radius:6px}
+.tnav a:hover{color:#ff9a5a}
+.tnav a:focus-visible{outline:2px solid #ff9a5a;outline-offset:2px;color:#ff9a5a}
+@media (max-width:520px){.tnav{gap:2px 12px;font-size:.78rem;padding:8px 12px}}
 </style></head>
 <body data-lang="en">
 <header class="nav"><div class="wrap">
 <a class="logo" href="https://tahsin-pqc.github.io/tahsin/" rel="noopener"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#e5500a"/></linearGradient></defs><path d="M32 3.5 56 12v18.5C56 45 46 56 32 61 18 56 8 45 8 30.5V12z" fill="url(#gm)"/><circle cx="32" cy="27" r="7" fill="#fff"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#fff"/></svg><span><span class="ar">تحصين</span><span class="en">Tahsin</span><small><span class="ar">تجربة FAEST داخل المتصفح</span><span class="en">FAEST in your browser</span></small></span></a>
 <button class="langbtn" id="langbtn" type="button" aria-label="Language / اللغة"><span class="ar">English</span><span class="en">العربية</span></button>
 </div></header>
+<nav class="tnav" aria-label="روابط الموقع · Site links"><a href="../index.html">الرئيسية · Home</a><a href="../services.html">الخدمات · Services</a><a href="../pricing.html">الأسعار · Pricing</a><a href="../tools.html">الأدوات · Tools</a><a href="../docs.html">التوثيق · Docs</a><a href="../contact.html">اتصل بنا · Contact</a></nav>
 <main class="wrap">
 <div class="hero">
 <span class="eyebrow"><span class="ar">تجربة عملية · بدون خادم</span><span class="en">Live demo · no server</span></span>
