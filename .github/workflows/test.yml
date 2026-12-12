@@ -71,6 +71,8 @@ jobs:
       # JavaScript parser live in tests/lab now, so this step would either rebuild a file no test here
       # reads or, without a toolchain, print that it used the committed one. The C++ core keeps its own
       # build and parity tests below, which need cmake and a C++ compiler and no Zig.
+      - name: Install Node.js test dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
       - run: npm test
       - run: npm run test:py
       # The C++ core is the engine everything else will call, so its parity tests run on every
