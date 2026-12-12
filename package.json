@@ -19,5 +19,8 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "fast-check": "4.11.0"
   }
 }
