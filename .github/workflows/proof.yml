@@ -283,8 +283,8 @@ jobs:
           want="v${{ inputs.version }}"
           base="https://tahsin-pqc.github.io/tahsin"
           for i in $(seq 1 40); do
-            got="$(curl -fsSL "$base/proof/manifest.json?cb=$(date +%s%N)" \
-              | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).release||""))}catch{}})' || true)"
+            got="$(node -e 'fetch(process.argv[1]).then(r=>{if(!r.ok)throw Error("fetch failed");return r.json()}).then(j=>process.stdout.write(String(j.release||""))).catch(()=>{})' \
+              "$base/proof/manifest.json?cb=$(date +%s%N)" || true)"
             page="$(curl -fsSL "$base/verify.html?cb=$(date +%s%N)" || true)"
             if [ "$got" = "$want" ] && printf '%s' "$page" | grep -q "signed release <code dir=\"ltr\">$want</code>"; then
               echo "the served site names $got, on the manifest and on the verify page"
