@@ -9,7 +9,9 @@
   function roleFromName(text) {
     const t = String(text).toLowerCase().replace(/_/g, '-');
     if (/(ecdh|ffdh|(^|[^a-z])dhe?([^a-z]|$)|kem|kex|exchange|ecies|oaep)/.test(t)) return 'conf';
-    if (/(with-?(rsa|ecdsa)|sig|dsa|eddsa|ed25519|ed448|pss|cert)/.test(t)) return 'sig';
+    // "sig" as a bare substring matched any name containing it: the TLS hybrid combiner
+    // draft-ietf-tls-hybrid-design-13 was read as a signature because "design" contains "sig".
+    if (/(with-?(rsa|ecdsa)|(^|[^a-z])sig|dsa|eddsa|ed25519|ed448|pss|cert)/.test(t)) return 'sig';
     if (/(encrypt|pke|rsaes)/.test(t)) return 'conf';
     return 'unknown';
   }
