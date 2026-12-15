@@ -21,29 +21,73 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
         with: { python-version: "3.12" }
+      # Two kinds of record, and this step is where they split.
+      # On main the tracked copy is a pre-sign record: it names the commit it was generated from and links
+      # that commit's checks page, and transcribes no conclusion, because a conclusion written into a commit
+      # can only describe a different tree. On a tag it is the release record: generated for the tagged
+      # commit after every required workflow on that commit has settled, so the table it carries is that
+      # commit's own result. That record is attached to the release and committed back to main, so it is
+      # never inside the tree it describes.
       - name: Release readiness for this commit
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eux
-          python3 scripts/test-summary.py --commit "$GITHUB_SHA" --wait-seconds 900 > /tmp/tests.txt || true
-          cat /tmp/tests.txt
-          python3 scripts/release-readiness.py --commit "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" \
-            --token "$GITHUB_TOKEN" --tests-file /tmp/tests.txt --out RELEASE_READINESS.md
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            # Nothing to generate on a branch push: the tracked copy is either the pre-sign record written
+            # before the last signature or the record for the last release, and both declare their kind.
+            # Regenerating it on every push only produced a file naming the previous commit, which is the
+            # one-behind pattern this change exists to end.
+            if ! grep -q '^- Kind: \*\*\(pre-sign\|release record\)\*\*' RELEASE_READINESS.md; then
+              echo "::error::RELEASE_READINESS.md does not declare which kind of record it is"
+              exit 1
+            fi
+            echo "the tracked readiness copy declares its kind; nothing to regenerate on a branch push"
+          else
+            TAG="${GITHUB_REF#refs/tags/}"
+            python3 scripts/test-summary.py --commit "$GITHUB_SHA" --wait-seconds 900 > /tmp/tests.txt || true
+            cat /tmp/tests.txt
+            python3 scripts/release-readiness.py --kind release-record --tag "$TAG" --commit "$GITHUB_SHA" \
+              --repo "$GITHUB_REPOSITORY" --token "$GITHUB_TOKEN" --wait-seconds 1800 \
+              --tests-file /tmp/tests.txt --out RELEASE_READINESS.md
+          fi
           cat RELEASE_READINESS.md
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: { name: release-readiness, path: RELEASE_READINESS.md }
-      # On main the file is committed back, so the copy in the tree is always a CI result for a commit
-      # that exists, instead of a number someone typed once. The generated file names the commit it
-      # describes, and tests/readiness.test.js refuses a copy naming a commit this repository does not
-      # have, which is what the stale hand-written one did.
-      - name: Commit it back so the tree carries this commit's result
-        if: github.ref == 'refs/heads/main'
+
+      # Same race as the supply chain job: the release runbook creates the tag through a temporary release
+      # and deletes it seconds later, so the release for this tag may not exist when this runs.
+      - name: Attach the record to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
+          TAG="${GITHUB_REF#refs/tags/}"
+          deadline=$((SECONDS + 900))
+          until gh release view "$TAG" --json tagName --jq .tagName >/dev/null 2>&1; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::no release exists for $TAG after 15 minutes; the record was uploaded as an artifact only"
+              exit 1
+            fi
+            echo "no release for $TAG yet"
+            sleep 20
+          done
+          gh release upload "$TAG" RELEASE_READINESS.md --clobber
+
+      # The record for a tagged commit lives on main from now on, one commit after the tag: that is the
+      # only place a file can name the tagged commit and still be inside a commit itself.
+      - name: Commit the record for this release back to main
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -eu
+          cp RELEASE_READINESS.md /tmp/record.md
+          git fetch origin main --depth=1
+          git checkout -B main origin/main
+          cp /tmp/record.md RELEASE_READINESS.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add RELEASE_READINESS.md
-          if git diff --cached --quiet; then echo "RELEASE_READINESS.md already describes this commit"; exit 0; fi
-          git commit -m "release-readiness: the results for $GITHUB_SHA [skip ci]"
-          git push
+          if git diff --cached --quiet; then echo "main already carries this record"; exit 0; fi
+          git commit -m "release-readiness: the record for ${GITHUB_REF#refs/tags/} ($GITHUB_SHA) [skip ci]"
+          git push origin main
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: release-readiness, path: RELEASE_READINESS.md }
