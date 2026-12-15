@@ -56,7 +56,12 @@ test('present-core: parse refuses anything that is not this schema', () => {
   assert.equal(P.parse('[]').error, 'not-a-report');
   assert.equal(P.parse(JSON.stringify({ format: 'pqcheck-report/1', report: {} })).error, 'unknown-format');
   assert.equal(P.parse(JSON.stringify({ format: P.WRAP })).error, 'no-report');
-  assert.equal(P.parse(JSON.stringify({ format: P.WRAP, report: { format: 'tahsin-report/2' } })).error, 'unknown-version');
+  // Both report versions are read; a version this page does not know is refused by name. The
+  // expectation used to be that tahsin-report/2 was refused, which is exactly what would have broken
+  // the page for every new report once the format moved.
+  assert.equal(P.parse(JSON.stringify({ format: P.WRAP, report: { format: 'tahsin-report/1' } })).ok, true);
+  assert.equal(P.parse(JSON.stringify({ format: P.WRAP, report: { format: 'tahsin-report/2' } })).ok, true);
+  assert.equal(P.parse(JSON.stringify({ format: P.WRAP, report: { format: 'tahsin-report/9' } })).error, 'unknown-version');
   const big = JSON.stringify({ format: P.WRAP, report: {}, pad: 'x'.repeat(9 * 1024 * 1024) });
   assert.equal(P.parse(big).error, 'too-large');
   const ok = P.parse(JSON.stringify({ format: P.WRAP, report: { format: P.BODY } }));
