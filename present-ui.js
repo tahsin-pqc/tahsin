@@ -31,7 +31,7 @@ async function ingest(docs) {
   for (var i = 0; i < docs.length; i++) {
     var p = P.parse(JSON.stringify(docs[i]));
     if (!p.ok) return { error: p.error };
-    out.push({ doc: p.doc, v: await P.verify(p.doc), sum: P.summarize(p.doc.report), fp: await P.fingerprint(p.doc.report) });
+    out.push({ doc: p.doc, ver: p.version, verNote: p.version_note, v: await P.verify(p.doc), sum: P.summarize(p.doc.report), fp: await P.fingerprint(p.doc.report) });
   }
   return { items: out };
 }
@@ -244,6 +244,10 @@ function renderSig(it) {
     '<div class="p-kv"><span>' + B('البصمة', 'Fingerprint') + '</span><b class="p-mono" dir="ltr">' + esc(it.fp) + '</b></div>' +
     '<div class="p-kv"><span>' + B('معرّف المفتاح', 'Key ID') + '</span><b class="p-mono" dir="ltr">' + esc(v.key_id || s.key_id || '—') + '</b></div>' +
     '<div class="p-kv"><span>' + B('الخوارزمية', 'Algorithm') + '</span><b dir="ltr">' + esc(s.alg || '—') + ' · ' + esc(s.standard || '') + '</b></div>' +
+    // Which report version this is. A reader told the report carries a version has to be able to see
+    // which one they are reading; a v1 report is read and verified, and says what it does not carry.
+    '<div class="p-kv"><span>' + B('صيغة التقرير', 'Report format') + '</span><b dir="ltr">' + esc(it.ver || '—') + '</b>' +
+      (it.verNote ? '<div class="p-note">' + B(esc(it.verNote), esc(it.verNote)) + '</div>' : '') + '</div>' +
     '<div class="p-kv"><span>' + B('وُقّع على', 'Signed over') + '</span><b dir="ltr">' + esc(s.signed_over || '—') + '</b></div>' +
     '<div class="p-kv"><span>' + B('التاريخ في الملف', 'Date in the file') + '</span><b dir="ltr">' + esc(it.sum.generated_at || '—') + '</b></div>' +
     '<div class="p-kv"><span>' + B('المشغّل', 'Operator') + '</span><b>' + esc(it.sum.operator || '—') + '</b></div>' +
@@ -289,7 +293,9 @@ async function openPlain(files) {
   if (r.error) { gateMsg('err', 'صيغة غير معروفة: ' + r.error, 'Unknown format: ' + r.error); return; }
   S.items = r.items; S.pass = '';
   setItems(r.items); S.consent = []; renderConsent(); show();
-  gateMsg('ok', 'فُتح ' + r.items.length + ' تقريرًا.', r.items.length + ' report(s) opened.');
+  var vers = [];
+  for (var j = 0; j < r.items.length; j++) if (r.items[j].ver && vers.indexOf(r.items[j].ver) < 0) vers.push(r.items[j].ver);
+  gateMsg('ok', 'فُتح ' + r.items.length + ' تقريرًا · الصيغة ' + vers.join(', ') + '.', r.items.length + ' report(s) opened · format ' + vers.join(', ') + '.');
 }
 $('openbtn').addEventListener('click', async function () {
   var f = $('blob').files && $('blob').files[0];

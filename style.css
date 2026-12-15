@@ -58,6 +58,11 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--acc2);font-weight:600
 .rep h1{font-size:1.8rem;margin:0}.rep h2{font-size:1.3rem;margin:36px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line);position:relative}
 .rep h2:after{content:"";position:absolute;inset-inline-start:0;bottom:-1px;width:56px;height:2px;background:var(--acc)}
 .rep h3{font-size:1.02rem;margin:0 0 6px}
+/* Findings table at screen width. The asset cell holds a name and, under it, the role and where it
+   came from; without a floor on the column the browser shrinks it until "quantum-vulnerable" and
+   "encryption" break mid-word, which reads as broken rather than as wrapped. The floor applies on
+   screen only: the print rules below already set their own widths. */
+@media screen{.rep .tw table th:nth-child(2),.rep .tw table td:nth-child(2){min-width:190px}.rep .tw table td small{overflow-wrap:break-word;word-break:normal}.rep .tw table .mono{overflow-wrap:break-word}}
 .rh{border-bottom:1px solid var(--ink);padding-bottom:14px;margin-bottom:22px}
 .muted{color:var(--mut);font-size:.9rem}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
