@@ -201,6 +201,76 @@
         "skipped": 0,
         "nonCrypto": 0
       }
+    },
+    {
+      "expected": {
+        "mode": "cbom",
+        "items": 5,
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "file": "cyclonedx-algorithm.json",
+      "source": "CycloneDX/bom-examples",
+      "url": "https://github.com/CycloneDX/bom-examples/blob/7d9172d00c88c05a8f1ccb90589d111870fc9d86/CBOM/Algorithm/bom.json",
+      "commit": "7d9172d00c88c05a8f1ccb90589d111870fc9d86",
+      "licence": "CC0-1.0",
+      "proves": "The spec team's algorithm example: five algorithm components, including a pre-standard hybrid combiner name (draft-ietf-tls-hybrid-design-13) that no rule can classify and that must therefore be reported for review, not counted as migrated."
+    },
+    {
+      "expected": {
+        "mode": "cbom",
+        "items": 1,
+        "skipped": 0,
+        "nonCrypto": 2
+      },
+      "file": "cyclonedx-example-with-dependencies.json",
+      "source": "CycloneDX/bom-examples",
+      "url": "https://github.com/CycloneDX/bom-examples/blob/7d9172d00c88c05a8f1ccb90589d111870fc9d86/CBOM/Example-With-Dependencies/bom.json",
+      "commit": "7d9172d00c88c05a8f1ccb90589d111870fc9d86",
+      "licence": "CC0-1.0",
+      "proves": "One crypto asset among two plain libraries: the smallest document that tests whether non-crypto components are counted as non-crypto rather than as assets."
+    },
+    {
+      "expected": {
+        "mode": "cbom",
+        "items": 6,
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "file": "qtonic-go-binary.json",
+      "source": "qtonicquantum/cbom-cyclonedx-examples",
+      "url": "https://github.com/qtonicquantum/cbom-cyclonedx-examples/blob/a9e73291865fee7241aa798da26739104e320784/examples/go-binary/go-binary.cbom.json",
+      "commit": "a9e73291865fee7241aa798da26739104e320784",
+      "licence": "MIT (code), CC-BY-4.0 (content)",
+      "proves": "A third ecosystem: Go package paths as asset names (crypto/rsa, crypto/ecdsa), sizes stated as \"variable\", and a protocol component whose version lives only in the version field."
+    },
+    {
+      "expected": {
+        "mode": "cbom",
+        "items": 6,
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "file": "qtonic-java-jdk.json",
+      "source": "qtonicquantum/cbom-cyclonedx-examples",
+      "url": "https://github.com/qtonicquantum/cbom-cyclonedx-examples/blob/a9e73291865fee7241aa798da26739104e320784/examples/java-jdk/java-jdk.cbom.json",
+      "commit": "a9e73291865fee7241aa798da26739104e320784",
+      "licence": "MIT (code), CC-BY-4.0 (content)",
+      "proves": "A JDK inventory: two TLS versions and four provider-named algorithms, with no cipher suites, so the asset count is components plus zero expansions."
+    },
+    {
+      "expected": {
+        "mode": "cbom",
+        "items": 6,
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "file": "qtonic-node-app.json",
+      "source": "qtonicquantum/cbom-cyclonedx-examples",
+      "url": "https://github.com/qtonicquantum/cbom-cyclonedx-examples/blob/a9e73291865fee7241aa798da26739104e320784/examples/node-app/node-app.cbom.json",
+      "commit": "a9e73291865fee7241aa798da26739104e320784",
+      "licence": "MIT (code), CC-BY-4.0 (content)",
+      "proves": "A Node inventory whose HMAC asset declares a MAC primitive with sign/verify functions: the case that exposes whether a MAC is shown to the reader as a signature."
     }
   ]
 }

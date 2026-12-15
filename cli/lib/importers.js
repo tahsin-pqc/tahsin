@@ -22,7 +22,11 @@ function detect(buf) {
   return 'text';
 }
 function viaParser(text, kind) {
-  const ps = M.parsers.parseSource(text);
+  // A FILE is not pasted text: the paste cap (2 MB) does not apply to it. Without this, a CBOM over
+  // 2 MB came back as "too-large", the run then looked like a network scan with no scope declared, and
+  // the operator was told to declare a host for a document that needs none. Files keep the documented
+  // 32 MB cap for JSON/XML (LIMITS.maxFileText).
+  const ps = M.parsers.parseSource(text, { maxBytes: M.parsers.LIMITS.maxFileText });
   // A parser that drops entries has to say how many, in the note itself: a CBOM that yields 23 of 56
   // components and stays silent about the other 33 reads as a complete result. The page renders the count
   // from the same field; this is the CLI half, and cli/main.js repeats it on the summary line.
