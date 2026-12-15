@@ -96,6 +96,14 @@ test('the browser presenter reads both report versions, and refuses an unknown o
   assert.match(P.BODIES['tahsin-report/1'], /older/);
 });
 
+test('the presenter page itself shows which report version the reader is looking at', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'presenter.html'), 'utf8');
+  // The built page, not the source: a regenerated page that loses the row fails here.
+  assert.match(page, /صيغة التقرير/, 'the presenter page does not label the report format in Arabic');
+  assert.match(page, /Report format/, 'the presenter page does not label the report format in English');
+  assert.match(page, /verNote/, 'the presenter page does not print the note that says what a v1 report does not carry');
+});
+
 test('the verifier reads both report versions and says which one it read', async () => {
   const R = require('../cli/lib/report');
   assert.equal(R.FORMAT, 'tahsin-report/2', 'the current report version is not 2');
