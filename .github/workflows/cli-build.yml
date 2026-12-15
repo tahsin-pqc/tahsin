@@ -105,7 +105,7 @@ jobs:
           say ""; say "findings in all.json:"; jq -r '.report.findings[]|"  \(.priority) \(.status) \(.asset) \(.where|join(","))"' all.json | tee -a "$S"
           if [ "$FAILS" -ne 0 ]; then say "**$FAILS check(s) FAILED**"; exit 1; fi
           say "**all checks passed**"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: kali-deb-evidence
@@ -206,7 +206,7 @@ jobs:
           step verify 0 "$X" verify r.json --key ./key.json
           step scope-refused 2 "$X" scan 127.0.0.1 --own example.org --ports 1
           [ "$FAILS" -eq 0 ] || exit 1
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: 'pqcheck-${{ matrix.name }}', path: 'dist/pqcheck-${{ matrix.name }}${{ matrix.exe }}' }
 
   prepare:
@@ -308,7 +308,7 @@ jobs:
             echo "platform sets: linux-x64, win-x64 (macOS is not in this release)"
           fi
           ls -l
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: cli-release-bytes, path: 'rel/*' }
       - name: what to commit before signing
         env:
