@@ -1,0 +1,1151 @@
+{
+  "note": "Expected asset counts and asset names for every file in this corpus, recorded from the documents themselves before Tahsin was run on them. This is the accuracy gate; corpus.json is the stability gate (its counts are re-measured by scripts/corpus-cbom.js, so it can only catch a change, never a wrong count).",
+  "method": [
+    "Each document was read as JSON and its components and services walked recursively, independently of Tahsin's parser.",
+    "A component with no cryptoProperties is counted as nonCrypto (it is not a cryptographic asset).",
+    "assetType algorithm: one asset, named as the document names it; in the IBM 1.4-cbom-1.0 dialect the variant field is the algorithm name, so the variant is used.",
+    "assetType protocol: one asset for the protocol, plus one asset per cipher suite the document lists for it.",
+    "assetType certificate: one asset, named as the document names it. The algorithms it points at are separate components in the same document and are counted there.",
+    "assetType related-crypto-material: one asset when the document gives an algorithmRef, or when its own name names an algorithm and is not an opaque identifier (an @id or a UUID); otherwise it is key material that names no algorithm and is counted as skipped, never as an asset.",
+    "A count recorded here is a statement about the document, not about the tool. Where the tool disagrees, the disagreement is the finding."
+  ],
+  "recorded": "2026-12-15",
+  "recordedBy": "independent verification task (read the documents; did not read src/parsers.js or src/core.js while recording)",
+  "files": [
+    {
+      "file": "cbomkit-kafka.json",
+      "source": "cbomkit/cbomkit",
+      "licence": "Apache-2.0",
+      "built": false,
+      "expected": {
+        "total": 7,
+        "types": {
+          "algorithm": 7,
+          "protocol": 0,
+          "cipher suite": 0,
+          "certificate": 0,
+          "key": 0
+        },
+        "skipped": 4,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "SHA256",
+          "type": "algorithm"
+        },
+        {
+          "name": "DSA",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA512",
+          "type": "algorithm"
+        },
+        {
+          "name": "PRIVATE KEY",
+          "type": "algorithm"
+        },
+        {
+          "name": "RSA-2048",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA512",
+          "type": "algorithm"
+        },
+        {
+          "name": "EC",
+          "type": "algorithm"
+        }
+      ],
+      "notes": "One component is named \"PRIVATE KEY\" with assetType algorithm and primitive other: a scanner artifact, not an algorithm. It is counted as an asset because the document says it is one, and it is expected to come out unclassified."
+    },
+    {
+      "file": "cbomkit-keycloak.json",
+      "source": "cbomkit/cbomkit",
+      "licence": "Apache-2.0",
+      "built": false,
+      "expected": {
+        "total": 23,
+        "types": {
+          "algorithm": 22,
+          "protocol": 1,
+          "cipher suite": 0,
+          "certificate": 0,
+          "key": 0
+        },
+        "skipped": 33,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "ECDH",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA1",
+          "type": "algorithm"
+        },
+        {
+          "name": "EC-secp521r1",
+          "type": "algorithm"
+        },
+        {
+          "name": "RAW",
+          "type": "algorithm"
+        },
+        {
+          "name": "EdDSA",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA256",
+          "type": "algorithm"
+        },
+        {
+          "name": "RSA-2048",
+          "type": "algorithm"
+        },
+        {
+          "name": "DSA",
+          "type": "algorithm"
+        },
+        {
+          "name": "Ed25519",
+          "type": "algorithm"
+        },
+        {
+          "name": "EC",
+          "type": "algorithm"
+        },
+        {
+          "name": "EC-secp384r1",
+          "type": "algorithm"
+        },
+        {
+          "name": "AES",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA512",
+          "type": "algorithm"
+        },
+        {
+          "name": "TLS",
+          "type": "protocol"
+        },
+        {
+          "name": "HMACSHA2",
+          "type": "algorithm"
+        },
+        {
+          "name": "MGF1",
+          "type": "algorithm"
+        },
+        {
+          "name": "AES128-CBC-PKCS5",
+          "type": "algorithm"
+        },
+        {
+          "name": "AES128-GCM",
+          "type": "algorithm"
+        },
+        {
+          "name": "ConcatenationKDF",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA256",
+          "type": "algorithm"
+        },
+        {
+          "name": "AES128",
+          "type": "algorithm"
+        },
+        {
+          "name": "RSASSA-PSS",
+          "type": "algorithm"
+        },
+        {
+          "name": "EC-secp256r1",
+          "type": "algorithm"
+        }
+      ],
+      "notes": "33 secret keys are named key@<uuid> with no algorithm: they cannot be classified and are counted as skipped, not as assets."
+    },
+    {
+      "file": "cbomkit-theia-unknown-key-size.json",
+      "source": "cbomkit/cbomkit-theia",
+      "licence": "Apache-2.0",
+      "built": false,
+      "expected": {
+        "total": 9,
+        "types": {
+          "algorithm": 5,
+          "protocol": 1,
+          "cipher suite": 1,
+          "certificate": 1,
+          "key": 1
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "TLSv1.2",
+          "type": "protocol"
+        },
+        {
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "type": "cipher suite"
+        },
+        {
+          "name": "google.com",
+          "type": "certificate"
+        },
+        {
+          "name": "SHA512withRSA",
+          "type": "algorithm"
+        },
+        {
+          "name": "RSA-2048",
+          "type": "key"
+        },
+        {
+          "name": "ECDH",
+          "type": "algorithm"
+        },
+        {
+          "name": "RSA-2048",
+          "type": "algorithm"
+        },
+        {
+          "name": "AES",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA384",
+          "type": "algorithm"
+        }
+      ]
+    },
+    {
+      "file": "cdxgen-draft-kyber.json",
+      "source": "AppThreat/cdxgen",
+      "licence": "Apache-2.0",
+      "built": false,
+      "expected": {
+        "total": 5,
+        "types": {
+          "algorithm": 3,
+          "protocol": 1,
+          "cipher suite": 1,
+          "certificate": 0,
+          "key": 0
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "AES-128-GCM",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA-256",
+          "type": "algorithm"
+        },
+        {
+          "name": "x25519",
+          "type": "algorithm"
+        },
+        {
+          "name": "TLSv1.3",
+          "type": "protocol"
+        },
+        {
+          "name": "TLS_AES_128_GCM_SHA256",
+          "type": "cipher suite"
+        }
+      ]
+    },
+    {
+      "file": "cdxgen-tracebom-chain.json",
+      "source": "AppThreat/cdxgen",
+      "licence": "Apache-2.0",
+      "built": false,
+      "expected": {
+        "total": 24,
+        "types": {
+          "algorithm": 8,
+          "protocol": 2,
+          "cipher suite": 2,
+          "certificate": 6,
+          "key": 6
+        },
+        "skipped": 0,
+        "nonCrypto": 3
+      },
+      "assets": [
+        {
+          "name": "chaCha20Poly1305",
+          "type": "algorithm"
+        },
+        {
+          "name": "sha-256",
+          "type": "algorithm"
+        },
+        {
+          "name": "x25519",
+          "type": "algorithm"
+        },
+        {
+          "name": "TLSv1.2",
+          "type": "protocol"
+        },
+        {
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "type": "cipher suite"
+        },
+        {
+          "name": "TLSv1.3",
+          "type": "protocol"
+        },
+        {
+          "name": "TLS_CHACHA20_POLY1305_SHA256",
+          "type": "cipher suite"
+        },
+        {
+          "name": "ECDSA",
+          "type": "algorithm"
+        },
+        {
+          "name": "ML-DSA-44",
+          "type": "algorithm"
+        },
+        {
+          "name": "ML-DSA-65",
+          "type": "algorithm"
+        },
+        {
+          "name": "RSA",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA256-RSA",
+          "type": "algorithm"
+        },
+        {
+          "name": "localhost",
+          "type": "certificate"
+        },
+        {
+          "name": "localhost",
+          "type": "certificate"
+        },
+        {
+          "name": "Tracebom PQ Issuing ML-DSA-44",
+          "type": "certificate"
+        },
+        {
+          "name": "Tracebom PQ Root ML-DSA-65",
+          "type": "certificate"
+        },
+        {
+          "name": "Tracebom Test Intermediate",
+          "type": "certificate"
+        },
+        {
+          "name": "Tracebom Test Root",
+          "type": "certificate"
+        },
+        {
+          "name": "ECDSA-P256",
+          "type": "key"
+        },
+        {
+          "name": "ECDSA-P256",
+          "type": "key"
+        },
+        {
+          "name": "ML-DSA-44",
+          "type": "key"
+        },
+        {
+          "name": "ML-DSA-65",
+          "type": "key"
+        },
+        {
+          "name": "RSA-2048",
+          "type": "key"
+        },
+        {
+          "name": "RSA-2048",
+          "type": "key"
+        }
+      ],
+      "notes": "Six certificates and six public keys, of which two pairs are byte-identical in name and algorithm; the report merges identical rows and keeps a count, so unique findings are fewer than assets."
+    },
+    {
+      "file": "cyclonedx-certificate.json",
+      "source": "CycloneDX/bom-examples",
+      "licence": "CC0-1.0",
+      "built": false,
+      "expected": {
+        "total": 4,
+        "types": {
+          "algorithm": 2,
+          "protocol": 0,
+          "cipher suite": 0,
+          "certificate": 1,
+          "key": 1
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "google.com",
+          "type": "certificate"
+        },
+        {
+          "name": "SHA512withRSA",
+          "type": "algorithm"
+        },
+        {
+          "name": "RSA-2048",
+          "type": "key"
+        },
+        {
+          "name": "RSA-2048",
+          "type": "algorithm"
+        }
+      ]
+    },
+    {
+      "file": "cyclonedx-key.json",
+      "source": "CycloneDX/bom-examples",
+      "licence": "CC0-1.0",
+      "built": false,
+      "expected": {
+        "total": 3,
+        "types": {
+          "algorithm": 2,
+          "protocol": 0,
+          "cipher suite": 0,
+          "certificate": 0,
+          "key": 1
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "RSA-2048",
+          "type": "key"
+        },
+        {
+          "name": "RSA-2048",
+          "type": "algorithm"
+        },
+        {
+          "name": "AES-128-GCM",
+          "type": "algorithm"
+        }
+      ]
+    },
+    {
+      "file": "cyclonedx-protocol.json",
+      "source": "CycloneDX/bom-examples",
+      "licence": "CC0-1.0",
+      "built": false,
+      "expected": {
+        "total": 9,
+        "types": {
+          "algorithm": 5,
+          "protocol": 1,
+          "cipher suite": 1,
+          "certificate": 1,
+          "key": 1
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "TLSv1.2",
+          "type": "protocol"
+        },
+        {
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "type": "cipher suite"
+        },
+        {
+          "name": "google.com",
+          "type": "certificate"
+        },
+        {
+          "name": "RSA-PKCS1-1.5-SHA512",
+          "type": "algorithm"
+        },
+        {
+          "name": "RSA-2048",
+          "type": "key"
+        },
+        {
+          "name": "X25519",
+          "type": "algorithm"
+        },
+        {
+          "name": "RSA-PKCS1-1.5-SHA256-2048",
+          "type": "algorithm"
+        },
+        {
+          "name": "AES-256-GCM",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA-384",
+          "type": "algorithm"
+        }
+      ]
+    },
+    {
+      "file": "cyclonedx-algorithm.json",
+      "source": "CycloneDX/bom-examples",
+      "licence": "CC0-1.0",
+      "built": false,
+      "expected": {
+        "total": 5,
+        "types": {
+          "algorithm": 5,
+          "protocol": 0,
+          "cipher suite": 0,
+          "certificate": 0,
+          "key": 0
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "AES-128-GCM-128-12",
+          "type": "algorithm"
+        },
+        {
+          "name": "RSA-PKCS1-1.5-SHA512-2048",
+          "type": "algorithm"
+        },
+        {
+          "name": "ECDH-secp521r1",
+          "type": "algorithm"
+        },
+        {
+          "name": "ML-KEM-1024",
+          "type": "algorithm"
+        },
+        {
+          "name": "draft-ietf-tls-hybrid-design-13",
+          "type": "algorithm"
+        }
+      ]
+    },
+    {
+      "file": "cyclonedx-example-with-dependencies.json",
+      "source": "CycloneDX/bom-examples",
+      "licence": "CC0-1.0",
+      "built": false,
+      "expected": {
+        "total": 1,
+        "types": {
+          "algorithm": 1,
+          "protocol": 0,
+          "cipher suite": 0,
+          "certificate": 0,
+          "key": 0
+        },
+        "skipped": 0,
+        "nonCrypto": 2
+      },
+      "assets": [
+        {
+          "name": "AES-128-GCM-128-12",
+          "type": "algorithm"
+        }
+      ]
+    },
+    {
+      "file": "dynamiccbom-crypto-all-ground-truth.json",
+      "source": "SEG-UNIBE/DynamicCBOM",
+      "licence": "MIT",
+      "built": false,
+      "expected": {
+        "total": 10,
+        "types": {
+          "algorithm": 10,
+          "protocol": 0,
+          "cipher suite": 0,
+          "certificate": 0,
+          "key": 0
+        },
+        "skipped": 2,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "RSA-OAEP-SHA256",
+          "type": "algorithm"
+        },
+        {
+          "name": "RSASSA-PSS-SHA256",
+          "type": "algorithm"
+        },
+        {
+          "name": "ECDSA-prime256v1-SHA256",
+          "type": "algorithm"
+        },
+        {
+          "name": "AES256-GCM",
+          "type": "algorithm"
+        },
+        {
+          "name": "AES256-CBC",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA256",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA256",
+          "type": "algorithm"
+        },
+        {
+          "name": "scrypt",
+          "type": "algorithm"
+        },
+        {
+          "name": "PBKDF2-HMAC-SHA256",
+          "type": "algorithm"
+        },
+        {
+          "name": "CSPRNG-randomBytes",
+          "type": "algorithm"
+        }
+      ],
+      "notes": "Two private keys carry opaque @ids that happen to contain the words rsa and ec (private-key@rsa-node-demo, private-key@ec-node-demo). This record counts them as unclassifiable key material because the document gives no algorithmRef and the name is an identifier, not an algorithm. A reader that reads the algorithm out of the identifier would count 12 assets instead of 10."
+    },
+    {
+      "file": "dynamiccbom-hashing-ground-truth.json",
+      "source": "SEG-UNIBE/DynamicCBOM",
+      "licence": "MIT",
+      "built": false,
+      "expected": {
+        "total": 38,
+        "types": {
+          "algorithm": 36,
+          "protocol": 0,
+          "cipher suite": 0,
+          "certificate": 0,
+          "key": 2
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "MD5",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA1",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA224",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA256",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA384",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA512",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA512-224",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA512-256",
+          "type": "algorithm"
+        },
+        {
+          "name": "BLAKE2B512",
+          "type": "algorithm"
+        },
+        {
+          "name": "BLAKE2S256",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA3-224",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA3-256",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA3-384",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA3-512",
+          "type": "algorithm"
+        },
+        {
+          "name": "SM3",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHAKE128",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHAKE256",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-MD5",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA1",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA224",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA256",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA384",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA512",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA512-224",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA512-256",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-BLAKE2B512",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-BLAKE2S256",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA3-224",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA3-256",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA3-384",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SHA3-512",
+          "type": "algorithm"
+        },
+        {
+          "name": "HMAC-SM3",
+          "type": "algorithm"
+        },
+        {
+          "name": "PBKDF2",
+          "type": "algorithm"
+        },
+        {
+          "name": "HKDF",
+          "type": "algorithm"
+        },
+        {
+          "name": "RSA-PSS-2048",
+          "type": "algorithm"
+        },
+        {
+          "name": "ECDSA-secp256r1",
+          "type": "algorithm"
+        },
+        {
+          "name": "private-key-rsa-2048",
+          "type": "key"
+        },
+        {
+          "name": "private-key-ec-secp256r1",
+          "type": "key"
+        }
+      ]
+    },
+    {
+      "file": "qtonic-nginx.json",
+      "source": "qtonicquantum/cbom-cyclonedx-examples",
+      "licence": "MIT (code), CC-BY-4.0 (content)",
+      "built": false,
+      "expected": {
+        "total": 11,
+        "types": {
+          "algorithm": 7,
+          "protocol": 2,
+          "cipher suite": 0,
+          "certificate": 2,
+          "key": 0
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "TLS 1.3",
+          "type": "protocol"
+        },
+        {
+          "name": "TLS 1.2",
+          "type": "protocol"
+        },
+        {
+          "name": "RSA-2048",
+          "type": "algorithm"
+        },
+        {
+          "name": "ECDSA-P256",
+          "type": "algorithm"
+        },
+        {
+          "name": "X25519",
+          "type": "algorithm"
+        },
+        {
+          "name": "AES-256-GCM",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA-256",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA-384",
+          "type": "algorithm"
+        },
+        {
+          "name": "server-rsa-2048.pem",
+          "type": "certificate"
+        },
+        {
+          "name": "server-ecdsa-p256.pem",
+          "type": "certificate"
+        },
+        {
+          "name": "ML-KEM-768",
+          "type": "algorithm"
+        }
+      ]
+    },
+    {
+      "file": "qtonic-python-venv.json",
+      "source": "qtonicquantum/cbom-cyclonedx-examples",
+      "licence": "MIT (code), CC-BY-4.0 (content)",
+      "built": false,
+      "expected": {
+        "total": 5,
+        "types": {
+          "algorithm": 5,
+          "protocol": 0,
+          "cipher suite": 0,
+          "certificate": 0,
+          "key": 0
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "pyca/cryptography RSA",
+          "type": "algorithm"
+        },
+        {
+          "name": "pyca/cryptography EC",
+          "type": "algorithm"
+        },
+        {
+          "name": "pyca/cryptography Ed25519",
+          "type": "algorithm"
+        },
+        {
+          "name": "pyca/cryptography AES",
+          "type": "algorithm"
+        },
+        {
+          "name": "pyca/cryptography SHA-256",
+          "type": "algorithm"
+        }
+      ],
+      "notes": "Sizes are the string \"variable\" for four of the five algorithms: an asset whose size is unknown must be reported with that fact, never with a guessed size."
+    },
+    {
+      "file": "qtonic-go-binary.json",
+      "source": "qtonicquantum/cbom-cyclonedx-examples",
+      "licence": "MIT (code), CC-BY-4.0 (content)",
+      "built": false,
+      "expected": {
+        "total": 6,
+        "types": {
+          "algorithm": 5,
+          "protocol": 1,
+          "cipher suite": 0,
+          "certificate": 0,
+          "key": 0
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "crypto/rsa",
+          "type": "algorithm"
+        },
+        {
+          "name": "crypto/ecdsa",
+          "type": "algorithm"
+        },
+        {
+          "name": "crypto/ed25519",
+          "type": "algorithm"
+        },
+        {
+          "name": "crypto/cipher AES-GCM",
+          "type": "algorithm"
+        },
+        {
+          "name": "crypto/sha256",
+          "type": "algorithm"
+        },
+        {
+          "name": "crypto/tls",
+          "type": "protocol"
+        }
+      ]
+    },
+    {
+      "file": "qtonic-java-jdk.json",
+      "source": "qtonicquantum/cbom-cyclonedx-examples",
+      "licence": "MIT (code), CC-BY-4.0 (content)",
+      "built": false,
+      "expected": {
+        "total": 6,
+        "types": {
+          "algorithm": 4,
+          "protocol": 2,
+          "cipher suite": 0,
+          "certificate": 0,
+          "key": 0
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "JDK TLS 1.3",
+          "type": "protocol"
+        },
+        {
+          "name": "JDK TLS 1.2",
+          "type": "protocol"
+        },
+        {
+          "name": "SunRsaSign RSA",
+          "type": "algorithm"
+        },
+        {
+          "name": "SunEC ECDSA",
+          "type": "algorithm"
+        },
+        {
+          "name": "SunJCE AES",
+          "type": "algorithm"
+        },
+        {
+          "name": "SUN SHA-256",
+          "type": "algorithm"
+        }
+      ]
+    },
+    {
+      "file": "qtonic-node-app.json",
+      "source": "qtonicquantum/cbom-cyclonedx-examples",
+      "licence": "MIT (code), CC-BY-4.0 (content)",
+      "built": false,
+      "expected": {
+        "total": 6,
+        "types": {
+          "algorithm": 5,
+          "protocol": 1,
+          "cipher suite": 0,
+          "certificate": 0,
+          "key": 0
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "node:crypto RSA",
+          "type": "algorithm"
+        },
+        {
+          "name": "node:crypto EC",
+          "type": "algorithm"
+        },
+        {
+          "name": "node:crypto AES-GCM",
+          "type": "algorithm"
+        },
+        {
+          "name": "node:crypto SHA-256",
+          "type": "algorithm"
+        },
+        {
+          "name": "node:crypto HMAC-SHA-256",
+          "type": "algorithm"
+        },
+        {
+          "name": "node:tls",
+          "type": "protocol"
+        }
+      ]
+    },
+    {
+      "file": "ibm-cbom-1.0-examples.json",
+      "source": "IBM/CBOM (published schema, EXAMPLES.md field values)",
+      "licence": "MIT",
+      "built": true,
+      "expected": {
+        "total": 9,
+        "types": {
+          "algorithm": 3,
+          "protocol": 1,
+          "cipher suite": 4,
+          "certificate": 1,
+          "key": 0
+        },
+        "skipped": 2,
+        "nonCrypto": 2
+      },
+      "assets": [
+        {
+          "name": "AES-128-GCM",
+          "type": "algorithm"
+        },
+        {
+          "name": "Dilithium-5",
+          "type": "algorithm"
+        },
+        {
+          "name": "TLS 1.2",
+          "type": "protocol"
+        },
+        {
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "type": "cipher suite"
+        },
+        {
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "type": "cipher suite"
+        },
+        {
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384",
+          "type": "cipher suite"
+        },
+        {
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256",
+          "type": "cipher suite"
+        },
+        {
+          "name": "cert-wikipedia",
+          "type": "certificate"
+        },
+        {
+          "name": "SHA3-256",
+          "type": "algorithm"
+        }
+      ],
+      "notes": "The document names its protocol component \"tlsv12\"; TLS 1.2 is the protocol it denotes. Its public key \"key-1\" names no algorithm and carries no algorithmRef, so this record counts it as unclassifiable key material (skipped), while a reader that prefers to show it is not wrong either: acceptedAlternative records that reading, and the test accepts both and says which one the tool took.",
+      "acceptedAlternative": {
+        "total": 10,
+        "skipped": 1,
+        "nonCrypto": 2,
+        "types": {
+          "algorithm": 3,
+          "protocol": 1,
+          "cipher suite": 4,
+          "certificate": 1,
+          "key": 1
+        },
+        "note": "the public key is reported as an asset for review instead of skipped"
+      }
+    },
+    {
+      "file": "ibm-cbom-1.0-forge-shape.json",
+      "source": "the output shape documented by Santandersecurityresearch/cryptobom-forge",
+      "licence": "MIT",
+      "built": true,
+      "expected": {
+        "total": 3,
+        "types": {
+          "algorithm": 3,
+          "protocol": 0,
+          "cipher suite": 0,
+          "certificate": 0,
+          "key": 0
+        },
+        "skipped": 0,
+        "nonCrypto": 0
+      },
+      "assets": [
+        {
+          "name": "MD5",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA1",
+          "type": "algorithm"
+        },
+        {
+          "name": "SHA256",
+          "type": "algorithm"
+        }
+      ]
+    }
+  ]
+}

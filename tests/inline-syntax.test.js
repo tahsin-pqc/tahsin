@@ -5,7 +5,13 @@
 // that class of bug for every page, generated or hand-written, without a browser.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
-const pages = fs.readdirSync(root).filter(f => f.endsWith('.html') && f !== 'tpl-main.html').sort();
+// A dot-prefixed name is not a published page: Jekyll skips dot-paths, and tests/dated-claims.test.js
+// writes its render probes as .probe-*.html in this directory and deletes them when the render ends.
+// Enumerating them here read a file another test process was removing (ENOENT, and a half-written
+// page that failed to parse), so the enumeration skips them, exactly as the site does.
+const pages = fs.readdirSync(root)
+  .filter(f => f.endsWith('.html') && f !== 'tpl-main.html' && !f.startsWith('.'))
+  .sort();
 
 for (const f of pages) {
   test('inline scripts parse in ' + f, () => {

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SnF8wCYrMPpEcpSrN6UNameQJMy8kOYRRQErCI18DKQ=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-vmpz9hteo2IxOt5owkyHe734Xn2SZTdrS7KDHUKX8as=' 'sha256-YJftS0roSIeBf+/Vd10Nij4q4DKhOy6CUsClBX0dPzc=' 'sha256-HIJ2b5CIuF5dIxE2a2X7kEHI+6uTgnK5KAmyCZYCZIY=' 'sha256-hplmCViV+kZ4H8sX9BpPPF+VMbGTD24+cjeJEG68prc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="author" content="Osama Mohamed">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SnF8wCYrMPpEcpSrN6UNameQJMy8kOYRRQErCI18DKQ=' 'sha256-wGSRUeexhRoDXvJWPzc3GO05XxtGzIZAoO6HWqlFZSo=' 'sha256-l6+G3TXL/evmFwT8JK7UKbavHDshpig2xv3/VikDICk=' 'sha256-vmpz9hteo2IxOt5owkyHe734Xn2SZTdrS7KDHUKX8as=' 'sha256-YJftS0roSIeBf+/Vd10Nij4q4DKhOy6CUsClBX0dPzc=' 'sha256-MWA+rLMHtTYUg3Djo5PwHiwXv0N/NptU253/U35AquI=' 'sha256-IhjP6Zhf/YcIOTjRgxNQypBgRGZGQHPqqVVvgDkrMtw='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="author" content="Osama Mohamed">
 <meta name="robots" content="noindex,nofollow"><meta name="author" content="Osama Mohamed">
 <title>لوحة العرض · Presenter dashboard | تحصين Tahsin</title><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 /* tahsin-i18n-runtime */
@@ -5669,7 +5669,12 @@ globalThis.TAHSIN_DSA = {
 // Nothing here touches the network or storage. A report is data: its text is never used as markup.
 (function (root) {
   'use strict';
-  var WRAP = 'tahsin-signed-report/1', BODY = 'tahsin-report/1', SEAL = 'tahsin-sealed/1';
+  var WRAP = 'tahsin-signed-report/1', BODY = 'tahsin-report/2', SEAL = 'tahsin-sealed/1';
+  // Report versions this page reads. v2 adds confidence, limits and rationale_source to every finding;
+  // a v1 report is still read and verified, because a signed report must stay verifiable, and the page
+  // says which version it read. An unknown version is refused by name, never guessed at.
+  var BODIES = { 'tahsin-report/1': 'older: findings carry no confidence, limits or rationale_source',
+    'tahsin-report/2': 'current: every finding carries confidence, limits and rationale_source' };
   var ITER = 600000, MIN_PASS = 12, MAX_BYTES = 8 * 1024 * 1024, MAX_REPORTS = 24;
   var te = new TextEncoder(), td = new TextDecoder();
   function subtle() { var c = root.crypto || (typeof require === 'function' ? require('node:crypto').webcrypto : null); return c && c.subtle ? c : null; }
@@ -5693,8 +5698,9 @@ globalThis.TAHSIN_DSA = {
     if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, error: 'not-a-report' };
     if (d.format !== WRAP) return { ok: false, error: 'unknown-format', found: typeof d.format === 'string' ? d.format.slice(0, 40) : null };
     if (!d.report || typeof d.report !== 'object') return { ok: false, error: 'no-report' };
-    if (d.report.format !== BODY) return { ok: false, error: 'unknown-version', found: typeof d.report.format === 'string' ? d.report.format.slice(0, 40) : null };
-    return { ok: true, doc: d };
+    var rv = d.report.format;
+    if (!Object.prototype.hasOwnProperty.call(BODIES, rv)) return { ok: false, error: 'unknown-version', found: typeof rv === 'string' ? rv.slice(0, 40) : null, known: Object.keys(BODIES) };
+    return { ok: true, doc: d, version: rv, version_note: BODIES[rv] };
   }
   // verify: 'verified' | 'invalid' | 'unsigned' | 'unsupported', plus the key id the file declares and the one it really has.
   async function verify(doc) {
@@ -5703,7 +5709,9 @@ globalThis.TAHSIN_DSA = {
     if (s.alg !== 'ML-DSA-65') return { state: 'unsupported', alg: String(s.alg).slice(0, 30) };
     var P = pq(); if (!P || !P.available()) return { state: 'unsupported', alg: 'ML-DSA-65 code not loaded' };
     var pk, sig; try { pk = b64d(s.public_key_b64); sig = b64d(s.signature_b64); } catch (e) { return { state: 'invalid', why: 'bad-base64' }; }
-    var ok = P.verify(sig, te.encode(BODY + '\n' + canon(doc.report)), pk), real = null;
+    // The signed message carries the report's own version, not this file's current constant: bumping
+    // the constant must not invalidate a signature that was made over an older version.
+    var ok = P.verify(sig, te.encode(((doc.report && doc.report.format) || BODY) + '\n' + canon(doc.report)), pk), real = null;
     try { real = await P.keyId(pk); } catch (e) { real = null; }
     if (ok && real && s.key_id && real !== s.key_id) return { state: 'invalid', why: 'key-id-mismatch', key_id: real, declared: s.key_id };
     return { state: ok ? 'verified' : 'invalid', key_id: real, why: ok ? null : 'signature-does-not-match' };
@@ -5774,7 +5782,7 @@ globalThis.TAHSIN_DSA = {
     return JSON.parse(td.decode(pt));
   }
   function validEmail(s) { return typeof s === 'string' && s.length <= 160 && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(s); }
-  var api = { WRAP: WRAP, BODY: BODY, SEAL: SEAL, ITER: ITER, MIN_PASS: MIN_PASS, MAX_REPORTS: MAX_REPORTS, canon: canon, fingerprint: fingerprint, parse: parse, verify: verify, tier: tier, summarize: summarize, chain: chain, diff: diff, seal: seal, open: open, validEmail: validEmail };
+  var api = { WRAP: WRAP, BODY: BODY, BODIES: BODIES, SEAL: SEAL, ITER: ITER, MIN_PASS: MIN_PASS, MAX_REPORTS: MAX_REPORTS, canon: canon, fingerprint: fingerprint, parse: parse, verify: verify, tier: tier, summarize: summarize, chain: chain, diff: diff, seal: seal, open: open, validEmail: validEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TahsinPresent = api;
 })(typeof self !== 'undefined' ? self : this);
 </script><script>// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
@@ -5810,7 +5818,7 @@ async function ingest(docs) {
   for (var i = 0; i < docs.length; i++) {
     var p = P.parse(JSON.stringify(docs[i]));
     if (!p.ok) return { error: p.error };
-    out.push({ doc: p.doc, v: await P.verify(p.doc), sum: P.summarize(p.doc.report), fp: await P.fingerprint(p.doc.report) });
+    out.push({ doc: p.doc, ver: p.version, verNote: p.version_note, v: await P.verify(p.doc), sum: P.summarize(p.doc.report), fp: await P.fingerprint(p.doc.report) });
   }
   return { items: out };
 }
@@ -6023,6 +6031,10 @@ function renderSig(it) {
     '<div class="p-kv"><span>' + B('البصمة', 'Fingerprint') + '</span><b class="p-mono" dir="ltr">' + esc(it.fp) + '</b></div>' +
     '<div class="p-kv"><span>' + B('معرّف المفتاح', 'Key ID') + '</span><b class="p-mono" dir="ltr">' + esc(v.key_id || s.key_id || '—') + '</b></div>' +
     '<div class="p-kv"><span>' + B('الخوارزمية', 'Algorithm') + '</span><b dir="ltr">' + esc(s.alg || '—') + ' · ' + esc(s.standard || '') + '</b></div>' +
+    // Which report version this is. A reader told the report carries a version has to be able to see
+    // which one they are reading; a v1 report is read and verified, and says what it does not carry.
+    '<div class="p-kv"><span>' + B('صيغة التقرير', 'Report format') + '</span><b dir="ltr">' + esc(it.ver || '—') + '</b>' +
+      (it.verNote ? '<div class="p-note">' + B(esc(it.verNote), esc(it.verNote)) + '</div>' : '') + '</div>' +
     '<div class="p-kv"><span>' + B('وُقّع على', 'Signed over') + '</span><b dir="ltr">' + esc(s.signed_over || '—') + '</b></div>' +
     '<div class="p-kv"><span>' + B('التاريخ في الملف', 'Date in the file') + '</span><b dir="ltr">' + esc(it.sum.generated_at || '—') + '</b></div>' +
     '<div class="p-kv"><span>' + B('المشغّل', 'Operator') + '</span><b>' + esc(it.sum.operator || '—') + '</b></div>' +
@@ -6068,7 +6080,9 @@ async function openPlain(files) {
   if (r.error) { gateMsg('err', 'صيغة غير معروفة: ' + r.error, 'Unknown format: ' + r.error); return; }
   S.items = r.items; S.pass = '';
   setItems(r.items); S.consent = []; renderConsent(); show();
-  gateMsg('ok', 'فُتح ' + r.items.length + ' تقريرًا.', r.items.length + ' report(s) opened.');
+  var vers = [];
+  for (var j = 0; j < r.items.length; j++) if (r.items[j].ver && vers.indexOf(r.items[j].ver) < 0) vers.push(r.items[j].ver);
+  gateMsg('ok', 'فُتح ' + r.items.length + ' تقريرًا · الصيغة ' + vers.join(', ') + '.', r.items.length + ' report(s) opened · format ' + vers.join(', ') + '.');
 }
 $('openbtn').addEventListener('click', async function () {
   var f = $('blob').files && $('blob').files[0];

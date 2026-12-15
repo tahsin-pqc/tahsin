@@ -88,7 +88,9 @@ test('no dated claim renders in more than one rect at phone width, in both langu
       'while((n=w.nextNode())){var t=n.nodeValue;var m=t.match(/(آخر تحقق[^0-9]{0,24}|last true on |last checked )(20\\d\\d-\\d\\d-\\d\\d)/);' +
       'if(m){var i=m.index+m[1].length;var g=document.createRange();g.setStart(n,i);g.setEnd(n,i+10);' +
       'r.push({d:m[2],n:g.getClientRects().length});}}document.body.setAttribute("data-probe",btoa(unescape(encodeURIComponent(JSON.stringify(r)))));},700);});</script>';
-    const name = path.join(ROOT, '.probe-' + lang + '-' + page.replace(/[\/]/g, '_'));
+    // The probe name carries the process id so two suites running at once (a local run beside CI) cannot
+    // write the same path, and nothing else in the suite may enumerate a .probe-* file.
+    const name = path.join(ROOT, '.probe-' + process.pid + '-' + lang + '-' + page.replace(/[\/]/g, '_'));
     const at = src.lastIndexOf('</body>');
     fs.writeFileSync(name, at < 0 ? src + js : src.slice(0, at) + js + src.slice(at));
     // The copy lives at the repository root, because the page has to load its own stylesheets and

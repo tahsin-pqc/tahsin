@@ -4,7 +4,17 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { M, PQ, pkg } = require('./engine');
 const { sha256, canon, clean } = require('./util');
 const scope = require('./scope'), expo = require('./exposure');
-const FORMAT = 'tahsin-report/1', SIGNED = 'tahsin-signed-report/1';
+// The signed wrapper keeps its version: its shape did not change. The report inside it did, so the
+// report carries its own version and the verifier reads it.
+//   tahsin-report/1  findings: asset, type, status, class, family, priority, count, where
+//   tahsin-report/2  adds confidence (level, note, four facts, basis), limits (per finding) and
+//                    rationale_source ('asset' | 'rule' | 'none')
+// A v1 report is still verified and is reported as v1, because a signed report must stay verifiable
+// for as long as its signature is checkable. A reader must not read a missing confidence in a v1
+// report as "no limits": the field did not exist yet.
+const FORMAT = 'tahsin-report/2', SIGNED = 'tahsin-signed-report/1';
+const FORMATS = { 'tahsin-report/1': 'older: findings carry no confidence, limits or rationale_source',
+  'tahsin-report/2': 'current: every finding carries confidence, limits and rationale_source' };
 const LIMITS = [
   'This report lists the cryptographic algorithms that the named evidence showed. It is not an audit, a penetration test or legal or compliance advice.',
   'The signature proves that the holder of the signing key produced exactly this report. It does not prove that the findings are true, that the operator owns the scope, or that the organisation is secure.',
@@ -27,8 +37,14 @@ function buildReport(ev, o) {
   const where = new Map();
   a.items.forEach(i => { const k = i.text.toLowerCase() + '|' + i.type; (where.get(k) || where.set(k, new Set()).get(k)).add(i.where || ''); });
   const analysis = JSON.parse(M.exporter.toJSON(a, date.slice(0, 10)));
+  // Each finding now carries the evidence behind its score: the facts the document supplied, the
+  // confidence those facts support (null with a stated reason when they do not support one), the
+  // limits that apply to this row, and whether the reason shown is about this asset or is the rule's
+  // own general reason.
   const findings = a.list.map(g => ({ asset: g.text, type: g.type, status: g.status, class: g.cls, family: g.family, priority: g.pr, count: g.count,
-    where: [...(where.get(g.text.toLowerCase() + '|' + g.type) || [])].filter(Boolean).sort() }));
+    where: [...(where.get(g.text.toLowerCase() + '|' + g.type) || [])].filter(Boolean).sort(),
+    confidence: g.confidence ? { level: g.confidence.level, note: g.confidence.note, facts: g.confidence.facts, basis: g.confidence.basis } : null,
+    limits: g.limits || [], rationale_source: g.rationaleSource || 'none' }));
   return {
     format: FORMAT, tool: { name: 'pqcheck', version: pkg.version, engine: a.version.engine, rules_date: a.version.rules }, prepared_by: 'Osama Mohamed (Tahsin)',
     ...(o.assessment ? { assessment: o.assessment, authorised: false } : {}),
@@ -39,7 +55,11 @@ function buildReport(ev, o) {
     findings, exposure: expo.compute(a, { secrecyYears: o.secrecyYears, migrationYears: o.migrationYears }), analysis, limits: o.assessment === 'public-view' ? LIMITS_PUBLIC : LIMITS,
   };
 }
-const msgFor = r => Buffer.from(FORMAT + '\n' + canon(r), 'utf8');
+// The signed message carries the report's OWN format string, not the current constant. Bumping
+// FORMAT with the constant here would have changed the message under every signature already made
+// and turned each existing report into a FAIL signature check; the version inside the report is
+// already covered by the signature, so it is the one that must be signed over.
+const msgFor = r => Buffer.from(((r && r.format) || FORMAT) + '\n' + canon(r), 'utf8');
 function keyPath(p) { return p || process.env.PQCHECK_KEY || path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'pqcheck', 'key.json'); }
 function loadKey(p, create) {
   const f = keyPath(p);
@@ -57,6 +77,11 @@ async function sign(report, k) {
 async function verify(doc, o) {
   const out = { ok: false, checks: [] }, ck = (n, ok, d) => { out.checks.push({ name: n, ok: !!ok, detail: d || '' }); return ok; };
   if (!ck('format', doc && doc.format === SIGNED && doc.report && doc.signature, 'expected ' + SIGNED)) return out;
+  // Which report version this is, said out loud. An unknown version fails by name rather than being
+  // read as if it were the current one.
+  const rv = doc.report && doc.report.format;
+  if (!ck('report_format', Object.prototype.hasOwnProperty.call(FORMATS, rv), String(rv) + (FORMATS[rv] ? ' (' + FORMATS[rv] + ')' : ' is not a version this verifier knows; known: ' + Object.keys(FORMATS).join(', ')))) return out;
+  out.report_format = rv;
   const s = doc.signature; let pk, sg;
   try { pk = PQ.unb64(s.public_key_b64); sg = PQ.unb64(s.signature_b64); } catch (e) { ck('encoding', false, 'key or signature is not base64'); return out; }
   ck('algorithm', s.alg === PQ.ALG, s.alg);
@@ -67,4 +92,4 @@ async function verify(doc, o) {
   out.ok = out.checks.every(c => c.ok); out.key_id = id; out.generated_at = doc.report.generated_at; out.self_signed_note = 'The file carries its own public key. Compare key_id with one you got from the operator through another channel.';
   return out;
 }
-module.exports = { LIMITS_PUBLIC, buildReport, sign, verify, loadKey, keyPath, LIMITS, FORMAT, SIGNED, msgFor };
+module.exports = { LIMITS_PUBLIC, buildReport, sign, verify, loadKey, keyPath, LIMITS, FORMAT, FORMATS, SIGNED, msgFor };

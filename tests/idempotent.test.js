@@ -36,7 +36,11 @@ function snapshot(dir) {
 test('running every generator twice changes nothing the second time', { timeout: 180000 }, () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tahsin-idem-'));
   try {
-    fs.cpSync(root, tmp, { recursive: true, filter: s => !/[\\/](\.git|node_modules)$/.test(s) });
+    // .probe-* are render probes tests/dated-claims.test.js writes into the root for the length of one
+    // Chrome run and then removes. They are not part of the tree, and copying one raced its removal
+    // (ENOENT lstat on .probe-ar-deep.html), so the copy skips them the way it skips .git.
+    const transient = f => /[\\/]\.probe-[^\\/]*$/.test(f);
+    fs.cpSync(root, tmp, { recursive: true, filter: s => !/[\\/](\.git|node_modules)$/.test(s) && !transient(s) });
     const run = () => {
       for (const [file, ...args] of STEPS) cp.execFileSync(process.execPath, [file, ...args], { cwd: tmp, stdio: 'pipe' });
     };

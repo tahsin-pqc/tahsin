@@ -223,8 +223,13 @@
         let out = String(base == null ? '' : base).trim();
         for (const raw of parts) {
           const v = String(raw == null ? '' : raw).trim(); if (!v) continue;
-          const re = new RegExp('(^|[^a-z0-9])' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)', 'i');
-          if (out && re.test(out)) continue;
+          // A value the name already carries is not repeated: "SHA512withRSA" already says 512 and
+          // "TLSv1.2" already says 1.2, and appending the parameter size to either produced
+          // "SHA512withRSA 512" and "TLSv1.2 TLS 1.2". The substring test, not a word-boundary one,
+          // is what catches a size written inside a longer token. The appended copy also used to be
+          // read back as an RSA key size: "RSA 512" out of a SHA-512 signature ranked a certificate
+          // P0 "broken today".
+          if (out && out.toLowerCase().includes(v.toLowerCase())) continue;
           out = out ? out + ' ' + v : v;
         }
         return out;
@@ -234,7 +239,7 @@
       comps.forEach(x => index(x, 0));
       const refName = (r, depth) => {
         const t = r && refs[r]; if (!t) return ''; const cp = t.cryptoProperties || {}, ap = cp.algorithmProperties || {}, kp = cp.relatedCryptoMaterialProperties || {};
-        if (cp.assetType === 'related-crypto-material') { const inner = (depth || 0) < 2 ? refName(kp.algorithmRef, (depth || 0) + 1) : ''; return inner ? inner + (kp.size ? ' ' + kp.size : '') : (isNamedKey(t) ? [t.name, kp.size].filter(Boolean).join(' ') : ''); }
+        if (cp.assetType === 'related-crypto-material') { const inner = (depth || 0) < 2 ? refName(kp.algorithmRef, (depth || 0) + 1) : ''; return inner ? label(inner, kp.size ? String(kp.size) : '') : (isNamedKey(t) ? label(t.name, kp.size ? String(kp.size) : '') : ''); }
         return label(t.name, ap.parameterSetIdentifier, ap.curve);
       };
       const isNamedKey = t => { const kp = ((t.cryptoProperties || {}).relatedCryptoMaterialProperties) || {}; return !/secret/.test(String((ibm ? ibmKeyType(kp.relatedCryptoMaterialType) : kp.type) || '')) && !/@|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(t.name || '')); };
@@ -271,16 +276,26 @@
             // counted, exactly as a CycloneDX one is: neither can be classified without an algorithm.
             const ktype = String((ibm ? ibmKeyType(kp.relatedCryptoMaterialType) : kp.type) == null ? '' : (ibm ? ibmKeyType(kp.relatedCryptoMaterialType) : kp.type)).trim();
             const rn = ibm ? '' : refName(kp.algorithmRef);
-            if (rn) items.push({ text: [c.name, ktype].filter(Boolean).join(' ') + ' (' + rn + (kp.size ? ' ' + kp.size : '') + ')', cname: rn + (kp.size ? ' ' + kp.size : ''), type: 'key', where: loc });
-            else if (isNamedKey(c)) items.push({ text: [c.name, ktype].filter(Boolean).join(' '), cname: [c.name, kp.size].filter(Boolean).join(' '), type: 'key', where: loc });
+            // The size is joined through label(), so a key whose algorithm name already carries it
+            // (RSA-2048) does not print it twice ("RSA-2048 2048").
+            const rns = rn ? label(rn, kp.size ? String(kp.size) : '') : '';
+            if (rn) items.push({ text: [c.name, ktype].filter(Boolean).join(' ') + ' (' + rns + ')', cname: rns, type: 'key', where: loc, sizeKnown: !!kp.size });
+            else if (isNamedKey(c)) items.push({ text: [c.name, ktype].filter(Boolean).join(' '), cname: [c.name, kp.size].filter(Boolean).join(' '), type: 'key', where: loc, sizeKnown: !!kp.size });
             else { skipped++; if (unparsed.length < 200) unparsed.push({ name: String(c.name || c['bom-ref'] || '').slice(0, 80), type: 'key material', reason: 'no-algorithm' }); }
           } else {
             const prim = String(ap.primitive || '').toLowerCase(), fns = [].concat(ap.cryptoFunctions || []).map(x => String(x).toLowerCase());
             let roleHint = '';
-            if (prim === 'signature' || fns.some(f => /sign|verify/.test(f))) roleHint = 'sig';
+            // A MAC is not a signature. HMAC assets declare primitive "mac" with the functions
+            // sign/verify (that is what an HMAC call is), and reading those functions as a signature
+            // put "signature" beside every HMAC in the report.
+            if (prim === 'mac') roleHint = '';
+            else if (prim === 'signature' || fns.some(f => /sign|verify/.test(f))) roleHint = 'sig';
             else if (/^(kem|key-?agree|key-?exchange|pke)$/.test(prim) || fns.some(f => /encapsulate|decapsulate|encrypt|decrypt|keyagree/.test(f))) roleHint = 'conf';
             const cname = ibm ? ibmAlgorithmName(c.name, ap.variant) : label(c.name, ap.parameterSetIdentifier, ap.curve);
-            items.push({ text: cname, cname, type: at || 'algorithm', where: loc, roleHint });
+            // sizeKnown is what the document itself stated: a parameter set, a curve, or a key size.
+            // Confidence is computed from facts like this one and never from a guess about them.
+            const sizeKnown = !!(ap.parameterSetIdentifier || ap.curve || ap.parameterSet);
+            items.push({ text: cname, cname, type: at || 'algorithm', where: loc, roleHint, sizeKnown });
           }
         }
         else nonCrypto++;
