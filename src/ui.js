@@ -346,7 +346,7 @@ ${s.streamed ? `<div class="alert ok small">${T('ملف كبير قُرئ بتد
   // ---------- analysis ----------
   function settings() {
     const v = id => $(id).value;
-    return { org: v('org'), Y: v('Y'), Z: v('Z'), Zopt: v('Zo'), Zcons: v('Zc'), team: v('team'), rate: v('rate'),
+    return { org: v('org'), Y: v('Y'), Z: v('Z'), Zopt: v('Zo'), Zcons: v('Zc'), team: v('team'), daysPerMonth: v('dpm'), rate: v('rate'),
       units: { tls: v('u_tls'), cert: v('u_cert'), code: v('u_code'), other: v('u_other'), weak: v('u_weak') },
       juris: Array.from(document.querySelectorAll('#juris input:checked')).map(x => x.value),
       over: OV,

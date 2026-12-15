@@ -108,14 +108,10 @@ function summary(r, file, plan) {
   // The effort figures come from planning constants, not measurements. A reader who sees "12 person-days"
   // without that word reads it as a measurement, so the line carries the assumptions that produced it and
   // the constants themselves are printed by "pqcheck config" from the one table in src/core.js.
-  const an = r.analysis || {};
-  const team = plan && plan.team != null ? plan.team : 2, dpm = plan && plan.daysPerMonth != null ? plan.daysPerMonth : 18;
-  if (an.effort_person_days != null) {
-    const units = (an.assumptions && an.assumptions.units) || { tls: 3, cert: 4, code: 6, other: 5, weak: 2 };
-    L.push('effort: ' + an.effort_person_days + ' person-days' + (an.effort_months != null ? ' (≈' + an.effort_months + ' mo.)' : '') +
-      ' — planning assumptions, not benchmarks: team ' + team + ', ' + dpm + ' productive days/month, days per asset type (' + Object.keys(units).map(k => k + ' ' + units[k]).join(', ') + ')');
-  }
-  L.push('planning constants: every number in the effort and exposure lines is an assumption, not a measurement: Z 15 / 25 / 10 (central / optimistic / conservative), Y 5, team ' + team + ', ' + dpm + ' productive days per month, days per asset type. "pqcheck config" lists each one with its value and its source; changing any of them changes the numbers above.', '');
+  // The effort and planning lines carry the assumptions that produced them (see cli/lib/planlines.js).
+  const PL = require('./lib/planlines'), eff = PL.effortLine(r.analysis, plan);
+  if (eff) L.push(eff);
+  L.push(PL.constantsLine(r.analysis, plan), '');
   // What a parser dropped is part of the result, not a footnote: 23 assets and silence about 33 discarded
   // components reads as a complete report. The evidence note carries the number and this line repeats it.
   const skipped = (r.evidence || []).flatMap(e => (e.notes || [])

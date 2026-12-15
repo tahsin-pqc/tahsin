@@ -84,3 +84,44 @@ test('every assumption-derived number the CLI prints carries its label', () => {
     assert.match(row, new RegExp('\\b' + (p.source === 'your input' ? 'your input' : 'assumption') + '\\b'), p.key + ' prints its source');
   });
 });
+
+test('the constants are listed in docs/planning-constants.md, and the page cannot drift', () => {
+  const doc = SRC('docs/planning-constants.md');
+  CORE.PLANNING.forEach(r => {
+    const row = doc.split('\n').find(l => l.startsWith('| `' + r.key + '` |'));
+    assert.ok(row, 'docs/planning-constants.md lists ' + r.key);
+    assert.ok(row.includes('| ' + r.value + ' |'), r.key + ' shows its default value');
+    assert.ok(row.includes(r.source === 'your input' ? 'your input' : 'assumption'), r.key + ' shows its source');
+  });
+  assert.match(doc, /Changing any of them changes the output/, 'the page says changing a constant changes the output');
+});
+
+test('days_per_month is optional in a v2 report: it verifies without it, and the CLI does not invent it', async () => {
+  const R = require('../cli/lib/report'), PL = require('../cli/lib/planlines');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pqcheck-opt-'));
+  const env = Object.assign({}, process.env, { PQCHECK_KEY: path.join(tmp, 'key.json'), NO_COLOR: '1' });
+  const run = args => spawnSync(process.execPath, [path.join(root, 'cli/main.js'), ...args], { cwd: tmp, env, encoding: 'utf8' });
+  const r = run(['import', path.join(root, 'cli/test/fixtures/tls12-server.pcap'), '--own', '10.0.0.9', '--out', 'a.json']);
+  assert.ok([0, 1].includes(r.status), r.stderr);
+
+  const file = path.join(tmp, 'a.json');
+  const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(doc.report.format, 'tahsin-report/2', 'the format is unchanged');
+  assert.equal(typeof doc.report.analysis.assumptions.days_per_month, 'number', 'the report records the productive days per month it used');
+  assert.match(PL.effortLine(doc.report.analysis, null), /\d+ productive days\/month/, 'and the line prints it');
+
+  delete doc.report.analysis.assumptions.days_per_month;
+  const k = R.loadKey(path.join(tmp, 'key.json'), false);
+  const older = await R.sign(doc.report, k.key);
+  const olderFile = path.join(tmp, 'older.json');
+  fs.writeFileSync(olderFile, JSON.stringify(older, null, 2) + '\n');
+  const v = run(['verify', olderFile]);
+  assert.equal(v.status, 0, 'a v2 report without days_per_month still verifies: ' + v.stdout + v.stderr);
+  assert.match(v.stdout, /tahsin-report\/2/, 'and it is read as v2: ' + v.stdout);
+
+  const line = PL.effortLine(older.report.analysis, null);
+  assert.match(line, /person-days/, 'the person-days are still printed');
+  assert.match(line, /NOT RECORDED in this report/, 'and the missing days are named, not filled with a default');
+  assert.ok(!/18 productive days\/month/.test(line), 'the line does not print a value the report never used');
+  assert.match(PL.constantsLine(older.report.analysis, null), /productive days per month \(not recorded in this report\)/, 'the constants line says the same');
+});
