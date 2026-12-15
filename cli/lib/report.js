@@ -27,8 +27,14 @@ function buildReport(ev, o) {
   const where = new Map();
   a.items.forEach(i => { const k = i.text.toLowerCase() + '|' + i.type; (where.get(k) || where.set(k, new Set()).get(k)).add(i.where || ''); });
   const analysis = JSON.parse(M.exporter.toJSON(a, date.slice(0, 10)));
+  // Each finding now carries the evidence behind its score: the facts the document supplied, the
+  // confidence those facts support (null with a stated reason when they do not support one), the
+  // limits that apply to this row, and whether the reason shown is about this asset or is the rule's
+  // own general reason.
   const findings = a.list.map(g => ({ asset: g.text, type: g.type, status: g.status, class: g.cls, family: g.family, priority: g.pr, count: g.count,
-    where: [...(where.get(g.text.toLowerCase() + '|' + g.type) || [])].filter(Boolean).sort() }));
+    where: [...(where.get(g.text.toLowerCase() + '|' + g.type) || [])].filter(Boolean).sort(),
+    confidence: g.confidence ? { level: g.confidence.level, note: g.confidence.note, facts: g.confidence.facts, basis: g.confidence.basis } : null,
+    limits: g.limits || [], rationale_source: g.rationaleSource || 'none' }));
   return {
     format: FORMAT, tool: { name: 'pqcheck', version: pkg.version, engine: a.version.engine, rules_date: a.version.rules }, prepared_by: 'Osama Mohamed (Tahsin)',
     ...(o.assessment ? { assessment: o.assessment, authorised: false } : {}),

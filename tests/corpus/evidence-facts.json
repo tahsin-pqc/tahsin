@@ -1,0 +1,164 @@
+{
+  "note": "What each document states about itself, counted from the document only: how many components it holds, how many are cryptographic, how many state something that determines a usage role, a size, or a location. tests/evidence-gate.test.js holds the report to these numbers so a finding cannot claim evidence the document did not supply.",
+  "method": [
+    "A component states a role when it carries a primitive, a cryptoFunction, a key algorithmRef, or a certificate signature algorithm.",
+    "A component states a size when it carries a parameterSetIdentifier, a curve, a key size, or a signature algorithm reference.",
+    "A component states a location when it carries an evidence occurrence, a detectionContext, or a bom-ref.",
+    "suites counts the cipher suites a protocol lists: each one is an asset that inherits the protocol location."
+  ],
+  "recorded": "2026-12-15",
+  "files": {
+    "cbomkit-kafka.json": {
+      "components": 11,
+      "crypto": 11,
+      "roleStated": 7,
+      "sizeStated": 4,
+      "locationStated": 11,
+      "suites": 0
+    },
+    "cbomkit-keycloak.json": {
+      "components": 56,
+      "crypto": 56,
+      "roleStated": 22,
+      "sizeStated": 13,
+      "locationStated": 56,
+      "suites": 0
+    },
+    "cbomkit-theia-unknown-key-size.json": {
+      "components": 8,
+      "crypto": 8,
+      "roleStated": 7,
+      "sizeStated": 6,
+      "locationStated": 8,
+      "suites": 1
+    },
+    "cdxgen-draft-kyber.json": {
+      "components": 4,
+      "crypto": 4,
+      "roleStated": 3,
+      "sizeStated": 2,
+      "locationStated": 4,
+      "suites": 1
+    },
+    "cdxgen-tracebom-chain.json": {
+      "components": 25,
+      "crypto": 22,
+      "roleStated": 11,
+      "sizeStated": 7,
+      "locationStated": 22,
+      "suites": 2
+    },
+    "cyclonedx-certificate.json": {
+      "components": 4,
+      "crypto": 4,
+      "roleStated": 4,
+      "sizeStated": 4,
+      "locationStated": 4,
+      "suites": 0
+    },
+    "cyclonedx-key.json": {
+      "components": 3,
+      "crypto": 3,
+      "roleStated": 3,
+      "sizeStated": 3,
+      "locationStated": 3,
+      "suites": 0
+    },
+    "cyclonedx-protocol.json": {
+      "components": 8,
+      "crypto": 8,
+      "roleStated": 7,
+      "sizeStated": 4,
+      "locationStated": 8,
+      "suites": 1
+    },
+    "cyclonedx-algorithm.json": {
+      "components": 5,
+      "crypto": 5,
+      "roleStated": 5,
+      "sizeStated": 2,
+      "locationStated": 3,
+      "suites": 0
+    },
+    "cyclonedx-example-with-dependencies.json": {
+      "components": 3,
+      "crypto": 1,
+      "roleStated": 1,
+      "sizeStated": 0,
+      "locationStated": 1,
+      "suites": 0
+    },
+    "dynamiccbom-crypto-all-ground-truth.json": {
+      "components": 12,
+      "crypto": 12,
+      "roleStated": 10,
+      "sizeStated": 6,
+      "locationStated": 12,
+      "suites": 0
+    },
+    "dynamiccbom-hashing-ground-truth.json": {
+      "components": 38,
+      "crypto": 38,
+      "roleStated": 36,
+      "sizeStated": 3,
+      "locationStated": 38,
+      "suites": 0
+    },
+    "qtonic-nginx.json": {
+      "components": 11,
+      "crypto": 11,
+      "roleStated": 9,
+      "sizeStated": 9,
+      "locationStated": 11,
+      "suites": 0
+    },
+    "qtonic-python-venv.json": {
+      "components": 5,
+      "crypto": 5,
+      "roleStated": 5,
+      "sizeStated": 5,
+      "locationStated": 5,
+      "suites": 0
+    },
+    "qtonic-go-binary.json": {
+      "components": 6,
+      "crypto": 6,
+      "roleStated": 5,
+      "sizeStated": 5,
+      "locationStated": 6,
+      "suites": 0
+    },
+    "qtonic-java-jdk.json": {
+      "components": 6,
+      "crypto": 6,
+      "roleStated": 4,
+      "sizeStated": 4,
+      "locationStated": 6,
+      "suites": 0
+    },
+    "qtonic-node-app.json": {
+      "components": 6,
+      "crypto": 6,
+      "roleStated": 5,
+      "sizeStated": 5,
+      "locationStated": 6,
+      "suites": 0
+    },
+    "ibm-cbom-1.0-examples.json": {
+      "components": 9,
+      "crypto": 7,
+      "roleStated": 4,
+      "sizeStated": 2,
+      "locationStated": 7,
+      "suites": 4
+    },
+    "ibm-cbom-1.0-forge-shape.json": {
+      "components": 3,
+      "crypto": 3,
+      "roleStated": 3,
+      "sizeStated": 0,
+      "locationStated": 3,
+      "suites": 0
+    }
+  }
+}

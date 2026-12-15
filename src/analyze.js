@@ -96,8 +96,18 @@
         // for a bare rsaEncryption. A certificate carries a public key that can be used for key transport
         // as well as for signatures, and a single certificate file does not say which; ranking it as key
         // exchange is the conservative reading, and the report says so under the asset.
-        const role = i.roleHint || roleFromName(text);
-        const roleSrc = i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name');
+        let role = i.roleHint || roleFromName(text);
+        let roleSrc = i.roleHint ? 'cbom' : (role === 'unknown' ? 'unknown' : 'name');
+        // A usage role (signature or key exchange) does not apply to a protocol, a hash or a
+        // symmetric primitive, and saying "unknown" there hid findings behind a word that implied
+        // the document had failed to say something it was never asked. "n/a" says the question does
+        // not apply to this asset type; "unknown" stays for an asset whose use the document does not
+        // state and where the rank depends on it.
+        if (role === 'unknown') {
+          const fam = (P.classify(text).family || '');
+          if (i.type === 'protocol' || fam === 'hash' || fam === 'symmetric') { role = 'n/a'; roleSrc = 'none'; }
+          else if (i.type === 'cipher suite') { role = 'conf'; roleSrc = 'suite'; }
+        }
         const it = Object.assign({}, i, { text, where }, c, { src: label, life, sens, impact, longSig: !!s.longSig, role, roleSrc });
         const ov = st.over[assetKey(text)] || {};
         it.cl = ov.cl != null ? ov.cl : life;   // confidentiality lifetime used for ranking
@@ -149,6 +159,15 @@
           else if (!it.ctx.cl && !it.ctx.tl && !it.ctx.ce) it.prWhy = ['الترتيب افتراضي: لم تُدخل مدة سرية أو مدة ثقة أو جهد تغيير لهذا الأصل، فاستُخدمت مدة مجموعة البيانات «' + label + '» ' + life + ' سنة ' + (lifeGiven ? 'التي أدخلتها لها' : '(الافتراضية، إذ لم تُدخل لها مدة)') + '. الترتيب عملي وليس حكمًا نهائيًا.', 'Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set "' + label + '" lifetime of ' + life + ' years was used (' + (lifeGiven ? 'the value you entered for that data set' : 'the default, because no lifetime was entered for it') + '). The position is a working order, not a verdict.'];
         } else if (it.status === 'review') pr = 'R';
         else if (it.status === 'pqc' || it.status === 'hybrid') pr = 'M';
+        // A weak asset whose priority came straight from the rule (MD5, DES, TLS 1.0) used to show the
+        // rule's general sentence with nothing saying it was general. It now says so, and says why no
+        // lifetime or role could change the rank.
+        if (it.status === 'weak' && !it.prWhy && (pr === 'P0' || pr === 'P1' || pr === 'P2' || pr === 'P3')) {
+          const rn = (it.rules && it.rules[0] && it.rules[0].name) || it.text;
+          it.prWhy = ['الترتيب من القاعدة نفسها: ' + rn + ' مكسورة أو متقادمة اليوم في أي استخدام، فلا تغيّر مدة السرية أو الثقة أو الدور هذا الترتيب. هذا سبب القاعدة لا سبب خاص بهذا الأصل.',
+                      'Ranked by the rule itself: ' + rn + ' is broken or obsolete today in any use, so no confidentiality lifetime, trust lifetime or role changes the rank. This is the rule reason, not a fact about this asset.'];
+          it.ruleReason = true;
+        }
         if (it.status === 'vulnerable') {
           // Why the two roles start their exposure at different times. This is the attack model, not a jurisdiction's order:
           // a certificate whose use is unclear is read as key exchange, the conservative reading stated under the asset.
@@ -179,6 +198,56 @@
           if (ps.length > 1) it.parts = ps;
           if (ps.some(p => p[0] === 'RSA' && p[1] === 'kex')) it.staticRsa = true; // no forward secrecy: HNDL risk
         }
+        // ---- what the document states, what the rule decides, and what is therefore unknown -----
+        // Every fact below is read from the parsed item or the rule that fired. A fact the document
+        // did not supply is recorded as missing, and a confidence is printed only when the facts that
+        // carry it are all present.
+        const sizeKnown = it.sizeKnown === true || (it.type === 'certificate' && /\d/.test(String(it.cname || '')));
+        const facts = {
+          role: roleSrc === 'cbom' ? 'document' : roleSrc === 'suite' ? 'suite-name' : roleSrc === 'name' ? 'guessed' : roleSrc === 'none' ? 'not-applicable' : 'not-stated',
+          size: sizeKnown ? 'document' : (it.type === 'protocol' || it.type === 'cipher suite' ? 'not-applicable' : 'missing'),
+          location: it.where ? 'document' : 'none',
+          match: it.weakFromPart || (it.parts && it.parts.length > 1) ? 'part' : 'whole'
+        };
+        const ranked = it.pr === 'P0' || it.pr === 'P1' || it.pr === 'P2' || it.pr === 'P3';
+        const basis = [
+          { document: 'the usage role is stated by the document', 'suite-name': 'the usage role comes from the suite name the document gives', guessed: 'the usage role was guessed from the asset name', 'not-stated': 'the document does not state how this asset is used', 'not-applicable': 'a usage role does not apply to this asset type' }[facts.role],
+          { document: 'the document states the key or parameter size', missing: 'the document states no size', 'not-applicable': 'no size applies to this asset type' }[facts.size],
+          { document: 'the document names the file, line or asset id', none: 'the document gives no location' }[facts.location],
+          { whole: 'the rule matched the asset itself', part: 'the rule matched one part of a composite asset' }[facts.match]
+        ];
+        let confidence;
+        if (!ranked) {
+          confidence = { level: null, facts, basis, note: it.status === 'review'
+            ? 'No rule matched this asset, so nothing is scored and no confidence is claimed.'
+            : 'This asset carries no priority, so there is no scored claim to be confident about.' };
+        } else if (facts.location === 'none') {
+          confidence = { level: 'low', facts, basis, note: 'The document gives no location for this asset, so this row cannot be traced back to it.' };
+        } else if (facts.role === 'guessed' || facts.role === 'not-stated') {
+          confidence = { level: 'low', facts, basis, note: facts.role === 'guessed'
+            ? 'The priority depends on a usage role guessed from the name; the document does not state the role.'
+            : 'The priority depends on a usage role the document does not state; the ranking reads the asset as key exchange, the conservative reading.' };
+        } else if (facts.size === 'missing') {
+          confidence = { level: 'medium', facts, basis, note: 'The document gives no key size, so a size-dependent rule (an RSA key below 2048 bits, for example) cannot fire on this asset.' };
+        } else if (facts.match === 'part' || facts.role === 'suite-name') {
+          confidence = { level: 'medium', facts, basis, note: facts.match === 'part'
+            ? 'The asset is a composite and the rule matched one of its parts; the other parts are scored separately.'
+            : 'The role comes from the suite name rather than from a role field.' };
+        } else {
+          confidence = { level: 'high', facts, basis, note: 'Every fact this score depends on is stated by the document.' };
+        }
+        it.confidence = confidence;
+        it.facts = facts;
+        const limits = ['The classification is by algorithm name from the document; the tool did not verify that this asset is deployed or in use.'];
+        if (facts.role === 'guessed') limits.push('The usage role was guessed from the asset name, not stated by the document.');
+        if (facts.role === 'not-stated') limits.push('The document does not state how this asset is used, so the rank assumes the conservative reading.');
+        if (facts.size === 'missing') limits.push('The document states no key size, so a size-dependent rule could not fire here.');
+        if (facts.match === 'part') limits.push('This asset is a composite; the rule matched one of its parts.');
+        if (facts.location === 'none') limits.push('The document gives no file, line or asset id for this asset.');
+        if (it.status === 'weak') limits.push('The rule marks the algorithm as broken in general, not this deployment of it.');
+        if (it.status === 'review') limits.push('No rule matched, so this asset is neither cleared nor ranked.');
+        it.limits = limits.slice(0, 4);
+        it.rationaleSource = it.ruleReason ? 'rule' : (it.prWhy ? 'asset' : (ranked ? 'rule' : 'none'));
         return it;
       });
       if (stripped) issues.push({ src: label, code: 'bidi-stripped', level: 'warning' });

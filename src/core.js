@@ -279,8 +279,8 @@
             // The size is joined through label(), so a key whose algorithm name already carries it
             // (RSA-2048) does not print it twice ("RSA-2048 2048").
             const rns = rn ? label(rn, kp.size ? String(kp.size) : '') : '';
-            if (rn) items.push({ text: [c.name, ktype].filter(Boolean).join(' ') + ' (' + rns + ')', cname: rns, type: 'key', where: loc });
-            else if (isNamedKey(c)) items.push({ text: [c.name, ktype].filter(Boolean).join(' '), cname: [c.name, kp.size].filter(Boolean).join(' '), type: 'key', where: loc });
+            if (rn) items.push({ text: [c.name, ktype].filter(Boolean).join(' ') + ' (' + rns + ')', cname: rns, type: 'key', where: loc, sizeKnown: !!kp.size });
+            else if (isNamedKey(c)) items.push({ text: [c.name, ktype].filter(Boolean).join(' '), cname: [c.name, kp.size].filter(Boolean).join(' '), type: 'key', where: loc, sizeKnown: !!kp.size });
             else { skipped++; if (unparsed.length < 200) unparsed.push({ name: String(c.name || c['bom-ref'] || '').slice(0, 80), type: 'key material', reason: 'no-algorithm' }); }
           } else {
             const prim = String(ap.primitive || '').toLowerCase(), fns = [].concat(ap.cryptoFunctions || []).map(x => String(x).toLowerCase());
@@ -292,7 +292,10 @@
             else if (prim === 'signature' || fns.some(f => /sign|verify/.test(f))) roleHint = 'sig';
             else if (/^(kem|key-?agree|key-?exchange|pke)$/.test(prim) || fns.some(f => /encapsulate|decapsulate|encrypt|decrypt|keyagree/.test(f))) roleHint = 'conf';
             const cname = ibm ? ibmAlgorithmName(c.name, ap.variant) : label(c.name, ap.parameterSetIdentifier, ap.curve);
-            items.push({ text: cname, cname, type: at || 'algorithm', where: loc, roleHint });
+            // sizeKnown is what the document itself stated: a parameter set, a curve, or a key size.
+            // Confidence is computed from facts like this one and never from a guess about them.
+            const sizeKnown = !!(ap.parameterSetIdentifier || ap.curve || ap.parameterSet);
+            items.push({ text: cname, cname, type: at || 'algorithm', where: loc, roleHint, sizeKnown });
           }
         }
         else nonCrypto++;
