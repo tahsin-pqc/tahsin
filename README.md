@@ -6,13 +6,45 @@
 [![tests](https://github.com/tahsin-pqc/tahsin/actions/workflows/test.yml/badge.svg)](https://github.com/tahsin-pqc/tahsin/actions/workflows/test.yml)
 [![MIT licence](https://img.shields.io/github/license/tahsin-pqc/tahsin)](LICENSE)
 
-A free planning aid for post-quantum cryptography (PQC) readiness. It runs entirely in the browser, takes cryptography scanner output, scores quantum risk, and produces an Arabic and English report with a draft migration plan and Gulf/Egypt regulation references.
+Cryptographic risk and migration intelligence for post-quantum readiness. Free, MIT, and it runs in your browser with no server: you bring the cryptography records you already have, and Tahsin says what they show, what they do not show, and what to change first.
 
 Live: https://tahsin-pqc.github.io/tahsin/
 
-تحصين: أداة مجانية تعمل بالكامل داخل المتصفح. تقرأ مخرجات ماسحات التشفير وتقدّر مدى التقدم نحو التشفير المقاوم للكمّي وتصدر تقريرًا بالعربية والإنجليزية. لا يُرفع أي ملف، وهي أداة تخطيط وليست تدقيقًا أو استشارة امتثال.
+Tahsin is not a scanner and not an audit. You run the scanner, or export a CBOM; Tahsin reads the result, names what it could not read, scores the exposure it can evidence, and turns that into an order of work and a draft migration plan. Every result row carries the reason it exists. Nothing you load is uploaded anywhere.
 
-Version: the one in package.json, which cli/VERSION is generated from; the site footer prints it, so a reader can always tell which build they are looking at. That number is the tree's, and it is not the same as the last signed release, which proof/manifest.json names: the signature covers the published file set of that release, and a tree ahead of it is unsigned rather than implied to be signed. `npm run verify` fails if the two are confused. See "Known limits" below before relying on any output.
+## Version
+
+Version: the one in package.json, which `cli/VERSION` is generated from; the site footer prints it, so a reader can always tell which build they are looking at. That number is the tree's, and it is not the same as the last signed release, which `proof/manifest.json` names: the signature covers the published file set of that release, and a tree ahead of it is unsigned rather than implied to be signed. `npm run verify` fails if the two are confused.
+
+## Four capabilities, and what each one does today
+
+| Capability | What it does today | What it does not do |
+|---|---|---|
+| **Cryptographic visibility** | Reads CycloneDX CBOM 1.6 and 1.7, the IBM CBOM 1.0 dialect, openssl and testssl text, `nmap -oX` XML, X.509 certificates in PEM, nginx, Apache, OpenSSL, HAProxy and Postfix TLS configuration, `sshd_config` and public keys, JWT headers and JWKS, and plain algorithm lists. Reports the material it could not interpret instead of dropping it. | It does not discover assets on a network by itself. A name match inside a file is a lead, not proof that the algorithm is in use. |
+| **Evidence-based risk assessment** | P0 to P3 priorities plus review items. Every row prints a Basis line naming the standard or source it rests on. The usage role (signature or key exchange) is taken from the CBOM where present, and labelled as guessed from the name where it is not. Each regulation item carries its own status: read from the official text, partial, or unverified. | It does not invent a confidence number, and it does not call a priority a finding of non-compliance. |
+| **Migration intelligence** | A draft migration plan ordered by priority, a blast-radius graph built only from edges present in your own scan data, a rehearsal that runs six checks (algorithm support, trust chain, connected parties, affected services, rollback, performance) against your numbers with a hash-chained log, and ready-made nginx, Apache and OpenSSL settings. | The rehearsal simulates on your data; it does not test live services. The plan is a draft for a person to approve, not an approved change. |
+| **Continuous readiness** | Compares two exported JSON reports and lists what was added, resolved or changed; keeps aggregate scan history in the browser's local storage; draws a readiness map and a badge. | There is no server, no monitoring and no alerting. Continuous here means you compare reports over time, not that something watches your estate. |
+
+## What it is not
+
+- Not an audit and not a compliance certificate. Nothing here certifies that NIST, ISO, FIPS or any regulator's requirement is met.
+- Not a scanner: it reads what a scanner wrote.
+- Not unique. IBM Quantum Safe, SandboxAQ, Open Quantum Safe and others work in this space. What this project claims is narrower: Arabic-first output, a verification status on every regulation item, and a release chain a reader can check offline.
+
+## تحصين: أربع قدرات، وما تفعله كل واحدة اليوم
+
+تحصين أداة مجانية برخصة MIT تعمل بالكامل داخل المتصفح، بلا خادم. أنت تُشغّل الماسح أو تُصدّر ملف CBOM، وتحصين يقرأ الناتج، ويسمّي ما لم يستطع قراءته، ويقدّر التعرّض الذي يملك عليه دليلًا، ويحوّله إلى ترتيب عمل وخطة ترحيل أولية. كل صف في التقرير يحمل سبب وجوده، ولا يُرفع أي ملف إلى أي مكان.
+
+| القدرة | ما تفعله اليوم | ما لا تفعله |
+|---|---|---|
+| **رؤية تشفيرية** | تقرأ CycloneDX CBOM إصدار 1.6 و1.7، وصيغة IBM CBOM 1.0، ومخرجات openssl وtestssl النصية، و`nmap -oX`، وشهادات X.509 بصيغة PEM، وإعدادات TLS في nginx وApache وOpenSSL وHAProxy وPostfix، و`sshd_config` والمفاتيح العامة، وترويسة JWT وJWKS، وقوائم أسماء الخوارزميات. وتذكر ما لم تفهمه بدلًا من إسقاطه. | لا تكتشف الأصول على الشبكة بنفسها. ومطابقة الاسم داخل ملف احتمال لا دليل على أن الخوارزمية مستخدمة فعلًا. |
+| **تقييم مخاطر قائم على الدليل** | أولويات من P0 إلى P3 مع عناصر للمراجعة، ولكل صف سطر «الأساس» يسمّي المعيار أو المصدر الذي يستند إليه. ويُؤخذ دور الاستخدام (توقيع أو تبادل مفاتيح) من ملف CBOM إن وُجد، ويُوسم بأنه مُستنتج من الاسم إن لم يوجد. ولكل بند تنظيمي حالته: مقروء من النص الرسمي، أو جزئي، أو غير متحقَّق. | لا تخترع رقم ثقة، ولا تصف الأولوية بأنها إثبات عدم امتثال. |
+| **ذكاء الترحيل** | خطة ترحيل أولية مرتبة بالأولوية، وخريطة أثر مبنية على العلاقات الموجودة في بيانات فحصك وحدها، وبروفة ترحيل تنفّذ ستة فحوص (دعم الخوارزمية، سلسلة الثقة، الأطراف المتصلة، الخدمات المتأثرة، التراجع، الأداء) على أرقامك مع سجل مربوط بالتجزئة، وإعدادات جاهزة لـ nginx وApache وOpenSSL. | البروفة محاكاة على بياناتك ولا تختبر خدمات حقيقية. والخطة مسودة يعتمدها إنسان، وليست تغييرًا معتمدًا. |
+| **جاهزية مستمرة** | تقارن تقريرين مُصدَّرين بصيغة JSON وتُظهر ما أُضيف وما عولج وما تغيّر، وتحتفظ بتاريخ فحوصات مجمّع في تخزين المتصفح المحلي، وترسم خريطة جاهزية وشارة. | لا خادم ولا مراقبة ولا تنبيهات. «المستمرة» هنا تعني مقارنة التقارير بمرور الوقت، لا أن شيئًا يراقب شبكتك. |
+
+ما ليست هذه الأداة: ليست تدقيقًا ولا شهادة امتثال، ولا تُثبت استيفاء أي متطلب لـ NIST أو ISO أو FIPS أو أي جهة تنظيمية. وليست ماسحًا، بل تقرأ ما كتبه الماسح. وليست فريدة: هناك IBM Quantum Safe وSandboxAQ وOpen Quantum Safe وغيرها، والفرق الذي تدّعيه هذه الأداة أضيق: واجهة عربية أولًا، وحالة تحقّق لكل بند تنظيمي، وسلسلة إصدار يمكن للقارئ فحصها دون اتصال.
+
+Contributing, governance and the plan are in [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md) and [ROADMAP.md](ROADMAP.md). المساهمة والحوكمة والخطة في الملفات الثلاثة نفسها.
 
 ## Documentation
 

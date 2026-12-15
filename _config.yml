@@ -25,6 +25,14 @@ exclude:
   - dev-page.js
   - package.json
   - RELEASE_READINESS.md
+  # Community and governance documents. They belong to the repository, not to the site: no page links
+  # them, a reader of the published site cannot reach them by accident, and publishing them would put
+  # files into the served set that the signature does not cover. tests/tree-shape.test.js is the rule
+  # that forced this list to exist.
+  - DCO
+  - GOVERNANCE.md
+  - ROADMAP.md
+  - community
 
   # Files that no page fetches at runtime. The generators inline them into the pages that use them, so
   # the served copies were leftovers: reachable by URL, signed by nothing, and readable by anyone. They
