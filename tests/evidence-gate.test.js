@@ -79,6 +79,23 @@ test('the rendered report prints the evidence line in both languages, and a miss
   assert.equal(rows, a.list.length, 'the evidence line is missing from some rows: ' + rows + ' of ' + a.list.length);
 });
 
+test('the browser presenter reads both report versions, and refuses an unknown one by name', () => {
+  const P = require('../present-core.js');
+  const wrap = body => JSON.stringify({ format: 'tahsin-signed-report/1', report: { format: body }, signature: {} });
+  for (const v of ['tahsin-report/1', 'tahsin-report/2']) {
+    const p = P.parse(wrap(v));
+    assert.equal(p.ok, true, v + ' was refused: ' + p.error);
+    assert.equal(p.version, v, 'the presenter did not report which version it read');
+    assert.ok(p.version_note && p.version_note.length > 10, 'the presenter says nothing about the version it read');
+  }
+  const bad = P.parse(wrap('tahsin-report/9'));
+  assert.equal(bad.ok, false, 'an unknown version was accepted');
+  assert.equal(bad.error, 'unknown-version');
+  assert.match(bad.known.join(','), /tahsin-report\/1,tahsin-report\/2/);
+  // The signed message must carry the report's own version, or a v1 signature stops verifying.
+  assert.match(P.BODIES['tahsin-report/1'], /older/);
+});
+
 test('the verifier reads both report versions and says which one it read', async () => {
   const R = require('../cli/lib/report');
   assert.equal(R.FORMAT, 'tahsin-report/2', 'the current report version is not 2');

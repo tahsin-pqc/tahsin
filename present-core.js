@@ -6,7 +6,12 @@
 // Nothing here touches the network or storage. A report is data: its text is never used as markup.
 (function (root) {
   'use strict';
-  var WRAP = 'tahsin-signed-report/1', BODY = 'tahsin-report/1', SEAL = 'tahsin-sealed/1';
+  var WRAP = 'tahsin-signed-report/1', BODY = 'tahsin-report/2', SEAL = 'tahsin-sealed/1';
+  // Report versions this page reads. v2 adds confidence, limits and rationale_source to every finding;
+  // a v1 report is still read and verified, because a signed report must stay verifiable, and the page
+  // says which version it read. An unknown version is refused by name, never guessed at.
+  var BODIES = { 'tahsin-report/1': 'older: findings carry no confidence, limits or rationale_source',
+    'tahsin-report/2': 'current: every finding carries confidence, limits and rationale_source' };
   var ITER = 600000, MIN_PASS = 12, MAX_BYTES = 8 * 1024 * 1024, MAX_REPORTS = 24;
   var te = new TextEncoder(), td = new TextDecoder();
   function subtle() { var c = root.crypto || (typeof require === 'function' ? require('node:crypto').webcrypto : null); return c && c.subtle ? c : null; }
@@ -30,8 +35,9 @@
     if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, error: 'not-a-report' };
     if (d.format !== WRAP) return { ok: false, error: 'unknown-format', found: typeof d.format === 'string' ? d.format.slice(0, 40) : null };
     if (!d.report || typeof d.report !== 'object') return { ok: false, error: 'no-report' };
-    if (d.report.format !== BODY) return { ok: false, error: 'unknown-version', found: typeof d.report.format === 'string' ? d.report.format.slice(0, 40) : null };
-    return { ok: true, doc: d };
+    var rv = d.report.format;
+    if (!Object.prototype.hasOwnProperty.call(BODIES, rv)) return { ok: false, error: 'unknown-version', found: typeof rv === 'string' ? rv.slice(0, 40) : null, known: Object.keys(BODIES) };
+    return { ok: true, doc: d, version: rv, version_note: BODIES[rv] };
   }
   // verify: 'verified' | 'invalid' | 'unsigned' | 'unsupported', plus the key id the file declares and the one it really has.
   async function verify(doc) {
@@ -40,7 +46,9 @@
     if (s.alg !== 'ML-DSA-65') return { state: 'unsupported', alg: String(s.alg).slice(0, 30) };
     var P = pq(); if (!P || !P.available()) return { state: 'unsupported', alg: 'ML-DSA-65 code not loaded' };
     var pk, sig; try { pk = b64d(s.public_key_b64); sig = b64d(s.signature_b64); } catch (e) { return { state: 'invalid', why: 'bad-base64' }; }
-    var ok = P.verify(sig, te.encode(BODY + '\n' + canon(doc.report)), pk), real = null;
+    // The signed message carries the report's own version, not this file's current constant: bumping
+    // the constant must not invalidate a signature that was made over an older version.
+    var ok = P.verify(sig, te.encode(((doc.report && doc.report.format) || BODY) + '\n' + canon(doc.report)), pk), real = null;
     try { real = await P.keyId(pk); } catch (e) { real = null; }
     if (ok && real && s.key_id && real !== s.key_id) return { state: 'invalid', why: 'key-id-mismatch', key_id: real, declared: s.key_id };
     return { state: ok ? 'verified' : 'invalid', key_id: real, why: ok ? null : 'signature-does-not-match' };
@@ -111,6 +119,6 @@
     return JSON.parse(td.decode(pt));
   }
   function validEmail(s) { return typeof s === 'string' && s.length <= 160 && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(s); }
-  var api = { WRAP: WRAP, BODY: BODY, SEAL: SEAL, ITER: ITER, MIN_PASS: MIN_PASS, MAX_REPORTS: MAX_REPORTS, canon: canon, fingerprint: fingerprint, parse: parse, verify: verify, tier: tier, summarize: summarize, chain: chain, diff: diff, seal: seal, open: open, validEmail: validEmail };
+  var api = { WRAP: WRAP, BODY: BODY, BODIES: BODIES, SEAL: SEAL, ITER: ITER, MIN_PASS: MIN_PASS, MAX_REPORTS: MAX_REPORTS, canon: canon, fingerprint: fingerprint, parse: parse, verify: verify, tier: tier, summarize: summarize, chain: chain, diff: diff, seal: seal, open: open, validEmail: validEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TahsinPresent = api;
 })(typeof self !== 'undefined' ? self : this);
