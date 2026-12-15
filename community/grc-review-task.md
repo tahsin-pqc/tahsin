@@ -1,8 +1,12 @@
 # A two-week review task: PQC risk assessment validation
 
-**For:** the security and GRC professional who wrote to the project about reviewing its risk scoring. <!-- The lead fills in the name or handle before sending; this file deliberately does not guess it. -->
+**For:** the first contributor (أول مساهم): the security and GRC professional who wrote to the project about reviewing its risk scoring.
+
+**Name slot:** `{{NAME}}` <!-- the only place a name is needed: fill this one token before sending and nothing else in the file changes -->
 
 **From:** Osama Mohamed, project lead.
+
+This is written for whoever takes the first review, so it stands on its own until that person is named. Nothing in it depends on who they are.
 
 ## What this is
 

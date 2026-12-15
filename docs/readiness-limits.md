@@ -6,7 +6,13 @@ can derive: they are things nobody ran, on machines this project does not have, 
 cannot drive from here.
 
 ## Not tested
-- sslscan output, Open Quantum Safe samples, CBOM output from scanners other than CBOMkit, and testssl.sh versions other than 3.3dev.
+- sslscan output, and Open Quantum Safe samples. The text-scan path matches sslscan output by its line shape
+  (`src/parsers.js`), but no sslscan fixture exists in `tests/fixtures/` and no test asserts what it produces.
+- testssl.sh versions other than 3.3dev: the only testssl fixture was produced by 3.3dev (`tests/fixtures/SOURCES.md`).
+- CBOM documents from any scanner that is not in `tests/corpus/cbom/corpus.json`. That corpus holds 14 files from
+  eight sources (cbomkit, cbomkit-theia, cdxgen, DynamicCBOM, the CycloneDX examples, qtonic's examples, and two
+  written here for the IBM 1.0 shape), so the gap is narrower than it was: it is now the scanners missing from that
+  list, not "everything except CBOMkit".
 - Printing in browsers other than Chrome (the print CSS uses `:has()`).
 - The LinkedIn link preview: its scraper cannot be run from here.
 - Real phones. Layout was checked at 390 px and 1280 px in a cloud Chrome, both languages, every page listed in `sitemap.xml` (39 URLs at the time of writing): no horizontal overflow. A cloud Chrome at a phone's width is not a phone.
@@ -20,7 +26,11 @@ cannot drive from here.
 ## Features: used on the site vs not integrated
 - Used: the JS classifier and report (AR/EN), the CBOM / openssl / testssl / plain-list parsers, the readiness indicator, the Mosca risk estimate (assumptions editable), the migration plan, the regulation mapping, CSV/JSON export, the print report, scan history (aggregate numbers only, in localStorage; no file contents), the Shor toy simulator, and the recorded Quantum Inspire Bell run (Tuna-17, job 1775008, 8192 shots; Bell is not Shor).
 - Not integrated: the C++/WASM classifier is a standalone experiment with parity tests only; the Python scanner is a separate command-line tool that lists what it finds and does not classify; `src/engine.js` is legacy and unused.
-- Planned, not built: a crypto dependency graph, and a scan-to-scan comparison view (history stores only aggregates).
+- Built, and stated here because this file said otherwise until 15 December 2026: a scan-to-scan comparison. `scan-diff.html`
+  with `src/compare.js` diffs two exported JSON reports and lists the assets that were added, resolved or changed, and
+  `tests/compare.test.js` covers it. What is still true from the old sentence: the stored scan history keeps aggregates
+  only, so a comparison needs the two exported reports; the page cannot compare two past scans it did not keep.
+- Planned, not built: a crypto dependency graph.
 
 ## Claims this project does not make
 - It does not claim FIPS conformance. Passing standard vectors and round-trip tests is functional compatibility evidence, not a conformance claim, and the scope of any such claim would have to be defined and tested separately.
