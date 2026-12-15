@@ -1,8 +1,8 @@
 {
   "schema": "tahsin-proof-1",
   "release": "v1.29.62",
-  "commit": "57dede46fdcc126cf8ccc920516183e23065ef5d",
-  "built_at": "2026-12-15T17:30:00Z",
+  "commit": "1c6b6e896239946a057a43f83ace279d7e99c0af",
+  "built_at": "2026-12-15T17:44:08.377Z",
   "algorithm": "ML-DSA-65",
   "count": 268,
   "files": [
