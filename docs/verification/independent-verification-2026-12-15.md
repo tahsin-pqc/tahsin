@@ -116,13 +116,13 @@ The four hash functions and the hybrid certificate are the two places where a re
 
 Every finding was checked for the four things a scored result needs if someone is going to act on it.
 
-**Reason.** 165 of 165 ranked findings carry the rule's explanation in both languages, and 72 of 183 carry an asset-specific sentence saying why this asset sits at this priority ("Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set lifetime of 10 years was used"). The other 111 are not ranked (ok, review, post-quantum), so they have no priority to explain.
+**Reason.** 165 of 165 ranked findings carry the rule's explanation in both languages. Of the 78 findings that carry a priority, 76 carry an asset-specific sentence saying why this asset sits at this priority ("Default order: no confidentiality lifetime, trust lifetime or change effort was entered for this asset, so the data set lifetime of 10 years was used"). The other 111 are not ranked (ok, review, post-quantum), so they have no priority to explain.
 
 **Source.** All 165 ranked findings cite a published source through their rule: NIST IR 8547 for RSA, ECC and DH, NIST SP 800-131A Rev.2 for SHA-1 and 3DES, RFC 6151 for MD5 and HMAC-MD5, RFC 8996 for TLS 1.0 and 1.1, FIPS 198-1 for the HMAC rules, FIPS 203 to 205 for the post-quantum names. The 18 review findings make no claim and cite nothing, which is the honest state for them. No rule fires without a recorded source.
 
-**Confidence.** There is no confidence value on any finding. What exists is provenance: 91 of 183 findings (49.7%) take their usage role from the document's own fields, 13 (7.1%) from a guess at the name, and 79 (43.2%) have no role at all. The report prints which of the three applies beside the role, which is useful, but it is not a confidence and it does not vary with how strong the evidence is. A finding whose role was guessed from a name and a finding whose role came from the scanner are shown with the same weight.
+**Confidence.** Every finding now carries a confidence. It is computed from four facts, each read from the document or from the rule that fired: where the usage role came from, whether the document states a key or parameter size, whether it gives a file, line or asset id, and whether the rule matched the asset or one part of a composite. The four facts are printed with the confidence, so the number can be audited rather than trusted. Of the 78 findings that carry a priority, 38 are high, 20 medium and 20 low. The other 105 carry no priority, so no confidence is claimed for them, and each says so in words ("No rule matched this asset, so nothing is scored and no confidence is claimed"). Ten findings are low because their priority rests on a usage role guessed from the name, nine because the document does not state the role at all, eighteen because no size is stated, two because the rule matched one part of a composite, and one because the document gives no location.
 
-**Limits.** The limits are stated once for the whole report, in the report's own "Limits" section: rule-based classification by name, not an audit, unknown algorithms marked review rather than safe, crypto the scanner missed is not here, the readiness percentage is an internal indicator. No finding carries its own limits. A reader who takes one row out of the table and acts on it takes none of the caveats with it.
+**Limits.** Every one of the 183 findings now carries its own limits, one to four of them, generated from those same facts: the classification is by name and the asset was not verified to be in use; the role was guessed; no size is stated; the asset is a composite; no location; the rule marks the algorithm rather than this deployment; no rule matched. The limits are printed under the reason in the report, in both languages, and they travel in the signed report JSON as well. The whole-report limits section stays, because some limits are not per-finding.
 
 **Placeholder numbers, named.** The tool shows several numbers that are planning constants, not measurements. In the released version they are labelled where they are shown, and this report records each one with its label:
 
@@ -202,16 +202,21 @@ Across 183 findings from 19 documents:
 |---|---|---|
 | Findings with a location taken from the document (file, line or asset id) | 181 | 98.9% |
 | Ranked findings whose rule cites a published source | 165 of 165 | 100% |
-| Findings carrying an asset-specific priority rationale | 72 | 39.3% |
-| Findings carrying a confidence value | 0 | 0% |
-| Findings carrying their own limits | 0 | 0% |
-| Findings whose usage role comes from the document's fields | 91 | 49.7% |
-| Findings whose usage role was guessed from the name | 13 | 7.1% |
-| Findings with no usage role | 79 | 43.2% |
+| Findings that carry a priority, and carry an asset-specific rationale | 76 of 78 | 97.4% |
+| Findings that carry a priority, whose reason is the rule's own and is marked as such | 2 of 78 | 2.6% |
+| Findings carrying a confidence value (of the 78 that carry a priority) | 78 | 100% |
+| Findings carrying their own limits | 183 | 100% |
+| Findings whose usage role comes from the document's fields | 75 | 41.0% |
+| Findings whose usage role comes from the suite name the document gives | 4 | 2.2% |
+| Findings whose usage role was guessed from the name | 12 | 6.6% |
+| Findings whose usage role does not apply to the asset type | 74 | 40.4% |
+| Findings with a usage role the document does not state | 18 | 9.8% |
 | Findings that were false positives before the patch | 4 | 2.2% |
 | Findings mislabelled as signatures before the patch | 16 | 8.7% |
 
-Read plainly: every ranked result has a reason and a published source, and nearly every result can be traced back to a line in the input. What the results lack is any statement of how sure the tool is, and any statement of what a single result does not cover. Those are the two things to add if a security professional is going to rely on one row of the table.
+Read plainly: every ranked result has a reason, a published source, a stated confidence and its own limits, and nearly every result can be traced back to a line in the input.
+
+One correction to an earlier version of this table: the share of findings with an asset-specific rationale was first reported as 39.3%, which divided by all 183 findings including the 105 that carry no priority at all. Over the findings that actually carry a priority it is 76 of 78. The real gap was never the share. It was that a reader could not tell whether the reason in front of them was about this asset or was the rule's general sentence. Every finding now says which of the two it is.
 
 ## 8. What the patch contains, and the state of the test suite
 
@@ -220,7 +225,9 @@ One commit on branch `verification/cbom-ground-truth-2026-12-15`, also delivered
 - five real CBOMs added to `tests/corpus/cbom/`, with source, exact commit and licence in `corpus.json` and `NOTICE.md` conventions kept;
 - `tests/corpus/cbom/ground-truth.json`, the independent expectation for all 19 documents, with the counting rules and the date;
 - `tests/cbom-ground-truth.test.js`, 9 tests: the record covers the corpus, the record is well formed, every document imports with the recorded counts, no asset missed or invented, every ranked finding cites a source, and four regression tests for the defects in 3.1 to 3.4;
-- fixes in `src/core.js` (name composition, key size, MAC role), `src/analyze.js` (role from a name) and `cli/lib/importers.js` (file size limit).
+- fixes in `src/core.js` (name composition, key size, MAC role), `src/analyze.js` (role from a name) and `cli/lib/importers.js` (file size limit);
+- per-finding confidence, limits and rationale source, with `tests/corpus/evidence-facts.json` recording what each document states and `tests/evidence-gate.test.js` failing when a finding claims a fact the document did not supply, or when the rendered report loses the evidence line;
+- report format `tahsin-report/2`. The three new per-finding fields are additive; a `tahsin-report/1` report still verifies and the verifier now prints which version it read. Changing the version constant exposed a defect worth naming: the signed message was built from the current constant rather than from the report's own version, so bumping it would have turned every existing signed report into a failed signature check. The message now carries the report's own version, and a test holds both versions to that.
 
 Test suite status, measured:
 

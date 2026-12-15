@@ -218,35 +218,36 @@
         ];
         let confidence;
         if (!ranked) {
-          confidence = { level: null, facts, basis, note: it.status === 'review'
+          confidence = { level: null, facts, basis, code: it.status === 'review' ? 'no-rule' : 'not-ranked', note: it.status === 'review'
             ? 'No rule matched this asset, so nothing is scored and no confidence is claimed.'
             : 'This asset carries no priority, so there is no scored claim to be confident about.' };
         } else if (facts.location === 'none') {
-          confidence = { level: 'low', facts, basis, note: 'The document gives no location for this asset, so this row cannot be traced back to it.' };
+          confidence = { level: 'low', facts, basis, code: 'no-location', note: 'The document gives no location for this asset, so this row cannot be traced back to it.' };
         } else if (facts.role === 'guessed' || facts.role === 'not-stated') {
-          confidence = { level: 'low', facts, basis, note: facts.role === 'guessed'
+          confidence = { level: 'low', facts, basis, code: facts.role === 'guessed' ? 'role-guessed' : 'role-not-stated', note: facts.role === 'guessed'
             ? 'The priority depends on a usage role guessed from the name; the document does not state the role.'
             : 'The priority depends on a usage role the document does not state; the ranking reads the asset as key exchange, the conservative reading.' };
         } else if (facts.size === 'missing') {
-          confidence = { level: 'medium', facts, basis, note: 'The document gives no key size, so a size-dependent rule (an RSA key below 2048 bits, for example) cannot fire on this asset.' };
+          confidence = { level: 'medium', facts, basis, code: 'no-size', note: 'The document gives no key size, so a size-dependent rule (an RSA key below 2048 bits, for example) cannot fire on this asset.' };
         } else if (facts.match === 'part' || facts.role === 'suite-name') {
-          confidence = { level: 'medium', facts, basis, note: facts.match === 'part'
+          confidence = { level: 'medium', facts, basis, code: facts.match === 'part' ? 'composite' : 'suite-name', note: facts.match === 'part'
             ? 'The asset is a composite and the rule matched one of its parts; the other parts are scored separately.'
             : 'The role comes from the suite name rather than from a role field.' };
         } else {
-          confidence = { level: 'high', facts, basis, note: 'Every fact this score depends on is stated by the document.' };
+          confidence = { level: 'high', facts, basis, code: 'all-facts-stated', note: 'Every fact this score depends on is stated by the document.' };
         }
         it.confidence = confidence;
         it.facts = facts;
-        const limits = ['The classification is by algorithm name from the document; the tool did not verify that this asset is deployed or in use.'];
-        if (facts.role === 'guessed') limits.push('The usage role was guessed from the asset name, not stated by the document.');
-        if (facts.role === 'not-stated') limits.push('The document does not state how this asset is used, so the rank assumes the conservative reading.');
-        if (facts.size === 'missing') limits.push('The document states no key size, so a size-dependent rule could not fire here.');
-        if (facts.match === 'part') limits.push('This asset is a composite; the rule matched one of its parts.');
-        if (facts.location === 'none') limits.push('The document gives no file, line or asset id for this asset.');
-        if (it.status === 'weak') limits.push('The rule marks the algorithm as broken in general, not this deployment of it.');
-        if (it.status === 'review') limits.push('No rule matched, so this asset is neither cleared nor ranked.');
-        it.limits = limits.slice(0, 4);
+        const limits = [{ code: 'name-only', text: 'The classification is by algorithm name from the document; the tool did not verify that this asset is deployed or in use.' }];
+        if (facts.role === 'guessed') limits.push({ code: 'role-guessed', text: 'The usage role was guessed from the asset name, not stated by the document.' });
+        if (facts.role === 'not-stated') limits.push({ code: 'role-not-stated', text: 'The document does not state how this asset is used, so the rank assumes the conservative reading.' });
+        if (facts.size === 'missing') limits.push({ code: 'no-size', text: 'The document states no key size, so a size-dependent rule could not fire here.' });
+        if (facts.match === 'part') limits.push({ code: 'composite', text: 'This asset is a composite; the rule matched one of its parts.' });
+        if (facts.location === 'none') limits.push({ code: 'no-location', text: 'The document gives no file, line or asset id for this asset.' });
+        if (it.status === 'weak') limits.push({ code: 'rule-not-deployment', text: 'The rule marks the algorithm as broken in general, not this deployment of it.' });
+        if (it.status === 'review') limits.push({ code: 'no-rule', text: 'No rule matched, so this asset is neither cleared nor ranked.' });
+        it.limits = limits.slice(0, 4).map(l => l.text);
+        it.limitCodes = limits.slice(0, 4).map(l => l.code);
         it.rationaleSource = it.ruleReason ? 'rule' : (it.prWhy ? 'asset' : (ranked ? 'rule' : 'none'));
         return it;
       });

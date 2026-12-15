@@ -65,8 +65,30 @@ test('a usage role is either derived from the document, derived from a suite nam
   assert.deepEqual(bad, [], 'a usage role is labelled with a source that does not exist');
 });
 
-test('the report prints the confidence and the limits, not only the JSON', () => {
-  const html = M.report.report(M.analyze.analyze({ sources: [{ label: 'qtonic-nginx.json', text: doc('qtonic-nginx.json') }] }), 'en');
-  assert.match(html, /Confidence:/, 'the report does not print a confidence');
-  assert.match(html, /Limits:/, 'the report does not print the limits');
+test('the rendered report prints the evidence line in both languages, and a missing one fails here', () => {
+  const a = M.analyze.analyze({ sources: [{ label: 'qtonic-nginx.json', text: doc('qtonic-nginx.json') }] });
+  const en = M.report.report(a, 'en'), ar = M.report.report(a, 'ar');
+  // The line is the confidence, its note, and the limits. If a future change drops it from the
+  // template, this test goes red instead of the report going quiet.
+  assert.match(en, /Confidence:/, 'the English report does not print a confidence');
+  assert.match(en, /Limits:/, 'the English report does not print the limits');
+  assert.match(en, /Every fact this score depends on is stated by the document\./, 'the English report prints no confidence note');
+  assert.match(ar, /الثقة/, 'the Arabic report does not print a confidence');
+  assert.match(ar, /الحدود/, 'the Arabic report does not print the limits');
+  const rows = (en.match(/Confidence:/g) || []).length;
+  assert.equal(rows, a.list.length, 'the evidence line is missing from some rows: ' + rows + ' of ' + a.list.length);
+});
+
+test('the verifier reads both report versions and says which one it read', async () => {
+  const R = require('../cli/lib/report');
+  assert.equal(R.FORMAT, 'tahsin-report/2', 'the current report version is not 2');
+  assert.ok(R.FORMATS['tahsin-report/1'] && R.FORMATS['tahsin-report/2'], 'both versions must be known to the verifier');
+  assert.match(R.msgFor({ format: 'tahsin-report/1' }).toString('utf8'), /^tahsin-report\/1\n/);
+  assert.match(R.msgFor({ format: 'tahsin-report/2' }).toString('utf8'), /^tahsin-report\/2\n/);
+  const v1 = await R.verify({ format: 'tahsin-signed-report/1', report: { format: 'tahsin-report/1' }, signature: {} }, {});
+  assert.ok(v1.checks.map(c => c.name).includes('report_format'), 'the verifier does not report the report version');
+  const v9 = await R.verify({ format: 'tahsin-signed-report/1', report: { format: 'tahsin-report/9' }, signature: {} }, {});
+  const f = v9.checks.find(c => c.name === 'report_format');
+  assert.equal(f.ok, false, 'an unknown report version must fail by name');
+  assert.match(f.detail, /tahsin-report\/9/);
 });

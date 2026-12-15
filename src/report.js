@@ -178,7 +178,32 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
         const basis = g.standard ? `<br><small class="muted">${T('الأساس', 'Basis')}: [B${notes.get(stdTxt)}]${refSt}</small>` : '';
         // The evidence line: the confidence the facts support, or the sentence saying why none is
         // claimed, then the limits that apply to this row. Printed under the reason, in both languages.
-        const conf = g.confidence ? `<br><small class="muted">${T('الثقة', 'Confidence')}: ${g.confidence.level ? `<b>${g.confidence.level}</b>` : T('لا تُدّعى', 'not claimed')} · ${esc(g.confidence.note)}${g.limits && g.limits.length ? '<br>' + T('الحدود', 'Limits') + ': ' + g.limits.map(l => esc(l)).join(' ') : ''}</small>` : '';
+        const CONFLEVEL = { high: ['عالية', 'high'], medium: ['متوسطة', 'medium'], low: ['منخفضة', 'low'] };
+        const CONFNOTE = {
+          'all-facts-stated': ['كل حقيقة يعتمد عليها هذا التقييم مذكورة في المستند.', 'Every fact this score depends on is stated by the document.'],
+          'no-rule': ['لم تطابق أي قاعدة هذا الأصل، فلا شيء يُقيَّم ولا تُدَّعى ثقة.', 'No rule matched this asset, so nothing is scored and no confidence is claimed.'],
+          'not-ranked': ['هذا الأصل بلا أولوية، فلا يوجد ادعاء مُقيَّم تُدَّعى له ثقة.', 'This asset carries no priority, so there is no scored claim to be confident about.'],
+          'no-location': ['لا يذكر المستند موقعًا لهذا الأصل، فلا يمكن تتبّع هذا السطر إليه.', 'The document gives no location for this asset, so this row cannot be traced back to it.'],
+          'role-guessed': ['الأولوية تعتمد على دور استخدام مخمَّن من الاسم، والمستند لا يذكر الدور.', 'The priority depends on a usage role guessed from the name; the document does not state the role.'],
+          'role-not-stated': ['الأولوية تعتمد على دور استخدام لا يذكره المستند، والترتيب يقرأ الأصل كتبادل مفاتيح، وهو القراءة المتحفّظة.', 'The priority depends on a usage role the document does not state; the ranking reads the asset as key exchange, the conservative reading.'],
+          'no-size': ['لا يذكر المستند حجم المفتاح، فقاعدة تعتمد على الحجم (مثل RSA أقل من 2048 بت) لا يمكن أن تعمل هنا.', 'The document gives no key size, so a size-dependent rule (an RSA key below 2048 bits, for example) cannot fire on this asset.'],
+          composite: ['الأصل مركّب والقاعدة طابقت جزءًا منه، والأجزاء الأخرى تُقيَّم منفصلة.', 'The asset is a composite and the rule matched one of its parts; the other parts are scored separately.'],
+          'suite-name': ['الدور مأخوذ من اسم حزمة التشفير لا من حقل دور.', 'The role comes from the suite name rather than from a role field.']
+        };
+        const LIMTEXT = {
+          'name-only': ['التصنيف بالاسم من المستند؛ لم تتحقّق الأداة من أن الأصل منشور أو مستخدم.', 'The classification is by algorithm name from the document; the tool did not verify that this asset is deployed or in use.'],
+          'role-guessed': ['دور الاستخدام مخمَّن من اسم الأصل لا مذكور في المستند.', 'The usage role was guessed from the asset name, not stated by the document.'],
+          'role-not-stated': ['المستند لا يذكر كيف يُستخدم هذا الأصل، فالترتيب يفترض القراءة المتحفّظة.', 'The document does not state how this asset is used, so the rank assumes the conservative reading.'],
+          'no-size': ['المستند لا يذكر حجم المفتاح، فقاعدة تعتمد على الحجم لم تعمل هنا.', 'The document states no key size, so a size-dependent rule could not fire here.'],
+          composite: ['هذا الأصل مركّب؛ القاعدة طابقت جزءًا منه.', 'This asset is a composite; the rule matched one of its parts.'],
+          'no-location': ['المستند لا يعطي ملفًا أو سطرًا أو معرّف أصل لهذا الأصل.', 'The document gives no file, line or asset id for this asset.'],
+          'rule-not-deployment': ['القاعدة تعلّم الخوارزمية مكسورة عمومًا، لا هذا النشر منها.', 'The rule marks the algorithm as broken in general, not this deployment of it.'],
+          'no-rule': ['لم تطابق قاعدة، فلا هذا الأصل مُبرَّأ ولا مرتَّب.', 'No rule matched, so this asset is neither cleared nor ranked.']
+        };
+        const lvl = g.confidence && g.confidence.level ? CONFLEVEL[g.confidence.level] : null;
+        const note = g.confidence ? (CONFNOTE[g.confidence.code] || [g.confidence.note, g.confidence.note])[I()] : '';
+        const lims = (g.limitCodes && g.limitCodes.length ? g.limitCodes.map(c => (LIMTEXT[c] || ['', ''])[I()]) : (g.limits || [])).filter(Boolean);
+        const conf = g.confidence ? `<br><small class="muted">${T('الثقة', 'Confidence')}: ${lvl ? `<b>${esc(lvl[I()])}</b>` : T('لا تُدَّعى', 'not claimed')} · ${esc(note)}${lims.length ? '<br>' + T('الحدود', 'Limits') + ':<br>· ' + lims.map(l => esc(l)).join('<br>· ') : ''}</small>` : '';
         const ratSrc = g.rationaleSource === 'rule' ? `<br><small class="muted">${T('السبب أعلاه سبب القاعدة نفسها، لا حقيقة عن هذا الأصل.', 'The reason above is the rule own reason, not a fact about this asset.')}</small>` : '';
         const whyx = explainHtml(g, T, I);
         // The deterministic explanation (src/explain.js): same fields the table draws, in the report's
