@@ -84,10 +84,53 @@ jobs:
       - name: Write the provenance bundle outside the set it covers
         run: cp "${{ steps.attest.outputs.bundle-path }}" "$RUNNER_TEMP/tahsin-${{ github.event.release.tag_name || inputs.tag }}.intoto.jsonl"
 
+      # This job is woken by `release: created`, and the release it was woken for is not always the one it
+      # should upload to. The release runbook creates the tag through a temporary release and deletes it a
+      # few seconds later, because GitHub has no button that creates a tag on its own. A job that starts on
+      # that event and reaches the upload after the delete finds no release: that is what made this
+      # workflow red on v1.29.60 and v1.29.61 while a manual re-run of the same workflow was green.
+      # So: wait for a release for the tag to exist and to still exist a few seconds later, then upload,
+      # and retry the upload if the release goes away underneath it. Nothing new is called: the same `gh`
+      # that does the upload does the check, against the same token.
+      - name: Wait for the release to exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -eu
+          deadline=$((SECONDS + 900))
+          while :; do
+            if gh release view "$TAG" --json tagName --jq .tagName >/dev/null 2>&1; then
+              sleep 10
+              if gh release view "$TAG" --json tagName --jq .tagName >/dev/null 2>&1; then
+                echo "release $TAG exists and is still there after 10s"
+                exit 0
+              fi
+              echo "release $TAG disappeared between the two checks; waiting for it to come back"
+            else
+              echo "no release for $TAG yet"
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::no release exists for $TAG after 15 minutes; nothing was uploaded and nothing was changed"
+              exit 1
+            fi
+            sleep 20
+          done
+
       - name: Attach SBOM, provenance and artifacts to the draft
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
+          set -eu
           cp "$RUNNER_TEMP/tahsin-${TAG}.intoto.jsonl" release-artifacts/
-          gh release upload "$TAG" release-artifacts/* --clobber
+          for attempt in 1 2 3 4 5; do
+            if gh release upload "$TAG" release-artifacts/* --clobber; then
+              echo "uploaded on attempt $attempt"
+              exit 0
+            fi
+            echo "upload attempt $attempt failed; the release may have been deleted underneath the job; retrying"
+            sleep 20
+          done
+          echo "::error::could not upload to release $TAG after 5 attempts; the release does not exist for this tag"
+          exit 1
