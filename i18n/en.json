@@ -2094,7 +2094,6 @@
     "kweaYN2ntiJNd": "Commit to your asset list without publishing it: you publish one fingerprint (the root) and aggregate counts, and sign it with your own key. Everything happens in your browser.",
     "kwehNrIZV_rz8": "<a href=\"cbom.html\">CBOM</a>",
     "kwfgABixKjHaz": "<a href=\"https://github.com/tahsin-pqc/tahsin/actions/workflows/codeql.yml\">passing</a>",
-    "kwg98gQGeWhXo": "SHA-256 of <code dir=\"ltr\">tahsin.mjs</code> (tree version 1.29.62): <code dir=\"ltr\">7a173a543193d55c0913ce3368267ac0bcf6bf05a0b5070ca75c90fe8caf4cfc</code> — compare it on the <a href=\"trust.html\">trust page</a> and the release page.",
     "kwgWSTeD-Y2zN": "Documentation",
     "kwgib09j4EHG_": "The most checkable badge is the one that points at one specific file. Pick an evidence pack downloaded from the evidence-pack page: the page checks its fingerprint and signature, then takes the date, the asset count and the full fingerprint from the file itself and locks the fields. Anyone verifying asks for the pack and matches its fingerprint with the full one stored inside the badge file. The file is read in your browser and never sent.",
     "kwpl-_8wcujlZ": "The tool and the site are provided \"as is\" without warranty of any kind, express or implied, including accuracy, completeness or fitness for a particular purpose. To the extent the law allows, the developers are not liable for any loss arising from use of the tool or reliance on its results.",
