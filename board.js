@@ -9,7 +9,7 @@
 const fs = require('fs'), vm = require('vm'), crypto = require('crypto');
 
 // Same order build.js uses, minus the modules only the browser UI needs.
-const MODS = ['core', 'util', 'parsers', 'suites', 'stream', 'confscan', 'x509', 'discovery',
+const MODS = ['core', 'util', 'parsers', 'coverage', 'suites', 'stream', 'confscan', 'x509', 'discovery',
   'algoinfo', 'keystore', 'jscrypto', 'impact', 'agility', 'equations', 'regs', 'analyze'];
 
 function engine() {
