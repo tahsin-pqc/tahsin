@@ -1,0 +1,61 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "kx02.lab.test/tls/1.2",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2"
+        }
+      },
+      "name": "kx02.lab.test:443",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "kx02.lab.test/tls/1.3",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3"
+        }
+      },
+      "name": "kx02.lab.test:443",
+      "properties": [
+        {
+          "name": "pqc:tls:group",
+          "value": "4588"
+        },
+        {
+          "name": "pqc:tls:observed-absent-group",
+          "value": "4587"
+        },
+        {
+          "name": "pqc:tls:observed-absent-group",
+          "value": "4589"
+        },
+        {
+          "name": "pqc:tls:observed-absent-group",
+          "value": "513"
+        },
+        {
+          "name": "pqc:tls:observed-absent-group",
+          "value": "514"
+        }
+      ],
+      "type": "cryptographic-asset"
+    }
+  ],
+  "metadata": {
+    "properties": [
+      {
+        "name": "pqc:truth:sha256",
+        "value": "12edabbc0af4f161ac77b56a3c79f05ec6a29e9c11ff620d7f8ea51c83347276"
+      }
+    ]
+  },
+  "specVersion": "1.7",
+  "version": 1
+}

@@ -76,7 +76,7 @@
   function analyze(settings) {
     const st = sanitize(settings);
     const MAX_TOTAL = 50000; // global cap across all sources (each source is also capped at 20,000)
-    const all = [], issues = [], unparsed = []; let nonCrypto = 0;
+    const all = [], issues = [], unparsed = [], covs = []; let nonCrypto = 0;
     const srcInfo = st.sources.map((s, si) => {
       const label = String(s.label || ('#' + (si + 1))).slice(0, 120);
       // items-mode: a source already parsed by the streaming reader (src/stream.js) carries
@@ -252,6 +252,9 @@
         return it;
       });
       if (stripped) issues.push({ src: label, code: 'bidi-stripped', level: 'warning' });
+      // Coverage is read per source, from the bytes that source actually carried, so the report can say
+      // which questions this import answers and which it is silent about. Never inferred from the mode.
+      covs.push(M.coverage.inspectSource({ text: s.text || '', items: ps.items, mode: ps.mode }));
       const room = MAX_TOTAL - all.length;
       if (items.length > room) { issues.push({ src: label, code: 'total-truncated', level: 'warning' }); }
       for (let k = 0; k < items.length && k < room; k++) all.push(items[k]);
@@ -322,7 +325,18 @@
     // and is reported on its own line. The progress percentage uses the same numerator and the same
     // denominator as this count.
     const migrated = counts.pqc;
-    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, migrated, need, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, version: VERSION };
+    // What this import can and cannot answer. A partial verdict is reported as partial: the priorities
+    // below are unchanged, and the coverage object carries the questions the document never answered.
+    const coverage = M.coverage.merge(covs);
+    // Fingerprint: the digest of each input exactly as received, and the digest of the report body
+    // built from this result. Signing it is part of the release trust chain and is BLOCKED here; the
+    // digests are computed and printed, and no signature is claimed.
+    coverage.fingerprint = {
+      alg: 'SHA-256',
+      inputs: srcInfo.map((x, i) => ({ label: x.label, bytes: x.bytes, digest: x.sha256 || M.coverage.sha256hex((st.sources[i] || {}).text || '') })),
+      body: M.coverage.sha256hex(JSON.stringify({ counts, level, coverage: { answered: coverage.answered, total: coverage.total, verdict: coverage.verdict, questions: coverage.questions.map(q => q.id + ':' + q.state) }, items: list.map(i => [i.text, i.pr, i.status, i.src]) }))
+    };
+    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, migrated, need, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, coverage, version: VERSION };
   }
 
   M.analyze = { analyze, defaults, roleFromName, sanitize, assetKey, VERSION };

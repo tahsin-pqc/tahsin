@@ -1,0 +1,26 @@
+{
+  "_note": "Authored by hand from the documents themselves, not generated from the reader. Each of the 32 files inventories TLS versions and states key-exchange groups present or observed absent; none of them carries cipher suites, certificates, key material, signature algorithms, evidence locations or a confidence. The check in scripts/check-coverage.js fails when the reader claims more than this, or less.",
+  "dataset": "PQC TLS Key-Exchange Regression Dataset v2.0.0, doi:10.5281/zenodo.24372079",
+  "files": [
+    "1.6/KX-01.json", "1.6/KX-02-t13.json", "1.6/KX-02.json", "1.6/KX-03.json", "1.6/KX-03a.json",
+    "1.6/KX-04.json", "1.6/KX-05.json", "1.6/KX-13.json", "1.6/KX-14.json", "1.6/KX-15.json",
+    "1.6/KX-16.json", "1.6/KX-17.json", "1.6/PV-01.json", "1.6/RT-01.json", "1.6/RT-02.json",
+    "1.6/RT-03-fixed.json",
+    "1.7/KX-01.json", "1.7/KX-02-t13.json", "1.7/KX-02.json", "1.7/KX-03.json", "1.7/KX-03a.json",
+    "1.7/KX-04.json", "1.7/KX-05.json", "1.7/KX-13.json", "1.7/KX-14.json", "1.7/KX-15.json",
+    "1.7/KX-16.json", "1.7/KX-17.json", "1.7/PV-01.json", "1.7/RT-01.json", "1.7/RT-02.json",
+    "1.7/RT-03-fixed.json"
+  ],
+  "expected": {
+    "identity": "answered",
+    "protocol": "answered",
+    "suites": "silent",
+    "certs": "silent",
+    "keys": "silent",
+    "sigs": "silent",
+    "source": "silent",
+    "confidence": "silent",
+    "kex": { "default": "answered", "KX-01": "stated-absent", "PV-01": "stated-absent" },
+    "answeredCount": 3
+  }
+}
