@@ -36,7 +36,7 @@
   }
   // The default assumptions live in one place (src/core.js DEFAULTS) so the tool, the dashboard and
   // the scan-diff page cannot show different Z for the same asset.
-  const defaults = () => ({ Z: P.DEFAULTS.Z, Zopt: P.DEFAULTS.Zopt, Zcons: P.DEFAULTS.Zcons, Y: P.DEFAULTS.Y, team: P.DEFAULTS.team, rate: P.DEFAULTS.rate, units: Object.assign({}, P.DEFAULTS.units), org: '', juris: ['SA', 'AE'], sources: [] });
+  const defaults = () => ({ Z: P.DEFAULTS.Z, Zopt: P.DEFAULTS.Zopt, Zcons: P.DEFAULTS.Zcons, Y: P.DEFAULTS.Y, team: P.DEFAULTS.team, daysPerMonth: P.DEFAULTS.daysPerMonth, rate: P.DEFAULTS.rate, units: Object.assign({}, P.DEFAULTS.units), org: '', juris: ['SA', 'AE'], sources: [] });
   function unitKey(it) { if (it.status === 'weak') return 'weak'; if (/protocol|cipher/.test(it.type)) return 'tls'; if (/certificate|key/.test(it.type)) return 'cert'; if (/algorithm/.test(it.type)) return 'code'; return 'other'; }
   // Stable key for the per-asset context: the asset text, lowercased and trimmed.
   const assetKey = text => String(text == null ? '' : text).toLowerCase().trim();
@@ -49,6 +49,10 @@
     st.units = {}; keys.forEach(k => st.units[k] = num(u[k], 0, 365, 1));
     st.Y = num(st.Y, 0, 50, P.DEFAULTS.Y); st.Z = num(st.Z, 1, 100, P.DEFAULTS.Z); st.Zopt = num(st.Zopt, 1, 100, P.DEFAULTS.Zopt); st.Zcons = num(st.Zcons, 1, 100, P.DEFAULTS.Zcons);
     st.team = Math.round(num(st.team, 1, 1000, 2)); st.rate = num(st.rate, 0, 1e7, 0);
+    // Productive days per month is a planning constant, not a fact: 18 is the shipped assumption and
+    // it is editable like team and rate, because a team that works 21 days a month gets a different
+    // timeline from the same person-days.
+    st.daysPerMonth = Math.round(num(st.daysPerMonth, 1, 31, P.DEFAULTS.daysPerMonth));
     st.now = Math.round(num(st.now, 2000, 2200, new Date().getFullYear()));
     // The organisation name is free text the user types; strip bidi/control characters here too, or a
     // pasted name can reorder the header line of the report around it.
@@ -298,7 +302,7 @@
     const level = !n ? 'none' : counts.P0 ? 'critical' : counts.P1 ? 'high' : (counts.P2 || counts.P3 || counts.review) ? 'medium' : 'low';
     const days = list.reduce((a, i) => a + i.days, 0);
     const byType = {}; list.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
-    const months = days ? Math.ceil(2 * days / (st.team * 18)) / 2 : 0;
+    const months = days ? Math.ceil(2 * days / (Math.max(1, st.team) * Math.max(1, st.daysPerMonth))) / 2 : 0;
     // Mosca scenarios. X = longest data lifetime among vulnerable key-exchange/encryption assets (unknown role counts as key exchange: conservative).
     const conf = list.filter(i => (i.status === 'vulnerable' || (i.status === 'weak' && i.cls !== 'broken' && i.family === 'public-key')) && i.role !== 'sig');
     const maxX = conf.reduce((m, i) => i.life > m ? i.life : m, 0);

@@ -53,6 +53,7 @@ description says which command it belongs to.
 | `--check-ports` | on/off | web: one TCP connect to each of 26 well-known ports and flag reachable admin and database ports. | web |
 | `--color` | on/off | dash: force ANSI colour even when output is not a terminal. | — |
 | `--config` | value | config: read or write this config file instead of ./pqcheck.config.json. | — |
+| `--days-per-month` | value | Planning assumption: productive days per month per engineer (default 18). Turns person-days into months; printed as an assumption on the effort line. | — |
 | `--delay-ms` | value | web: milliseconds to wait between requests (default 500). | web |
 | `--email` | value | scope consent: the email address of the person who agreed. Required when not a terminal. | scope |
 | `--expiry-warn-days` | value | host: warn this many days before a certificate expires (default 7, a default, not a standard). | — |
@@ -91,6 +92,7 @@ description says which command it belongs to.
 | `--probe` | on/off | osint: also probe the names found in Certificate Transparency. | osint |
 | `--scope` | value | Use this declaration file instead of ./pqcheck-scope.json. | — |
 | `--secrecy-years` | value | Mosca X: years your data must stay secret. Printed as an assumption when not given. | — |
+| `--team` | value | Planning assumption: engineers on the migration team (default 2). Turns person-days into months and weeks; the number is printed as an assumption, never as a measurement. | — |
 | `--timeout` | value | Per-connection timeout in milliseconds. | — |
 | `--to` | value | export: the target format. Only msf is implemented. | export |
 | `--trust-key-id` | value | verify: also require this exact key id, not just a valid signature. | — |
