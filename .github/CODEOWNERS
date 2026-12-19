@@ -1,0 +1,6 @@
+# Who reviews what. One maintainer today, so every path is owned by the same account; the file exists
+# so that "require review from Code Owners" can be turned on in the branch protection settings without
+# a second change, and so a future second maintainer has a place to be added. Enabling that setting
+# needs an admin bypass: an author cannot approve their own pull request, and today the author and the
+# only owner are the same account.
+* @tahsin-pqc
