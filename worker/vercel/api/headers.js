@@ -131,7 +131,11 @@ function fetchOnce(host, address) {
       req = https.request({
         host: address, port: PORT, path: PATH, method: 'GET', servername: host, // pinned: the checked address, the name only as SNI
         rejectUnauthorized: true, agent: false, timeout: TIMEOUT_MS,
-        headers: { 'user-agent': 'Tahsin-header-probe/1 (+https://tahsin-pqc.github.io/tahsin/)', accept: '*/*' },
+        // The Host header has to be the NAME, not the address: Node derives Host from options.host,
+        // so the connection went out with "Host: 93.184.216.34" and a shared-hosting or CDN front end
+        // answered for its default virtual host. The live function reported www.cloudflare.com as 403
+        // with no HSTS for that reason; a browser gets 200 with HSTS. servername (SNI) was already right.
+        headers: { host: host, 'user-agent': 'Tahsin-header-probe/1 (+https://tahsin-pqc.github.io/tahsin/)', accept: '*/*' },
       }, (res) => {
         const socket = res.socket || {};
         let chain = null, protocol = null, cipher = null, authorized = null, authorization_error = null;
@@ -282,7 +286,11 @@ module.exports = async (req, res) => {
   const host = (url.searchParams.get('host') || '').trim().toLowerCase().replace(/\.$/, '');
   if (!isDnsName(host)) return send(400, { error: 'host must be a DNS name, for example example.com; no scheme, port, path, IP address or reserved name' });
 
-  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  // The rate-limit key is the address the closest proxy appended, i.e. the LAST entry of
+  // x-forwarded-for. The first entry is whatever the client chose to send, so keying on it let a
+  // caller rotate its own key and skip the limit entirely (the limit bounds one instance anyway;
+  // this closes the trivial bypass, not the per-instance design).
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean).pop() || 'unknown';
   const limit = rateLimited(ip);
   if (limit.limited) {
     return send(429, { error: 'too many requests from this address', limit: RATE_LIMIT, window_seconds: RATE_WINDOW_MS / 1000, retry_after_seconds: limit.retryAfter || 60 }, { 'retry-after': String(limit.retryAfter || 60) });

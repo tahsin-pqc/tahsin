@@ -214,8 +214,20 @@
   function parse(input, opts) {
     const ibm = !!(opts && opts.dialect === '1.4-cbom-1.0');
     const items = [];
-    let data = null;
-    try { data = JSON.parse(input); } catch (e) {}
+    let data = null, jsonFailed = false;
+    try { data = JSON.parse(input); } catch (e) { jsonFailed = true; }
+    // A document that declares itself JSON or XML and does not parse is refused, never re-read as a
+    // list of lines. Reading it as lines invented assets out of punctuation: a truncated CBOM produced
+    // eight "assets" ("{", "\"bomFormat\": \"CycloneDX\"") and a Critical 0% readiness, with no
+    // notice that the file had failed to parse. This file has no XML reader, so XML is refused by name
+    // instead of being turned into a list of tag fragments.
+    if (jsonFailed && /^\s*[\[{]/.test(String(input))) { const bad = []; bad.parseError = 'invalid-json'; return bad; }
+    if (/^\s*</.test(String(input))) { const bad = []; bad.parseError = 'xml-not-supported'; return bad; }
+    // A JSON array of names (["RSA-2048","AES-256-GCM"]) is a plain list, read the same way the web
+    // parser reads it. It is not a document, so it is not refused as one.
+    if (Array.isArray(data) && data.length && data.every(x => typeof x === 'string' || typeof x === 'number')) {
+      return data.slice(0, 20000).map(x => ({ text: String(x).trim(), type: 'asset', where: '' }));
+    }
     if (data && typeof data === 'object') {
       const arr = x => Array.isArray(x) ? x : [], isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x), MAXD = 50;
       const comps = arr(data.components).concat(arr(data.services));
@@ -307,6 +319,10 @@
       comps.forEach(x => walk(x, 0));
       items.skipped = skipped; items.unparsed = unparsed; items.nonCrypto = nonCrypto; if (tooDeep) items.tooDeep = true;
       if (items.length || data.bomFormat) return items;
+      // Valid JSON that is not a CycloneDX document at all: a package.json, a config file, an empty
+      // object, an array of records. This reader can tell that much (no bomFormat, no components, no
+      // services), so it says so instead of printing an empty report that reads as "no crypto found".
+      const notCbom = []; notCbom.parseError = 'not-a-cbom'; return notCbom;
     }
     String(input).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).forEach(l => {
       const [a, ...rest] = l.split(/[,;\t]/);
@@ -316,9 +332,17 @@
   }
 
   function analyze(input) {
-    const items = parse(input).map(i => Object.assign({}, i, classify(i.text)));
-    // group identical (name+status) for compact report
-    const groups = {};
+    const parsed = parse(input);
+    // A refused document is reported as refused, with no counts at all: an empty list would read as
+    // "this scan found nothing", which is the opposite answer.
+    if (parsed.parseError) {
+      return { items: [], list: [], counts: { total: 0, vulnerable: 0, weak: 0, review: 0, ok: 0, pqc: 0, hybrid: 0 }, ready: null, level: 'none', maxSev: 0, error: parsed.parseError };
+    }
+    const items = parsed.map(i => Object.assign({}, i, classify(i.text)));
+    // group identical (name+status) for compact report. The map has no prototype: a component named
+    // "__proto__" used to be written onto Object.prototype (polluting every object in the page) and
+    // then vanish from the report, and a component named "constructor" produced an empty row.
+    const groups = Object.create(null);
     items.forEach(i => {
       const k = i.text.trim().toLowerCase();
       (groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [] })).count++;
@@ -358,7 +382,13 @@
         'SAMA circular 482021280 (27 Aug 2026): enterprise quantum-risk assessment by end of Q1 2027 and cryptographic asset identification and classification by end of Q4 2026 (quarter-end, not a specific day). Read from the SAMA rulebook English text, which is a translated document: https://www.rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks'
       ],
       cav: ['Automated rule-based classification by algorithm name. It is not an audit and not legal or compliance advice.', 'Unknown algorithms are marked "review", not "safe".', 'It does not detect crypto that your scanner missed. Garbage in, garbage out.', 'Readiness % is an internal indicator, not an official standard or certified score: (post-quantum + half of hybrid) divided by the public-key assets that need migration (vulnerable, broken, post-quantum, hybrid). AES, SHA and TLS-version lines are not counted. A post-quantum name match does not show the asset was migrated correctly.'],
-      noitems: 'No cryptographic assets were found in the input.'
+      noitems: 'No cryptographic assets were found in the input.',
+      refusedTitle: 'This input was not read',
+      refused: {
+        'invalid-json': 'The input looks like JSON (it starts with { or [) but does not parse: it is truncated, corrupt, or not JSON at all. Nothing was analysed, and no asset list is shown, because a partly-read document would have produced assets invented from punctuation.',
+        'xml-not-supported': 'The input is XML. This reader handles CycloneDX CBOM JSON and text scanner output only; use the site, which reads nmap XML, or pqcheck. Nothing was analysed.',
+        'not-a-cbom': 'The input is valid JSON, but it is not a CycloneDX CBOM: it has no bomFormat, components or services. Nothing was analysed. This reader can tell that much and stops there; it cannot tell whether the file was meant to be an inventory in another format, so check what produced it.'
+      }
     },
     ar: {
       dir: 'rtl', title: 'تقرير جاهزية التشفير المقاوم للكمّي (PQC)', gen: 'تاريخ الإنشاء', score: 'الجاهزية الكمّية', assets: 'عدد الأصول التشفيرية',
@@ -379,7 +409,13 @@
         'تعميم ساما رقم 482021280 (27 أغسطس 2026): تقييم مؤسسي لمخاطر الحوسبة الكمّية بنهاية الربع الأول 2027، وتحديد وتصنيف الأصول التشفيرية بنهاية الربع الرابع 2026 (نهاية الربع وليس يومًا محددًا). مأخوذ من النص الإنجليزي في دليل ساما وهو نص مترجم: https://www.rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks'
       ],
       cav: ['تصنيف آلي مبني على قواعد واسم الخوارزمية. ليس تدقيقًا وليس استشارة قانونية أو امتثال.', 'الخوارزميات غير المعروفة تُصنَّف "للمراجعة" وليست "آمنة".', 'لا يكتشف التشفير الذي فاته الماسح الأصلي. جودة النتيجة من جودة الإدخال.', 'نسبة الجاهزية مؤشر داخلي وليست معيارًا رسميًا ولا درجة معتمدة: (الأصول المقاومة للكمّي + نصف الهجين) مقسومة على أصول المفتاح العام التي تحتاج انتقالًا (المعرضة والمكسورة والمقاومة والهجينة). لا تُحتسب أسطر AES وSHA وإصدار TLS. وتطابق اسم خوارزمية مقاومة للكمّي لا يثبت أن الأصل انتُقل إليه بشكل صحيح.'],
-      noitems: 'لم يتم العثور على أصول تشفيرية في الإدخال.'
+      noitems: 'لم يتم العثور على أصول تشفيرية في الإدخال.',
+      refusedTitle: 'لم تتم قراءة هذا الإدخال',
+      refused: {
+        'invalid-json': 'الإدخال يبدو JSON (يبدأ بـ { أو [) لكنه لا يُحلَّل: مقطوع أو تالف أو ليس JSON أصلًا. لم يُحلَّل شيء ولم تُعرض قائمة أصول، لأن قراءة ملف نصف مقروء كانت ستنتج أصولًا مُختلقة من علامات الترقيم.',
+        'xml-not-supported': 'الإدخال XML. هذا القارئ يتعامل مع CycloneDX CBOM بصيغة JSON ومع مخرجات الماسحات النصية فقط؛ استخدم الموقع (يقرأ nmap XML) أو pqcheck. لم يُحلَّل شيء.',
+        'not-a-cbom': 'الإدخال JSON صالح لكنه ليس CycloneDX CBOM: لا يحوي bomFormat ولا components ولا services. لم يُحلَّل شيء. القارئ يستطيع تمييز هذا الحد ويتوقف عنده؛ ولا يستطيع أن يعرف هل الملف كان جردًا بصيغة أخرى، فراجع الأداة التي أنتجته.'
+      }
     }
   };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -399,6 +435,8 @@
     const col = { critical: '#b3261e', high: '#c2570c', medium: '#8a6f00', low: '#2e7d32', none: '#666' }[a.level];
     const stc = { vulnerable: '#c2570c', weak: '#b3261e', review: '#8a6f00', ok: '#2e7d32', pqc: '#1b6ec2', hybrid: '#1b6ec2' };
     let h = `<div class="rep" dir="${t.dir}" lang="${lang}"><h1>${t.title}</h1><p class="muted">${t.gen}: ${esc(date)}</p>`;
+    // A refused document gets a refusal, not a report with zero assets.
+    if (a.error) return h + `<div class="alert err" role="alert" style="border:1px solid #b3261e;border-radius:10px;padding:12px 14px"><h2 style="margin:0 0 6px;color:#b3261e">${esc(t.refusedTitle)}</h2><p style="margin:0">${esc(t.refused[a.error] || a.error)}</p></div></div>`;
     h += `<div class="cards"><div class="card"><b style="color:${col}">${a.ready == null ? '—' : a.ready + '%'}</b><span>${t.score}</span></div><div class="card"><b>${c.total}</b><span>${t.assets}</span></div><div class="card"><b style="color:${col}">${t.levels[a.level]}</b><span>${t.level}</span></div></div>`;
     h += `<h2>${t.sum}</h2><ul>` + ['vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].map(s => `<li><span class="dot" style="background:${stc[s]}"></span>${t.st[s]}: <b>${c[s]}</b></li>`).join('') + '</ul>';
     h += `<h2>${t.find}</h2>`;
@@ -416,6 +454,7 @@
 
   function reportMD(a, lang, date) {
     const t = T[lang], c = a.counts;
+    if (a.error) return `# ${t.title}\n\n${t.gen}: ${date}\n\n## ${t.refusedTitle}\n\n${t.refused[a.error] || a.error}\n`;
     let m = `# ${t.title}\n\n${t.gen}: ${date}\n\n`;
     m += `- ${t.score}: **${a.ready == null ? '—' : a.ready + '%'}**\n- ${t.assets}: **${c.total}**\n- ${t.level}: **${t.levels[a.level]}**\n\n## ${t.sum}\n\n`;
     ['vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].forEach(s => m += `- ${t.st[s]}: ${c[s]}\n`);

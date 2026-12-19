@@ -111,7 +111,8 @@ function summary(r, file) {
   if (skipped.length) L.push('skipped ' + skipped.reduce((s, x) => s + x.n, 0) + '   key-material entries that name no algorithm, so they cannot be classified (in ' + skipped.map(x => x.label).join(', ') + ')');
   top.forEach(f => L.push(('  ' + f.priority).padEnd(5) + f.status.padEnd(11) + f.asset.slice(0, 44).padEnd(46) + (f.where[0] || '') + (f.where.length > 1 ? ' +' + (f.where.length - 1) : '')));
   if (r.web) { const w = r.web; L.push('web checks on ' + w.origin + '  (' + w.pages_fetched + ' pages, ' + w.requests + ' requests, robots.txt ' + (w.options.robots_obeyed === null ? 'not fetched, public view' : w.options.robots_obeyed ? 'obeyed' : 'IGNORED') + ')'); if (!w.findings.length) L.push('  no findings from these checks. That does not show the site is secure; see the not-covered list in the report.'); w.findings.forEach(f => { L.push('  ' + f.severity.toUpperCase().padEnd(7) + f.title + '  [' + f.id + '] x' + f.count); f.instances.slice(0, 2).forEach(i => L.push('           ' + i.url.replace(w.origin, '') + '  ' + i.evidence)); }); if (w.options.robots_obeyed !== null) L.push('  pages not followed: ' + w.skipped.robots_disallowed + ' by robots.txt, ' + w.skipped.left_in_queue_at_cap + ' past the page cap, ' + w.skipped.off_origin_links + ' off-origin links', ''); }
-  if (r.risk_checks && r.risk_checks.length) { const by = {}; r.risk_checks.forEach(c => (by[c.where] = by[c.where] || []).push(c)); L.push('configuration checks (each line cites its evidence)'); Object.keys(by).forEach(w => { L.push('  ' + w); by[w].forEach(c => L.push('    ' + (c.status === 'finding' ? 'RISK     ' : c.status === 'ok' ? 'ok       ' : 'not assessed ').padEnd(13) + c.line + '\n                 evidence: ' + c.evidence)); }); L.push(''); } else L.push('configuration checks: NOT PERFORMED (they need a live handshake with a declared host; imports cannot prove them)', '');
+  // No prototype: c.where is a host read from the scan, and a location of "__proto__" used to throw here.
+  if (r.risk_checks && r.risk_checks.length) { const by = Object.create(null); r.risk_checks.forEach(c => (by[c.where] = by[c.where] || []).push(c)); L.push('configuration checks (each line cites its evidence)'); Object.keys(by).forEach(w => { L.push('  ' + w); by[w].forEach(c => L.push('    ' + (c.status === 'finding' ? 'RISK     ' : c.status === 'ok' ? 'ok       ' : 'not assessed ').padEnd(13) + c.line + '\n                 evidence: ' + c.evidence)); }); L.push(''); } else L.push('configuration checks: NOT PERFORMED (they need a live handshake with a declared host; imports cannot prove them)', '');
   if (r.pq_handshake) { L.push('post-quantum handshake test'); r.pq_handshake.forEach(p => L.push('  ' + p.host + ':' + p.port + '  ' + p.verdict)); L.push(''); } else L.push('post-quantum handshake test: NOT PERFORMED (no host was probed by this run; imported files show what a server negotiated, not whether it accepts a PQ-only offer)', '');
   (r.exposure.hosts || []).forEach(h => { L.push('exposure  ' + h.host); if (!h.scenarios.length) { L.push('  ' + h.statement); return; }
     h.scenarios.forEach(x => L.push('  Z=' + String(x.Z).padEnd(3) + x.id.padEnd(13) + (x.arithmetic + "  ").padEnd(16) + (x.exposed ? 'EXPOSED' : 'ok')));
@@ -335,8 +336,17 @@ async function main() {
     // sentence that names what is wrong, rather than asking for a host declaration it does not need or
     // writing a report whose asset list is empty because nothing could be read.
     for (const x of pre) {
-      const note = (x.r && (x.r.notes || []).find(n => /^parser error: cbom-1\.0-/.test(n))) || (x.error && /cbom-1\.0-/.test(x.error) ? 'parser error: ' + x.error : '');
+      const notes = (x.r && x.r.notes) || [];
+      const note = notes.find(n => /^parser error: cbom-1\.0-/.test(n)) || (x.error && /cbom-1\.0-/.test(x.error) ? 'parser error: ' + x.error : '');
       if (note) die(path.basename(x.file) + ': ' + M.report.issueText(note.replace(/^parser error: /, ''), 'en') + ' No report was written.');
+      // A file the reader refused outright (truncated or corrupt JSON, XML it has no reader for, binary
+      // input, a file that looks like it carries a secret, an over-size structured document) stops here
+      // with the parser's own sentence. It used to fall through to the scope check and tell the operator
+      // to declare a host for a document that needs none, hiding the real reason.
+      if (x.r && x.r.failed) {
+        const code = (notes.find(n => /^parser error: /.test(n)) || '').replace(/^parser error: /, '') || 'read-failed';
+        die(path.basename(x.file) + ': ' + M.report.issueText(code, 'en') + ' Nothing was read, so no report was written.');
+      }
     }
     const cbomOnly = pre.length > 0 && pre.every(x => x.r && x.r.kind === 'cbom');
     const sc = loadScope(a, !cbomOnly);

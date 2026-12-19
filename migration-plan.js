@@ -178,7 +178,7 @@
   // Owners are optional. One line each: "certificate = PKI team", "kind: gate = Security programme", "* = Platform".
   // The key is an asset type from the assessment or a step kind; a kind line wins over a type line, and * is the fallback.
   function parseOwners(text) {
-    var byType = {}, byKind = {}, def = '', bad = [], lines = [];
+    var byType = Object.create(null), byKind = Object.create(null), def = '', bad = [], lines = [];
     String(text || '').split(/\r?\n/).forEach(function (ln, i) {
       var t = ln.trim(); if (!t || t[0] === '#') return;
       // Split on '=' when there is one, so a "kind: gate = Security" line keeps "kind: gate" as its rule name.
@@ -225,7 +225,7 @@
   // What changed between two builds: a rescan adds, removes and moves steps, and completed work carries over.
   function labelOf(s) { return s.asset || (KIND_EN[s.kind] || s.kind); }
   function diffPlans(prev, next) {
-    var pk = {}, nk = {}, pd = {}, nd = {};
+    var pk = Object.create(null), nk = Object.create(null), pd = Object.create(null), nd = Object.create(null);
     (prev.steps || []).forEach(function (s) { pk[s.key] = s; });
     (next.steps || []).forEach(function (s) { nk[s.key] = s; });
     (prev.done || []).forEach(function (d) { pd[d.key] = 1; });
@@ -249,7 +249,7 @@
   function buildPlan(rows, rulesText, opts) {
     opts = opts || {};
     var owners = opts.owners || { byType: {}, byKind: {}, def: '' };
-    var doneSet = {};
+    var doneSet = Object.create(null);
     (opts.done || []).forEach(function (k) { doneSet[String(k)] = 1; });
     var nodes = [], skipped = [], i;
     function add(n) { n.id = nodes.length; n.deps = []; n.depSet = {}; nodes.push(n); return n; }
@@ -278,7 +278,7 @@
     kexs.forEach(function (k) { dep(k, gate); });
     // One hidden milestone per protocol group stands for "all key establishment in this group is done", so a
     // signature depends on one node instead of on every key-establishment step (keeps the graph linear in size).
-    var ms = {};
+    var ms = Object.create(null);
     kexs.forEach(function (k) {
       if (!k.group) return;
       if (!ms[k.group]) ms[k.group] = add({ kind: 'kexdone', hidden: true, group: k.group, rank: null });
@@ -294,7 +294,10 @@
 
     // user rules
     var warn = [], rules = parseRules(rulesText), customTo = {};
-    var byName = {};
+    // No prototype: every key here is an asset name from the plan the user loaded, and a name of
+    // "__proto__" used to make byName['__proto__'] return Object.prototype, so .push() threw and the
+    // page died on a file it should have read.
+    var byName = Object.create(null);
     nodes.forEach(function (n) { if (n.r) { var k = ruleKey(n.r.asset); (byName[k] = byName[k] || []).push(n); } });
     rules.forEach(function (ru) {
       if (ru.bad) { warn.push({ type: 'syntax', line: ru.line, text: ru.text }); return; }

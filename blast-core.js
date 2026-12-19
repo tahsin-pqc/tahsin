@@ -67,7 +67,9 @@
       else alg.noLoc++;
     });
     // same-host: parsed from host:port. Two ports on one address, nothing else.
-    var byHost = {};
+    // No prototype: the key is a host name read from the scan, and a location of "__proto__:443" used
+    // to make byHost['__proto__'] return Object.prototype, so .push() threw and the graph never built.
+    var byHost = Object.create(null);
     N.forEach(function (n) { if (n.kind !== 'loc') return; var h = hostOf(n.label); if (h) (byHost[h.host] = byHost[h.host] || []).push(n); });
     Object.keys(byHost).forEach(function (h) {
       var l = byHost[h]; if (l.length < 2) return;
