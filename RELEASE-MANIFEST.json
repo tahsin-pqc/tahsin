@@ -3,7 +3,7 @@
   "release": "v1.29.62",
   "algorithm": "SHA-256",
   "count": 266,
-  "root": "4833f79e8bf79f539d4cc07cfe7f67aed2ac20648b6d413f23e40ec772933461",
+  "root": "aa63ab10b7340c036a6ebc90054c2c1be65385877528ddbd58edd8bb755c8ed9",
   "files": [
     {
       "path": "404.html",
@@ -217,13 +217,13 @@
     },
     {
       "path": "i18n/ar.json",
-      "sha256": "5cbd29a9352dad2a63d5435264c66c0db87798ab778c84564d241cf7340b728b",
-      "bytes": 380506
+      "sha256": "da353d462e838555f2b29c3b0e8f9659363b067862eab49f90af3534da367845",
+      "bytes": 384561
     },
     {
       "path": "i18n/en.json",
-      "sha256": "f2a08ddacbabb1098eac54567ddba025804c33ac36c7779e6d45a72737ef892a",
-      "bytes": 296971
+      "sha256": "897d9dae60d2f87aebd0df29c28b39b9add3f5847c914831c5b0ab2cbb3105a0",
+      "bytes": 300282
     },
     {
       "path": "i18n/languages.json",
@@ -232,8 +232,8 @@
     },
     {
       "path": "index.html",
-      "sha256": "850dce931ed40408a0a48a9ce7a1a7d814f40ee286cad7133a9569de721ae42a",
-      "bytes": 552253
+      "sha256": "62905184e95789a43d77f11d5430220723081e242a38322f2181b69679508b4d",
+      "bytes": 559716
     },
     {
       "path": "island.html",
