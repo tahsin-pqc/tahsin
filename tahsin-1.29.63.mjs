@@ -3521,7 +3521,7 @@ ${complete}${fp}</div>`;
     const level = !n ? 'none' : counts.P0 ? 'critical' : counts.P1 ? 'high' : (counts.P2 || counts.P3 || counts.review) ? 'medium' : 'low';
     const days = list.reduce((a, i) => a + i.days, 0);
     const byType = {}; list.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
-    const months = days ? Math.ceil(2 * days / (st.team * 18)) / 2 : 0;
+    const months = days ? Math.ceil(2 * days / (Math.max(1, st.team) * Math.max(1, st.daysPerMonth))) / 2 : 0;
     // Mosca scenarios. X = longest confidentiality lifetime among vulnerable key-exchange/encryption
     // assets (unknown role counts as key exchange: conservative). The lifetime is the per-asset value
     // when the user set one (it.cl) and the data set's lifetime otherwise - the same number the P1/P2
@@ -4234,7 +4234,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
   function toJSON(a, date) {
     return JSON.stringify({
       tool: 'Tahsin PQC readiness', engine: a.version.engine, rules_date: a.version.rules, generated: date,
-      organisation: a.st.org, assumptions: { Y: a.st.Y, Z_central: a.st.Z, Z_optimistic: a.st.Zopt, Z_conservative: a.st.Zcons, team: a.st.team, units: a.st.units },
+      organisation: a.st.org, assumptions: { Y: a.st.Y, Z_central: a.st.Z, Z_optimistic: a.st.Zopt, Z_conservative: a.st.Zcons, team: a.st.team, days_per_month: a.st.daysPerMonth, units: a.st.units },
       summary: a.counts, progress_percent: a.progress, progress_formula: 2, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
       inputs: a.srcInfo.map(x => ({ label: x.label, format: x.mode, bytes: x.bytes || null, sha256: x.sha256 || null, assets: x.n })),
       coverage: a.coverage ? { answered: a.coverage.answered, total: a.coverage.total, verdict: a.coverage.verdict, silent: a.coverage.silent, questions: a.coverage.questions.map(q => ({ question: q.id, state: q.state, path: (a.coverage.at || {})[q.id] || null, negative_observations: q.neg || 0 })), fields: a.coverage.fields ? { total: a.coverage.fields.total, understood: a.coverage.fields.understood, unknown: a.coverage.fields.unknown } : null } : null,

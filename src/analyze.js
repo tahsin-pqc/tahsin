@@ -324,7 +324,7 @@
     const level = !n ? 'none' : counts.P0 ? 'critical' : counts.P1 ? 'high' : (counts.P2 || counts.P3 || counts.review) ? 'medium' : 'low';
     const days = list.reduce((a, i) => a + i.days, 0);
     const byType = {}; list.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
-    const months = days ? Math.ceil(2 * days / (st.team * 18)) / 2 : 0;
+    const months = days ? Math.ceil(2 * days / (Math.max(1, st.team) * Math.max(1, st.daysPerMonth))) / 2 : 0;
     // Mosca scenarios. X = longest confidentiality lifetime among vulnerable key-exchange/encryption
     // assets (unknown role counts as key exchange: conservative). The lifetime is the per-asset value
     // when the user set one (it.cl) and the data set's lifetime otherwise - the same number the P1/P2

@@ -17,7 +17,7 @@
   function toJSON(a, date) {
     return JSON.stringify({
       tool: 'Tahsin PQC readiness', engine: a.version.engine, rules_date: a.version.rules, generated: date,
-      organisation: a.st.org, assumptions: { Y: a.st.Y, Z_central: a.st.Z, Z_optimistic: a.st.Zopt, Z_conservative: a.st.Zcons, team: a.st.team, units: a.st.units },
+      organisation: a.st.org, assumptions: { Y: a.st.Y, Z_central: a.st.Z, Z_optimistic: a.st.Zopt, Z_conservative: a.st.Zcons, team: a.st.team, days_per_month: a.st.daysPerMonth, units: a.st.units },
       summary: a.counts, progress_percent: a.progress, progress_formula: 2, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
       inputs: a.srcInfo.map(x => ({ label: x.label, format: x.mode, bytes: x.bytes || null, sha256: x.sha256 || null, assets: x.n })),
       coverage: a.coverage ? { answered: a.coverage.answered, total: a.coverage.total, verdict: a.coverage.verdict, silent: a.coverage.silent, questions: a.coverage.questions.map(q => ({ question: q.id, state: q.state, path: (a.coverage.at || {})[q.id] || null, negative_observations: q.neg || 0 })), fields: a.coverage.fields ? { total: a.coverage.fields.total, understood: a.coverage.fields.understood, unknown: a.coverage.fields.unknown } : null } : null,
