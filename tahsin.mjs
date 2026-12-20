@@ -3246,6 +3246,7 @@ ${complete}${fp}</div>`;
     st.units = {}; keys.forEach(k => st.units[k] = num(u[k], 0, 365, 1));
     st.Y = num(st.Y, 0, 50, P.DEFAULTS.Y); st.Z = num(st.Z, 1, 100, P.DEFAULTS.Z); st.Zopt = num(st.Zopt, 1, 100, P.DEFAULTS.Zopt); st.Zcons = num(st.Zcons, 1, 100, P.DEFAULTS.Zcons);
     st.team = Math.round(num(st.team, 1, 1000, 2)); st.rate = num(st.rate, 0, 1e7, 0);
+    st.daysPerMonth = Math.round(num(st.daysPerMonth, 1, 31, P.DEFAULTS.daysPerMonth));
     st.now = Math.round(num(st.now, 2000, 2200, new Date().getFullYear()));
     // The organisation name is free text the user types; strip bidi/control characters here too, or a
     // pasted name can reorder the header line of the report around it.
