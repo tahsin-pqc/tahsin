@@ -27,7 +27,13 @@ test('no certificate or key is committed under cli/', () => {
 // second later reads a hair under 24h; a minute of slack is enough to tell that apart from a window
 // that was actually shortened.
 test('the generated loopback certificate is valid for a day ahead', () => {
-  const notAfter = new crypto.X509Certificate(loopcert.loopKeyPair().cert).validToDate.getTime();
+  const cert = new crypto.X509Certificate(loopcert.loopKeyPair().cert);
+  // validToDate is Node 22's reading of notAfter; Node 20, which test.yml and proof.yml pin, has no
+  // such property and the suite failed there on `undefined.getTime()`. validTo is the same field of
+  // the same certificate, printed by OpenSSL, so the date is read from it when the Date object is
+  // absent. The assertion below is unchanged: it still checks the date, not that a field exists.
+  const notAfter = cert.validToDate ? cert.validToDate.getTime() : Date.parse(cert.validTo);
+  assert.ok(Number.isFinite(notAfter), 'notAfter could not be read from the generated certificate: ' + cert.validTo);
   const hours = (notAfter - Date.now()) / 3600000;
   assert.ok(hours >= 24 - 1 / 60,
     `the loopback certificate expires in ${hours.toFixed(2)}h; it must be valid for at least 24h ahead so no suite goes red at an awkward hour`);
