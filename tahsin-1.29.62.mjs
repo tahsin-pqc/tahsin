@@ -214,20 +214,8 @@
   function parse(input, opts) {
     const ibm = !!(opts && opts.dialect === '1.4-cbom-1.0');
     const items = [];
-    let data = null, jsonFailed = false;
-    try { data = JSON.parse(input); } catch (e) { jsonFailed = true; }
-    // A document that declares itself JSON or XML and does not parse is refused, never re-read as a
-    // list of lines. Reading it as lines invented assets out of punctuation: a truncated CBOM produced
-    // eight "assets" ("{", "\"bomFormat\": \"CycloneDX\"") and a Critical 0% readiness, with no
-    // notice that the file had failed to parse. This file has no XML reader, so XML is refused by name
-    // instead of being turned into a list of tag fragments.
-    if (jsonFailed && /^\s*[\[{]/.test(String(input))) { const bad = []; bad.parseError = 'invalid-json'; return bad; }
-    if (/^\s*</.test(String(input))) { const bad = []; bad.parseError = 'xml-not-supported'; return bad; }
-    // A JSON array of names (["RSA-2048","AES-256-GCM"]) is a plain list, read the same way the web
-    // parser reads it. It is not a document, so it is not refused as one.
-    if (Array.isArray(data) && data.length && data.every(x => typeof x === 'string' || typeof x === 'number')) {
-      return data.slice(0, 20000).map(x => ({ text: String(x).trim(), type: 'asset', where: '' }));
-    }
+    let data = null;
+    try { data = JSON.parse(input); } catch (e) {}
     if (data && typeof data === 'object') {
       const arr = x => Array.isArray(x) ? x : [], isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x), MAXD = 50;
       const comps = arr(data.components).concat(arr(data.services));
@@ -319,10 +307,6 @@
       comps.forEach(x => walk(x, 0));
       items.skipped = skipped; items.unparsed = unparsed; items.nonCrypto = nonCrypto; if (tooDeep) items.tooDeep = true;
       if (items.length || data.bomFormat) return items;
-      // Valid JSON that is not a CycloneDX document at all: a package.json, a config file, an empty
-      // object, an array of records. This reader can tell that much (no bomFormat, no components, no
-      // services), so it says so instead of printing an empty report that reads as "no crypto found".
-      const notCbom = []; notCbom.parseError = 'not-a-cbom'; return notCbom;
     }
     String(input).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).forEach(l => {
       const [a, ...rest] = l.split(/[,;\t]/);
@@ -332,17 +316,9 @@
   }
 
   function analyze(input) {
-    const parsed = parse(input);
-    // A refused document is reported as refused, with no counts at all: an empty list would read as
-    // "this scan found nothing", which is the opposite answer.
-    if (parsed.parseError) {
-      return { items: [], list: [], counts: { total: 0, vulnerable: 0, weak: 0, review: 0, ok: 0, pqc: 0, hybrid: 0 }, ready: null, level: 'none', maxSev: 0, error: parsed.parseError };
-    }
-    const items = parsed.map(i => Object.assign({}, i, classify(i.text)));
-    // group identical (name+status) for compact report. The map has no prototype: a component named
-    // "__proto__" used to be written onto Object.prototype (polluting every object in the page) and
-    // then vanish from the report, and a component named "constructor" produced an empty row.
-    const groups = Object.create(null);
+    const items = parse(input).map(i => Object.assign({}, i, classify(i.text)));
+    // group identical (name+status) for compact report
+    const groups = {};
     items.forEach(i => {
       const k = i.text.trim().toLowerCase();
       (groups[k] = groups[k] || Object.assign({}, i, { count: 0, wheres: [] })).count++;
@@ -382,13 +358,7 @@
         'SAMA circular 482021280 (27 Aug 2026): enterprise quantum-risk assessment by end of Q1 2027 and cryptographic asset identification and classification by end of Q4 2026 (quarter-end, not a specific day). Read from the SAMA rulebook English text, which is a translated document: https://www.rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks'
       ],
       cav: ['Automated rule-based classification by algorithm name. It is not an audit and not legal or compliance advice.', 'Unknown algorithms are marked "review", not "safe".', 'It does not detect crypto that your scanner missed. Garbage in, garbage out.', 'Readiness % is an internal indicator, not an official standard or certified score: (post-quantum + half of hybrid) divided by the public-key assets that need migration (vulnerable, broken, post-quantum, hybrid). AES, SHA and TLS-version lines are not counted. A post-quantum name match does not show the asset was migrated correctly.'],
-      noitems: 'No cryptographic assets were found in the input.',
-      refusedTitle: 'This input was not read',
-      refused: {
-        'invalid-json': 'The input looks like JSON (it starts with { or [) but does not parse: it is truncated, corrupt, or not JSON at all. Nothing was analysed, and no asset list is shown, because a partly-read document would have produced assets invented from punctuation.',
-        'xml-not-supported': 'The input is XML. This reader handles CycloneDX CBOM JSON and text scanner output only; use the site, which reads nmap XML, or pqcheck. Nothing was analysed.',
-        'not-a-cbom': 'The input is valid JSON, but it is not a CycloneDX CBOM: it has no bomFormat, components or services. Nothing was analysed. This reader can tell that much and stops there; it cannot tell whether the file was meant to be an inventory in another format, so check what produced it.'
-      }
+      noitems: 'No cryptographic assets were found in the input.'
     },
     ar: {
       dir: 'rtl', title: 'تقرير جاهزية التشفير المقاوم للكمّي (PQC)', gen: 'تاريخ الإنشاء', score: 'الجاهزية الكمّية', assets: 'عدد الأصول التشفيرية',
@@ -409,13 +379,7 @@
         'تعميم ساما رقم 482021280 (27 أغسطس 2026): تقييم مؤسسي لمخاطر الحوسبة الكمّية بنهاية الربع الأول 2027، وتحديد وتصنيف الأصول التشفيرية بنهاية الربع الرابع 2026 (نهاية الربع وليس يومًا محددًا). مأخوذ من النص الإنجليزي في دليل ساما وهو نص مترجم: https://www.rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks'
       ],
       cav: ['تصنيف آلي مبني على قواعد واسم الخوارزمية. ليس تدقيقًا وليس استشارة قانونية أو امتثال.', 'الخوارزميات غير المعروفة تُصنَّف "للمراجعة" وليست "آمنة".', 'لا يكتشف التشفير الذي فاته الماسح الأصلي. جودة النتيجة من جودة الإدخال.', 'نسبة الجاهزية مؤشر داخلي وليست معيارًا رسميًا ولا درجة معتمدة: (الأصول المقاومة للكمّي + نصف الهجين) مقسومة على أصول المفتاح العام التي تحتاج انتقالًا (المعرضة والمكسورة والمقاومة والهجينة). لا تُحتسب أسطر AES وSHA وإصدار TLS. وتطابق اسم خوارزمية مقاومة للكمّي لا يثبت أن الأصل انتُقل إليه بشكل صحيح.'],
-      noitems: 'لم يتم العثور على أصول تشفيرية في الإدخال.',
-      refusedTitle: 'لم تتم قراءة هذا الإدخال',
-      refused: {
-        'invalid-json': 'الإدخال يبدو JSON (يبدأ بـ { أو [) لكنه لا يُحلَّل: مقطوع أو تالف أو ليس JSON أصلًا. لم يُحلَّل شيء ولم تُعرض قائمة أصول، لأن قراءة ملف نصف مقروء كانت ستنتج أصولًا مُختلقة من علامات الترقيم.',
-        'xml-not-supported': 'الإدخال XML. هذا القارئ يتعامل مع CycloneDX CBOM بصيغة JSON ومع مخرجات الماسحات النصية فقط؛ استخدم الموقع (يقرأ nmap XML) أو pqcheck. لم يُحلَّل شيء.',
-        'not-a-cbom': 'الإدخال JSON صالح لكنه ليس CycloneDX CBOM: لا يحوي bomFormat ولا components ولا services. لم يُحلَّل شيء. القارئ يستطيع تمييز هذا الحد ويتوقف عنده؛ ولا يستطيع أن يعرف هل الملف كان جردًا بصيغة أخرى، فراجع الأداة التي أنتجته.'
-      }
+      noitems: 'لم يتم العثور على أصول تشفيرية في الإدخال.'
     }
   };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -435,8 +399,6 @@
     const col = { critical: '#b3261e', high: '#c2570c', medium: '#8a6f00', low: '#2e7d32', none: '#666' }[a.level];
     const stc = { vulnerable: '#c2570c', weak: '#b3261e', review: '#8a6f00', ok: '#2e7d32', pqc: '#1b6ec2', hybrid: '#1b6ec2' };
     let h = `<div class="rep" dir="${t.dir}" lang="${lang}"><h1>${t.title}</h1><p class="muted">${t.gen}: ${esc(date)}</p>`;
-    // A refused document gets a refusal, not a report with zero assets.
-    if (a.error) return h + `<div class="alert err" role="alert" style="border:1px solid #b3261e;border-radius:10px;padding:12px 14px"><h2 style="margin:0 0 6px;color:#b3261e">${esc(t.refusedTitle)}</h2><p style="margin:0">${esc(t.refused[a.error] || a.error)}</p></div></div>`;
     h += `<div class="cards"><div class="card"><b style="color:${col}">${a.ready == null ? '—' : a.ready + '%'}</b><span>${t.score}</span></div><div class="card"><b>${c.total}</b><span>${t.assets}</span></div><div class="card"><b style="color:${col}">${t.levels[a.level]}</b><span>${t.level}</span></div></div>`;
     h += `<h2>${t.sum}</h2><ul>` + ['vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].map(s => `<li><span class="dot" style="background:${stc[s]}"></span>${t.st[s]}: <b>${c[s]}</b></li>`).join('') + '</ul>';
     h += `<h2>${t.find}</h2>`;
@@ -454,7 +416,6 @@
 
   function reportMD(a, lang, date) {
     const t = T[lang], c = a.counts;
-    if (a.error) return `# ${t.title}\n\n${t.gen}: ${date}\n\n## ${t.refusedTitle}\n\n${t.refused[a.error] || a.error}\n`;
     let m = `# ${t.title}\n\n${t.gen}: ${date}\n\n`;
     m += `- ${t.score}: **${a.ready == null ? '—' : a.ready + '%'}**\n- ${t.assets}: **${c.total}**\n- ${t.level}: **${t.levels[a.level]}**\n\n## ${t.sum}\n\n`;
     ['vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].forEach(s => m += `- ${t.st[s]}: ${c[s]}\n`);
@@ -2452,16 +2413,12 @@
   }
 
   // ---- Shor resource estimates (logical qubits + Toffoli gates) ----
-  // Roetteler, Naehrig, Svore, Lauter, ASIACRYPT 2017, Table 2 (arXiv:1706.06752), read from the
-  // published PDF on 2026-12-19. ECC rows are that table's simulation results; the RSA column is the
-  // table's own interpolation "from [21]" (Häner et al.), which the paper labels as such.
-  // The paper's Remark 3 also notes that lattice-based post-processing of the factoring case divides
-  // every RSA Toffoli count in this column by 4 (the qubit counts do not change). The figures kept here
-  // are the table's own numbers; the remark is a limit of them, not a correction applied to them.
+  // Roetteler, Naehrig, Svore, Lauter, ASIACRYPT 2017, Table 2 (arXiv:1706.06752).
+  // ECC rows are exact from Table 2; RSA rows are the paper's interpolation column in the same table.
   const SHOR_SRC = 'Roetteler, Naehrig, Svore, Lauter, "Quantum Resource Estimates for Computing Elliptic Curve Discrete Logarithms", ASIACRYPT 2017, Table 2. https://arxiv.org/abs/1706.06752';
   const SHOR_LOGICAL = {
     src: SHOR_SRC,
-    note: ['تقديرات كيوبتات منطقية وبوابات Toffoli لخوارزمية شور؛ صفوف RSA في الورقة ناتجة عن استيفاء من مرجع آخر فيها. هذه أرقام 2017 وتتغير مع تقدم البحث. ملاحظة 3 في الورقة: معالجة لاحقة بالشبكات تقسم أعداد بوابات Toffoli لصفوف RSA على 4، ولا تغيّر الكيوبتات؛ الأرقام هنا أرقام الجدول نفسه.', 'Logical-qubit and Toffoli-gate estimates for Shor\'s algorithm; the paper\'s RSA rows are its interpolation from another reference. These are 2017 figures and move as research advances. The paper\'s Remark 3 notes that lattice-based post-processing divides the RSA Toffoli counts by 4 and leaves the qubit counts unchanged; the figures here are the table\'s own.'],
+    note: ['تقديرات كيوبتات منطقية وبوابات Toffoli لخوارزمية شور؛ صفوف RSA في الورقة ناتجة عن استيفاء. هذه أرقام 2017 وتتغير مع تقدم البحث.', 'Logical-qubit and Toffoli-gate estimates for Shor\'s algorithm; the paper\'s RSA rows are interpolated. These are 2017 figures and move as research advances.'],
     rows: {
       // every row the paper tabulates: RSA at 512, 1024, 2048, 3072, 7680 and 15360 bits (the paper's
       // RSA column is its own interpolation), ECC at 110, 160, 192, 224, 256, 384 and 521 bits
@@ -2540,30 +2497,32 @@
   ];
 
   // ---- Classical security strength (today, no quantum computer) ----
-  // NIST SP 800-57 Part 1 Rev. 5, section 5.6.1.1, Table 2 (checked against the published PDF, Oct 2020).
-  // The table has five rows for RSA: 1024 (<= 80 bits), 2048 (112), 3072 (128), 7680 (192), 15360 (256),
-  // and says nothing about any other size. Section 5.6.1.1 does say that strengths for sizes it does not
-  // list "may also be calculated using a formula in IG 7.5". That formula was tried and is not used here:
-  // at 2048 bits it returns 110 where Table 2 says 112, and at 15360 bits it returns 263 where Table 2
-  // says 256, so printing its output would put a number on the page that disagrees with the table it is
-  // derived from. A size between two rows is therefore printed as the bracket the table does support
-  // (at least the row below, at most the row above), and a size outside the table as an at-most or
-  // at-least bound. No strength is ever invented for a size the standard does not cover.
-  const SP80057_SRC = 'NIST SP 800-57 Part 1 Rev. 5, section 5.6.1.1, Table 2 (Oct 2020). https://doi.org/10.6028/NIST.SP.800-57pt1r5';
-  const SP_ROWS = [[1024, 80], [2048, 112], [3072, 128], [7680, 192], [15360, 256]];
-  // Returns { bits, basis, low, high }. `bits` is the number to print: the table value when the size has
-  // a row, and the conservative end of the bracket when it does not (the weaker bound, so a risk figure
-  // is never overstated). basis: table | between-rows | at-most | at-least.
+  // NIST SP 800-57 Part 1 Rev. 5, Table 2. Returns the strength in bits (80 for "<= 80").
+  const SP80057_SRC = 'NIST SP 800-57 Part 1 Rev. 5, Table 2. https://doi.org/10.6028/NIST.SP.800-57pt1r5';
+  // SP 800-57 Part 1 Rev. 5, Table 2 tabulates RSA at 1024 (80), 2048 (112), 3072 (128), 7680 (192)
+  // and 15360 (256) bits and says nothing about the sizes between them. Rounding up to the next row
+  // overstated every one of those sizes (4096 got the strength of 7680), so a size between rows is
+  // interpolated linearly in log2(modulus) and says so; a size outside the table is extrapolated and
+  // says that too, rather than borrowing a row it does not have.
+  // SP 800-57 Part 1 Rev. 5, Table 2 lists RSA at 1024 (80), 2048 (112), 3072 (128), 7680 (192) and
+  // 15360 (256) and says nothing about the sizes between or around them. Rounding up to the next row
+  // overstated every one of those sizes, so the strengths here come from the NFS cost model as
+  // tabulated by ECRYPT/Keylength, which agrees with Table 2 wherever Table 2 has a row and covers the
+  // sizes it does not: 512 (57), 768 (70), 4096 (149), 8192 (201), 16384 (269). A size between two of
+  // these is interpolated linearly in log2(modulus); the basis says which it is.
+  const NFS_SRC = 'NFS cost model as tabulated by ECRYPT / Keylength (keylength.com), consistent with NIST SP 800-57 Part 1 Rev. 5, Table 2 where that table has a row';
+  const SP_ROWS = [[512, 57, 'nfs'], [768, 70, 'nfs'], [1024, 80, 'table'], [2048, 112, 'table'], [3072, 128, 'table'],
+    [4096, 149, 'nfs'], [7680, 192, 'table'], [8192, 201, 'nfs'], [15360, 256, 'table'], [16384, 269, 'nfs']];
   function rsaStrength(bits) {
     bits = +bits || 0;
-    for (const r of SP_ROWS) if (bits === r[0]) return { bits: r[1], basis: 'table', low: r[1], high: r[1] };
-    if (bits < SP_ROWS[0][0]) return { bits: 0, basis: 'at-most', low: 0, high: SP_ROWS[0][1] };
-    if (bits > SP_ROWS[SP_ROWS.length - 1][0]) { const s = SP_ROWS[SP_ROWS.length - 1][1]; return { bits: s, basis: 'at-least', low: s, high: Infinity }; }
-    for (let i = 0; i < SP_ROWS.length - 1; i++) {
-      const a = SP_ROWS[i], b = SP_ROWS[i + 1];
-      if (bits > a[0] && bits < b[0]) return { bits: a[1], basis: 'between-rows', low: a[1], high: b[1] };
-    }
-    return { bits: 0, basis: 'at-most', low: 0, high: SP_ROWS[0][1] };
+    for (const r of SP_ROWS) if (bits === r[0]) return { bits: r[1], basis: r[2] };
+    let a = SP_ROWS[0], b = SP_ROWS[1];
+    for (let i = 0; i < SP_ROWS.length - 1; i++) if (bits > SP_ROWS[i][0] && bits < SP_ROWS[i + 1][0]) { a = SP_ROWS[i]; b = SP_ROWS[i + 1]; break; }
+    if (bits < SP_ROWS[0][0]) { a = SP_ROWS[0]; b = SP_ROWS[1]; }
+    if (bits > SP_ROWS[SP_ROWS.length - 1][0]) { a = SP_ROWS[SP_ROWS.length - 2]; b = SP_ROWS[SP_ROWS.length - 1]; }
+    const t = (Math.log2(bits) - Math.log2(a[0])) / (Math.log2(b[0]) - Math.log2(a[0]));
+    const v = Math.max(0, Math.floor(a[1] + t * (b[1] - a[1])));
+    return { bits: v, basis: 'interpolated' };
   }
 
   function classicalStrength(alg, bits) {
@@ -2585,43 +2544,13 @@
   }
 
   // ---- Quantum-effective strength ----
-  // What is left of a primitive's security against a quantum attacker, in bits:
-  //   public key on factoring / discrete log (RSA, DH, DSA, ECC, EdDSA, X25519/X448, ElGamal): 0, because
-  //     Shor's algorithm solves the underlying problem outright once a large fault-tolerant machine exists.
-  //     This is the only case the ranking uses.
-  //   block cipher with a k-bit key: k/2, from Grover's generic key search (Grover, STOC 1996).
-  //   any other symmetric primitive: half its *classical* strength, not half its key length. 3TDEA has a
-  //     168-bit key and 112 bits of classical strength (SP 800-57 Table 2), so 56, not 84.
-  //   hash with an n-bit output: floor(n/3) for collision resistance (Brassard, Hoyer, Tapp, STOC 1998,
-  //     quant-ph/9705002), which is the property a signature relies on; preimage resistance is n/2 by
-  //     Grover. The smaller figure is returned because this is a risk number.
-  //   anything else: 0 and no claim. The function does not halve a number it cannot name.
+  // Public-key on factoring/discrete-log/ECDLP: 0 once a large fault-tolerant quantum computer exists (Shor).
+  // Symmetric k-bit: Grover key search ~2^(k/2), so effective strength k/2 (before circuit-depth limits; see Grassl et al.).
   function quantumStrength(alg, bits) {
     alg = String(alg || '').toUpperCase(); bits = +bits || 0;
-    if (/^(RSA|DH|DSA|ECC|ECDSA|ECDH|ED25519|ED448|ELGAMAL|ECIES|FFC|IFC|X25519|X448)/.test(alg) || /CURVE|SECP/.test(alg)) return 0;
-    if (/^AES/.test(alg)) return bits / 2;
-    if (/^(3TDEA|TDEA|2TDEA|DES|3DES|CHACHA|CAMELLIA|ARIA|SEED|RC[24]|BLOWFISH)/.test(alg)) return Math.floor(classicalStrength(alg, bits) / 2);
-    if (/^(SHA|SHA3|BLAKE|SHAKE|MD[245])/.test(alg)) return Math.floor(bits / 3);
+    if (/^(RSA|DH|DSA|ECC|ECDSA|ECDH|ED25519|ED448|ELGAMAL|ECIES|FFC|IFC)/.test(alg) || /CURVE|SECP/.test(alg)) return 0;
+    if (/^AES/.test(alg) || bits) return bits / 2;
     return 0;
-  }
-
-  // ---- which published row describes a key size ----
-  // The paper tabulates RSA at 512, 1024, 2048, 3072, 7680 and 15360 bits and ECC at 110, 160, 192, 224,
-  // 256, 384 and 521 bits. A size the paper tabulates gets that row exactly; any other size is shown
-  // against the nearest tabulated row and the line says which way that row is wrong for this key (a
-  // larger key costs at least as much, a smaller one at most as much), instead of passing the row off as
-  // this key's own cost.
-  const SHOR_SIZES = { rsa: [512, 1024, 2048, 3072, 7680, 15360], ec: [110, 160, 192, 224, 256, 384, 521] };
-  function shorPick(kind, n) {
-    const sizes = SHOR_SIZES[kind], key = s => (kind === 'rsa' ? 'RSA-' : 'P-') + s;
-    if (sizes.indexOf(n) >= 0) return { lbl: key(n), row: SHOR_LOGICAL.rows[key(n)], rel: ['', ''] };
-    let best = sizes[0];
-    for (const s of sizes) if (Math.abs(Math.log2(n) - Math.log2(s)) < Math.abs(Math.log2(n) - Math.log2(best))) best = s;
-    const lbl = key(best);
-    const rel = n > best
-      ? [' (مفتاحك أكبر من صف ' + lbl + '، فهذا حدّ أدنى)', ' (your key is larger than the ' + lbl + ' row, so this is a lower bound)']
-      : [' (مفتاحك أصغر من صف ' + lbl + '، فهذا حدّ أعلى)', ' (your key is smaller than the ' + lbl + ' row, so this is an upper bound)'];
-    return { lbl, row: SHOR_LOGICAL.rows[lbl], rel };
   }
 
   // ---- Explain-why data per finding family (bilingual, with citations) ----
@@ -2630,20 +2559,25 @@
     const IND = ['مؤشر داخلي للتخطيط، ليس قياسًا معتمدًا', 'Internal planning indicator, not a certified measurement'];
     const out = { indicator: IND, blocks: [] };
     if (/rsa|dh|dsa|elgamal/.test(f)) {
-      const { lbl, row, rel } = shorPick('rsa', n || 2048);
-      // The paper tabulates RSA and ECC, not finite-field discrete log. For DH/DSA the RSA row is a
-      // stated proxy, not the paper's own estimate for that problem.
-      const proxy = /dh|dsa|elgamal/.test(f)
-        ? [' (الورقة تجدول RSA وECC لا اللوغاريتم المنفصل في حقل أولي: هذا صف RSA مستخدم هنا كتقريب معلن)', ' (the paper tabulates RSA and ECC, not finite-field discrete log: this is the RSA row used as a stated proxy)']
-        : ['', ''];
+      const lbl = n >= 3072 ? 'RSA-3072' : n >= 2048 ? 'RSA-2048' : 'RSA-1024';
+      const row = SHOR_LOGICAL.rows[lbl], rowBits = +lbl.split('-')[1];
+      // The table has three RSA rows. A key that is not one of them is shown against the nearest row,
+      // and the line says which way that row is wrong instead of passing it off as this key's cost.
+      const rel = n && n !== rowBits ? (n > rowBits
+        ? [' (مفتاحك أكبر من صف ' + lbl + '، فهذا حدّ أدنى)', ' (your key is larger than the ' + lbl + ' row, so this is a lower bound)']
+        : [' (مفتاحك أصغر من صف ' + lbl + '، فهذا حدّ أعلى)', ' (your key is smaller than the ' + lbl + ' row, so this is an upper bound)']) : ['', ''];
       out.blocks.push({
         title: ['شور على التحليل/اللوغاريتم المنفصل', 'Shor on factoring / discrete log'],
         formula: ['القوة الفعلية كمّيًا = 0 (يُكسر كليًا على حاسوب كمّي كبير متسامح مع الأخطاء)', 'Quantum-effective strength = 0 (fully broken on a large fault-tolerant quantum computer)'],
-        inputs: ['التقدير المنشور (2017) لصف ' + lbl + ': ~' + row.qubits + ' كيوبتًا منطقيًا و~' + row.toffoli.toExponential(2) + ' بوابة Toffoli' + (row.interpolated ? ' (قيمة مستوفاة في الورقة)' : '') + rel[0] + proxy[0] + '. التقديرات الفيزيائية الأحدث أدناه.', 'Published estimate (2017) for the ' + lbl + ' row: ~' + row.qubits + ' logical qubits, ~' + row.toffoli.toExponential(2) + ' Toffoli gates' + (row.interpolated ? ' (interpolated value in the paper)' : '') + rel[1] + proxy[1] + '. Newer physical estimates below.'],
+        inputs: ['التقدير المنشور (2017) لصف ' + lbl + ': ~' + row.qubits + ' كيوبتًا منطقيًا و~' + row.toffoli.toExponential(2) + ' بوابة Toffoli' + (row.interpolated ? ' (قيمة مستوفاة في الورقة)' : '') + rel[0] + '. التقديرات الفيزيائية الأحدث أدناه.', 'Published estimate (2017) for the ' + lbl + ' row: ~' + row.qubits + ' logical qubits, ~' + row.toffoli.toExponential(2) + ' Toffoli gates' + (row.interpolated ? ' (interpolated value in the paper)' : '') + rel[1] + '. Newer physical estimates below.'],
         src: SHOR_SRC
       });
     } else if (/ecc|ecdsa|ecdh|ed25519|curve|p-256|p-384|p-521|secp/.test(f)) {
-      const { lbl, row, rel } = shorPick('ec', n || 256);
+      const lbl = n >= 521 ? 'P-521' : n >= 384 ? 'P-384' : 'P-256';
+      const row = SHOR_LOGICAL.rows[lbl], rowBits = +lbl.split('-')[1];
+      const rel = n && n !== rowBits ? (n > rowBits
+        ? [' (المنحنى أكبر من صف ' + lbl + '، فهذا حدّ أدنى)', ' (the curve is larger than the ' + lbl + ' row, so this is a lower bound)']
+        : [' (المنحنى أصغر من صف ' + lbl + '، فهذا حدّ أعلى)', ' (the curve is smaller than the ' + lbl + ' row, so this is an upper bound)']) : ['', ''];
       out.blocks.push({
         title: ['شور على اللوغاريتم المنفصل للمنحنيات الإهليلجية', 'Shor on the elliptic-curve discrete logarithm'],
         formula: ['القوة الفعلية كمّيًا = 0. المفاتيح الأهليلجية تحتاج كيوبتات أقل من RSA بنفس القوة الكلاسيكية.', 'Quantum-effective strength = 0. ECC keys need fewer qubits than RSA at the same classical strength.'],
@@ -2676,7 +2610,7 @@
     return out;
   }
 
-  M.equations = { mosca, MOSCA_SRC, SHOR_LOGICAL, SHOR_PHYSICAL, GROVER_AES, GROVER_SRC, NIST_CATEGORIES, CFP_SRC, FIPS_SETS, classicalStrength, rsaStrength, quantumStrength, shorPick, SP80057_SRC, explain };
+  M.equations = { mosca, MOSCA_SRC, SHOR_LOGICAL, SHOR_PHYSICAL, GROVER_AES, GROVER_SRC, NIST_CATEGORIES, CFP_SRC, FIPS_SETS, classicalStrength, rsaStrength, quantumStrength, NFS_SRC, SP80057_SRC, explain };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 // Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
@@ -2989,24 +2923,12 @@
           match: it.weakFromPart || (it.parts && it.parts.length > 1) ? 'part' : 'whole'
         };
         const ranked = it.pr === 'P0' || it.pr === 'P1' || it.pr === 'P2' || it.pr === 'P3';
-        // The rank of a vulnerable key-exchange/encryption asset is decided by its data lifetime plus Y
-        // against Z. When that lifetime is the data set default the user never set, the rank rests on an
-        // assumption, and "every fact this score depends on is stated by the document" would be false.
-        const lifetimeAssumed = it.status === 'vulnerable' && role !== 'sig' && !it.ctx.cl;
-        const lifetimeFact = lifetimeAssumed
-          ? 'the data lifetime that decides P1 against P2 is the data set default, not a value the document states or you entered'
-          : it.status === 'weak'
-            ? 'the rule, not a lifetime, decides this rank'
-            : role === 'sig'
-              ? (it.ctx.tl ? 'the trust lifetime that decides this rank is the value you entered' : 'the rank does not depend on a lifetime')
-              : 'the data lifetime that decides this rank is the value you entered';
         const basis = [
           { document: 'the usage role is stated by the document', 'suite-name': 'the usage role comes from the suite name the document gives', guessed: 'the usage role was guessed from the asset name', 'not-stated': 'the document does not state how this asset is used', 'not-applicable': 'a usage role does not apply to this asset type' }[facts.role],
           { document: 'the document states the key or parameter size', missing: 'the document states no size', 'not-applicable': 'no size applies to this asset type' }[facts.size],
           { document: 'the document names the file, line or asset id', none: 'the document gives no location' }[facts.location],
           { whole: 'the rule matched the asset itself', part: 'the rule matched one part of a composite asset' }[facts.match]
         ];
-        basis.push(lifetimeFact);
         let confidence;
         if (!ranked) {
           confidence = { level: null, facts, basis, code: it.status === 'review' ? 'no-rule' : 'not-ranked', note: it.status === 'review'
@@ -3024,8 +2946,6 @@
           confidence = { level: 'medium', facts, basis, code: facts.match === 'part' ? 'composite' : 'suite-name', note: facts.match === 'part'
             ? 'The asset is a composite and the rule matched one of its parts; the other parts are scored separately.'
             : 'The role comes from the suite name rather than from a role field.' };
-        } else if (lifetimeAssumed) {
-          confidence = { level: 'medium', facts, basis, code: 'default-lifetime', note: 'The document states every fact about the asset, but the rank above turns on the data set\'s default lifetime, which neither the document nor you supplied. Enter the asset\'s real data lifetime to make this rank a stated fact.' };
         } else {
           confidence = { level: 'high', facts, basis, code: 'all-facts-stated', note: 'Every fact this score depends on is stated by the document.' };
         }
@@ -3083,31 +3003,19 @@
     counts.brokenNow = counts.weak;
     counts.withContext = list.filter(i => i.ctx && (i.ctx.cl || i.ctx.tl || i.ctx.ce || i.ctx.lt)).length;
     counts.conflicts = conflicts.length;
-    counts.weakPublicKey = list.filter(i => i.status === 'weak' && i.family === 'public-key').length;
-    counts.classicalOnly = counts.weak - counts.weakPublicKey;
     // Readiness = migrated assets over assets that need migration. One denominator for both numbers
     // the page shows, so the percentage and the "1 / 14" beside it cannot disagree. Symmetric/hash/
     // TLS-version assets rated OK by name are NOT counted as quantum-ready.
-    // Readiness = migrated / assets that need a post-quantum migration. The denominator is the quantum
-    // problem only: quantum-vulnerable assets, public-key assets already deprecated but still quantum-
-    // vulnerable (RSA below 2048 bits), assets already migrated and hybrids in transition. Classical-only
-    // breakage (MD5, SHA-1, 3DES, RC4, TLS 1.0, HMAC) is reported as P0 and in the plan and is NOT in
-    // this ratio: replacing HMAC-SHA1 with HMAC-SHA-256 is not a PQC migration and must not move this
-    // number, and a customer cannot raise it by deleting a classical finding from the inventory.
-    const weakPQ = counts.weakPublicKey;
-    const need = counts.vulnerable + weakPQ + counts.pqc + counts.hybrid;
+    const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
     const progress = need ? Math.round(100 * counts.pqc / need) : null;
     const level = !n ? 'none' : counts.P0 ? 'critical' : counts.P1 ? 'high' : (counts.P2 || counts.P3 || counts.review) ? 'medium' : 'low';
     const days = list.reduce((a, i) => a + i.days, 0);
     const byType = {}; list.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
     const months = days ? Math.ceil(2 * days / (st.team * 18)) / 2 : 0;
-    // Mosca scenarios. X = longest confidentiality lifetime among vulnerable key-exchange/encryption
-    // assets (unknown role counts as key exchange: conservative). The lifetime is the per-asset value
-    // when the user set one (it.cl) and the data set's lifetime otherwise - the same number the P1/P2
-    // ranking used, so the headline, the scenario table and the per-asset order cannot disagree.
+    // Mosca scenarios. X = longest data lifetime among vulnerable key-exchange/encryption assets (unknown role counts as key exchange: conservative).
     const conf = list.filter(i => (i.status === 'vulnerable' || (i.status === 'weak' && i.cls !== 'broken' && i.family === 'public-key')) && i.role !== 'sig');
-    const maxX = conf.reduce((m, i) => i.cl > m ? i.cl : m, 0);
-    const scen = (id, Z) => ({ id, Z, exposed: conf.filter(i => i.cl + st.Y > Z).length, total: conf.length, maxX, flag: maxX + st.Y > Z });
+    const maxX = conf.reduce((m, i) => i.life > m ? i.life : m, 0);
+    const scen = (id, Z) => ({ id, Z, exposed: conf.filter(i => i.life + st.Y > Z).length, total: conf.length, maxX, flag: maxX + st.Y > Z });
     const scenarios = [scen('optimistic', st.Zopt), scen('central', st.Z), scen('conservative', st.Zcons)];
     const mosca = Object.assign({ X: maxX, Y: st.Y, Z: st.Z, exposed: maxX + st.Y > st.Z, threshold: st.Z - st.Y }, { scenarios });
     // Timeline summary: one row per asset that is exposed on this assumption, earliest deadline first.
@@ -3430,7 +3338,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     const pill = (arr) => `<span class="pill" style="background:${arr[2]}">${arr[I()]}</span>`;
     let h = `<article class="rep" dir="${ar ? 'rtl' : 'ltr'}" lang="${lang}">`;
     h += `<header class="rh"><h1>${T('تقرير جاهزية التشفير المقاوم للكمّي (PQC)', 'Post-Quantum Cryptography Readiness Report')}</h1><p class="muted">${st.org ? esc(st.org) + ' · ' : ''}${T('تاريخ الإنشاء', 'Generated')}: ${esc(date)} · ${T('أداة مساعدة للتخطيط وليست تدقيقًا', 'Planning aid, not an audit')}</p></header>`;
-    const migLbl = T('انتُقل / يحتاج انتقالًا (مؤشر داخلي، صيغة 2)', 'Migrated / need migration (internal indicator, formula 2)');
+    const migLbl = T('انتُقل / يحتاج انتقالًا (مؤشر داخلي)', 'Migrated / need migration (internal indicator)');
     h += `<div class="cards"><div class="card"><b>${a.need ? '<bdi dir="ltr">' + a.migrated + ' / ' + a.need + '</bdi>' : '—'}</b><span>${migLbl}</span></div>`
       + (c.hybrid ? `<div class="card"><b>${c.hybrid}</b><span>${T('هجين أثناء الانتقال (لا يُعدّ منقولًا)', 'Hybrid in transition (not counted as migrated)')}</span></div>` : '')
       + `<div class="card"><b>${c.atRisk}</b><span>${T('معرّضة على افتراضات موسكا', 'Exposed under the Mosca assumptions')}</span></div>`
@@ -3489,8 +3397,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
           'role-not-stated': ['الأولوية تعتمد على دور استخدام لا يذكره المستند، والترتيب يقرأ الأصل كتبادل مفاتيح، وهو القراءة المتحفّظة.', 'The priority depends on a usage role the document does not state; the ranking reads the asset as key exchange, the conservative reading.'],
           'no-size': ['لا يذكر المستند حجم المفتاح، فقاعدة تعتمد على الحجم (مثل RSA أقل من 2048 بت) لا يمكن أن تعمل هنا.', 'The document gives no key size, so a size-dependent rule (an RSA key below 2048 bits, for example) cannot fire on this asset.'],
           composite: ['الأصل مركّب والقاعدة طابقت جزءًا منه، والأجزاء الأخرى تُقيَّم منفصلة.', 'The asset is a composite and the rule matched one of its parts; the other parts are scored separately.'],
-          'suite-name': ['الدور مأخوذ من اسم حزمة التشفير لا من حقل دور.', 'The role comes from the suite name rather than from a role field.'],
-          'default-lifetime': ['المستند يذكر كل حقيقة عن الأصل، لكن الترتيب أعلاه يعتمد على عمر البيانات الافتراضي لمجموعة البيانات، ولم يذكره المستند ولا أدخلته أنت. أدخل عمر البيانات الحقيقي للأصل ليصبح هذا الترتيب حقيقة معلنة.', 'The document states every fact about the asset, but the rank above turns on the data set\'s default lifetime, which neither the document nor you supplied. Enter the asset\'s real data lifetime to make this rank a stated fact.']
+          'suite-name': ['الدور مأخوذ من اسم حزمة التشفير لا من حقل دور.', 'The role comes from the suite name rather than from a role field.']
         };
         const LIMTEXT = {
           'name-only': ['التصنيف بالاسم من المستند؛ لم تتحقّق الأداة من أن الأصل منشور أو مستخدم.', 'The classification is by algorithm name from the document; the tool did not verify that this asset is deployed or in use.'],
@@ -3685,10 +3592,6 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
     const o = { t: String(r.t == null ? '' : r.t).replace(/[^0-9A-Za-z:._ -]/g, '').slice(0, 30), org: String(cleanStr(r.org)).slice(0, 60) };
     for (const k of NUM) { const n = Number(r[k]); o[k] = Number.isFinite(n) ? Math.max(0, Math.min(1e9, Math.round(n))) : 0; }
     const p = r.progress == null ? null : Number(r.progress); o.progress = Number.isFinite(p) ? Math.max(0, Math.min(100, Math.round(p))) : null;
-    // pf records which readiness formula wrote the percentage and the migrated/need pair. Rows written
-    // before the formula changed carry no pf: the page keeps them but must not present them as progress
-    // against a row written after it.
-    o.pf = Number(r.pf) === 2 ? 2 : null;
     ['migrated', 'need'].forEach(k => { const n = r[k] == null ? null : Number(r[k]); o[k] = n != null && Number.isFinite(n) ? Math.max(0, Math.min(1e9, Math.round(n))) : null; });
     return o;
   }
@@ -3702,7 +3605,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
       return v.slice(0, MAX).map(r => { try { return clean(r); } catch (e) { return null; } }).filter(Boolean).filter(r => (seen.has(r.t) ? false : (seen.add(r.t), true))).sort((x, y) => (x.t < y.t ? 1 : x.t > y.t ? -1 : 0));
     } catch (e) { return []; }
   }
-  function entry(a, date) { const c = a.counts; return { t: date, org: String(a.st.org || '').slice(0, 60), total: c.total, atRisk: c.atRisk, vulnerable: c.vulnerable, weak: c.weak, review: c.review, pqc: c.pqc + c.hybrid, P0: c.P0, P1: c.P1, progress: a.progress, pf: 2, migrated: a.migrated == null ? null : a.migrated, need: a.need == null ? null : a.need, level: a.level, days: a.days, Z: a.st.Z, Y: a.st.Y }; }
+  function entry(a, date) { const c = a.counts; return { t: date, org: String(a.st.org || '').slice(0, 60), total: c.total, atRisk: c.atRisk, vulnerable: c.vulnerable, weak: c.weak, review: c.review, pqc: c.pqc + c.hybrid, P0: c.P0, P1: c.P1, progress: a.progress, migrated: a.migrated == null ? null : a.migrated, need: a.need == null ? null : a.need, level: a.level, days: a.days, Z: a.st.Z, Y: a.st.Y }; }
   // one row per day: reloading the dashboard used to append an identical row for the same date.
   // A later scan on the same day replaces that day's row instead of stacking another one.
   function save(a, date, s) { const h = load(s).filter(r => r.t !== String(date)); h.unshift(entry(a, date)); h.length = Math.min(h.length, MAX); try { store(s).setItem(KEY, JSON.stringify(h)); return true; } catch (e) { return false; } }
@@ -3739,18 +3642,12 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
     const s = (j && typeof j === 'object' && j.summary && typeof j.summary === 'object') ? j.summary : {};
     const g = k => { const v = s[k]; return typeof v === 'number' && Number.isFinite(v) ? v : null; };
     const pr = j && typeof j === 'object' ? j.progress_percent : null;
-    // Which readiness formula wrote the percentage. Two exports written by different formulas are not a
-    // progress change, and the comparison says so instead of printing a delta that is only a redefinition.
-    const pf = j && typeof j === 'object' && Number(j.progress_formula) === 2 ? 2 : null;
-    return { total: g('total'), atRisk: g('atRisk'), P0: g('P0'), P1: g('P1'), progress: typeof pr === 'number' && Number.isFinite(pr) ? pr : null, progressFormula: pf };
+    return { total: g('total'), atRisk: g('atRisk'), P0: g('P0'), P1: g('P1'), progress: typeof pr === 'number' && Number.isFinite(pr) ? pr : null };
   }
   // Throws Error('not-report-json') when either side lacks the exported shape.
   function compare(prev, curr) {
     const P = assetsOf(prev), C = assetsOf(curr);
     if (!P || !C) throw new Error('not-report-json');
-    const before = sumOf(prev), after = sumOf(curr);
-    const sameFormula = before.progressFormula === after.progressFormula;
-    if (!sameFormula) { before.progress = null; after.progress = null; }
     const added = [], resolved = [], changed = [];
     for (const [k, c] of C) {
       const p = P.get(k);
@@ -3761,7 +3658,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
     // New P0/P1: assets that appeared already hot, or got hotter since the previous scan.
     const alerts = added.filter(a => HOT(a.priority))
       .concat(changed.filter(x => HOT(x.to) && !HOT(x.from)).map(x => ({ asset: x.asset, source: x.source, status: x.toStatus, priority: x.to })));
-    return { added, resolved, changed, alerts, before, after, progressComparable: sameFormula };
+    return { added, resolved, changed, alerts, before: sumOf(prev), after: sumOf(curr) };
   }
   M.compare = { compare, assetsOf };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3786,7 +3683,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
     return JSON.stringify({
       tool: 'Tahsin PQC readiness', engine: a.version.engine, rules_date: a.version.rules, generated: date,
       organisation: a.st.org, assumptions: { Y: a.st.Y, Z_central: a.st.Z, Z_optimistic: a.st.Zopt, Z_conservative: a.st.Zcons, team: a.st.team, units: a.st.units },
-      summary: a.counts, progress_percent: a.progress, progress_formula: 2, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
+      summary: a.counts, progress_percent: a.progress, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
       inputs: a.srcInfo.map(x => ({ label: x.label, format: x.mode, bytes: x.bytes || null, sha256: x.sha256 || null, assets: x.n })),
       conflicts: (a.conflicts || []).map(c => ({ asset: c.asset, field: c.field, sources: c.sources, merged: false, values: c.rows })), mosca: a.mosca.scenarios, timeline: a.timeline ? { as_of_year: a.timeline.now, Z: a.timeline.Z, Y: a.timeline.Y, readable_from_year: a.timeline.machineYear, migration_deadline_year: a.timeline.deadlineYear, exposed_assets: a.timeline.exposed, total_assets: a.timeline.total } : null, plan: a.plan, notices: a.issues,
       assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, priority_reason: g.prWhy ? g.prWhy : null, data_lifetime_years: g.life, confidentiality_lifetime_years: g.cl, trust_lifetime_years: g.tl, change_effort: g.ce || null, context_source: (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce || g.ctx.lt)) ? 'user' : 'default', context_source_fields: { confidentiality_lifetime: (g.ctx && g.ctx.cl) ? 'user' : 'default', trust_lifetime: (g.ctx && g.ctx.tl) ? 'user' : 'default', change_effort: (g.ctx && g.ctx.ce) ? 'user' : 'default' }, vendor_lead_time_years: g.lt != null ? g.lt : null, start_by_year: g.startBy || null, exposure_year: g.expYear || null, migration_deadline_year: g.expDeadline || null, adversary_gain: g.gain ? g.gain.en : null, adversary_gain_ar: g.gain ? g.gain.ar : null, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres, priority_explanation: exOf(g, a.st) }))

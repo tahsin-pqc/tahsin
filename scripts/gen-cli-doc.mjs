@@ -71,6 +71,8 @@ const FLAG = {
   'max-pages': 'web: stop after this many pages (default 50).',
   'md': 'report: write Markdown instead of the self-contained HTML page.',
   'migration-years': 'Mosca Y: years you need to migrate. Printed as an assumption when not given.',
+  team: 'Planning assumption: engineers on the migration team (default 2). Turns person-days into months and weeks; the number is printed as an assumption, never as a measurement.',
+  'days-per-month': 'Planning assumption: productive days per month per engineer (default 18). Turns person-days into months; printed as an assumption on the effort line.',
   'no-paths': 'web: skip the short list of sensitive paths (.git/HEAD, .env and 15 more).',
   'note': 'scope consent: free-text note stored with the consent record.',
   'once': 'dash: print one frame and exit (also what happens when output is not a terminal).',
