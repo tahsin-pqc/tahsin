@@ -34,7 +34,7 @@ const GROUPS = [
     ['docs.html', 'التوثيق', 'Docs'], ['checklist.html', 'قائمة الإصلاح', 'Checklist'], ['playbook.html', 'دليل الترحيل', 'Playbook'],
     ['glossary.html', 'المسرد', 'Glossary'], ['faq.html', 'الأسئلة الشائعة', 'FAQ'], ['i18n.html', 'اللغات والترجمة', 'Languages and translation']]],
   ['الثقة والحقوق', 'Trust and legal', [
-    ['trust.html', 'الثقة', 'Trust'], ['developers.html', 'للمطوّرين', 'Developers'], ['api.html', 'واجهة البرمجة', 'API'],
+    ['trust.html', 'الثقة', 'Trust'], ['crosscheck.html', 'محركان، قرار واحد', 'Two engines, one decision'], ['developers.html', 'للمطوّرين', 'Developers'], ['api.html', 'واجهة البرمجة', 'API'],
     ['privacy.html', 'الخصوصية', 'Privacy'], ['terms.html', 'الشروط', 'Terms'], ['copyright.html', 'حقوق النشر', 'Copyright'],
     ['about.html', 'عن المشروع', 'About'], ['sitemap.html', 'خريطة الموقع', 'Sitemap']]],
   // The pages that explain the product as a whole: the path in five steps, its stages, and the

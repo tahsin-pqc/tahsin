@@ -151,8 +151,15 @@
     return res;
   }
 
+  /// One priority decision: {asset, settings} in, {pr, role, roleSrc, status, cls, weakFromPart, days} out.
+  /// Used by the cross-check harness and by the page that reports it; not on any reader's path.
+  function rank(input) {
+    if (!state.enabled || !state.ready) return null;
+    return call('rank', JSON.stringify(input));
+  }
+
   M.wasmCore = {
-    install, parseSource, parse, classify,
+    install, parseSource, parse, classify, rank,
     get enabled() { return state.enabled; },
     set enabled(v) { state.enabled = !!v; },
     get status() { return { ready: state.ready, enabled: state.enabled, version: state.version, reason: state.reason }; },
