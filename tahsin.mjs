@@ -474,13 +474,62 @@
   // them here, so the tool, the dashboard and the scan-diff page cannot drift apart. Z is not a
   // forecast and there is no consensus on it: the three Z values are editable scenarios, and the
   // analyzer's input fields, board.js and the report all start from this object.
-  const DEFAULTS = Object.freeze({
-    Z: 15, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0,
-    units: Object.freeze({ tls: 3, cert: 4, code: 6, other: 5, weak: 2 }),
-  });
+  // Every number Tahsin uses to plan rather than to measure, in one table. Nothing in it is a
+  // measurement: each row says where its value came from and what changes when it changes, and the
+  // tool prints the source beside every number it produces from these rows. A constant added to
+  // DEFAULTS without a row here fails tests/planning-constants.test.js, so a new assumption cannot
+  // ship unlabelled. Z is not a forecast and there is no consensus on it: the three Z values are
+  // editable scenarios.
+  const PLANNING = Object.freeze([
+    { key: 'Z', value: 15, source: 'assumption',
+      ar: 'Z المركزي: السنوات حتى يُكسر RSA/ECC', en: 'Central Z: years until RSA/ECC can be broken',
+      effectAr: 'يحدد أي أصل تبادل مفاتيح يُعدّ معرّضًا اليوم', effectEn: 'decides which key-exchange assets count as exposed today' },
+    { key: 'Zopt', value: 25, source: 'assumption',
+      ar: 'Z المتفائل: حاسوب كمّي متأخر', en: 'Optimistic Z: a late quantum computer',
+      effectAr: 'حدّ السيناريو المتفائل في جدول التعرّض', effectEn: 'the upper bound in the exposure scenario table' },
+    { key: 'Zcons', value: 10, source: 'assumption',
+      ar: 'Z المتحفظ: حاسوب كمّي مبكر', en: 'Conservative Z: an early quantum computer',
+      effectAr: 'حدّ السيناريو المتحفظ في جدول التعرّض', effectEn: 'the lower bound in the exposure scenario table' },
+    { key: 'Y', value: 5, source: 'assumption',
+      ar: 'Y: سنوات الانتقال', en: 'Y: years you need to migrate',
+      effectAr: 'يُجمع مع عمر البيانات في معادلة موسكا', effectEn: 'added to the data lifetime in the Mosca inequality' },
+    { key: 'team', value: 2, source: 'assumption',
+      ar: 'حجم الفريق الهندسي', en: 'Engineers on the migration team',
+      effectAr: 'يحوّل أيام-فرد إلى أشهر وأسابيع', effectEn: 'turns person-days into months and weeks' },
+    { key: 'daysPerMonth', value: 18, source: 'assumption',
+      ar: 'أيام إنتاجية في الشهر لكل مهندس', en: 'Productive days per month per engineer',
+      effectAr: 'يحوّل أيام-فرد إلى أشهر، والشهر يُقرّب إلى نصف شهر أعلى', effectEn: 'turns person-days into months, each month rounded up to the next half' },
+    { key: 'rate', value: 0, source: 'your input',
+      ar: 'سعر يوم العمل (فارغ يعني لا تُعرض تكلفة)', en: 'Day rate (empty means no cost is shown)',
+      effectAr: 'يضرب أيام-فرد فيُنتج التكلفة التقريبية', effectEn: 'multiplied by person-days to give the indicative cost' },
+    { key: 'units.tls', value: 3, source: 'assumption',
+      ar: 'أيام لكل نقطة TLS أو حزمة تشفير', en: 'Days per TLS endpoint or cipher suite',
+      effectAr: 'يحدد أيام-فرد لكل أصل من هذا النوع', effectEn: 'sets the person-days for each asset of this kind' },
+    { key: 'units.cert', value: 4, source: 'assumption',
+      ar: 'أيام لكل شهادة أو مفتاح', en: 'Days per certificate or key',
+      effectAr: 'يحدد أيام-فرد لكل أصل من هذا النوع', effectEn: 'sets the person-days for each asset of this kind' },
+    { key: 'units.code', value: 6, source: 'assumption',
+      ar: 'أيام لكل خوارزمية في الشيفرة أو المكتبات', en: 'Days per algorithm in code or libraries',
+      effectAr: 'يحدد أيام-فرد لكل أصل من هذا النوع', effectEn: 'sets the person-days for each asset of this kind' },
+    { key: 'units.other', value: 5, source: 'assumption',
+      ar: 'أيام لكل أصل آخر', en: 'Days per other asset',
+      effectAr: 'يحدد أيام-فرد لكل أصل من هذا النوع', effectEn: 'sets the person-days for each asset of this kind' },
+    { key: 'units.weak', value: 2, source: 'assumption',
+      ar: 'أيام لإصلاح أصل مكسور اليوم', en: 'Days to fix a broken-today asset',
+      effectAr: 'يحدد أيام-فرد لكل أصل من هذا النوع', effectEn: 'sets the person-days for each asset of this kind' },
+  ]);
+  const DEFAULTS = (() => {
+    const o = { units: {} };
+    PLANNING.forEach(r => { if (r.key.indexOf('units.') === 0) o.units[r.key.slice(6)] = r.value; else o[r.key] = r.value; });
+    return Object.freeze(Object.assign(o, { units: Object.freeze(o.units) }));
+  })();
+  // The words the tool prints beside an assumption. One table, so the command line, the dashboard,
+  // the rendered report and the web page cannot describe the same number differently.
+  const SRC = { assumption: { ar: 'افتراض', en: 'assumption' }, 'your input': { ar: 'مدخلك', en: 'your input' } };
+  const planningRows = lang => PLANNING.map(r => ({ key: r.key, value: r.value, source: r.source, sourceWord: (SRC[r.source] || SRC.assumption)[lang === 'ar' ? 'ar' : 'en'], label: lang === 'ar' ? r.ar : r.en, effect: lang === 'ar' ? r.effectAr : r.effectEn }));
 
   root.PQCM = root.PQCM || {};
-  const api = { analyze, classify, parse, rsaSize, META, reportHTML, reportMD, T, DEFAULTS };
+  const api = { analyze, classify, parse, rsaSize, META, reportHTML, reportMD, T, DEFAULTS, PLANNING, planningRows, SRC };
   root.PQCM.core = api;
   if (typeof module !== 'undefined') module.exports = api; else root.PQC = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -3820,7 +3869,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
       + `<div class="card"><b>${c.total}</b><span>${T(`أصول فريدة (من ${c.raw} نتيجة خام${c.raw > c.total ? ' بعد دمج المكرر' : ''})`, `Unique assets (from ${c.raw} raw findings${c.raw > c.total ? ', duplicates merged' : ''})`)}</span></div>`
       + `<div class="card"><b class="w" style="color:${col}">${lv}</b><span>${T('مستوى الخطر', 'Overall risk')}</span></div>`
       + `<div class="card"><b>${c.P0}</b><span>${T('P0 الآن', 'P0 now')}</span></div><div class="card"><b>${c.P1}</b><span>${T('P1 عاجل', 'P1 urgent')}</span></div>`
-      + `<div class="card"><b>${a.days}</b><span>${T('أيام-فرد تقديرية', 'Est. person-days')} ${T(`(≈${a.months} ${monthsAr(a.months)})`, `(≈${a.months} mo.)`)}<br><small>${T(`فريق ${st.team} · 18 يومًا إنتاجيًا في الشهر`, `team ${st.team} · 18 productive days/mo`)}</small></span></div></div>`;
+      + `<div class="card"><b>${a.days}</b><span>${T('أيام-فرد تقديرية', 'Est. person-days')} ${T(`(≈${a.months} ${monthsAr(a.months)})`, `(≈${a.months} mo.)`)}<br><small>${T(`فريق ${st.team} · ${st.daysPerMonth} يومًا إنتاجيًا في الشهر (افتراض)`, `team ${st.team} · ${st.daysPerMonth} productive days/mo (assumption)`)}</small></span></div></div>`;
     // executive summary
     h += `<section><h2>${T('الملخص التنفيذي', 'Executive summary')}</h2><ul>`;
     h += `<li>${T(`حُلّل ${c.total} أصلًا فريدًا (${c.raw} نتيجة خام${c.raw > c.total ? ' قبل دمج المكرر' : ''}) من ${a.srcInfo.length} مصدر.‏ منها ${c.weak} مكسورة أو متقادمة اليوم، و${c.vulnerable} ضعيفة أمام الحاسوب الكمّي، و${c.review} ${needAr(c.review)} مراجعة يدوية، و${c.pqc + c.hybrid} تستخدم تشفيرًا مقاومًا للكمّي أو هجينًا.`, `${c.total} unique cryptographic assets (${c.raw} raw findings${c.raw > c.total ? ', duplicates merged' : ''}) were analysed from ${a.srcInfo.length} source(s). ${c.weak} are broken or deprecated today, ${c.vulnerable} are quantum-vulnerable, ${c.review} ${needEn(c.review)} manual review, and ${c.pqc + c.hybrid} ${c.pqc + c.hybrid === 1 ? 'uses' : 'use'} post-quantum or hybrid cryptography.`)}</li>`;
@@ -3925,7 +3974,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     const un = { tls: T('نقاط TLS وحزم التشفير', 'TLS endpoints / cipher suites'), cert: T('شهادات ومفاتيح', 'Certificates / keys'), code: T('خوارزميات في الشيفرة/المكتبات', 'Algorithms in code/libraries'), other: T('أخرى', 'Other'), weak: T('إصلاح المكسور اليوم', 'Fix broken-today items') };
     Object.keys(un).forEach(k => { if (a.byType[k]) h += `<tr><td>${un[k]}</td><td>${a.byType[k].n}</td><td>${st.units[k]}</td><td>${a.byType[k].days}</td></tr>`; });
     h += `<tr><td><b>${T('الإجمالي', 'Total')}</b></td><td></td><td></td><td><b>${a.days} ${T('يوم-فرد', 'person-days')}</b></td></tr></tbody></table></div>`;
-    h += `<p>${T(`بفريق من ${st.team} أشخاص وبمعدل 18 يوم إنتاجي في الشهر: حوالي ${a.months} ${monthsAr(a.months)} من العمل الهندسي.`, `With a team of ${st.team} at 18 productive days per month: about ${a.months} ${monthsEn(a.months)} of engineering work.`)}</p>`;
+    h += `<p>${T(`بفريق من ${st.team} أشخاص وبمعدل ${st.daysPerMonth} يوم إنتاجي في الشهر (افتراض قابل للتعديل): حوالي ${a.months} ${monthsAr(a.months)} من العمل الهندسي.`, `With a team of ${st.team} at ${st.daysPerMonth} productive days per month (an editable assumption): about ${a.months} ${monthsEn(a.months)} of engineering work.`)}</p>`;
     h += `<p class="muted">${T('أرقام الأيام افتراضات تخطيط قابلة للتعديل وليست مقاييس قياسية. لا تشمل الشراء وتحديثات الموردين واختبار القبول وأجهزة HSM وأنظمة الدفع، وهي غالبًا الأبطأ. زمن الانتقال الفعلي Y (المستخدم أعلاه) يجب أن يعكسها.', 'Day figures are editable planning assumptions, not benchmarks. They exclude procurement, vendor updates, acceptance testing, HSMs and payment systems, which are often the slowest. The real migration time Y used above should account for them.')}</p></section>`;
     // regulation
     const sel = REG.filter(r => st.juris.includes(r.flag));

@@ -474,13 +474,62 @@
   // them here, so the tool, the dashboard and the scan-diff page cannot drift apart. Z is not a
   // forecast and there is no consensus on it: the three Z values are editable scenarios, and the
   // analyzer's input fields, board.js and the report all start from this object.
-  const DEFAULTS = Object.freeze({
-    Z: 15, Zopt: 25, Zcons: 10, Y: 5, team: 2, rate: 0,
-    units: Object.freeze({ tls: 3, cert: 4, code: 6, other: 5, weak: 2 }),
-  });
+  // Every number Tahsin uses to plan rather than to measure, in one table. Nothing in it is a
+  // measurement: each row says where its value came from and what changes when it changes, and the
+  // tool prints the source beside every number it produces from these rows. A constant added to
+  // DEFAULTS without a row here fails tests/planning-constants.test.js, so a new assumption cannot
+  // ship unlabelled. Z is not a forecast and there is no consensus on it: the three Z values are
+  // editable scenarios.
+  const PLANNING = Object.freeze([
+    { key: 'Z', value: 15, source: 'assumption',
+      ar: 'Z المركزي: السنوات حتى يُكسر RSA/ECC', en: 'Central Z: years until RSA/ECC can be broken',
+      effectAr: 'يحدد أي أصل تبادل مفاتيح يُعدّ معرّضًا اليوم', effectEn: 'decides which key-exchange assets count as exposed today' },
+    { key: 'Zopt', value: 25, source: 'assumption',
+      ar: 'Z المتفائل: حاسوب كمّي متأخر', en: 'Optimistic Z: a late quantum computer',
+      effectAr: 'حدّ السيناريو المتفائل في جدول التعرّض', effectEn: 'the upper bound in the exposure scenario table' },
+    { key: 'Zcons', value: 10, source: 'assumption',
+      ar: 'Z المتحفظ: حاسوب كمّي مبكر', en: 'Conservative Z: an early quantum computer',
+      effectAr: 'حدّ السيناريو المتحفظ في جدول التعرّض', effectEn: 'the lower bound in the exposure scenario table' },
+    { key: 'Y', value: 5, source: 'assumption',
+      ar: 'Y: سنوات الانتقال', en: 'Y: years you need to migrate',
+      effectAr: 'يُجمع مع عمر البيانات في معادلة موسكا', effectEn: 'added to the data lifetime in the Mosca inequality' },
+    { key: 'team', value: 2, source: 'assumption',
+      ar: 'حجم الفريق الهندسي', en: 'Engineers on the migration team',
+      effectAr: 'يحوّل أيام-فرد إلى أشهر وأسابيع', effectEn: 'turns person-days into months and weeks' },
+    { key: 'daysPerMonth', value: 18, source: 'assumption',
+      ar: 'أيام إنتاجية في الشهر لكل مهندس', en: 'Productive days per month per engineer',
+      effectAr: 'يحوّل أيام-فرد إلى أشهر، والشهر يُقرّب إلى نصف شهر أعلى', effectEn: 'turns person-days into months, each month rounded up to the next half' },
+    { key: 'rate', value: 0, source: 'your input',
+      ar: 'سعر يوم العمل (فارغ يعني لا تُعرض تكلفة)', en: 'Day rate (empty means no cost is shown)',
+      effectAr: 'يضرب أيام-فرد فيُنتج التكلفة التقريبية', effectEn: 'multiplied by person-days to give the indicative cost' },
+    { key: 'units.tls', value: 3, source: 'assumption',
+      ar: 'أيام لكل نقطة TLS أو حزمة تشفير', en: 'Days per TLS endpoint or cipher suite',
+      effectAr: 'يحدد أيام-فرد لكل أصل من هذا النوع', effectEn: 'sets the person-days for each asset of this kind' },
+    { key: 'units.cert', value: 4, source: 'assumption',
+      ar: 'أيام لكل شهادة أو مفتاح', en: 'Days per certificate or key',
+      effectAr: 'يحدد أيام-فرد لكل أصل من هذا النوع', effectEn: 'sets the person-days for each asset of this kind' },
+    { key: 'units.code', value: 6, source: 'assumption',
+      ar: 'أيام لكل خوارزمية في الشيفرة أو المكتبات', en: 'Days per algorithm in code or libraries',
+      effectAr: 'يحدد أيام-فرد لكل أصل من هذا النوع', effectEn: 'sets the person-days for each asset of this kind' },
+    { key: 'units.other', value: 5, source: 'assumption',
+      ar: 'أيام لكل أصل آخر', en: 'Days per other asset',
+      effectAr: 'يحدد أيام-فرد لكل أصل من هذا النوع', effectEn: 'sets the person-days for each asset of this kind' },
+    { key: 'units.weak', value: 2, source: 'assumption',
+      ar: 'أيام لإصلاح أصل مكسور اليوم', en: 'Days to fix a broken-today asset',
+      effectAr: 'يحدد أيام-فرد لكل أصل من هذا النوع', effectEn: 'sets the person-days for each asset of this kind' },
+  ]);
+  const DEFAULTS = (() => {
+    const o = { units: {} };
+    PLANNING.forEach(r => { if (r.key.indexOf('units.') === 0) o.units[r.key.slice(6)] = r.value; else o[r.key] = r.value; });
+    return Object.freeze(Object.assign(o, { units: Object.freeze(o.units) }));
+  })();
+  // The words the tool prints beside an assumption. One table, so the command line, the dashboard,
+  // the rendered report and the web page cannot describe the same number differently.
+  const SRC = { assumption: { ar: 'افتراض', en: 'assumption' }, 'your input': { ar: 'مدخلك', en: 'your input' } };
+  const planningRows = lang => PLANNING.map(r => ({ key: r.key, value: r.value, source: r.source, sourceWord: (SRC[r.source] || SRC.assumption)[lang === 'ar' ? 'ar' : 'en'], label: lang === 'ar' ? r.ar : r.en, effect: lang === 'ar' ? r.effectAr : r.effectEn }));
 
   root.PQCM = root.PQCM || {};
-  const api = { analyze, classify, parse, rsaSize, META, reportHTML, reportMD, T, DEFAULTS };
+  const api = { analyze, classify, parse, rsaSize, META, reportHTML, reportMD, T, DEFAULTS, PLANNING, planningRows, SRC };
   root.PQCM.core = api;
   if (typeof module !== 'undefined') module.exports = api; else root.PQC = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -961,6 +1010,375 @@
   }
   M.parsers = { nmapScan, LIMITS, TEXT_EXT, STRUCT_EXT, SUPPORTED_CDX, IBM_CBOM_VERSION, IBM_ASSET_TYPES, isIbmCbom, validateIbmCbom, textScan, textScanLine, textScanLines, createTextScan, SECRET, JWTPAT, jwtAlgOf, jwsText, jwksItems, jwkName, parseSource, validateCbom, checkFile };
 })(typeof window !== 'undefined' ? window : globalThis);
+
+// Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
+// Coverage: what an imported document can and cannot answer.
+// A crypto inventory is asked nine questions. This module reads the document's own structure and
+// reports, per question, whether the document answers it, states a negative observation, or says
+// nothing at all. Silence is never treated as a pass: an unanswered question is reported as unknown
+// and the verdict is marked partial, so a thin document cannot produce a clean report.
+// Nothing here is inferred from what a document usually contains. Every state is read from a field
+// that is present in the bytes the user imported.
+(function () {
+  const M = globalThis.PQCM = globalThis.PQCM || {};
+  const arr = x => Array.isArray(x) ? x : [];
+  const str = x => typeof x === 'string' ? x : '';
+
+  // The nine questions, in the order the panel renders them. `why` says in plain words what the
+  // question is for, so a reader who is not a cryptographer can see why a hole matters.
+  const Q = [
+    { id: 'identity', ar: 'هوية الأصل وموقعه', en: 'Asset identity and location', whyAr: 'بدونها لا نعرف أي نظام يخصّه الحكم.', whyEn: 'without it, nobody knows which system the verdict is about.', askAr: 'اسم الأصل وموقعه', askEn: 'the asset name and where it runs' },
+    { id: 'protocol', ar: 'إصدارات البروتوكول', en: 'Protocol versions', whyAr: 'الإصدار القديم سبب ضعف اليوم.', whyEn: 'an old version is a weakness today.', askAr: 'إصدارات TLS أو SSH', askEn: 'the TLS or SSH versions' },
+    { id: 'kex', ar: 'تبادل المفاتيح', en: 'Key exchange', whyAr: 'هو ما يحدد الجاهزية للكمّي: هل يُتفاوض على مجموعة مقاومة للكمّي.', whyEn: 'this is what decides post-quantum readiness: whether a quantum-resistant group is negotiated.', askAr: 'مجموعة تبادل المفاتيح المتفاوض عليها', askEn: 'the negotiated key-exchange group' },
+    { id: 'suites', ar: 'مجموعات الشفرات', en: 'Cipher suites', whyAr: 'تكشف شفرات ضعيفة مثل 3DES وRC4.', whyEn: 'they expose weak ciphers such as 3DES and RC4.', askAr: 'مجموعات الشفرات المفعّلة', askEn: 'the enabled cipher suites' },
+    { id: 'certs', ar: 'الشهادات', en: 'Certificates', whyAr: 'الشهادة تحمل الخوارزمية التي تحمي الاتصال.', whyEn: 'a certificate carries the algorithm that protects the connection.', askAr: 'شهادات الخادم', askEn: 'the server certificates' },
+    { id: 'keys', ar: 'أحجام المفاتيح والمعاملات', en: 'Key sizes and parameters', whyAr: 'الحجم هو ما يحدد إن كانت الخوارزمية مكسورة اليوم.', whyEn: 'the size is what decides whether the algorithm is broken today.', askAr: 'أحجام المفاتيح والمعاملات', askEn: 'key sizes and parameter sets' },
+    { id: 'sigs', ar: 'خوارزميات التوقيع', en: 'Signature algorithms', whyAr: 'التوقيع يحتاج ترحيلًا مستقلًا عن التشفير.', whyEn: 'signatures migrate separately from encryption.', askAr: 'خوارزميات التوقيع', askEn: 'the signature algorithms' },
+    { id: 'source', ar: 'مصدر كل حقيقة', en: 'Where each fact came from', whyAr: 'بلا مصدر لا يمكن لأحد أن يعيد الحكم أو ينقضه.', whyEn: 'without a source, nobody can re-run or overturn the verdict.', askAr: 'موقع كل حقيقة (ملف أو مضيف)', askEn: 'a location for each fact (file or host)' },
+    { id: 'confidence', ar: 'مستوى الثقة', en: 'Confidence', whyAr: 'القياس والاستنتاج ليسا الشيء نفسه.', whyEn: 'a measurement and an inference are not the same thing.', askAr: 'بيان بما قيس فعلًا وما استُنتج', askEn: 'a statement of what was measured and what was assumed' }
+  ];
+  const QI = Object.create(null); Q.forEach((q, i) => { QI[q.id] = i; });
+  const TOTAL = Q.length;
+
+  // IANA TLS group codes the dataset and most scanners use, so a stated observation reads as a name
+  // instead of a number. Names follow the IANA registry entry for each code.
+  const GROUP = { 512: 'MLKEM512', 513: 'MLKEM768', 514: 'MLKEM1024', 4587: 'SecP256r1MLKEM768', 4588: 'X25519MLKEM768', 4589: 'SecP384r1MLKEM1024', 23: 'secp256r1', 24: 'secp384r1', 25: 'secp521r1', 29: 'x25519', 30: 'x448' };
+  const gname = v => GROUP[String(v).trim()] ? GROUP[String(v).trim()] + ' (' + String(v).trim() + ')' : String(v).trim();
+
+  const KEX_PRIM = /^(kem|key-agree|key-exchange|key-agreement|combiner|kex)$/i;
+  const SIG_PRIM = /^(signature|sign)$/i;
+  const KEX_NAME = /(ml-?kem|kyber|sntrup|hqc|x25519|x448|ecdh|dhe|secp\d{3}r1|prime256|p-?(256|384|521)|curve25519|curve448)/i;
+  const SUITE_KEX = /(ecdhe|dhe|x25519|mlkem|kyber)/i;
+  const SIG_NAME = /(sha\d*with|withrsa|ecdsa|ed25519|ed448|ml-?dsa|dilithium|slh-?dsa|sphincs|falcon|(^|[^a-z])rsa([^a-z]|$)|(^|[^a-z])dsa([^a-z]|$))/i;
+  const KEY_SIZE = /(^|[^a-z0-9])(512|1024|2048|3072|4096|768|1024|p-?256|p-?384|p-?521)([^a-z0-9]|$)/i;
+  const ABSENT = /(absent|missing|not-?offered|not-?supported|disabled|unavailable)/i;
+
+  function propsOf(c) {
+    const out = Object.create(null);
+    arr(c && c.properties).forEach(p => {
+      if (!p || typeof p.name !== 'string') return;
+      (out[p.name] = out[p.name] || []).push(String(p.value == null ? '' : p.value));
+    });
+    return out;
+  }
+
+  // Structural read of one CycloneDX document (or an IBM 1.0 CBOM, which reaches the same fields
+  // through the names its dialect uses). Every fact records the JSON pointer it was read from, so an
+  // answer can be checked against the file instead of trusted.
+  function inspectDoc(doc) {
+    const hit = Object.create(null), ex = Object.create(null), at = Object.create(null), stated = [];
+    const add = (k, v, p) => { hit[k] = (hit[k] || 0) + 1; if (v && !ex[k]) ex[k] = String(v).slice(0, 90); if (p && !at[k]) at[k] = p; };
+    const refs = Object.create(null), refPath = Object.create(null);
+    const index = (c, d, p) => { if (!c || typeof c !== 'object' || d > 50) return; if (c['bom-ref']) { refs[str(c['bom-ref'])] = c; refPath[str(c['bom-ref'])] = p; } arr(c.components).forEach((x, i) => index(x, d + 1, p + '/components/' + i)); };
+    arr(doc && doc.components).forEach((x, i) => index(x, 0, '/components/' + i));
+    arr(doc && doc.services).forEach((x, i) => index(x, 0, '/services/' + i));
+    const resolve = (r, d) => {
+      const c = refs[str(r)];
+      if (!c || (d || 0) > 2) return;
+      const p = refPath[str(r)];
+      const cp = c.cryptoProperties && typeof c.cryptoProperties === 'object' ? c.cryptoProperties : {};
+      const ap = cp.algorithmProperties && typeof cp.algorithmProperties === 'object' ? cp.algorithmProperties : {};
+      const prim = str(ap.primitive), nm = str(c.name) || str(c['bom-ref']);
+      if (KEX_PRIM.test(prim) || (!prim && KEX_NAME.test(nm))) add('kex', nm + (prim ? ' (' + prim + ')' : ''), p + '/cryptoProperties/algorithmProperties/primitive');
+      if (SIG_PRIM.test(prim) || (!prim && SIG_NAME.test(nm))) add('sigs', nm, p + '/cryptoProperties/algorithmProperties/primitive');
+      if (ap.parameterSetIdentifier || ap.curve) add('keys', nm + ' ' + str(ap.parameterSetIdentifier || ap.curve), p + '/cryptoProperties/algorithmProperties/parameterSetIdentifier');
+    };
+    const walk = (list, depth, base) => {
+      if (depth > 50) return;
+      arr(list).forEach((c, ci) => {
+        if (!c || typeof c !== 'object') return;
+        const bp = base + '/' + ci;
+        const cp = c.cryptoProperties && typeof c.cryptoProperties === 'object' ? c.cryptoProperties : null;
+        const name = str(c.name) || str(c['bom-ref']);
+        if (name) add('identity', name, (str(c.name) ? bp + '/name' : bp + '/bom-ref'));
+        const pr = propsOf(c);
+        Object.keys(pr).forEach(k => {
+          if (!/(^|[^a-z])(group|groups|kex|key-?exchange|kem)([^a-z]|$)/i.test(k)) return;
+          const vals = pr[k], neg = ABSENT.test(k) || vals.some(v => ABSENT.test(v));
+          const idx = arr(c.properties).findIndex(x => x && x.name === k);
+          const pp = bp + '/properties/' + (idx < 0 ? 0 : idx);
+          const label = k + '=' + vals.slice(0, 6).map(gname).join(',');
+          if (neg) { hit.kexNeg = (hit.kexNeg || 0) + vals.length; if (!at.kex) at.kex = pp; stated.push({ kind: 'absent', name: k, values: vals.slice(0, 8), path: pp }); }
+          else { add('kex', label, pp); stated.push({ kind: 'present', name: k, values: vals.slice(0, 8), path: pp }); }
+        });
+        if (cp) {
+          const at2 = str(cp.assetType);
+          const pp = cp.protocolProperties && typeof cp.protocolProperties === 'object' ? cp.protocolProperties : {};
+          const ap = cp.algorithmProperties && typeof cp.algorithmProperties === 'object' ? cp.algorithmProperties : {};
+          const ctp = cp.certificateProperties && typeof cp.certificateProperties === 'object' ? cp.certificateProperties : {};
+          const kp = cp.relatedCryptoMaterialProperties && typeof cp.relatedCryptoMaterialProperties === 'object' ? cp.relatedCryptoMaterialProperties : {};
+          const P2 = bp + '/cryptoProperties';
+          if (at2 === 'protocol' || str(pp.type)) {
+            if (pp.version || str(pp.type)) add('protocol', (str(pp.type) ? str(pp.type).toUpperCase() + ' ' : '') + str(pp.version), P2 + '/protocolProperties/version');
+            const suites = arr(pp.cipherSuites).map(x => str(x && x.name)).filter(Boolean).concat(arr(pp.tlsCipherSuites).map(str).filter(Boolean));
+            if (suites.length) { add('suites', suites[0], P2 + '/protocolProperties/cipherSuites/0/name'); if (suites.some(x => SUITE_KEX.test(x))) add('kex', suites.find(x => SUITE_KEX.test(x)) + ' (suite name)', P2 + '/protocolProperties/cipherSuites/0/name'); }
+            arr(pp.cryptoRefArray).forEach((r, i) => resolve(r, 0));
+            arr(pp.relatedCryptographicAssets).forEach(r => resolve(r && r.ref, 0));
+            arr(pp.cipherSuites).forEach(x => arr(x && x.algorithms).forEach(r => resolve(r, 0)));
+          }
+          if (at2 === 'algorithm') {
+            const prim = str(ap.primitive), nm = name;
+            if (KEX_PRIM.test(prim) || (!prim && KEX_NAME.test(nm))) add('kex', nm + (prim ? ' (' + prim + ')' : ''), P2 + '/algorithmProperties/primitive');
+            if (SIG_PRIM.test(prim) || (!prim && SIG_NAME.test(nm))) add('sigs', nm, P2 + '/algorithmProperties/primitive');
+            if (ap.parameterSetIdentifier || ap.curve || kp.size) add('keys', nm + ' ' + str(ap.parameterSetIdentifier || ap.curve || kp.size), P2 + '/algorithmProperties/parameterSetIdentifier');
+          }
+          if (at2 === 'certificate' || str(ctp.subjectName) || str(ctp.certificateFormat)) {
+            add('certs', name || str(ctp.subjectName), P2 + '/assetType');
+            if (ctp.signatureAlgorithmRef) { add('sigs', 'ref ' + str(ctp.signatureAlgorithmRef), P2 + '/certificateProperties/signatureAlgorithmRef'); resolve(ctp.signatureAlgorithmRef, 0); }
+            if (ctp.subjectPublicKeyRef) { add('keys', 'ref ' + str(ctp.subjectPublicKeyRef), P2 + '/certificateProperties/subjectPublicKeyRef'); resolve(ctp.subjectPublicKeyRef, 0); }
+          }
+          if (at2 === 'related-crypto-material' || at2 === 'relatedCryptoMaterial' || str(kp.type) || str(kp.relatedCryptoMaterialType)) {
+            add('keys', (name || str(kp.type || kp.relatedCryptoMaterialType)) + ' ' + str(kp.size), P2 + '/relatedCryptoMaterialProperties/size');
+            if (kp.algorithmRef) resolve(kp.algorithmRef, 0);
+          }
+          const det = arr(cp.detectionContext).map(x => str(x && x.filePath)).filter(Boolean);
+          if (det.length) add('source', det[0], P2 + '/detectionContext/0/filePath');
+        }
+        const ev = c.evidence && typeof c.evidence === 'object' ? c.evidence : {};
+        arr(ev.occurrences).forEach((o, i) => { if (str(o && o.location)) add('source', str(o.location), bp + '/evidence/occurrences/' + i + '/location'); });
+        if (typeof ev.confidence === 'number') add('confidence', String(ev.confidence), bp + '/evidence/confidence');
+        walk(c.components, depth + 1, bp);
+      });
+    };
+    walk(arr(doc && doc.components), 0, '/components');
+    walk(arr(doc && doc.services), 0, '/services');
+    const meta = doc && doc.metadata && typeof doc.metadata === 'object' ? doc.metadata : {};
+    const mc = meta.component && typeof meta.component === 'object' ? meta.component : null;
+    if (mc && (str(mc.name) || str(mc['bom-ref']))) add('identity', str(mc.name) || str(mc['bom-ref']), '/metadata/component/name');
+    if (str(meta.timestamp)) add('source', 'metadata.timestamp ' + str(meta.timestamp), '/metadata/timestamp');
+    return { hit, ex, at, stated };
+  }
+
+  // ---- completeness: how much of the document the reader actually modelled -------------------
+  // Every leaf field in the document is counted and named. A field is understood when the reader has
+  // a rule for its path; anything else is reported by its real name and path, never folded into
+  // "other". A reader that silently skips a construct is a reader nobody should trust, so the count
+  // of what it skipped is printed next to the count of what it answered.
+  const OK_PATH = [
+    /^\/bomFormat$/, /^\/specVersion$/, /^\/version$/, /^\/serialNumber$/, /^\/metadata\/timestamp$/,
+    /^\/metadata\/component(\/.*)?$/, /^\/metadata\/properties\/\d+\/(name|value)$/,
+    /^\/components\/\d+\/type$/, /^\/components\/\d+\/name$/, /^\/components\/\d+\/bom-ref$/, /^\/components\/\d+\/version$/, /^\/components\/\d+\/description$/, /^\/components\/\d+\/group$/, /^\/components\/\d+\/publisher$/, /^\/components\/\d+\/supplier\/name$/,
+    /^\/components\/\d+\/hashes\/\d+\/(alg|content)$/, /^\/components\/\d+\/licenses\/\d+\/license\/(id|name)$/,
+    /^\/components\/\d+\/properties\/\d+\/(name|value)$/,
+    /^\/components\/\d+\/evidence\/(confidence|occurrences\/\d+\/location|identity\/\d+\/field)$/,
+    /^\/components\/\d+\/cryptoProperties\/(assetType|oid)$/,
+    /^\/components\/\d+\/cryptoProperties\/algorithmProperties\/(primitive|parameterSetIdentifier|curve|mode|padding|cryptoFunctions\/\d+|classicalSecurityLevel|nistQuantumSecurityLevel|executionEnvironment)$/,
+    /^\/components\/\d+\/cryptoProperties\/certificateProperties\/(subjectName|signatureAlgorithmRef|subjectPublicKeyRef|certificateFormat|certificateExtension)$/,
+    /^\/components\/\d+\/cryptoProperties\/protocolProperties\/(type|version|cryptoRefArray\/\d+|cipherSuites\/\d+\/(name|algorithms\/\d+)|relatedCryptographicAssets\/\d+\/ref|tlsCipherSuites\/\d+)$/,
+    /^\/components\/\d+\/cryptoProperties\/relatedCryptoMaterialProperties\/(type|size|algorithmRef|state|id|creationDate|activationDate|updateDate|expirationDate)$/,
+    /^\/components\/\d+\/cryptoProperties\/detectionContext\/\d+\/(filePath|lineNumbers\/\d+|implementationPlatform|additionalContext)$/,
+    /^\/components\/\d+\/components(\/.*)?$/, /^\/services\/\d+\/.*$/
+  ];
+  function reasonFor(path) {
+    if (/\/properties\/\d+\/name$/.test(path)) return 'extension-name';
+    if (/^\/components\/\d+\/cryptoProperties\/[^/]+$/.test(path)) return 'unknown-construct';
+    return 'unknown-key';
+  }
+  function walkFields(doc) {
+    const total = [], unknown = [];
+    const visit = (v, p, d) => {
+      if (d > 60) return;
+      if (v === null || typeof v !== 'object') { total.push(p); if (!OK_PATH.some(r => r.test(p))) unknown.push({ path: p, reason: reasonFor(p), crypto: /\/cryptoProperties\//.test(p) || /\/properties\/\d+\/name$/.test(p) }); return; }
+      if (Array.isArray(v)) { v.forEach((x, i) => visit(x, p + '/' + i, d + 1)); return; }
+      Object.keys(v).forEach(k => visit(v[k], p + '/' + k, d + 1));
+    };
+    visit(doc, '', 0);
+    const reasons = {};
+    unknown.forEach(u => { reasons[u.reason] = (reasons[u.reason] || 0) + 1; });
+    return { total: total.length, understood: total.length - unknown.length, unknown, reasons };
+  }
+
+  // A text source (scanner output, config, PEM) has no components to read, so the questions are
+  // answered from the parsed asset list and the file's own lines. Nothing is assumed to be there.
+  function inspectText(text, items) {
+    const hit = Object.create(null), ex = Object.create(null);
+    const add = (k, v) => { hit[k] = (hit[k] || 0) + 1; if (v && !ex[k]) ex[k] = String(v).slice(0, 90); };
+    arr(items).forEach(i => {
+      const t = str(i && i.text), ty = str(i && i.type);
+      if (str(i && i.where)) add('identity', t);
+      if (ty === 'protocol') add('protocol', t);
+      if (ty === 'cipher suite') { add('suites', t); if (SUITE_KEX.test(t)) add('kex', t + ' (suite name)'); }
+      if (ty === 'certificate') add('certs', t);
+      if (KEX_NAME.test(t) && !SIG_NAME.test(t)) add('kex', t);
+      if (SIG_NAME.test(t)) add('sigs', t);
+      if (KEY_SIZE.test(t)) add('keys', t);
+    });
+    const body = String(text || '');
+    if (/key[ -]?exchange|negotiated group|supported groups/i.test(body)) add('kex', 'a key-exchange line');
+    if (/-----BEGIN CERTIFICATE-----/.test(body)) add('certs', 'a PEM certificate');
+    return { hit, ex, stated: [] };
+  }
+
+  // One source in, one coverage object out. CBOM documents are read structurally; anything else is
+  // read from its parsed assets. `mode` and `text` come from parsers.parseSource.
+  function inspectSource(src) {
+    let doc = null;
+    const text = str(src && src.text);
+    if (/^\s*[{[]/.test(text)) { try { const d = JSON.parse(text); if (d && typeof d === 'object' && !Array.isArray(d)) doc = d; } catch (e) { doc = null; } }
+    const r = doc ? inspectDoc(doc) : inspectText(text, src && src.items);
+    const fields = doc ? walkFields(doc) : null;
+    const questions = Q.map(q => {
+      const n = r.hit[q.id] || 0;
+      const neg = q.id === 'kex' ? (r.hit.kexNeg || 0) : 0;
+      return { id: q.id, state: n ? 'answered' : (neg ? 'stated-absent' : 'silent'), n, neg };
+    });
+    return { questions, ex: r.ex, at: r.at || {}, stated: r.stated, doc: !!doc, fields };
+  }
+
+  // Several sources in one analysis: a question is answered when any source answers it. The merged
+  // object also keeps which source answered, because a verdict that rests on two documents must say so.
+  function merge(sources) {
+    const list = arr(sources);
+    const questions = Q.map(q => {
+      let n = 0, neg = 0, from = [];
+      list.forEach((s, i) => {
+        const x = s && s.questions ? s.questions[QI[q.id]] : null;
+        if (!x) return;
+        if (x.n) { n += x.n; from.push(i); }
+        if (x.neg) neg += x.neg;
+      });
+      return { id: q.id, state: n ? 'answered' : (neg ? 'stated-absent' : 'silent'), n, neg, from };
+    });
+    const answered = questions.filter(q => q.state !== 'silent').length;
+    const stated = [];
+    list.forEach(s => arr(s && s.stated).forEach(x => stated.push(x)));
+    const ex = {}, at = {}, fields = { total: 0, understood: 0, unknown: [], reasons: {} };
+    list.forEach(s => {
+      Object.keys(s && s.ex || {}).forEach(k => { if (!ex[k]) ex[k] = s.ex[k]; });
+      Object.keys(s && s.at || {}).forEach(k => { if (!at[k]) at[k] = s.at[k]; });
+      if (s && s.fields) {
+        fields.total += s.fields.total; fields.understood += s.fields.understood;
+        s.fields.unknown.forEach(u => fields.unknown.push(u));
+        Object.keys(s.fields.reasons).forEach(k => { fields.reasons[k] = (fields.reasons[k] || 0) + s.fields.reasons[k]; });
+      }
+    });
+    fields.structured = list.some(s => s && s.fields);
+    return { total: TOTAL, answered, questions, silent: questions.filter(q => q.state === 'silent').map(q => q.id), stated, ex, at, fields, verdict: answered === TOTAL ? 'complete' : 'partial' };
+  }
+
+  // Which questions a verdict on this kind of asset rests on. A protocol verdict that does not know
+  // the key-exchange group is not a verdict about post-quantum readiness, and says so.
+  const NEEDS = { protocol: ['protocol', 'kex', 'suites'], 'cipher suite': ['kex', 'suites'], certificate: ['certs', 'sigs', 'keys'] };
+  // An algorithm or a plain asset is judged on its name and its size, so the size is what a verdict on
+  // it rests on. A hash has no size question that changes the verdict, so it is left alone.
+  function needsFor(item) {
+    const t = str(item && item.type), fam = str(item && item.family);
+    if (NEEDS[t]) return NEEDS[t];
+    if ((t === 'algorithm' || t === 'asset') && fam !== 'hash' && fam !== 'protocol') return ['keys'];
+    return [];
+  }
+  function basisFor(item, cov) {
+    const needs = needsFor(item);
+    const st = Object.create(null);
+    arr(cov && cov.questions).forEach(q => { st[q.id] = q; });
+    const rests = needs.filter(id => st[id] && st[id].state !== 'silent').map(id => ({ id, state: st[id].state, n: st[id].n }));
+    const gaps = needs.filter(id => !st[id] || st[id].state === 'silent');
+    return { rests, gaps };
+  }
+
+  const LABEL = (id, lang) => { const q = Q[QI[id]]; return q ? (lang === 'ar' ? q.ar : q.en) : id; };
+  const ASK = (id, lang) => { const q = Q[QI[id]]; return q ? (lang === 'ar' ? q.askAr : q.askEn) : id; };
+
+  // The one actionable sentence: what this verdict does not cover, and what to go and get. It is
+  // written per asset from the coverage object, never from a template that assumes a gap.
+  function changeFor(item, cov, lang) {
+    const b = basisFor(item, cov);
+    const ar = lang === 'ar';
+    if (!b.gaps.length) {
+      if (item && (item.cls === 'pqc' || item.cls === 'hybrid')) return ar ? 'لا شيء ناقص لهذا الحكم: المستند يسمّي الخوارزمية، والماسح الذي يذكر المجموعة المتفاوض عليها يؤكّدها.' : 'Nothing missing for this verdict: the document names the algorithm, and a scanner that reports the negotiated group would confirm it.';
+      return ar ? 'لا شيء ناقص لهذا الحكم: المستند يجيب على ما يستند إليه. أي تغيير في الحكم يأتي من قيمة مختلفة في المستند نفسه.' : 'Nothing missing for this verdict: the document answers what it rests on. A different verdict would come from a different value in the document itself.';
+    }
+    const first = b.gaps[0];
+    const more = b.gaps.length > 1 ? (ar ? ' وأيضًا: ' + b.gaps.slice(1).map(g => LABEL(g, lang)).join('، ') + '.' : ' Also missing: ' + b.gaps.slice(1).map(g => LABEL(g, lang)).join(', ') + '.') : '';
+    return ar
+      ? LABEL(first, lang) + ' غير موجود في هذا المستند، فالحكم لا يغطيه. اطلب من ماسحك ' + ASK(first, lang) + ' فيُحسم هذا السطر.' + more
+      : LABEL(first, lang) + ' is not in this document, so this verdict does not cover it. Ask your scanner for ' + ASK(first, lang) + ' and this line resolves.' + more;
+  }
+
+  // Plain-language panel. One language per render, the way the rest of the page works.
+  // Three things a sceptical reader needs, in this order: what the document answered, how much of the
+  // document the reader understood at all, and where in the file each answer lives.
+  function panelHTML(cov, lang) {
+    if (!cov) return '';
+    const ar = lang === 'ar', esc = M.util && M.util.esc ? M.util.esc : (s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])));
+    const ptr = p => p ? `<code dir="ltr" class="mono" style="font-size:.78rem;overflow-wrap:anywhere">${esc(p)}</code>` : (ar ? '<span class="muted">—</span>' : '<span class="muted">—</span>');
+    const state = q => q.state === 'answered'
+      ? `<b style="color:#2e7d32">${ar ? 'مجاب' : 'answered'}</b>`
+      : q.state === 'stated-absent' ? `<b style="color:#8a6f00">${ar ? 'مجاب بنفي صريح' : 'answered, as a stated negative'}</b>`
+        : `<span class="muted">${ar ? 'غير موجود في المستند' : 'not in this document'}</span>`;
+    const detail = q => {
+      const e = cov.ex && cov.ex[q.id] ? ' · ' + esc(String(cov.ex[q.id])) : '';
+      if (q.state === 'silent') return ar ? 'لا شيء يذكر هذا السؤال.' : 'Nothing in the document speaks to this question.';
+      if (q.id === 'kex' && q.neg && !q.n) return (ar ? 'ينفي صراحة وجود مجموعة مقاومة للكمّي (' + q.neg + ' ملاحظة نفي).' : 'it explicitly states that no post-quantum group is offered (' + q.neg + ' negative observations).') + e;
+      return (ar ? q.n + ' موضعًا' : q.n + ' item(s)') + e;
+    };
+    const rows = cov.questions.map(q => `<tr><td>${esc(LABEL(q.id, lang))}</td><td>${state(q)}</td><td class="small">${detail(q)}</td><td>${ptr(cov.at && cov.at[q.id])}</td></tr>`).join('');
+    const missing = cov.questions.filter(q => q.state === 'silent').map(q => LABEL(q.id, lang));
+    const head = ar
+      ? `هذا المستند يجيب على <b>${cov.answered}</b> من <b>${cov.total}</b> أسئلة.`
+      : `This document answers <b>${cov.answered}</b> of <b>${cov.total}</b> questions.`;
+    const tail = cov.verdict === 'complete'
+      ? (ar ? 'الحكم كامل: كل سؤال أجاب عليه المستند.' : 'The verdict is complete: the document answers every question.')
+      : (ar
+        ? `<b>الحكم جزئي.</b> المستند صامت عن ${missing.length}: ${missing.map(esc).join('، ')}. الأولويات أعلاه تحسب ما يذكره المستند فقط، ولا تغطي هذه الأسئلة.`
+        : `<b>The verdict is partial.</b> The document is silent on ${missing.length}: ${missing.join(', ')}. The priorities above score only what the document lists and do not cover these questions.`);
+    // Completeness: how much of the file the reader modelled at all. Separate from coverage: a document
+    // can answer few questions and still be fully understood, and a fat document can answer more while
+    // hiding fields nobody read. Both numbers are printed, and every unread field is named.
+    const f = cov.fields || { total: 0, understood: 0, unknown: [], reasons: {} };
+    const reasonText = { 'extension-name': ar ? 'اسم خاصية من امتداد' : 'a property name from an extension', 'unknown-construct': ar ? 'بنية داخل cryptoProperties لا يعرفها القارئ' : 'a cryptoProperties construct the reader does not know', 'unknown-key': ar ? 'مفتاح لا يعرفه القارئ' : 'a key the reader does not model' };
+    // An unread field under cryptoProperties could carry crypto meaning, so it is a possible blind
+    // spot. An unread field under metadata/tools is bookkeeping. The two are counted and shown apart:
+    // an honest number that does not say which is which is not a useful one.
+    const cryptoUnknown = arr(f.unknown).filter(u => u.crypto), otherUnknown = arr(f.unknown).filter(u => !u.crypto);
+    const groups = {};
+    arr(f.unknown).forEach(u => { (groups[u.reason] = groups[u.reason] || []).push(u.path); });
+    const unkRows = Object.keys(groups).map(k => `<div class="small" style="margin-top:6px"><b>${groups[k].length}</b> ${esc(reasonText[k] || k)}${ar ? ': ' : ':'}<br>${groups[k].slice(0, 12).map(p => ptr(p)).join(' ')}${groups[k].length > 12 ? ' ' + (ar ? 'و' + (groups[k].length - 12) + ' غيرها' : 'and ' + (groups[k].length - 12) + ' more') : ''}</div>`).join('');
+    const complete = f.structured
+      ? `<p class="small">${ar
+        ? `هذا المستند فيه <b>${f.total}</b> حقلًا. القارئ فهم <b>${f.understood}</b> ولم يفهم <b>${f.unknown.length}</b>.`
+        : `This document has <b>${f.total}</b> fields. The reader understood <b>${f.understood}</b> and did not understand <b>${f.unknown.length}</b>.`}</p>
+${f.unknown.length ? `<p class="small">${ar
+  ? `منها <b>${cryptoUnknown.length}</b> داخل cryptoProperties، أي أنها قد تحمل معنى تشفيريًا ولم يقرأها القارئ: هذه هي الفجوة المحتملة. و<b>${otherUnknown.length}</b> خارجها (بيانات وصفية وأدوات)، لا تحمل حكمًا تشفيريًا.`
+  : `Of those, <b>${cryptoUnknown.length}</b> sit under cryptoProperties and could carry crypto meaning the reader did not read: that is the possible blind spot. The other <b>${otherUnknown.length}</b> are outside it (metadata and tool records) and carry no crypto verdict.`}</p>` : ''}${f.unknown.length ? `<p class="small muted">${ar ? 'الحقول التي لم يفهمها القارئ، بأسمائها ومساراتها كما هي في الملف. لم تُجمع في «غير ذلك» ولم تُسقَط:' : 'The fields the reader did not understand, by their own names and paths in the file. They are not folded into "other" and not dropped:'}</p>${unkRows}` : `<p class="small muted">${ar ? 'كل حقل في المستند فهمه القارئ. الفهم الكامل لا يعني الإجابة: انظر عدد الأسئلة أعلاه.' : 'Every field in the document was understood. Full understanding does not mean full answers: see the question count above.'}</p>`}`
+      : `<p class="small muted">${ar ? 'ليس مستندًا مُهيكلًا (مخرجات ماسح نصية)، فلا تُعدّ الحقول. ما قُرئ هو الأصول المستخرجة أعلاه.' : 'Not a structured document (plain scanner output), so fields are not counted. What was read is the parsed assets above.'}</p>`;
+    const stated = arr(cov.stated).filter(x => x.kind === 'absent').length
+      ? `<p class="small">${ar ? 'المستند ينفي صراحةً:' : 'The document states, as a negative:'} ${esc(arr(cov.stated).filter(x => x.kind === 'absent').map(x => x.name + ' = ' + x.values.map(gname).join(', ')).join(' | '))} ${arr(cov.stated).filter(x => x.kind === 'absent' && x.path).map(x => ptr(x.path)).join(' ')}. ${ar ? 'النفي حقيقة يذكرها المستند وليس صمتًا، ولهذا يظهر هنا ولا يدخل في عدّ الأولويات: عمود الأولوية يرتّب أصولًا مذكورة، والنفي لا يذكر أصلًا.' : 'A negative is a fact the document states, not silence, which is why it appears here and is not counted in the priorities: the priority column ranks listed assets, and a negative lists none.'}</p>`
+      : '';
+    const F = cov.fingerprint;
+    const fp = F
+      ? `<div class="small" style="margin-top:8px"><b>${ar ? 'البصمة' : 'Fingerprint'}</b>: ${esc(F.alg)} · ${ar ? 'المدخلات' : 'inputs'} ${F.inputs.map(i => `<code dir="ltr" class="mono" style="overflow-wrap:anywhere">${esc(i.digest || (ar ? 'غير محسوبة' : 'not computed'))}</code> (${esc(i.label)})`).join(' ')} · ${ar ? 'جسم التقرير' : 'report body'} <code dir="ltr" class="mono" style="overflow-wrap:anywhere">${esc(F.body || '')}</code><div class="muted">${ar ? 'توقيع هذه البصمة جزء من سلسلة الثقة في الإصدار، وهو BLOCKED في نسخة العمل هذه: البصمة محسوبة، والتوقيع لم يُنشأ.' : 'Signing this fingerprint belongs to the release trust chain and is BLOCKED in this working copy: the digest is computed, the signature is not made.'}</div></div>`
+      : '';
+    return `<div class="box"><h3>${ar ? 'التغطية: ماذا يجيب عليه هذا المستند وماذا لا يجيب' : 'Coverage: what this document answers, and what it does not'}</h3>
+<p class="small">${head} ${ar ? 'السؤال الذي لا يجيب عنه المستند لا يُعدّ نظيفًا: يُعدّ غير معروف.' : 'A question the document does not answer is not counted as clean. It is counted as unknown.'}</p>
+<div class="tw"><table class="mt"><thead><tr><th>${ar ? 'السؤال' : 'Question'}</th><th>${ar ? 'الحالة' : 'State'}</th><th>${ar ? 'ما يقوله المستند' : 'What the document says'}</th><th>${ar ? 'موضعه في الملف' : 'Where in the file'}</th></tr></thead><tbody>${rows}</tbody></table></div>
+<p class="small ${cov.verdict === 'complete' ? '' : 'warn'}">${tail}</p>${stated}
+<h4 style="margin:14px 0 4px;font-size:.95rem">${ar ? 'الاكتمال: كم من المستند فهمه القارئ' : 'Completeness: how much of the document the reader understood'}</h4>
+${complete}${fp}</div>`;
+  }
+
+  // One line under an asset row: what the verdict rests on, what it does not cover, and what to get.
+  function basisHTML(item, cov, lang) {
+    const b = basisFor(item, cov);
+    if (!b.rests.length && !b.gaps.length) return '';
+    const ar = lang === 'ar', esc = M.util && M.util.esc ? M.util.esc : String;
+    const rests = b.rests.length ? (ar ? 'يستند إلى: ' : 'Rests on: ') + b.rests.map(r => esc(LABEL(r.id, lang))).join(ar ? '، ' : ', ') : '';
+    const gaps = b.gaps.length ? (ar ? 'لا يغطي: ' : 'Does not cover: ') + b.gaps.map(g => esc(LABEL(g, lang))).join(ar ? '، ' : ', ') : '';
+    const change = changeFor(item, cov, lang);
+    return `<div class="basis small">${rests}${rests && gaps ? ' · ' : ''}${gaps ? '<span style="color:#8a6f00">' + gaps + '</span>' : ''}<div>${esc(change)}</div></div>`;
+  }
+
+  // SHA-256 over the text exactly as it arrived. The implementation is the one already in
+  // src/keycost.js, so the tool has one hash and not two; it runs in Node and in the browser alike.
+  function sha256hex(text) {
+    const str = String(text == null ? '' : text);
+    const enc = typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(str) : Uint8Array.from(str, c => c.charCodeAt(0) & 255);
+    const kc = M.keycost;
+    return kc && kc.sha256 && kc.hex ? kc.hex(kc.sha256(enc)) : '';
+  }
+
+  M.coverage = { Q, TOTAL, sha256hex, inspectSource, inspectDoc, inspectText, merge, basisFor, changeFor, panelHTML, basisHTML, LABEL, gname, walkFields, reasonFor, OK_PATH };
+})();
 
 // Copyright (c) 2026 Osama Mohamed. Created by Osama Mohamed.
 // Cipher-suite / signature-algorithm decomposition (ported from tahsin-pro algorithms.py expand(),
@@ -2855,7 +3273,7 @@
   function analyze(settings) {
     const st = sanitize(settings);
     const MAX_TOTAL = 50000; // global cap across all sources (each source is also capped at 20,000)
-    const all = [], issues = [], unparsed = []; let nonCrypto = 0;
+    const all = [], issues = [], unparsed = [], covs = []; let nonCrypto = 0;
     const srcInfo = st.sources.map((s, si) => {
       const label = String(s.label || ('#' + (si + 1))).slice(0, 120);
       // items-mode: a source already parsed by the streaming reader (src/stream.js) carries
@@ -3045,6 +3463,9 @@
         return it;
       });
       if (stripped) issues.push({ src: label, code: 'bidi-stripped', level: 'warning' });
+      // Coverage is read per source, from the bytes that source actually carried, so the report can say
+      // which questions this import answers and which it is silent about. Never inferred from the mode.
+      covs.push(M.coverage.inspectSource({ text: s.text || '', items: ps.items, mode: ps.mode }));
       const room = MAX_TOTAL - all.length;
       if (items.length > room) { issues.push({ src: label, code: 'total-truncated', level: 'warning' }); }
       for (let k = 0; k < items.length && k < room; k++) all.push(items[k]);
@@ -3127,7 +3548,18 @@
     // and is reported on its own line. The progress percentage uses the same numerator and the same
     // denominator as this count.
     const migrated = counts.pqc;
-    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, migrated, need, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, version: VERSION };
+    // What this import can and cannot answer. A partial verdict is reported as partial: the priorities
+    // below are unchanged, and the coverage object carries the questions the document never answered.
+    const coverage = M.coverage.merge(covs);
+    // Fingerprint: the digest of each input exactly as received, and the digest of the report body
+    // built from this result. Signing it is part of the release trust chain and is BLOCKED here; the
+    // digests are computed and printed, and no signature is claimed.
+    coverage.fingerprint = {
+      alg: 'SHA-256',
+      inputs: srcInfo.map((x, i) => ({ label: x.label, bytes: x.bytes, digest: x.sha256 || M.coverage.sha256hex((st.sources[i] || {}).text || '') })),
+      body: M.coverage.sha256hex(JSON.stringify({ counts, level, coverage: { answered: coverage.answered, total: coverage.total, verdict: coverage.verdict, questions: coverage.questions.map(q => q.id + ':' + q.state) }, items: list.map(i => [i.text, i.pr, i.status, i.src]) }))
+    };
+    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, migrated, need, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, coverage, version: VERSION };
   }
 
   M.analyze = { analyze, defaults, roleFromName, sanitize, assetKey, VERSION };
@@ -3437,7 +3869,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
       + `<div class="card"><b>${c.total}</b><span>${T(`أصول فريدة (من ${c.raw} نتيجة خام${c.raw > c.total ? ' بعد دمج المكرر' : ''})`, `Unique assets (from ${c.raw} raw findings${c.raw > c.total ? ', duplicates merged' : ''})`)}</span></div>`
       + `<div class="card"><b class="w" style="color:${col}">${lv}</b><span>${T('مستوى الخطر', 'Overall risk')}</span></div>`
       + `<div class="card"><b>${c.P0}</b><span>${T('P0 الآن', 'P0 now')}</span></div><div class="card"><b>${c.P1}</b><span>${T('P1 عاجل', 'P1 urgent')}</span></div>`
-      + `<div class="card"><b>${a.days}</b><span>${T('أيام-فرد تقديرية', 'Est. person-days')} ${T(`(≈${a.months} ${monthsAr(a.months)})`, `(≈${a.months} mo.)`)}<br><small>${T(`فريق ${st.team} · 18 يومًا إنتاجيًا في الشهر`, `team ${st.team} · 18 productive days/mo`)}</small></span></div></div>`;
+      + `<div class="card"><b>${a.days}</b><span>${T('أيام-فرد تقديرية', 'Est. person-days')} ${T(`(≈${a.months} ${monthsAr(a.months)})`, `(≈${a.months} mo.)`)}<br><small>${T(`فريق ${st.team} · ${st.daysPerMonth} يومًا إنتاجيًا في الشهر (افتراض)`, `team ${st.team} · ${st.daysPerMonth} productive days/mo (assumption)`)}</small></span></div></div>`;
     // executive summary
     h += `<section><h2>${T('الملخص التنفيذي', 'Executive summary')}</h2><ul>`;
     h += `<li>${T(`حُلّل ${c.total} أصلًا فريدًا (${c.raw} نتيجة خام${c.raw > c.total ? ' قبل دمج المكرر' : ''}) من ${a.srcInfo.length} مصدر.‏ منها ${c.weak} مكسورة أو متقادمة اليوم، و${c.vulnerable} ضعيفة أمام الحاسوب الكمّي، و${c.review} ${needAr(c.review)} مراجعة يدوية، و${c.pqc + c.hybrid} تستخدم تشفيرًا مقاومًا للكمّي أو هجينًا.`, `${c.total} unique cryptographic assets (${c.raw} raw findings${c.raw > c.total ? ', duplicates merged' : ''}) were analysed from ${a.srcInfo.length} source(s). ${c.weak} are broken or deprecated today, ${c.vulnerable} are quantum-vulnerable, ${c.review} ${needEn(c.review)} manual review, and ${c.pqc + c.hybrid} ${c.pqc + c.hybrid === 1 ? 'uses' : 'use'} post-quantum or hybrid cryptography.`)}</li>`;
@@ -3456,6 +3888,23 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     const modeN = { cbom: 'CycloneDX CBOM', scan: T('مخرجات ماسح نصية (openssl/testssl/sslscan)', 'Text scan output (openssl/testssl/sslscan)'), list: T('قائمة نصية', 'Plain list'), ct: T('شفافية الشهادات (سجلات عامة)', 'Certificate Transparency (public records)'), error: T('لم يُقرأ', 'Not read') }, sensN = { high: T('عالية', 'High'), medium: T('متوسطة', 'Medium'), low: T('منخفضة', 'Low') };
     a.srcInfo.forEach(s => h += `<tr><td>${esc(s.label)}</td><td>${modeN[s.mode] || esc(String(s.mode || '—'))}</td><td>${s.n}</td><td>${s.life}</td><td>${sensN[s.sens]}</td></tr>`);
     h += `</tbody></table></div>${a.srcInfo.some(x => x.sha256) ? `<p class="small muted">${T('بصمة SHA-256 لكل ملف مُدخل مطبوعة أدناه. أي طرف ثالث يستطيع حساب sha256sum للملف نفسه ومقارنة البصمة، فيتأكد أن هذا التقرير يطابق الفحص الذي جاء منه، دون أن يثق بالأداة. الملفات التي لم تُقرأ كملف (نص ملصق، أو قراءة بتدفق) لا تحمل بصمة ملف.', 'The SHA-256 of every input file is printed below. A third party can run sha256sum on the same file and compare, confirming this report matches the scan it came from without trusting the tool. Inputs that were not read as a file (pasted text, streamed reads) carry no file fingerprint.')}</p><div class="tw"><table><thead><tr><th>${T('الملف', 'File')}</th><th>${T('الحجم (بايت)', 'Bytes')}</th><th>SHA-256</th></tr></thead><tbody>${a.srcInfo.map(x => `<tr><td>${esc(x.label)}</td><td>${x.bytes || '—'}</td><td dir="ltr" class="mono" style="overflow-wrap:anywhere">${esc(x.sha256 || T('لا بصمة (ليس ملفًا)', 'no fingerprint (not a file)'))}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>`;
+    // What the document answered, how much of it the reader understood, and the fingerprint of both.
+    // A digest that only exists on screen proves nothing once the report leaves the browser, so it is
+    // printed here and carried in the JSON export. The signature is not made in this working copy and
+    // the report says so, rather than letting a hash read as a signature.
+    if (a.coverage) {
+      const cv = a.coverage, cf = cv.fields || { total: 0, understood: 0, unknown: [] }, cu = (cf.unknown || []).filter(u => u.crypto);
+      h += `<section><h2>${T('ما يجيب عليه المستند، وما فهمه القارئ، والبصمة', 'What the document answered, what the reader understood, and the fingerprint')}</h2>`;
+      h += `<p>${T(`هذا المستند يجيب على ${cv.answered} من ${cv.total} سؤالًا. `, `This document answers ${cv.answered} of ${cv.total} questions. `)}${cv.verdict === 'complete' ? T('الحكم كامل.', 'The verdict is complete.') : T('الحكم جزئي: ' + cv.silent.map(id => M.coverage.LABEL(id, lang)).join('، ') + ' غير موجودة في المستند، والأولويات أعلاه لا تغطيها.', 'The verdict is partial: ' + cv.silent.map(id => M.coverage.LABEL(id, lang)).join(', ') + ' are not in the document, and the priorities above do not cover them.')}</p>`;
+      if (cf.structured) h += `<p>${T(`المستند فيه ${cf.total} حقلًا: فهم القارئ ${cf.understood}، ولم يفهم ${(cf.unknown || []).length}. منها ${cu.length} داخل cryptoProperties (فجوة محتملة) و${(cf.unknown || []).length - cu.length} خارجه (بيانات وصفية).`, `The document has ${cf.total} fields: the reader understood ${cf.understood} and did not understand ${(cf.unknown || []).length}. Of those, ${cu.length} sit under cryptoProperties (a possible blind spot) and ${(cf.unknown || []).length - cu.length} outside it (metadata).`)}</p>`;
+      h += `<div class="tw"><table><thead><tr><th>${T('السؤال', 'Question')}</th><th>${T('الحالة', 'State')}</th><th>${T('موضعه في الملف', 'Where in the file')}</th></tr></thead><tbody>${cv.questions.map(q => `<tr><td>${esc(M.coverage.LABEL(q.id, lang))}</td><td>${esc(q.state === 'answered' ? T('مجاب', 'answered') : q.state === 'stated-absent' ? T('مجاب بنفي صريح', 'answered, as a stated negative') : T('غير موجود', 'not in this document'))}</td><td dir="ltr" class="mono">${esc((cv.at && cv.at[q.id]) || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+      if (cv.fingerprint) {
+        const fp = cv.fingerprint;
+        h += `<p class="small">${T('البصمة', 'Fingerprint')}: ${esc(fp.alg)} · ${T('المدخلات', 'inputs')}: ${fp.inputs.map(i => `<span dir="ltr" class="mono" style="overflow-wrap:anywhere">${esc(i.digest || '—')}</span> (${esc(i.label)})`).join(' · ')} · ${T('جسم التقرير', 'report body')}: <span dir="ltr" class="mono" style="overflow-wrap:anywhere">${esc(fp.body || '')}</span></p>`;
+        h += `<p class="small muted">${T('توقيع هذه البصمة جزء من سلسلة الثقة في الإصدار، وهو BLOCKED في نسخة العمل هذه: البصمة محسوبة، والتوقيع لم يُنشأ. لا يُقرأ هذا السطر كتوقيع.', 'Signing this fingerprint belongs to the release trust chain and is BLOCKED in this working copy: the digest is computed, the signature is not made. This line is not to be read as a signature.')}</p>`;
+      }
+      h += `</section>`;
+    }
     if (a.issues.length) h += `<section><h2>${T('تنبيهات المدخلات', 'Input notices')}</h2><ul>${a.issues.map(x => `<li><b>${esc(x.src)}</b>: ${esc(issueText(x.code, lang))}${x.n ? ' ' + esc(x.max ? T(`(${x.n} سطرًا، أطولها ${x.max} حرفًا)`, `(${x.n} line${x.n === 1 ? '' : 's'}, longest ${x.max} characters)`) : T(`(${x.n} عنصرًا)`, `(${x.n} entries)`)) : ''}</li>`).join('')}</ul></section>`;
     if (a.unparsed && (a.unparsed.length || a.nonCrypto)) h += `<section><h2>${T('ما لم تفسّره الأداة', 'Not interpreted by the tool')}</h2><p class="muted">${T(`مكوّنات بلا خوارزمية مسمّاة (مواد مفاتيح): ${a.unparsed.length}. مكوّنات ليست أصولًا تشفيرية وتم تجاهلها: ${a.nonCrypto}.`, `Key material with no named algorithm: ${a.unparsed.length}. Components that are not cryptographic assets and were ignored: ${a.nonCrypto}.`)}</p>${a.unparsed.length ? `<ul>${a.unparsed.slice(0, 20).map(u => `<li dir="ltr" class="mono">${esc(u.src)}: ${esc(u.name || '(unnamed)')}</li>`).join('')}${a.unparsed.length > 20 ? `<li>${T('والمزيد...', 'and more...')}</li>` : ''}</ul>` : ''}</section>`;
     // findings
@@ -3525,7 +3974,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     const un = { tls: T('نقاط TLS وحزم التشفير', 'TLS endpoints / cipher suites'), cert: T('شهادات ومفاتيح', 'Certificates / keys'), code: T('خوارزميات في الشيفرة/المكتبات', 'Algorithms in code/libraries'), other: T('أخرى', 'Other'), weak: T('إصلاح المكسور اليوم', 'Fix broken-today items') };
     Object.keys(un).forEach(k => { if (a.byType[k]) h += `<tr><td>${un[k]}</td><td>${a.byType[k].n}</td><td>${st.units[k]}</td><td>${a.byType[k].days}</td></tr>`; });
     h += `<tr><td><b>${T('الإجمالي', 'Total')}</b></td><td></td><td></td><td><b>${a.days} ${T('يوم-فرد', 'person-days')}</b></td></tr></tbody></table></div>`;
-    h += `<p>${T(`بفريق من ${st.team} أشخاص وبمعدل 18 يوم إنتاجي في الشهر: حوالي ${a.months} ${monthsAr(a.months)} من العمل الهندسي.`, `With a team of ${st.team} at 18 productive days per month: about ${a.months} ${monthsEn(a.months)} of engineering work.`)}</p>`;
+    h += `<p>${T(`بفريق من ${st.team} أشخاص وبمعدل ${st.daysPerMonth} يوم إنتاجي في الشهر (افتراض قابل للتعديل): حوالي ${a.months} ${monthsAr(a.months)} من العمل الهندسي.`, `With a team of ${st.team} at ${st.daysPerMonth} productive days per month (an editable assumption): about ${a.months} ${monthsEn(a.months)} of engineering work.`)}</p>`;
     h += `<p class="muted">${T('أرقام الأيام افتراضات تخطيط قابلة للتعديل وليست مقاييس قياسية. لا تشمل الشراء وتحديثات الموردين واختبار القبول وأجهزة HSM وأنظمة الدفع، وهي غالبًا الأبطأ. زمن الانتقال الفعلي Y (المستخدم أعلاه) يجب أن يعكسها.', 'Day figures are editable planning assumptions, not benchmarks. They exclude procurement, vendor updates, acceptance testing, HSMs and payment systems, which are often the slowest. The real migration time Y used above should account for them.')}</p></section>`;
     // regulation
     const sel = REG.filter(r => st.juris.includes(r.flag));
@@ -3788,6 +4237,8 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
       organisation: a.st.org, assumptions: { Y: a.st.Y, Z_central: a.st.Z, Z_optimistic: a.st.Zopt, Z_conservative: a.st.Zcons, team: a.st.team, units: a.st.units },
       summary: a.counts, progress_percent: a.progress, progress_formula: 2, risk_level: a.level, effort_person_days: a.days, effort_months: a.months,
       inputs: a.srcInfo.map(x => ({ label: x.label, format: x.mode, bytes: x.bytes || null, sha256: x.sha256 || null, assets: x.n })),
+      coverage: a.coverage ? { answered: a.coverage.answered, total: a.coverage.total, verdict: a.coverage.verdict, silent: a.coverage.silent, questions: a.coverage.questions.map(q => ({ question: q.id, state: q.state, path: (a.coverage.at || {})[q.id] || null, negative_observations: q.neg || 0 })), fields: a.coverage.fields ? { total: a.coverage.fields.total, understood: a.coverage.fields.understood, unknown: a.coverage.fields.unknown } : null } : null,
+      fingerprint: a.coverage && a.coverage.fingerprint ? { algorithm: a.coverage.fingerprint.alg, inputs: a.coverage.fingerprint.inputs, report_body: a.coverage.fingerprint.body, signature: 'BLOCKED: not signed in this working copy' } : null,
       conflicts: (a.conflicts || []).map(c => ({ asset: c.asset, field: c.field, sources: c.sources, merged: false, values: c.rows })), mosca: a.mosca.scenarios, timeline: a.timeline ? { as_of_year: a.timeline.now, Z: a.timeline.Z, Y: a.timeline.Y, readable_from_year: a.timeline.machineYear, migration_deadline_year: a.timeline.deadlineYear, exposed_assets: a.timeline.exposed, total_assets: a.timeline.total } : null, plan: a.plan, notices: a.issues,
       assets: a.list.map(g => ({ asset: g.text, type: g.type, class: g.cls, family: g.family, status: g.status, usage_role: g.role, role_source: g.roleSrc, source: g.src, count: g.count, priority: g.pr, priority_reason: g.prWhy ? g.prWhy : null, data_lifetime_years: g.life, confidentiality_lifetime_years: g.cl, trust_lifetime_years: g.tl, change_effort: g.ce || null, context_source: (g.ctx && (g.ctx.cl || g.ctx.tl || g.ctx.ce || g.ctx.lt)) ? 'user' : 'default', context_source_fields: { confidentiality_lifetime: (g.ctx && g.ctx.cl) ? 'user' : 'default', trust_lifetime: (g.ctx && g.ctx.tl) ? 'user' : 'default', change_effort: (g.ctx && g.ctx.ce) ? 'user' : 'default' }, vendor_lead_time_years: g.lt != null ? g.lt : null, start_by_year: g.startBy || null, exposure_year: g.expYear || null, migration_deadline_year: g.expDeadline || null, adversary_gain: g.gain ? g.gain.en : null, adversary_gain_ar: g.gain ? g.gain.ar : null, sensitivity: g.sens, effort_person_days: g.days, locations: g.wheres, priority_explanation: exOf(g, a.st) }))
     }, null, 2);
