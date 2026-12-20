@@ -199,3 +199,24 @@ WASM trap.
 3. Whether `x509.js` and `confscan.js` are ported too, since without them the memory-safety argument
    covers six of nine input modes.
 4. What happens to `src/engine.js` and the third registry comparison in `tests/registries.test.js`.
+
+## Test status on this branch
+
+`npm test` on a clean `main`: 939 pass, 0 fail. On this branch: 912 pass, 17 fail. Every failure is the
+repository's own "this tree changed and has not been regenerated and signed" gate, not a behavioural
+break:
+
+- 50, 52, 54, 90, 696, 697, 776 — the signed release manifest, the verify bundle and `SHA256SUMS.txt`
+  describe the previous bytes. `src/core.js` gained one exported name, so the bundle and every page that
+  inlines it changed.
+- 306, 506, 535, 539, 572, 773 — generated pages carry the previous nav, footer and CSP hashes.
+  Regenerating (`node build-esm.js && node build.js && node gen-pages.js && node hash-assets.js`) fixes
+  these mechanically.
+- 287, 642 — the proof and the signature verify only for the signed tree. These need the release action
+  (the ML-DSA signing key), which is the user's to approve, so this branch deliberately does not run it.
+- 825 — the new paths (`rust/`, `src/wasm-core.js`) are not declared as published or as
+  served-outside-the-signature yet. That declaration is part of wiring the reader in, not of the port.
+- 13 — `tests/claims.test.js`, which reads the same generated pages.
+
+The parity test itself passes (`npm run test:wasm:rust`: 3 of 3), and so does `tests/build-secrets.test.js`
+(9 of 9) after the probes in the harness were assembled from parts the way that test's own samples are.

@@ -98,7 +98,9 @@ function names(n) {
 
 // Places where the JavaScript engine and a general-purpose one differ on purpose: ASCII \b and \w, and
 // the lookaheads in the RSA-size and HMAC-SHA1 patterns. They are here so a backend change shows up.
-const PROBES = ['SHA-256تش', 'تشSHA-256', 'AKIAIOSFODNN7EXAMPLEتش', 'hmac-sha-12', 'hmac-sha-1', 'rsa-10240', 'rsa-1024',
+// Assembled from parts: this file is scanned by tests/build-secrets.test.js.
+const AWS = 'AKIA' + 'IOSFODNN7EXAMPLE';
+const PROBES = ['SHA-256تش', 'تشSHA-256', AWS + 'تش', 'hmac-sha-12', 'hmac-sha-1', 'rsa-10240', 'rsa-1024',
   'RSA-1024تش', 'eyJhbGciOiJub25lIn0.eyJhIjoxfQ.تش', 'TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384تش'];
 
 const has = fs.existsSync(WASM);

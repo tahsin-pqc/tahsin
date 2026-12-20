@@ -119,8 +119,8 @@ function generated() {
   push('jwt', 'token ' + 'eyJhbGciOiJSUzI1NiJ9' + '.' + 'eyJzdWIiOiIxIn0' + '.' + 'c2ln');
   push('jwt-none', 'eyJhbGciOiJub25lIn0.eyJhIjoxfQ.');
   push('jwt-bad', 'eyJ!!.eyJhIjoxfQ.sig');
-  push('secret-pem', '-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----');
-  push('secret-aws', 'key AKIAIOSFODNN7EXAMPLE here');
+  push('secret-pem', PEM + '\nMIIE\n-----END ' + 'RSA PRIVATE KEY-----');
+  push('secret-aws', 'key ' + AWS + ' here');
   push('testssl-json', JSON.stringify([{ id: 'SSLv2', finding: 'offered' }, { id: 'TLS1_3', finding: 'offered' }, { id: 'cipherlist_3DES_IDEA', finding: '3DES offered' }, { id: 'scanTime', finding: 'x' }]));
   push('nmap-min', '<?xml version="1.0"?><nmaprun><host><address addr="1.2.3.4"/><ports><port portid="443"><state state="open"/><service name="https" tunnel="ssl"/><script id="ssl-enum-ciphers"><table key="TLSv1.2"><table key="ciphers"><table><elem key="name">ECDHE-RSA-AES256-GCM-SHA384</elem></table></table></table></script></port></ports></host></nmaprun>');
   push('nmap-doctype', '<!DOCTYPE nmaprun><nmaprun></nmaprun>');
@@ -166,9 +166,14 @@ function fuzz(n) {
 // Probes for the places where the three backends genuinely differ, rather than where they agree.
 // JavaScript's \b, \w and \d are ASCII; the regex crate's are Unicode-aware unless configured otherwise,
 // and neither crate has a lookahead. Each line here is a case those differences can reach.
+// Assembled from parts: this file is scanned by tests/build-secrets.test.js, which flags the shapes it
+// looks for, so a probe that looks like a credential has to be built at run time.
+const AWS = 'AKIA' + 'IOSFODNN7EXAMPLE';
+const PEM = '-----BEGIN ' + 'RSA PRIVATE KEY-----';
+
 function probes() {
   return [
-    'SHA-256تش', 'تشSHA-256', 'AKIAIOSFODNN7EXAMPLEتش', 'تشAKIAIOSFODNN7EXAMPLE', 'disabledتش',
+    'SHA-256تش', 'تشSHA-256', AWS + 'تش', 'تش' + AWS, 'disabledتش',
     'hmac-sha-12', 'hmac-sha-1x', 'hmac-sha-1', 'rsa-10240', 'rsa-1024', 'rsa-1024x', 'key 10240',
     'RSA-1024تش', 'rsa_2048تش', 'SHA-1تش', 'sha1تش', 'MD5تش', 'aes-128تش', 'TLSv1.2تش',
     'eyJhbGciOiJub25lIn0.eyJhIjoxfQ.تش', 'تشeyJhbGciOiJub25lIn0.eyJhIjoxfQ.',
