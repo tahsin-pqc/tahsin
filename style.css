@@ -90,6 +90,9 @@ th,td{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top;te
 table.rt tr{border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin:0 0 12px;background:var(--bg)}
 table.rt td{border:0;border-bottom:1px dashed var(--line);padding:7px 0;display:flex;gap:12px;justify-content:space-between;text-align:start}
 table.rt td:last-child{border-bottom:0}table.rt td:before{content:attr(data-l);color:var(--mut);font-size:.75rem;flex:none;max-width:34%;font-weight:600}
+/* A cell with both languages (data-l-ar + data-l-en) shows the page's own; a cell with only data-l keeps its label. */
+body[data-lang=en] table.rt td[data-l-en]:before{content:attr(data-l-en)}
+body[data-lang=ar] table.rt td[data-l-ar]:before{content:attr(data-l-ar)}
 table.rt td>*{max-width:64%}table.rt td .mono{word-break:normal;overflow-wrap:anywhere}}
 
 /* ---- v3 security-infrastructure theme ---- */

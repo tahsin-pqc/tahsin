@@ -19,6 +19,7 @@ Both are free, MIT-licensed, and have no server, account or telemetry.
 | Get past an error message | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
 | Work on the code, build the site, run the tests | [../README.md](../README.md) and [../CONTRIBUTING.md](../CONTRIBUTING.md) |
 | See what each platform has actually been tested on | [SUPPORT_MATRIX.md](SUPPORT_MATRIX.md) |
+| Check a formula, a priority rule or a confidence level against its source | [math-derivations.md](math-derivations.md) |
 
 The other files in this directory are working documents: `WEB-SECURITY-HEADERS.md`,
 `accessibility-open-items.md`, `readiness-limits.md`, `history-size.md`, `DAEMON-REVIEW-v1.md`,

@@ -233,7 +233,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tahsin | تحصين"><meta property="og:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta property="og:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta property="og:url" content="https://tahsin-pqc.github.io/tahsin/"><meta property="og:image" content="https://tahsin-pqc.github.io/tahsin/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tahsin | تحصين: post-quantum cryptography readiness tool"><meta property="og:locale" content="ar_AR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="تحصين | Tahsin: جاهزية التشفير المقاوم للكمّي"><meta name="twitter:description" content="أداة مجانية تقيس جاهزية مؤسستك للتشفير المقاوم للكمّي، بالعربية والإنجليزية. Free browser-only post-quantum readiness tool. Nothing is uploaded."><meta name="twitter:image" content="https://tahsin-pqc.github.io/tahsin/og.png">
 <meta name="description" content="أداة مجانية تحلل مخرجات ماسحات التشفير وتصدر تقرير جاهزية PQC بالعربية والإنجليزية، مع ربط باللوائح الخليجية والمصرية وحالة التحقق من كل بند.">
-<link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7"><link rel="stylesheet" href="design.css?v=2331bc568c"><style>:root{--card:var(--surf);--bg2:var(--surf2);--dark2:var(--surf);--accbg:rgba(242,106,27,.14)}
+<link rel="stylesheet" href="fonts/fonts.css" integrity="sha384-RzNiu+JLTNuD87ZVy7OEb1UXRORvNHq3Vw/3wWbt2AAmmeDlkBwQSNWi03FTglK7"><link rel="stylesheet" href="design.css?v=f96bbf0caf"><style>:root{--card:var(--surf);--bg2:var(--surf2);--dark2:var(--surf);--accbg:rgba(242,106,27,.14)}
 .wrap{padding:0 24px}@media(max-width:640px){.wrap{padding:0 16px}}
 /* home page (tool): everything chrome-related comes from design.css; this file is the tool's own components */
 .hero{padding:52px 0 40px}
@@ -325,6 +325,9 @@ th,td{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top;te
 table.rt tr{border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin:0 0 12px;background:var(--bg)}
 table.rt td{border:0;border-bottom:1px dashed var(--line);padding:7px 0;display:flex;gap:12px;justify-content:space-between;text-align:start}
 table.rt td:last-child{border-bottom:0}table.rt td:before{content:attr(data-l);color:var(--mut);font-size:.75rem;flex:none;max-width:34%;font-weight:600}
+/* A cell with both languages (data-l-ar + data-l-en) shows the page's own; a cell with only data-l keeps its label. */
+body[data-lang=en] table.rt td[data-l-en]:before{content:attr(data-l-en)}
+body[data-lang=ar] table.rt td[data-l-ar]:before{content:attr(data-l-ar)}
 table.rt td>*{max-width:64%}table.rt td .mono{word-break:normal;overflow-wrap:anywhere}}
 
 /* ---- v3 security-infrastructure theme ---- */
@@ -479,6 +482,9 @@ input[type=checkbox]{min-height:0;width:18px;height:18px}
  table.at tr{border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin:0 0 12px;background:var(--bg)}
  table.at td{border:0;border-bottom:1px dashed var(--line);padding:7px 0;display:flex;gap:12px;justify-content:space-between}
  table.at td:last-child{border-bottom:0}table.at td:before{content:attr(data-l);color:var(--mut);font-size:.75rem;flex:none;max-width:34%;font-weight:600}
+ /* Same rule as table.rt: both languages on the cell, the page's language on screen. */
+ body[data-lang=en] table.at td[data-l-en]:before{content:attr(data-l-en)}
+ body[data-lang=ar] table.at td[data-l-ar]:before{content:attr(data-l-ar)}
  table.at td>*{max-width:64%;text-align:end}
  table.at td[colspan]{display:block}table.at td[colspan]>*{max-width:none;text-align:start}
  table.meta,table.meta tbody,table.meta tr,table.meta th,table.meta td{display:block;width:100%}
