@@ -3,7 +3,7 @@
   "release": "v1.29.63",
   "algorithm": "SHA-256",
   "count": 268,
-  "root": "f52c734e76692204e23d52b03ff0af813cc3da8055133e505f53c09354c84064",
+  "root": "556dc86b4fde5e43b057a1af2400f4aeeeaeb951ed104b9de1320a96fb941720",
   "files": [
     {
       "path": "404.html",
@@ -312,7 +312,7 @@
     },
     {
       "path": "quantum.html",
-      "sha256": "a895a78786ccfb6ad4d7175f45bb1af8fa90d2ff468201a47edb2d85e8e8145d",
+      "sha256": "cab38769fab04a2c66e99a25046d33ec83c697d56e70c976b60a4ffa22aecdf1",
       "bytes": 55221
     },
     {

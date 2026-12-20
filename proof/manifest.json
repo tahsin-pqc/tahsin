@@ -1,8 +1,8 @@
 {
   "schema": "tahsin-proof-1",
   "release": "v1.29.63",
-  "commit": "f4b3941b5ca0a593bf663387b1dc053f47ad87ec",
-  "built_at": "2026-12-20T20:56:45.953Z",
+  "commit": "f034cec03f6b8a9f64eed705e85c083b98e70ec7",
+  "built_at": "2026-12-20T21:11:39.854Z",
   "algorithm": "ML-DSA-65",
   "count": 270,
   "files": [
@@ -13,7 +13,7 @@
     },
     {
       "path": "RELEASE-MANIFEST.json",
-      "sha256": "d71887e5fc9cebf762aa7ec1cbe3ba30876b5095a7c77d6bf045a5b504348164",
+      "sha256": "665fbefd32486a2ae1edf36237890b0ca48222b1c3b8f836e01c5cd08b6344f0",
       "bytes": 43770
     },
     {
@@ -23,7 +23,7 @@
     },
     {
       "path": "SHA256SUMS.txt",
-      "sha256": "de9ab4ecd63e84ddbdc76adf807eaa5808934c8f84710a340e91c5f772766606",
+      "sha256": "4495ccff39f62fe77e005d881c7fcdb346ffcd9be64b0c7d59d0baa7b4b76497",
       "bytes": 22975
     },
     {
@@ -323,7 +323,7 @@
     },
     {
       "path": "quantum.html",
-      "sha256": "a895a78786ccfb6ad4d7175f45bb1af8fa90d2ff468201a47edb2d85e8e8145d",
+      "sha256": "cab38769fab04a2c66e99a25046d33ec83c697d56e70c976b60a4ffa22aecdf1",
       "bytes": 55221
     },
     {
@@ -463,8 +463,8 @@
     },
     {
       "path": "src/keycost.js",
-      "sha256": "6e4ff4f22288de2975f9d62a7a15001b5615e4172ab926a7bc7f85e082af2ca9",
-      "bytes": 43028
+      "sha256": "58f56c7226eb7284afba2df03da021df63143114b70977a9c8ccb93e312b5240",
+      "bytes": 42919
     },
     {
       "path": "src/keystore.js",
@@ -1357,5 +1357,5 @@
       "bytes": 117679
     }
   ],
-  "root": "5ded249106c2b18757aa63f4d6dd49a2ed89a081958afe03f1ca6ba0779758c2"
+  "root": "d459e89cffd5a3b08aff798a65380057c2d4235009222f144b17ded5b38395eb"
 }
