@@ -115,7 +115,11 @@ function servedPaths() {
   const inManifest = name => M.files.some(f => (typeof f === 'string' ? f : f.path) === name);
   return [...new Set(all.map(p => p.replace(/^\.\//, '')))].filter(p => {
     if (p === '_config.yml') return false;              // Jekyll never publishes its own configuration
-    if (p === preparing && !inManifest(preparing)) return false;
+    // The version-pinned module for the version this tree is preparing is served as soon as it is
+    // built. While the manifest does not name it yet, it is a pending file like any other path this
+    // tree publishes before the next signing covers it: outside the signed set, present in
+    // SHA256SUMS.txt, and counted. Dropping it here left it in neither set, which the tree-shape test
+    // reads as an undeclared path.
     if (listed(EXCLUDED, p)) return false;
     const segs = p.split('/');
     if (segs.some(s => s.startsWith('.') || s.startsWith('_')) && !named(INCLUDED, p)) return false;
