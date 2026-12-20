@@ -3,7 +3,7 @@
   "release": "v1.29.63",
   "algorithm": "SHA-256",
   "count": 268,
-  "root": "888c17afbe2a1d0494be91d58504f0ec67f759abb50205580af58a82fa121b91",
+  "root": "54c7159ea226b6430a8a2c0360f9115783dfcdbec96baebccf09b4559a94979e",
   "files": [
     {
       "path": "404.html",
@@ -87,7 +87,7 @@
     },
     {
       "path": "crosscheck.html",
-      "sha256": "b2a56c2d51ebc50829131f22bd311861d1662952d9b900ec1c40825ace2689e1",
+      "sha256": "e5b549fa8d3f5984c38ee25893b9226bb4b06ec540381335bde38fc1b6dae476",
       "bytes": 39820
     },
     {
@@ -107,7 +107,7 @@
     },
     {
       "path": "developers.html",
-      "sha256": "692c8e803eabfcf1ed8d8b889ab831898866caf490de4c9f1b5ff6fb26a78a9c",
+      "sha256": "29eeec765a9383d267a395f615ec7a7cd8c8e96f8788073bbf76c2878c7440e8",
       "bytes": 44730
     },
     {
@@ -222,13 +222,13 @@
     },
     {
       "path": "i18n/ar.json",
-      "sha256": "26e8472d6161d939144a901d67255b5a96d82f6064b7a19261bf948cf2eff688",
-      "bytes": 391327
+      "sha256": "fbcecc4a78316cc4ae79f793121338259409287f4959c2876b0815b7fb67e8ca",
+      "bytes": 391367
     },
     {
       "path": "i18n/en.json",
-      "sha256": "5efedd65977cb47bdceca4a0ec47b9cb7ebdc75389acc99de6d5eec3da31a7dc",
-      "bytes": 305702
+      "sha256": "5a43a2b7bc19fab64da84a90c732bf2d06b106cad70129924c42cdd700896610",
+      "bytes": 305739
     },
     {
       "path": "i18n/languages.json",
@@ -307,13 +307,13 @@
     },
     {
       "path": "privacy.html",
-      "sha256": "f30a9f184e59181a767999fbc2ef12ab7da66099664b624dc38eb07a13bd49af",
+      "sha256": "e99aba4b534fa3a0a9a188f5e7ef6637362ee120e5243e8cdb83e40d809ceffb",
       "bytes": 42487
     },
     {
       "path": "quantum.html",
-      "sha256": "2e67afb2eca2dfa86dcfff284f4c11580a65fedb16029559c8e25b1cf36aebd6",
-      "bytes": 55219
+      "sha256": "a895a78786ccfb6ad4d7175f45bb1af8fa90d2ff468201a47edb2d85e8e8145d",
+      "bytes": 55221
     },
     {
       "path": "readiness-badge.html",
