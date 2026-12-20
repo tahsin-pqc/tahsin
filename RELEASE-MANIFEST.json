@@ -3,7 +3,7 @@
   "release": "v1.29.63",
   "algorithm": "SHA-256",
   "count": 268,
-  "root": "502a24e61f9103991eec266e5846db6438fd62700a5213e23d2584b43185122b",
+  "root": "f52c734e76692204e23d52b03ff0af813cc3da8055133e505f53c09354c84064",
   "files": [
     {
       "path": "404.html",
@@ -452,8 +452,8 @@
     },
     {
       "path": "src/keycost.js",
-      "sha256": "6e4ff4f22288de2975f9d62a7a15001b5615e4172ab926a7bc7f85e082af2ca9",
-      "bytes": 43028
+      "sha256": "58f56c7226eb7284afba2df03da021df63143114b70977a9c8ccb93e312b5240",
+      "bytes": 42919
     },
     {
       "path": "src/keystore.js",

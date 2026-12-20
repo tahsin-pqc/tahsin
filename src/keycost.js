@@ -504,7 +504,6 @@
       'between-rows': lang === 'ar' ? 'بين صفّي الجدول 2 (مدى)' : 'between two Table 2 rows (range)',
       'at-most': lang === 'ar' ? 'حد أعلى: تحت أصغر صف في الجدول 2' : 'upper bound: below the smallest Table 2 row',
       'at-least': lang === 'ar' ? 'حد أدنى: فوق أكبر صف في الجدول 2' : 'lower bound: above the largest Table 2 row',
-      standard: lang === 'ar' ? 'معيار NIST (مدى الجدول 2)' : 'NIST standard (Table 2 range)',
       nfs: lang === 'ar' ? 'نموذج NFS (ECRYPT)' : 'NFS cost model (ECRYPT)',
       'closed-form': lang === 'ar' ? 'صيغة مغلقة تعيد إنتاج صفوف الورقة' : 'closed form that reproduces the paper rows',
       scaled: lang === 'ar' ? 'مُقاس بتكعيب من ' + r.estimate.anchorLabel : 'scaled cubically from ' + r.estimate.anchorLabel,
