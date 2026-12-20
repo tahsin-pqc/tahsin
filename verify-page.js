@@ -99,7 +99,7 @@ function servedPaths() {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       // dist/ is build output and is not committed, so the site never serves it: the bundle that used
       // to live in the tree is built there and attached to the release instead.
-      if (e.name === '.git' || e.name === 'node_modules' || e.name === 'dist') continue;
+      if (e.name === '.git' || e.name === 'node_modules' || e.name === 'dist' || e.name === 'target') continue;
       const p = dir + '/' + e.name;
       if (e.isDirectory()) walk(p); else all.push(p);
     }
