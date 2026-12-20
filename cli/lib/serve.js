@@ -127,9 +127,19 @@ async function runScan(fields, opts) {
   const host0 = entry.value;
   // The form always scans the default https port; the tests point this at a local server.
   const origin = (opts && opts.origin) || 'https://' + host0;
-  const maxPages = Math.min(200, Math.max(1, +(fields.maxpages || 50)));
-  const delayMs = Math.min(5000, Math.max(0, +(fields.delay == null ? 500 : fields.delay)));
-  const webRes = await W.scan(origin, { maxPages, delayMs, ignoreRobots: false, paths: true, timeout: 6000, ca: opts && opts.ca, ports: null });
+  // A number field that cannot be read is refused by name, never turned into NaN. A NaN page cap is a cap
+  // no comparison ever reaches, so the crawl runs unbounded; a NaN delay is 0 ms, so the requests are not
+  // spaced; and both go into the signed report as null, so the report cannot say what limits the run had.
+  const count = (v, lo, hi, en, ar) => {
+    const s = String(v == null ? '' : v).trim();
+    if (s === '') return null;
+    if (!/^\d+$/.test(s)) throw new Error(lang === 'ar' ? ar + ' يجب أن يكون رقمًا صحيحًا.' : en + ' must be a whole number.');
+    return Math.min(hi, Math.max(lo, Number(s)));
+  };
+  const maxPages = count(fields.maxpages, 1, 200, 'Max pages', 'أقصى عدد صفحات') || 50;
+  const delayMs = count(fields.delay, 0, 5000, 'Delay between requests', 'المهلة بين الطلبات');
+  const delay = delayMs == null ? 500 : delayMs;
+  const webRes = await W.scan(origin, { maxPages, delayMs: delay, ignoreRobots: false, paths: true, timeout: 6000, ca: opts && opts.ca, ports: null });
   webRes.not_covered = W.NOT_COVERED;
   webRes.dns_checks.concat(webRes.port_checks).forEach(c => { c.where = host0; });
   const chkRes = [...webRes.dns_checks, ...webRes.port_checks];

@@ -58,6 +58,9 @@
     scaled: ['مُقاس بتكعيب', 'scaled cubically'],
     published: ['تقدير منشور', 'published estimate'],
     standard: ['معيار NIST', 'NIST standard'],
+    'between-rows': ['بين صفّي الجدول 2', 'between two Table 2 rows'],
+    'at-most': ['حد أعلى (تحت الجدول)', 'upper bound (below the table)'],
+    'at-least': ['حد أدنى (فوق الجدول)', 'lower bound (above the table)'],
     model: ['نموذج شور', 'Shor model']
   };
   function srcLabel(r, id) { var s = (r.estimate.sources || []).filter(function (x) { return x.id === id; })[0]; return s ? s.label : id; }

@@ -21,7 +21,8 @@ Both are free, MIT-licensed, and have no server, account or telemetry.
 | See what each platform has actually been tested on | [SUPPORT_MATRIX.md](SUPPORT_MATRIX.md) |
 
 The other files in this directory are working documents: `WEB-SECURITY-HEADERS.md`,
-`accessibility-open-items.md`, `readiness-limits.md`, `history-size.md`, `DAEMON-REVIEW-v1.md` and
+`accessibility-open-items.md`, `readiness-limits.md`, `history-size.md`, `DAEMON-REVIEW-v1.md`,
+`math-derivations.md` and
 `schema/`.
 
 ## Two version numbers, and why they differ

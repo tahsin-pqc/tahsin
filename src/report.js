@@ -129,7 +129,7 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
     const pill = (arr) => `<span class="pill" style="background:${arr[2]}">${arr[I()]}</span>`;
     let h = `<article class="rep" dir="${ar ? 'rtl' : 'ltr'}" lang="${lang}">`;
     h += `<header class="rh"><h1>${T('تقرير جاهزية التشفير المقاوم للكمّي (PQC)', 'Post-Quantum Cryptography Readiness Report')}</h1><p class="muted">${st.org ? esc(st.org) + ' · ' : ''}${T('تاريخ الإنشاء', 'Generated')}: ${esc(date)} · ${T('أداة مساعدة للتخطيط وليست تدقيقًا', 'Planning aid, not an audit')}</p></header>`;
-    const migLbl = T('انتُقل / يحتاج انتقالًا (مؤشر داخلي)', 'Migrated / need migration (internal indicator)');
+    const migLbl = T('انتُقل / يحتاج انتقالًا (مؤشر داخلي، صيغة 2)', 'Migrated / need migration (internal indicator, formula 2)');
     h += `<div class="cards"><div class="card"><b>${a.need ? '<bdi dir="ltr">' + a.migrated + ' / ' + a.need + '</bdi>' : '—'}</b><span>${migLbl}</span></div>`
       + (c.hybrid ? `<div class="card"><b>${c.hybrid}</b><span>${T('هجين أثناء الانتقال (لا يُعدّ منقولًا)', 'Hybrid in transition (not counted as migrated)')}</span></div>` : '')
       + `<div class="card"><b>${c.atRisk}</b><span>${T('معرّضة على افتراضات موسكا', 'Exposed under the Mosca assumptions')}</span></div>`
@@ -188,7 +188,8 @@ const CLS = { 'quantum-vulnerable': ['ضعيف أمام الكمّي', 'quantum-
           'role-not-stated': ['الأولوية تعتمد على دور استخدام لا يذكره المستند، والترتيب يقرأ الأصل كتبادل مفاتيح، وهو القراءة المتحفّظة.', 'The priority depends on a usage role the document does not state; the ranking reads the asset as key exchange, the conservative reading.'],
           'no-size': ['لا يذكر المستند حجم المفتاح، فقاعدة تعتمد على الحجم (مثل RSA أقل من 2048 بت) لا يمكن أن تعمل هنا.', 'The document gives no key size, so a size-dependent rule (an RSA key below 2048 bits, for example) cannot fire on this asset.'],
           composite: ['الأصل مركّب والقاعدة طابقت جزءًا منه، والأجزاء الأخرى تُقيَّم منفصلة.', 'The asset is a composite and the rule matched one of its parts; the other parts are scored separately.'],
-          'suite-name': ['الدور مأخوذ من اسم حزمة التشفير لا من حقل دور.', 'The role comes from the suite name rather than from a role field.']
+          'suite-name': ['الدور مأخوذ من اسم حزمة التشفير لا من حقل دور.', 'The role comes from the suite name rather than from a role field.'],
+          'default-lifetime': ['المستند يذكر كل حقيقة عن الأصل، لكن الترتيب أعلاه يعتمد على عمر البيانات الافتراضي لمجموعة البيانات، ولم يذكره المستند ولا أدخلته أنت. أدخل عمر البيانات الحقيقي للأصل ليصبح هذا الترتيب حقيقة معلنة.', 'The document states every fact about the asset, but the rank above turns on the data set\'s default lifetime, which neither the document nor you supplied. Enter the asset\'s real data lifetime to make this rank a stated fact.']
         };
         const LIMTEXT = {
           'name-only': ['التصنيف بالاسم من المستند؛ لم تتحقّق الأداة من أن الأصل منشور أو مستخدم.', 'The classification is by algorithm name from the document; the tool did not verify that this asset is deployed or in use.'],

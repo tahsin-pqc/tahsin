@@ -110,3 +110,30 @@ test('serve: the form records which declaration was chosen, and an observer scan
     } finally { await s.close(); }
   });
 });
+test('serve: a page cap or delay that is not a number is refused by name, never turned into NaN', async () => {
+  // A NaN cap is a cap no comparison ever reaches: the crawl runs unbounded. A NaN delay is 0 ms. Both
+  // went into the signed report as null, so the report could not say what limits the run had. Proven
+  // before the fix: maxpages=abc fetched 81 pages and the report recorded max_pages: null.
+  await withServer(async (origin, hits, ca) => {
+    for (const bad of [{ maxpages: 'abc' }, { delay: 'abc' }, { maxpages: '50 pages' }, { delay: '1e3' }]) {
+      hits.length = 0;
+      await assert.rejects(() => SV.runScan(Object.assign({ domain: '127.0.0.1', declare: 'on', person: 'Osama Mohamed', email: 'o@example.com' }, bad), { origin, ca }),
+        /must be a whole number/, JSON.stringify(bad) + ' is refused');
+      assert.equal(hits.length, 0, JSON.stringify(bad) + ' sends no request at all');
+    }
+    const ok = await SV.runScan({ domain: '127.0.0.1', declare: 'on', person: 'Osama Mohamed', email: 'o@example.com', maxpages: '3', delay: '0' }, { origin, ca });
+    assert.equal(ok.doc.report.web.options.max_pages, 3);
+    assert.equal(ok.doc.report.web.options.delay_ms, 0);
+    const clamped = await SV.runScan({ domain: '127.0.0.1', declare: 'on', person: 'Osama Mohamed', email: 'o@example.com', maxpages: '9999', delay: '0' }, { origin, ca });
+    assert.equal(clamped.doc.report.web.options.max_pages, 200, 'a number out of range is clamped, and the report says the value used');
+  });
+});
+
+test('serve: the form answers 400 with the reason when the cap cannot be read', async () => {
+  const s = await SV.start({ port: 0 });
+  try {
+    const r = await post(s.url + 'scan', { domain: 'example.com', declare: 'on', person: 'Osama Mohamed', email: 'o@example.com', maxpages: 'abc' });
+    assert.equal(r.status, 400);
+    assert.match(await r.text(), /Max pages must be a whole number/);
+  } finally { await s.close(); }
+});

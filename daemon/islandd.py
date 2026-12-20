@@ -305,8 +305,7 @@ def undo_backups(cfg, st, plan):
         bk = os.path.join(st.dir, w + ".backup")
         if w == "hosts":
             if os.path.exists(p):
-                with open(p, "w") as f:
-                    f.write(strip_block(open(p).read()))
+                write_text(p, strip_block(read_text(p)))
                 undone["hosts"] = "island block removed"
         elif os.path.exists(bk):
             shutil.copy2(bk, p)
@@ -315,16 +314,30 @@ def undo_backups(cfg, st, plan):
     return undone
 
 
+def read_text(path):
+    """Read a system file as text without ever failing on its bytes.
+
+    /etc/hosts and /etc/resolv.conf are edited by hand and by other tools, so a single byte that is not
+    UTF-8 (a name in a comment, a line from an editor in the machine's old locale) must not stop a cut or
+    a restore. Bytes that do not decode are carried through as surrogates, so write_text() puts the same
+    bytes back: the file comes out byte-identical apart from the island block."""
+    with open(path, "rb") as f:
+        return f.read().decode("utf-8", "surrogateescape")
+
+
+def write_text(path, txt):
+    with open(path, "wb") as f:
+        f.write(txt.encode("utf-8", "surrogateescape"))
+
+
 def write_dns_files(plan):
     for w, p, c in plan:
         if w == "resolv":
-            with open(p, "w") as f:
-                f.write(c)
+            write_text(p, c)
         else:
-            txt = open(p).read() if os.path.exists(p) else ""
+            txt = read_text(p) if os.path.exists(p) else ""
             txt = strip_block(txt)
-            with open(p, "w") as f:
-                f.write(txt + ("" if txt.endswith("\n") or not txt else "\n") + c)
+            write_text(p, txt + ("" if txt.endswith("\n") or not txt else "\n") + c)
 
 
 def kernel_cut(cfg):
@@ -859,23 +872,34 @@ def strip_block(txt):
 
 
 def restore(cfg, st, log, who="operator"):
+    """Take the cut off. Every DNS step is attempted even if an earlier one fails, the state is always
+    updated and the attempt is always logged: a restore that half-fails must never leave the state saying
+    "cut" after the table is gone, because the next poll would re-apply the cut on top of a restore the
+    operator just ran (and would have nothing in the log to explain it)."""
     was_cut = bool(st.d.get("cut"))
     rc, out = run_nft(cfg, ["delete", "table", "inet", TABLE])
     steps = {"nft_delete_table": {"rc": rc, "out": out}}
+    errors = {}
     for w, p in (("resolv", cfg["resolv_path"]), ("hosts", cfg["hosts_path"])):
         bk = os.path.join(st.dir, w + ".backup")
-        if w == "hosts" and os.path.exists(p):
-            txt = strip_block(open(p).read())
-            with open(p, "w") as f:
-                f.write(txt)
-            steps["hosts"] = "island block removed"
-        elif os.path.exists(bk):
-            shutil.copy2(bk, p)
-            os.remove(bk)
-            steps[w] = "restored from backup"
-        for b in (os.path.join(st.dir, w + ".backup"),):
-            if w == "hosts" and os.path.exists(b):
-                os.remove(b)
+        try:
+            if w == "hosts" and os.path.exists(p):
+                write_text(p, strip_block(read_text(p)))
+                steps["hosts"] = "island block removed"
+            elif os.path.exists(bk):
+                shutil.copy2(bk, p)
+                os.remove(bk)
+                steps[w] = "restored from backup"
+            else:
+                steps[w] = "nothing to put back (no backup and no island block)"
+            for b in (os.path.join(st.dir, w + ".backup"),):
+                if w == "hosts" and os.path.exists(b):
+                    os.remove(b)
+        except Exception as e:
+            errors[w] = "%s: %s" % (type(e).__name__, str(e)[:150])
+            steps[w] = "FAILED: " + errors[w]
+    if errors:
+        steps["dns_errors"] = errors
     st.d.update({"cut": False, "cut_at": "", "phase": "returned"})
     states = dek_states(cfg) if cfg["wrap"]["enabled"] else []
     kinds = {x["state"] for x in states}
@@ -892,7 +916,8 @@ def restore(cfg, st, log, who="operator"):
     wrapped_left = [x["dek"] for x in states if x["state"] == "wrapped"]
     st.d["last_return"] = {"ts": now(), "by": who, "gated_by_checks": who == "auto-return-on-checks",
                            "nft_rc": rc, "network_state": "restored", "data_state": data_state, "outcome": outcome,
-                           "failure": data_state in ("unprotected", "lost"),
+                           "failure": data_state in ("unprotected", "lost") or bool(errors),
+                           "dns_errors": errors or None,
                            "deks_still_wrapped": wrapped_left, "dek_states": states}
     st.d["last_transition"] = {"to": "restored", "ts": now(), "why": who}
     st.save()
@@ -908,8 +933,10 @@ def restore(cfg, st, log, who="operator"):
     elif data_state == "plaintext_present":
         log.write("returned_plaintext_present", "deterministic", {"deks": states}, outcome=outcome, failure=False,
                   note="Plaintext key files are present. The daemon does not know who restored them or when.")
-    print("RESTORED." + ("" if rc == 0 else " (nft said: %s; table may already be absent)" % out))
-    return rc == 0
+    print("RESTORED." if not (rc != 0 or errors) else "RESTORED, WITH ERRORS: " + " | ".join(
+        ([("nft said: %s; the table may already have been absent" % out)] if rc != 0 else []) +
+        (["DNS files not fully put back: " + "; ".join("%s (%s)" % (k, v) for k, v in errors.items())] if errors else [])))
+    return rc == 0 and not errors
 
 
 # ---------------------------------------------------------------- signals (all heuristic)

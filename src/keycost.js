@@ -376,12 +376,19 @@
     const detail = kind === 'rsa' && E.rsaStrength ? E.rsaStrength(n) : null;
     const classical = detail ? detail.bits : (E.classicalStrength ? E.classicalStrength(strengthAlg, n) : 0);
     const classicalBasis = detail ? detail.basis : 'standard';
+    // A size SP 800-57 Table 2 does not tabulate is shown as the bracket the table supports, never as a
+    // single figure: the standard covers five RSA sizes and nothing between them.
+    const classicalDisplay = !detail ? String(classical)
+      : detail.basis === 'between-rows' ? classical + '\u2013' + detail.high
+      : detail.basis === 'at-most' ? '\u2264 ' + detail.high
+      : detail.basis === 'at-least' ? '\u2265 ' + classical
+      : String(classical);
     const quantum = E.quantumStrength ? E.quantumStrength(strengthAlg, n) : 0;
 
     const rows = [
       { id: 'qubits', label: { ar: 'كيوبتات منطقية', en: 'Logical qubits' }, value: qubits, display: fmtInt(qubits), unit: { ar: 'كيوبت', en: 'qubits' }, basis: qubitsBasis, source: 'roetteler-2017' },
       { id: 'toffoli', label: { ar: 'بوابات Toffoli', en: 'Toffoli gates' }, value: toffoli, display: fmtSci(toffoli) + ' (' + fmtInt(toffoli) + ')', unit: { ar: 'بوابة', en: 'gates' }, basis: toffoliBasis, source: 'roetteler-2017' },
-      { id: 'classical', label: { ar: 'القوة الكلاسيكية اليوم', en: 'Classical security today' }, value: classical, display: String(classical), unit: { ar: 'بت', en: 'bits' }, basis: classicalBasis, source: classicalBasis === 'table' ? 'sp800-57' : 'nfs' },
+      { id: 'classical', label: { ar: 'القوة الكلاسيكية اليوم', en: 'Classical security today' }, value: classical, display: classicalDisplay, unit: { ar: 'بت', en: 'bits' }, basis: classicalBasis, source: 'sp800-57' },
       { id: 'quantum', label: { ar: 'القوة الفعلية كمّيًا', en: 'Quantum-effective strength' }, value: quantum, display: String(quantum), unit: { ar: 'بت', en: 'bits' }, basis: 'model', source: 'roetteler-2017' }
     ];
     phys.forEach((p, i) => {
@@ -397,7 +404,7 @@
       { ar: 'النموذج المنشور يجدول أحجامًا محدودة فقط. لحجم غير مجدول تُحسب الكيوبتات من الصيغة المغلقة التي تعيد إنتاج كل صفوف الورقة، وتُقاس البوابات بتكعيب من أقرب صف مجدول؛ هذا الرقم مُعلَّم كـ«مُقاس» وليس رقم الورقة.', en: 'The published model tabulates only a few sizes. For a size it does not list, the qubit count comes from the closed form that reproduces every row of the paper, and the gate count is scaled cubically from the nearest tabulated row; that figure is marked "scaled" and is not the paper\'s number.' },
       { ar: 'التقديرات الفيزيائية (كيوبتات فيزيائية وزمن) منشورة لـ RSA-2048 فقط في هذا النموذج، ولكل منها افتراضات عتاد مذكورة. الصفحة لا تعمّمها على أحجام أخرى.', en: 'The physical estimates (physical qubits and time) are published for RSA-2048 only in this model, each with its own stated hardware assumptions. The page does not extrapolate them to other sizes.' },
       { ar: 'تقدير 2025 الفيزيائي دارة مختلفة عن دارة 2017: يستخدم نحو 1,537 كيوبتًا منطقيًا لا 4,098، ويدفع مقابل ذلك بوابات أكثر بثلاث مرات تقريبًا. لا تقسم الكيوبتات الفيزيائية على الكيوبتات المنطقية في هذا الجدول: الرقمان من دارتين مختلفتين، والناتج لا معنى له.', en: 'The 2025 physical estimate is a different circuit from the 2017 one: it uses about 1,537 logical qubits, not 4,098, and pays for that with roughly three times the Toffolis. Do not divide the physical qubits by the logical qubits in this table: the two numbers come from different circuits and the quotient means nothing.' },
-      { ar: 'قوة RSA الكلاسيكية: SP 800-57 الجدول 2 يجدول 1024 و2048 و3072 و7680 و15360 بت فقط. الأرقام هنا من نموذج كلفة NFS كما تجدوله ECRYPT/Keylength، وهو يوافق الجدول حيث يوجد صف ويغطي 512 (57) و768 (70) و4096 (149) و8192 (201) و16384 (269)، والحجم بين رقمين مُستوفى لوغاريتميًا. عمود الأساس يقول أيها صف جدول وأيها من النموذج.', en: 'RSA classical strength: SP 800-57 Table 2 lists only 1024, 2048, 3072, 7680 and 15360 bits. The figures here come from the NFS cost model as tabulated by ECRYPT/Keylength, which agrees with the table where it has a row and covers 512 (57), 768 (70), 4096 (149), 8192 (201) and 16384 (269); a size between two of those is interpolated in log2. The basis column says which is a table row and which comes from the model.' },
+      { ar: 'قوة RSA الكلاسيكية: SP 800-57 الجزء 1 الإصدار 5، الجدول 2 يجدول 1024 (≤80) و2048 (112) و3072 (128) و7680 (192) و15360 (256) بت فقط. الحجم بين صفين يُعرض كمدى بينهما (مثل 4096: من 128 إلى 192)، والحجم تحت الجدول أو فوقه كحد أعلى أو أدنى. لا يُطبع رقم واحد لحجم لا يغطيه المعيار: صيغة IG 7.5 التي يذكرها المعيار للحجوم غير المجدولة تُعطي 110 عند 2048 و263 عند 15360، فتخالف الجدول نفسه.', en: 'RSA classical strength: SP 800-57 Part 1 Rev. 5, Table 2 tabulates only 1024 (≤80), 2048 (112), 3072 (128), 7680 (192) and 15360 (256) bits. A size between two rows is shown as the range between them (4096: 128 to 192), and a size below or above the table as an upper or lower bound. No single figure is printed for a size the standard does not cover: the IG 7.5 formula the standard points to for unlisted sizes returns 110 at 2048 and 263 at 15360, disagreeing with the table it comes from.' },
       { ar: 'شور يكسر RSA وECDSA وEdDSA كليًا على حاسوب كهذا، فالقوة الفعلية كمّيًا صفر. لا يهاجم المفاتيح المتماثلة بالطريقة نفسها (جروفر ينصّفها) ولا يهاجم تشفير ما بعد الكمّي.', en: 'Shor breaks RSA, ECDSA and EdDSA completely on such a machine, so the quantum-effective strength is zero. It does not attack symmetric keys the same way (Grover halves them) and it does not attack post-quantum schemes.' },
       { ar: 'المفتاح يُقرأ داخل هذه الصفحة فقط: لا يُرفع ولا يُخزَّن ولا يُرسل. يُحفظ حجم المفتاح والخوارزمية وبصمة SHA-256 فقط للعرض.', en: 'The key is read inside this page only: not uploaded, stored or sent. Only the key size, the algorithm and a SHA-256 fingerprint are kept for display.' }
     ];
@@ -413,7 +420,6 @@
       { id: 'roetteler-2017', label: MODEL_INFO.cite, short: SHORT['roetteler-2017'], url: MODEL_INFO.url, year: MODEL_INFO.year },
       { id: 'sp800-57', label: 'NIST SP 800-57 Part 1 Rev. 5, Table 2', short: SHORT['sp800-57'], url: 'https://doi.org/10.6028/NIST.SP.800-57pt1r5', year: 2020 }
     ];
-    if (classicalBasis !== 'table') sources.push({ id: 'nfs', label: E.NFS_SRC || 'NFS cost model (ECRYPT / Keylength)', short: 'ECRYPT / Keylength, NFS model', url: 'https://www.keylength.com/', year: 2024 });
     phys.forEach(p => sources.push({ id: p.id, label: p.cite, short: SHORT[p.id] || p.cite, url: p.url, year: p.year }));
 
     return {
@@ -433,7 +439,7 @@
           cite: p.cite, url: p.url, year: p.year
         })),
         physicalNote: phys.length ? '' : 'no-published-physical',
-        classical, quantum, rows, sizeNote,
+        classical, classicalHigh: detail ? detail.high : classical, classicalBasis, quantum, rows, sizeNote,
         model: MODEL_INFO, assumptions, sources
       }
     };
@@ -476,7 +482,7 @@
         model: r.estimate.model, logicalQubits: r.estimate.qubits, qubitsBasis: r.estimate.qubitsBasis,
         toffoliGates: r.estimate.toffoli, toffoliBasis: r.estimate.toffoliBasis, scaledFrom: r.estimate.toffoliBasis === 'scaled' ? r.estimate.anchorLabel : null,
         ratioToRsa2048: Number(r.estimate.ratioToRsa2048.toPrecision(4)),
-        classicalStrengthBits: r.estimate.classical, quantumEffectiveStrengthBits: r.estimate.quantum,
+        classicalStrengthBits: r.estimate.classical, classicalStrengthHighBits: r.estimate.classicalHigh, classicalStrengthBasis: r.estimate.classicalBasis, quantumEffectiveStrengthBits: r.estimate.quantum,
         physical: r.estimate.physical.map(p => Object.assign({}, p, { bounds: numericBound(p.qubits), timeBounds: timeBound(p.time) })), physicalNote: r.estimate.physicalNote,
         rows: r.estimate.rows.map(x => ({ id: x.id, label: x.label.en, value: x.value, display: x.display, displayAr: x.displayAr, unit: x.unit.en, basis: x.basis, source: x.source })),
         assumptions: r.estimate.assumptions, sources: r.estimate.sources
@@ -495,6 +501,10 @@
     const basisText = b => ({
       table: lang === 'ar' ? 'مجدول في الورقة' : 'tabulated in the paper',
       interpolated: lang === 'ar' ? 'مستوفى بين الصفوف' : 'interpolated between the rows',
+      'between-rows': lang === 'ar' ? 'بين صفّي الجدول 2 (مدى)' : 'between two Table 2 rows (range)',
+      'at-most': lang === 'ar' ? 'حد أعلى: تحت أصغر صف في الجدول 2' : 'upper bound: below the smallest Table 2 row',
+      'at-least': lang === 'ar' ? 'حد أدنى: فوق أكبر صف في الجدول 2' : 'lower bound: above the largest Table 2 row',
+      standard: lang === 'ar' ? 'معيار NIST (مدى الجدول 2)' : 'NIST standard (Table 2 range)',
       nfs: lang === 'ar' ? 'نموذج NFS (ECRYPT)' : 'NFS cost model (ECRYPT)',
       'closed-form': lang === 'ar' ? 'صيغة مغلقة تعيد إنتاج صفوف الورقة' : 'closed form that reproduces the paper rows',
       scaled: lang === 'ar' ? 'مُقاس بتكعيب من ' + r.estimate.anchorLabel : 'scaled cubically from ' + r.estimate.anchorLabel,
