@@ -10,7 +10,7 @@
 //      node scripts/corpus-cbom.js --check   exit 1 when a recorded count no longer matches
 const fs = require('fs'), path = require('path');
 globalThis.window = globalThis;
-require('../src/core.js'); require('../src/parsers.js');
+require('../src/core.js'); require('../src/parsers.js'); require('../src/coverage.js');
 const P = globalThis.PQCM.parsers;
 const DIR = path.join(__dirname, '..', 'tests', 'corpus', 'cbom'), MF = path.join(DIR, 'corpus.json');
 const check = process.argv.includes('--check');

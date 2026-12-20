@@ -9,7 +9,7 @@ delete process.env.CLICOLOR_FORCE;
 const fs = require('fs');
 const s1 = fs.readFileSync('sample-cbom.json', 'utf8'), s2 = fs.readFileSync('sample-scan.txt', 'utf8');
 const css = fs.readFileSync('style.css','utf8') + fs.readFileSync('ui.css','utf8');
-const MODS = ['core','util','parsers','suites','stream','confscan','x509','discovery','algoinfo','keystore','jscrypto', 'impact','agility','equations','regs','analyze','explain','report','solutions','history','compare','export'].map(n => fs.readFileSync('src/' + n + '.js', 'utf8').replace(/<\/script/g, '<\\/script')).join('\n');
+const MODS = ['core','util','parsers','coverage','suites','stream','confscan','x509','discovery','algoinfo','keystore','jscrypto', 'impact','agility','equations','regs','analyze','explain','report','solutions','history','compare','export'].map(n => fs.readFileSync('src/' + n + '.js', 'utf8').replace(/<\/script/g, '<\\/script')).join('\n');
 const { navHtml, footerHtml } = require('./nav.js');
 // The landing-page preview is the built-in sample's own numbers, read from the board the dashboard
 // draws rather than typed into the template. A typed figure drifts the day the engine changes, and

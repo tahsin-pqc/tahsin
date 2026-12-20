@@ -11,7 +11,7 @@ process.env.FORCE_COLOR = '0';
 process.env.CLICOLOR = '0';
 delete process.env.CLICOLOR_FORCE;
 const fs = require('fs');
-const MODS = ['core', 'util', 'parsers', 'suites', 'stream', 'confscan', 'x509', 'discovery','algoinfo','keystore','jscrypto', 'impact', 'agility', 'equations', 'regs', 'analyze', 'explain', 'report', 'solutions', 'history', 'compare', 'export'];
+const MODS = ['core', 'util', 'parsers', 'coverage', 'suites', 'stream', 'confscan', 'x509', 'discovery','algoinfo','keystore','jscrypto', 'impact', 'agility', 'equations', 'regs', 'analyze', 'explain', 'report', 'solutions', 'history', 'compare', 'export'];
 const version = require('./package.json').version;
 const parts = MODS.map(n => fs.readFileSync('src/' + n + '.js', 'utf8').replace(/<\/script/g, '<\\/script'));
 const header = `// tahsin.mjs - Tahsin analysis core as an ES module. MIT licence, Copyright (c) 2026 Osama Mohamed; see LICENSE.
