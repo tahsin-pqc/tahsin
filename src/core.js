@@ -526,7 +526,7 @@
   const planningRows = lang => PLANNING.map(r => ({ key: r.key, value: r.value, source: r.source, sourceWord: (SRC[r.source] || SRC.assumption)[lang === 'ar' ? 'ar' : 'en'], label: lang === 'ar' ? r.ar : r.en, effect: lang === 'ar' ? r.effectAr : r.effectEn }));
 
   root.PQCM = root.PQCM || {};
-  const api = { analyze, classify, parse, rsaSize, META, reportHTML, reportMD, T, DEFAULTS, PLANNING, planningRows, SRC };
+  const api = { analyze, classify, parse, rsaSize, META, RULES: R, reportHTML, reportMD, T, DEFAULTS, PLANNING, planningRows, SRC };
   root.PQCM.core = api;
   if (typeof module !== 'undefined') module.exports = api; else root.PQC = api;
 })(typeof window !== "undefined" ? window : globalThis);

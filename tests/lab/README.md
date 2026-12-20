@@ -14,11 +14,18 @@ that built the artifact, which meant the documented test command silently requir
   corpus drawn from the fixtures, 20,000 seeded random names, and the over-length code path.
 - `build-wasm.test.js` holds the build script itself: it names the pinned install line when the
   toolchain is missing instead of throwing a stack trace, and it writes nothing in that case.
+- `rust-core-parity.test.js` compares `rust/core.wasm` (the reader ported to Rust, `rust/core-wasm`)
+  with `src/parsers.js` and `src/core.js`: every document under `tests/corpus` and `tests/fixtures`,
+  seeded mutations of them, 3,000 generated algorithm names, and probes for the places a
+  general-purpose regex engine differs from JavaScript. It needs a Rust toolchain instead of Zig; see
+  `RUST-CORE-NOTES.md` for what it measured.
 
 ## Running them
 
     npm run test:wasm        # builds classify.wasm first, then runs both files
     npm run build:wasm       # only the build, with --force to rebuild regardless of timestamps
+    npm run test:wasm:rust   # builds rust/core.wasm, then runs the Rust parity test
+    npm run build:wasm:rust  # only that build
 
 The build is skipped when `classify.wasm` is newer than everything under `cpp/`, so repeated runs are
 free. `npm run verify` still builds the wasm and runs these, because that command is the full local

@@ -16,7 +16,9 @@
     "docs:cli": "node scripts/gen-cli-doc.mjs",
     "fuzz": "node scripts/fuzz-parsers.js",
     "test:wasm": "node scripts/build-wasm.mjs && node --test tests/lab/*.test.js",
-    "check:coverage": "node scripts/check-coverage.js"
+    "check:coverage": "node scripts/check-coverage.js",
+    "test:wasm:rust": "node scripts/build-rust-wasm.mjs && node --test tests/lab/rust-core-parity.test.js",
+    "build:wasm:rust": "node scripts/build-rust-wasm.mjs"
   },
   "engines": {
     "node": ">=18"
