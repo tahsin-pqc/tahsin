@@ -2,7 +2,7 @@ name: Lint
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "release/**"]
     # Release tags: the signing commit is pushed by the proof workflow with GITHUB_TOKEN, and a
     # GITHUB_TOKEN push does not start other workflows. The tag push does, so lint sees the release.
     tags: ["v*"]
