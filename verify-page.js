@@ -99,7 +99,7 @@ function servedPaths() {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       // dist/ is build output and is not committed, so the site never serves it: the bundle that used
       // to live in the tree is built there and attached to the release instead.
-      if (e.name === '.git' || e.name === 'node_modules' || e.name === 'dist') continue;
+      if (e.name === '.git' || e.name === 'node_modules' || e.name === 'dist' || e.name === 'target') continue;
       const p = dir + '/' + e.name;
       if (e.isDirectory()) walk(p); else all.push(p);
     }
@@ -115,7 +115,11 @@ function servedPaths() {
   const inManifest = name => M.files.some(f => (typeof f === 'string' ? f : f.path) === name);
   return [...new Set(all.map(p => p.replace(/^\.\//, '')))].filter(p => {
     if (p === '_config.yml') return false;              // Jekyll never publishes its own configuration
-    if (p === preparing && !inManifest(preparing)) return false;
+    // The version-pinned module for the version this tree is preparing is served as soon as it is
+    // built. While the manifest does not name it yet, it is a pending file like any other path this
+    // tree publishes before the next signing covers it: outside the signed set, present in
+    // SHA256SUMS.txt, and counted. Dropping it here left it in neither set, which the tree-shape test
+    // reads as an undeclared path.
     if (listed(EXCLUDED, p)) return false;
     const segs = p.split('/');
     if (segs.some(s => s.startsWith('.') || s.startsWith('_')) && !named(INCLUDED, p)) return false;
@@ -126,11 +130,11 @@ function servedPaths() {
 // file cannot join the served set without someone saying which category it belongs to and why.
 const STRUCTURAL = ['verify.html', 'proof/manifest.json', 'proof/signature.json', 'proof/public-key.json', 'proof/log.jsonl', 'tahsin.cdx.json'];
 const PROOF_EXTRA = ['proof/message.txt', 'proof/public-key.pem', 'proof/signature.b64'];
-const SOURCE_DIRS = ['daemon', 'docs', 'src', 'verify-offline', 'data', 'examples', 'shahed', 'scanner', 'attestation/demo', 'brand'];
+const SOURCE_DIRS = ['daemon', 'docs', 'src', 'verify-offline', 'data', 'examples', 'shahed', 'scanner', 'attestation/demo', 'brand', 'rust'];
 const SOURCE_FILES = ['.well-known/security.txt', 'fonts/README.txt'];
 // robots.txt is a crawler file: no page loads it, and a signature over it would say nothing a
 // reader of the page could check. It is served because a crawler looks for it by convention.
-const ROOT_FILES = ['robots.txt', 'favicon.ico', 'README.md', 'LICENSE', 'AUTHORS', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'SECURITY.md', 'SECURITY-ADVISORY-2026-01-local-tls-key.md', 'VENDORED.md', 'classify.wasm', 'sample-cbom.json', 'sample-scan.txt'];
+const ROOT_FILES = ['robots.txt', 'favicon.ico', 'README.md', 'LICENSE', 'AUTHORS', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'SECURITY.md', 'SECURITY-ADVISORY-2026-01-local-tls-key.md', 'VENDORED.md', 'classify.wasm', 'sample-cbom.json', 'sample-scan.txt', 'RUST-CORE-NOTES.md'];
 // The last decision over the outside set: a served path that no category claims is either waiting for
 // the next signing or a failure, and which one depends on the tree, never on what the reader would like
 // it to be. While this tree is unsigned, a path the published hash list carries is expected: it was added

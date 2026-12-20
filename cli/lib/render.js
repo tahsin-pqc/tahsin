@@ -22,7 +22,7 @@ function html(doc, ver, fp) {
     o.push('<h2>' + (r.assessment === 'public-view' ? 'Name looked at (not declared by its operator)' : 'Scope') + '</h2>' + table + '<p>' + e(r.scope && r.scope.statement || '') + '</p>');
   }
   const c = r.summary.counts || {};
-  o.push('<h2>Summary</h2><p>' + ['total', 'vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].filter(k => k in c).map(k => e(k) + ' ' + e(c[k])).join(' &middot; ') + '<br>readiness ' + e(r.summary.readiness_percent) + '% &middot; overall risk ' + e(r.summary.risk_level) + '</p>');
+  o.push('<h2>Summary</h2><p>' + ['total', 'vulnerable', 'weak', 'review', 'hybrid', 'pqc', 'ok'].filter(k => k in c).map(k => e(k) + ' ' + e(c[k])).join(' &middot; ') + '<br>readiness ' + e(r.summary.readiness_percent) + '% (internal indicator: migrated / need migration) &middot; overall risk ' + e(r.summary.risk_level) + '</p>');
   if (r.web && !(r.findings || []).length) o.push('<p class="note">These counts cover assets assessed from evidence you supplied, and this run assessed none. The web checks are listed below, under their own heading, and are not counted here.</p>');
   o.push('<h2>Post-quantum handshake test</h2>');
   if (r.pq_handshake && r.pq_handshake.length) { o.push('<div class="tw"><table dir="ltr"><tr><th>host</th><th>result</th></tr>' + r.pq_handshake.map(p => row([e(p.host + ':' + p.port), e(p.verdict)])).join('') + '</table></div><p class="note">This shows what the server chooses when offered a group. It does not show a key exchange completing: the probe holds no private half.</p>'); }

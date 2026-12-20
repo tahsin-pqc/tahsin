@@ -168,6 +168,11 @@
   function modeAr(m) { return { 'nmap-xml': 'nmap XML', 'x509-pem': 'X.509 PEM', cbom: 'CBOM', scan: 'نص' }[m] || m; }
 
   // ---- inputs ----
+  // A chosen file is read into the textarea and nothing else: there is no separate file parser, and the same
+  // run() reads the textarea whichever way the text arrived. So the file route is the paste route, with the
+  // same escaping and the same limits, and a change here that parsed files on its own would create a second,
+  // unshared path. Checked 2026-12-20 by driving the input with a hostile CycloneDX file: the page read it,
+  // the compare ran, and the payload arrived as text only.
   function setInfo(k, ar, en, err) { var e = $('i' + k); e.className = 'info' + (err ? ' err' : ''); e.innerHTML = bi(ar, en); }
   ['a', 'b'].forEach(function (k) {
     $('f' + k).addEventListener('change', function (ev) {

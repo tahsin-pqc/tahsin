@@ -157,6 +157,10 @@ th{background:rgba(255,255,255,.05);font-weight:600;color:var(--ink)}
   table.rt td{border:0;border-bottom:1px dashed var(--line);padding:7px 0;display:flex;gap:var(--s3);justify-content:space-between;text-align:start}
   table.rt td:last-child{border-bottom:0}
   table.rt td:before{content:attr(data-l);color:var(--mut);font-size:.75rem;flex:none;max-width:40%;font-weight:600}
+  /* A cell that carries both languages (data-l-ar + data-l-en) shows the one the page is in. A cell with only
+     data-l keeps the label it was given: that label is already written in the page's language. */
+  body[data-lang=en] table.rt td[data-l-en]:before{content:attr(data-l-en)}
+  body[data-lang=ar] table.rt td[data-l-ar]:before{content:attr(data-l-ar)}
 }
 
 /* ---- notices, pills, definition lists ---- */

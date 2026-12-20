@@ -4,7 +4,27 @@ Found while fixing the fold, contrast, focus, skip-link, Arabic-tracking and nar
 (2026-12-03). These are recorded rather than fixed; each names the page, the exact element and why it
 was left alone.
 
-## 1. Stacked table rows label every cell bilingually
+## 1. Stacked table rows label every cell bilingually — FIXED 2026-12-19
+
+Fixed on 2026-12-19 (issue #37). Each cell of the two tables that hold both languages now carries
+`data-l-ar` and `data-l-en`, and `design.css`, `style.css` and `ui.css` pick the page's own language:
+`body[data-lang=en] table.rt td[data-l-en]:before{content:attr(data-l-en)}` and its Arabic counterpart,
+with the plain `data-l` rule kept for the cells that already carry one language (the engine-built tables
+in `src/ui.js`, `src/report.js`, `readiness-map.js`, `scan-diff.js` and `src/quantum-key-ui.js`, which
+write the label in the language the page is in when they render).
+
+Checked by rendering the rank table at 390 px in both directions: before, the English page showed
+"Asset / الأصل"; after, it shows "Asset" and the Arabic page shows "الأصل". `tests/a11y-stacked-labels.test.js`
+holds it: no generated page carries a bilingual `data-l`, and the three stylesheets keep both rules.
+
+Two corrections to the note below, found while fixing it: `sql.html`, `evidence-pack.html`,
+`commitment.html`, `disclosure.html`, `scan-diff.html` and `migration-plan.html` no longer carried a
+bilingual label when the fix was made; the only two that did were `dashboard.html` (the rank table,
+emitted by `dashboard-page.js`, which is where the 2,338 cells came from) and `quantum.html` (the
+recorded-runs table, five cells, held as a fixed string in `gen-pages.js`).
+
+History, as written on 2026-12-03:
+
 
 On a phone every `table.rt` row stacks and each cell shows its label from the `data-l` attribute. Those
 labels are written as one fixed string holding both languages, so the label does not follow the language

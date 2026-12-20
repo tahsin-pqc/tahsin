@@ -8,17 +8,23 @@ const root = path.join(__dirname, '..');
 const { i18nFragment } = require('../i18n-lib.js');
 const { boards } = require(path.join(root, 'board.js'));
 const SQL = require(path.join(root, 'sql-page.js'));
+const screenQuery = SQL.screenQuery;
 const html = fs.readFileSync(path.join(root, 'sql.html'), 'utf8');
 
 const allowed = ['select 1', 'select * from assets', 'with x as (select 1) select * from x',
-  "select * from assets where name = 'a; drop table assets'"];
+  "select * from assets where name = 'a; drop table assets'",
+  // A read that happens to contain a word from the write list is still a read. These three were refused
+  // until 19 December 2026, with a message telling the reader their SELECT changed something.
+  "select replace(name, 'a', 'b') as fixed from assets limit 3",
+  'select count(*) as release from assets',
+  'select * from assets where status = \'released\''];
 const refused = ['delete from assets', 'insert into assets values (1)', 'update assets set priority = 1',
   'drop table assets', 'create table t (x)', 'attach database \'x\' as y', 'pragma query_only = 0',
   'select 1; select 2', 'select 1; drop table assets', 'vacuum', '  ', ''];
 
-for (const sql of allowed) test('allows: ' + sql.slice(0, 40), () => assert.strictEqual(SQL.screenQuery(sql), null));
+for (const sql of allowed) test('allows: ' + sql.slice(0, 40), () => assert.strictEqual(screenQuery(sql), null));
 for (const sql of refused) test('refuses: ' + JSON.stringify(sql.slice(0, 40)), () => {
-  const why = SQL.screenQuery(sql);
+  const why = screenQuery(sql);
   assert.ok(why, 'this statement should be refused: ' + sql);
   assert.ok(why.ar && why.ar.length > 10, 'the refusal needs an Arabic sentence');
   assert.ok(why.en && why.en.length > 10, 'the refusal needs an English sentence');
@@ -60,6 +66,26 @@ test('the worker parses and makes the database read-only in the engine', () => {
   const src = fs.readFileSync(path.join(root, 'sql-worker.js'), 'utf8');
   assert.doesNotThrow(() => new vm.Script(src), 'sql-worker.js does not parse');
   assert.ok(/PRAGMA query_only = 1/.test(src), 'the worker must open the database read-only');
+  // The flag is not the guard: "pragma query_only = 0" is a statement the engine accepts, so the screen has
+  // to run where the engine is. Held here as source plus behaviour: the worker imports sql-screen.js and
+  // refuses with its reason before db.exec is reached.
+  assert.ok(/importScripts\('vendor\/sqljs\/sql-wasm\.js', 'sql-page\.js'\)/.test(src), 'the worker loads the one copy of the screen');
+  const runAt = src.indexOf("m.type === 'run'");
+  const screenAt = src.indexOf('const why = screenQuery(m.sql);', runAt);
+  const execAt = src.indexOf('db.exec(m.sql)', runAt);
+  assert.ok(screenAt > runAt && screenAt < execAt, 'the worker screens the statement before it reaches the engine');
+  assert.ok(/type: 'refused'/.test(src), 'the worker answers a refusal with its reason, not with a crash');
+});
+
+test('the screen refuses a write that hides behind a CTE, outside the parentheses', () => {
+  for (const sql of ['with x as (select 1) insert into t select * from x',
+    'with x as (select 1) delete from t',
+    'with x as (select 1) update t set a = 1',
+    'with x as (select replace(a, \'1\', \'2\') from t) insert into t select * from x']) {
+    assert.ok(screenQuery(sql), 'this writes and must be refused: ' + sql);
+  }
+  assert.strictEqual(screenQuery('with x as (select replace(a, \'1\', \'2\') from t) select * from x'), null,
+    'a read whose CTE uses replace() is a read');
 });
 
 test('only the console page widens script-src, and every page keeps connect-src to its own origin', () => {

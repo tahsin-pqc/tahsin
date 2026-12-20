@@ -244,7 +244,11 @@ module.exports = async (req, res) => {
     return send(400, { error: 'host must be a DNS name, for example example.com; no scheme, port, path, IP address or reserved name' });
   }
 
-  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  // The rate-limit key is the address the closest proxy appended, i.e. the LAST entry of
+  // x-forwarded-for. The first entry is whatever the client chose to send, so keying on it let a
+  // caller rotate its own key and skip the limit entirely (the limit bounds one instance anyway;
+  // this closes the trivial bypass, not the per-instance design).
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean).pop() || 'unknown';
   const limit = rateLimited(ip);
   if (limit.limited) {
     return send(429, { error: 'too many requests from this address', limit: RATE_LIMIT, window_seconds: RATE_WINDOW_MS / 1000, retry_after_seconds: limit.retryAfter || 60 }, { 'retry-after': String(limit.retryAfter || 60) });

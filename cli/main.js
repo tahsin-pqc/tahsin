@@ -69,6 +69,8 @@ Scope: nothing is scanned, probed or reported unless it is inside your declarati
   --scope FILE   declaration file (default ./pqcheck-scope.json)     --own A,B   declare inline for this run (recorded in the report)
 Common: --out FILE  --key FILE  --by NAME  --org NAME  --previous REPORT  --host NAME (for files that name no host)
         exposure: --secrecy-years N (how long your data must stay secret)  --migration-years N (how long you need to migrate)
+        effort:   --team N (engineers on the migration team, default 2)  --days-per-month N (productive days per engineer, default 18)
+                  both are planning assumptions, not measurements; "pqcheck config" lists every planning constant with its source
         scan: --ports 443,8443 (default 443)  --max-hosts N (default 256)  --timeout MS
         --ca FILE (trust a private CA for the web checks; certificate verification is never turned off)
         unknown options are refused with exit 2 rather than ignored; each command's usage line lists the ones it takes
@@ -98,11 +100,18 @@ function filterScope(items, entries, host, kind) {
   });
   return { kept, excluded, unattr, outHosts };
 }
-function summary(r, file) {
+function summary(r, file, plan) {
   const c = r.summary.counts, top = r.findings.filter(f => ['weak', 'vulnerable'].includes(f.status)).slice(0, 12);
   const L = ['', ...(r.assessment === 'public-view' ? ['*** ' + r.scope.statement, ''] : []), 'Tahsin readiness  ' + r.generated_at.slice(0, 10), (r.assessment === 'public-view' ? 'name (not declared): ' : 'scope: ') + (r.scope.entries.length ? r.scope.entries.map(e => e.value).join(', ') : '(no host declared: imported documents only)'),
     'assets ' + c.total + '   broken-today ' + c.weak + '   quantum-vulnerable ' + c.vulnerable + '   review ' + c.review + '   hybrid ' + c.hybrid + '   pqc ' + c.pqc + '   ok ' + c.ok,
-    'readiness: ' + (r.summary.readiness_percent == null ? 'n/a (nothing to migrate yet counted)' : r.summary.readiness_percent + '%') + '   overall risk: ' + r.summary.risk_level, ''];
+    'readiness: ' + (r.summary.readiness_percent == null ? 'n/a (nothing to migrate yet counted)' : r.summary.readiness_percent + '% (internal indicator: migrated / need migration)') + '   overall risk: ' + r.summary.risk_level, ''];
+  // The effort figures come from planning constants, not measurements. A reader who sees "12 person-days"
+  // without that word reads it as a measurement, so the line carries the assumptions that produced it and
+  // the constants themselves are printed by "pqcheck config" from the one table in src/core.js.
+  // The effort and planning lines carry the assumptions that produced them (see cli/lib/planlines.js).
+  const PL = require('./lib/planlines'), eff = PL.effortLine(r.analysis, plan);
+  if (eff) L.push(eff);
+  L.push(PL.constantsLine(r.analysis, plan), '');
   // What a parser dropped is part of the result, not a footnote: 23 assets and silence about 33 discarded
   // components reads as a complete report. The evidence note carries the number and this line repeats it.
   const skipped = (r.evidence || []).flatMap(e => (e.notes || [])
@@ -111,7 +120,8 @@ function summary(r, file) {
   if (skipped.length) L.push('skipped ' + skipped.reduce((s, x) => s + x.n, 0) + '   key-material entries that name no algorithm, so they cannot be classified (in ' + skipped.map(x => x.label).join(', ') + ')');
   top.forEach(f => L.push(('  ' + f.priority).padEnd(5) + f.status.padEnd(11) + f.asset.slice(0, 44).padEnd(46) + (f.where[0] || '') + (f.where.length > 1 ? ' +' + (f.where.length - 1) : '')));
   if (r.web) { const w = r.web; L.push('web checks on ' + w.origin + '  (' + w.pages_fetched + ' pages, ' + w.requests + ' requests, robots.txt ' + (w.options.robots_obeyed === null ? 'not fetched, public view' : w.options.robots_obeyed ? 'obeyed' : 'IGNORED') + ')'); if (!w.findings.length) L.push('  no findings from these checks. That does not show the site is secure; see the not-covered list in the report.'); w.findings.forEach(f => { L.push('  ' + f.severity.toUpperCase().padEnd(7) + f.title + '  [' + f.id + '] x' + f.count); f.instances.slice(0, 2).forEach(i => L.push('           ' + i.url.replace(w.origin, '') + '  ' + i.evidence)); }); if (w.options.robots_obeyed !== null) L.push('  pages not followed: ' + w.skipped.robots_disallowed + ' by robots.txt, ' + w.skipped.left_in_queue_at_cap + ' past the page cap, ' + w.skipped.off_origin_links + ' off-origin links', ''); }
-  if (r.risk_checks && r.risk_checks.length) { const by = {}; r.risk_checks.forEach(c => (by[c.where] = by[c.where] || []).push(c)); L.push('configuration checks (each line cites its evidence)'); Object.keys(by).forEach(w => { L.push('  ' + w); by[w].forEach(c => L.push('    ' + (c.status === 'finding' ? 'RISK     ' : c.status === 'ok' ? 'ok       ' : 'not assessed ').padEnd(13) + c.line + '\n                 evidence: ' + c.evidence)); }); L.push(''); } else L.push('configuration checks: NOT PERFORMED (they need a live handshake with a declared host; imports cannot prove them)', '');
+  // No prototype: c.where is a host read from the scan, and a location of "__proto__" used to throw here.
+  if (r.risk_checks && r.risk_checks.length) { const by = Object.create(null); r.risk_checks.forEach(c => (by[c.where] = by[c.where] || []).push(c)); L.push('configuration checks (each line cites its evidence)'); Object.keys(by).forEach(w => { L.push('  ' + w); by[w].forEach(c => L.push('    ' + (c.status === 'finding' ? 'RISK     ' : c.status === 'ok' ? 'ok       ' : 'not assessed ').padEnd(13) + c.line + '\n                 evidence: ' + c.evidence)); }); L.push(''); } else L.push('configuration checks: NOT PERFORMED (they need a live handshake with a declared host; imports cannot prove them)', '');
   if (r.pq_handshake) { L.push('post-quantum handshake test'); r.pq_handshake.forEach(p => L.push('  ' + p.host + ':' + p.port + '  ' + p.verdict)); L.push(''); } else L.push('post-quantum handshake test: NOT PERFORMED (no host was probed by this run; imported files show what a server negotiated, not whether it accepts a PQ-only offer)', '');
   (r.exposure.hosts || []).forEach(h => { L.push('exposure  ' + h.host); if (!h.scenarios.length) { L.push('  ' + h.statement); return; }
     h.scenarios.forEach(x => L.push('  Z=' + String(x.Z).padEnd(3) + x.id.padEnd(13) + (x.arithmetic + "  ").padEnd(16) + (x.exposed ? 'EXPOSED' : 'ok')));
@@ -124,12 +134,17 @@ async function finish(a, ev, notes, ctx) {
   const sc = ctx.scope, by = a.one('by') || process.env.USER || '';
   let prev = null; if (a.one('previous')) { let pd; try { pd = JSON.parse(fs.readFileSync(a.one('previous'), 'utf8')); } catch (e) { die(a.one('previous') + ' is not JSON'); } if (!pd || pd.format !== R.SIGNED) die(a.one('previous') + ' is not a pqcheck signed report'); prev = require('./lib/chain').fingerprint(pd.report); }
   const missing = ctx.missing || [];
-  const rep = R.buildReport(ev, { scope: sc.decl, by, org: a.one('org'), command: ctx.command, previous: prev, missing, pq: ctx.pq || null, web: ctx.web || null, checks: ctx.checks || null, assessment: ctx.assessment || null, secrecyYears: a.has('secrecy-years') ? +a.one('secrecy-years') : undefined, migrationYears: a.has('migration-years') ? +a.one('migration-years') : undefined });
+  // The planning constants the CLI can change are passed as settings, so the person-days and months in
+  // this report come from the numbers the run actually used, and the printed lines name them.
+  const plan = {};
+  if (a.has('team')) plan.team = +a.one('team');
+  if (a.has('days-per-month')) plan.daysPerMonth = +a.one('days-per-month');
+  const rep = R.buildReport(ev, { scope: sc.decl, by, org: a.one('org'), command: ctx.command, previous: prev, missing, pq: ctx.pq || null, web: ctx.web || null, checks: ctx.checks || null, assessment: ctx.assessment || null, settings: plan, secrecyYears: a.has('secrecy-years') ? +a.one('secrecy-years') : undefined, migrationYears: a.has('migration-years') ? +a.one('migration-years') : undefined });
   const k = R.loadKey(a.one('key'), true); if (k.created) console.error('pqcheck: created a new signing key at ' + k.file + ' (keep it private; its key_id is shown by "pqcheck verify")');
   const doc = await R.sign(rep, k.key);
   const out = a.one('out') || ('pqcheck-report-' + rep.generated_at.slice(0, 10) + '.json');
   fs.writeFileSync(out, JSON.stringify(doc, null, 2) + '\n');
-  console.log(summary(rep, out)); notes.forEach(n => console.error('note: ' + n));
+  console.log(summary(rep, out, plan)); notes.forEach(n => console.error('note: ' + n));
   return rep.findings.some(f => f.priority === 'P0') ? 1 : 0;
 }
 async function readInputs(a, files) {
@@ -180,7 +195,13 @@ async function main() {
     const sub = a.pos.shift(), target = a.one('config') || (a.has('user') ? CFG.userFile() : 'pqcheck.config.json');
     if (sub === 'set') { if (a.pos.length !== 2) die('usage: pqcheck config set KEY VALUE [--user]'); if (a.pos[0] === 'own') die('"own" is not a setting. Declare scope with "pqcheck scope add".'); if (!(a.pos[0] in CFG.KEYS)) die('unknown setting "' + a.pos[0] + '". Known: ' + Object.keys(CFG.KEYS).join(', ')); const cur = fs.existsSync(target) ? CFG.load(target).values : {}; cur[a.pos[0]] = isNaN(+a.pos[1]) || a.pos[1] === '' ? a.pos[1] : +a.pos[1]; CFG.save(target, cur); console.log('set ' + a.pos[0] + ' = ' + a.pos[1] + ' in ' + target); return; }
     console.log('config file: ' + (cfg.file || 'none found') + '   (looked in ./pqcheck.config.json and ' + CFG.userFile() + '; --config FILE to choose)\n'); Object.keys(CFG.KEYS).forEach(k => console.log('  ' + k.padEnd(16) + (k in cfg.values ? String(cfg.values[k]).padEnd(20) : '(not set)'.padEnd(20)) + CFG.KEYS[k]));
-    console.log('\nA command-line flag always overrides the file. Scope is never set here: use "pqcheck scope add".'); return;
+    console.log('\nA command-line flag always overrides the file. Scope is never set here: use "pqcheck scope add".');
+    // Every planning constant in one place, with its value and where that value came from. These are
+    // the numbers behind the effort and exposure lines; none of them is a measurement.
+    console.log('\nplanning constants (assumptions, not measurements; changing one changes the output):');
+    const CORE = M.core || M;
+    CORE.planningRows('en').forEach(p => console.log('  ' + p.key.padEnd(16) + String(p.value).padEnd(8) + p.sourceWord.padEnd(12) + p.label + ' — ' + p.effect));
+    return;
   }
   if (!cmd || cmd === 'help' || a.has('help') || a.has('h')) return console.log(HELP);
   if (cmd === 'version' || a.has('version')) return console.log('pqcheck ' + pkg.version + ' (engine ' + M.analyze.VERSION.engine + ', rules ' + M.analyze.VERSION.rules + ') - by Osama Mohamed');
@@ -335,8 +356,17 @@ async function main() {
     // sentence that names what is wrong, rather than asking for a host declaration it does not need or
     // writing a report whose asset list is empty because nothing could be read.
     for (const x of pre) {
-      const note = (x.r && (x.r.notes || []).find(n => /^parser error: cbom-1\.0-/.test(n))) || (x.error && /cbom-1\.0-/.test(x.error) ? 'parser error: ' + x.error : '');
+      const notes = (x.r && x.r.notes) || [];
+      const note = notes.find(n => /^parser error: cbom-1\.0-/.test(n)) || (x.error && /cbom-1\.0-/.test(x.error) ? 'parser error: ' + x.error : '');
       if (note) die(path.basename(x.file) + ': ' + M.report.issueText(note.replace(/^parser error: /, ''), 'en') + ' No report was written.');
+      // A file the reader refused outright (truncated or corrupt JSON, XML it has no reader for, binary
+      // input, a file that looks like it carries a secret, an over-size structured document) stops here
+      // with the parser's own sentence. It used to fall through to the scope check and tell the operator
+      // to declare a host for a document that needs none, hiding the real reason.
+      if (x.r && x.r.failed) {
+        const code = (notes.find(n => /^parser error: /.test(n)) || '').replace(/^parser error: /, '') || 'read-failed';
+        die(path.basename(x.file) + ': ' + M.report.issueText(code, 'en') + ' Nothing was read, so no report was written.');
+      }
     }
     const cbomOnly = pre.length > 0 && pre.every(x => x.r && x.r.kind === 'cbom');
     const sc = loadScope(a, !cbomOnly);

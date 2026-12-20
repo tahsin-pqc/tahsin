@@ -1,0 +1,11 @@
+{
+ "generatedAt": "2026-12-20",
+ "module": "rust/core.wasm",
+ "moduleBytes": 193254,
+ "moduleSha256": "66063e6a407659e8da5fc2c869cd517455dd67d678efa0bf3ed7a904255d963f",
+ "records": 3965,
+ "generatedCases": 253901,
+ "mismatches": 0,
+ "samples": [],
+ "sources": 34
+}

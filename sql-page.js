@@ -42,9 +42,11 @@ function tables(boards) {
   });
 }
 
-// What the console will run. Returns null when the statement is allowed, or the two-language reason
-// it is refused. The screen is a courtesy: sql-worker.js also opens the database with
-// PRAGMA query_only = 1, so a write is refused by SQLite even if it gets past this.
+// What the console will run. Returns null when the statement is allowed, or the two-language reason it is
+// refused. This same function runs in the worker, which loads this file with importScripts: the worker is
+// where the engine is, so the screen has to be there too, and one copy is what keeps the two from drifting.
+// (The worker is also why this file must not touch the DOM at load time: only plain functions and the
+// export guard below.)
 function screenQuery(sql) {
   const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
   const bare = strip(String(sql == null ? '' : sql));
@@ -58,9 +60,16 @@ function screenQuery(sql) {
   if (!m) return { ar: 'لا تبدأ الجملة بأمر معروف. المسموح: SELECT أو WITH يتبعه SELECT.', en: 'The statement does not start with a command. Allowed: SELECT, or WITH followed by SELECT.' };
   const k = m[1].toLowerCase();
   if (k !== 'select' && k !== 'with') return { ar: 'المسموح SELECT فقط (أو WITH ثم SELECT). هذه اللوحة للقراءة ولا تكتب.', en: 'Only SELECT is allowed (or WITH followed by SELECT). This console reads, it does not write.' };
-  const banned = /\b(insert|update|delete|drop|alter|create|attach|detach|pragma|vacuum|reindex|replace|begin|end|commit|rollback|savepoint|release)\b/i;
-  const hit = banned.exec(noStr);
-  if (hit) return { ar: 'المسموح SELECT فقط: هذه الجملة تحتوي على «' + hit[1] + '» وتغيّر شيئًا، فتُرفض قبل التنفيذ.', en: 'Only SELECT is allowed: this statement contains "' + hit[1] + '" and changes something, so it is refused before it runs.' };
+  // A statement that starts with SELECT cannot write: SQLite has no write inside a SELECT. A statement that
+  // starts with WITH can ("with x as (select 1) insert into t ..."), so the write verbs are looked for only
+  // there, and only outside parentheses. That is what lets a read use replace(), or an alias called release,
+  // without being told it changes something it does not.
+  if (k === 'with') {
+    let outside = noStr;
+    for (let i = 0; i < 12; i++) outside = outside.replace(/\([^()]*\)/g, ' ');
+    const hit = /\b(insert|update|delete|drop|alter|create|attach|detach|pragma|vacuum|reindex|replace|begin|end|commit|rollback|savepoint|release)\b/i.exec(outside);
+    if (hit) return { ar: 'المسموح SELECT فقط: هذه الجملة تحتوي على «' + hit[1] + '» خارج القوسين، أي أنها تكتب لا تقرأ، فتُرفض قبل التنفيذ.', en: 'Only SELECT is allowed: this statement contains "' + hit[1] + '" outside the parentheses, so it writes rather than reads, and it is refused before it runs.' };
+  }
   return null;
 }
 
@@ -77,7 +86,7 @@ function bodyHtml(boards) {
   const chips = EXAMPLES.map(e => `<button type="button" class="smp q" data-sql="${esc(e[0])}">${B(e[1], e[2])}</button>`).join('');
   const schema = tables(boards)[0].tables.map(t => `<tr><td dir="ltr"><code>${t.name}</code></td><td dir="ltr"><code>${t.columns.map(c => c.name).join(', ')}</code></td><td dir="ltr">${t.rows.length}</td></tr>`).join('');
   return `<section class="card" id="query"><h2>${B('الاستعلام', 'The query')}</h2>
-<p class="muted">${B('جداول هذه الصفحة هي ناتج محرّك الأداة نفسه على مجموعة البيانات المختارة، لا جدول مكتوب بيد. اللوحة تقرأ فقط: المحرّك يفتح قاعدة البيانات بـ PRAGMA query_only = 1 فيرفض أي كتابة، والصفحة تقبل جملة SELECT واحدة، وتوقف أي استعلام يتجاوز أربع ثوانٍ.', 'The tables on this page are the tool engine\'s own output over the selected dataset, not a hand-written table. The console reads only: the engine opens the database with PRAGMA query_only = 1 and refuses any write, the page accepts a single SELECT, and any query that runs past four seconds is stopped.')}</p>
+<p class="muted">${B('جداول هذه الصفحة هي ناتج محرّك الأداة نفسه على مجموعة البيانات المختارة، لا جدول مكتوب بيد. اللوحة تقرأ فقط: العامل الذي يحمل قاعدة البيانات يرفض أي جملة ليست SELECT واحدة (أو WITH ثم SELECT)، وقاعدة البيانات مفتوحة للقراءة فوق ذلك، وأي استعلام يتجاوز أربع ثوانٍ يُوقف.', 'The tables on this page are the tool engine\'s own output over the selected dataset, not a hand-written table. The console reads only: the worker that holds the database refuses any statement that is not a single SELECT (or WITH followed by SELECT), the database is opened read-only on top of that, and any query that runs past four seconds is stopped.')}</p>
 <div class="chartsample">${pick}</div>
 <div class="sqlbox">
 <textarea id="sql" dir="ltr" spellcheck="false" rows="4" aria-label="SQL">select priority, count(*) as n from assets group by priority order by n desc;</textarea>
@@ -116,6 +125,7 @@ function spawn(){
  worker=new Worker('sql-worker.js');
  worker.onmessage=function(e){var m=e.data||{};if(m.type==='ready'){status(say('قاعدة البيانات جاهزة','Database ready')+' · '+m.tables.map(function(t){return t.name+' '+t.rows}).join(' · '));enable(true)}
   else if(m.type==='fatal'){fail(say('تعذّر تحميل محرك SQL: ','Could not load the SQL engine: ')+m.message);enable(false)}
+  else if(m.type==='refused'&&waiting&&m.id===waiting){stop();waiting=null;enable(true);fail('<b>'+esc(m[lang()]||m.en)+'</b>')}
   else if(m.type==='result'&&waiting&&m.id===waiting){done(m)}
   else if(m.type==='error'&&waiting&&m.id===waiting){stop();failEngine(m.message);waiting=null}};
  worker.onerror=function(e){stop();fail(say('تعذّر تشغيل العامل: ','The worker failed to start: ')+(e.message||''))};
@@ -207,4 +217,6 @@ if(document.readyState!=='loading')start();else document.addEventListener('DOMCo
 })();`;
 }
 
-module.exports = { bodyHtml, pageScript, tables, screenQuery, EXAMPLES };
+// A worker has no module object: importScripts() of this file must not throw, and in the worker the
+// function above is simply a global, which is all the worker needs.
+if (typeof module !== 'undefined' && module.exports) module.exports = { bodyHtml, pageScript, tables, screenQuery, EXAMPLES };

@@ -20,7 +20,7 @@ The method has four parts.
 3. **A scoring audit.** Every finding the tool produces for the corpus was checked for four things: a stated reason, a cited source, a stated confidence, and stated limits. A representative set is in Appendix B.
 4. **A reading of the guidance.** The NIST NCCoE migration project (SP 1800-38A, 38B and 38C, preliminary drafts) and the OWASP Post-Quantum Cryptography Cheat Sheet were read, and each of the four capabilities in the strategy is compared against what the guidance expects and what the tool does today.
 
-Nothing in this work pushed to `main`, created a release, created or used a signing key, or modified a signed artifact. The work sits on a branch, `verification/cbom-ground-truth-2026-12-15`, one commit, and is also delivered as a patch file.
+Nothing in this work pushed to `main`, created a release, created or used a signing key, or modified a signed artifact. The work sits on two branches: `verification/cbom-ground-truth-2026-12-15` at 1d271ea, and `evidence/confidence-limits-2026-12-15` at c91dc0d stacked on it, so the six commits form one line with no merge commits. Both branches are pushed; nothing was merged, tagged or released from them at the time of writing.
 
 ## 2. The corpus
 
@@ -188,7 +188,7 @@ Sources read: NIST SP 1800-38A (April 2023), 1800-38B and 1800-38C (December 202
 - **No organisation has used it** end to end, so there is no evidence about how it behaves with a real operator, real scope decisions or a real migration plan.
 - **No human expert has reviewed** the rules, the wording or this report. The classification rules were written by the same project that this report examines.
 - **The text formats** (testssl, sslscan, openssl, nmap XML, SSH, nginx, PEM) have repository tests but no independent expectation of the kind recorded for the 19 CBOMs.
-- **The browser** paths were not exercised in this work. The measurements and the corpus run through the module and the command line.
+- **The browser** verifier was exercised, but through a harness rather than through the page. `present-core.js`, the script behind the presenter page, was loaded in headless Chrome with the same signing script and the same vendored ML-DSA bundle the page loads; it parsed and verified a real `tahsin-report/1` report and a real `tahsin-report/2` report, and refused an unknown version by name. The presenter page's own file input was not driven with a real report end to end in a browser, so the page's format row is held by a test that reads the built `presenter.html`, not by a run. The measurements and the corpus run through the module and the command line.
 - **Scale above 20,000 assets** is untested; the 20,000 per-source cap is real and announced.
 - **The two IBM-dialect documents are written inside the repository**, not captured from a generator, because the generator that writes that dialect is GPL. They test the dialect as documented, not as a real bank emits it.
 - **The Mosca assumption** (Z = 15 years) has no source and cannot have one. The tool says so. This report does not validate it.
@@ -220,7 +220,10 @@ One correction to an earlier version of this table: the share of findings with a
 
 ## 8. What the patch contains, and the state of the test suite
 
-One commit on branch `verification/cbom-ground-truth-2026-12-15`, also delivered as `0001-verify-cbom-independent-ground-truth-for-19-document.patch`.
+Six commits on two branches, stacked so the second contains the first:
+
+- `verification/cbom-ground-truth-2026-12-15` at 1d271ea;
+- `evidence/confidence-limits-2026-12-15` at c91dc0d.
 
 - five real CBOMs added to `tests/corpus/cbom/`, with source, exact commit and licence in `corpus.json` and `NOTICE.md` conventions kept;
 - `tests/corpus/cbom/ground-truth.json`, the independent expectation for all 19 documents, with the counting rules and the date;
@@ -228,17 +231,23 @@ One commit on branch `verification/cbom-ground-truth-2026-12-15`, also delivered
 - fixes in `src/core.js` (name composition, key size, MAC role), `src/analyze.js` (role from a name) and `cli/lib/importers.js` (file size limit);
 - per-finding confidence, limits and rationale source, with `tests/corpus/evidence-facts.json` recording what each document states and `tests/evidence-gate.test.js` failing when a finding claims a fact the document did not supply, or when the rendered report loses the evidence line;
 - report format `tahsin-report/2`. The three new per-finding fields are additive; a `tahsin-report/1` report still verifies and the verifier now prints which version it read. Changing the version constant exposed a defect worth naming: the signed message was built from the current constant rather than from the report's own version, so bumping it would have turned every existing signed report into a failed signature check. The message now carries the report's own version, and a test holds both versions to that.
+- the browser verifier held to the same rule. `present-core.js` knew only `tahsin-report/1` and refused `tahsin-report/2` as an unknown version, and it too hashed the current version constant rather than the report's own string, so every report produced after a release would have failed to verify in the page. It now reads both versions, names the one it read, and refuses an unknown version with the list it knows. A test asserted that `tahsin-report/2` must be refused; that assertion was the defect, and it now asserts that both versions are read and an unknown one is refused by name.
+- the presenter page says which format it read. A row in the report's signature panel reads "Report format" and carries the version, with a note under it saying what an older report does not contain. `presenter.html` is generated, so the source was edited and the page rebuilt, which re-stamps its CSP; a test reads the built page and fails if the row disappears.
+- one screen-only rule in `style.css` for the findings table: the asset column keeps a minimum width and its small labels wrap at word boundaries, so an asset name and the role line under it stop breaking mid-word on screen in both languages. A long identifier such as `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` still breaks, because it has to. Print widths are unchanged.
 
 Test suite status, measured:
 
 - on the released commit `8b6c2a6`: 925 tests, 924 pass, 1 fails ("the readiness file names the commit it describes"), which is a pre-existing inconsistency in `RELEASE_READINESS.md` and not caused by this work;
-- on this branch: 934 tests, 918 pass, 16 fail. One is the pre-existing failure. The other 15 compare the working tree to the signed v1.29.61 release: the bundle, `RELEASE-MANIFEST.json`, `SHA256SUMS.txt`, the committed proof, the CSP and integrity hashes on four pages, and the trust page's corpus count. They fail for any change to the source until a new release is built and signed, which is the owner's decision and not this work's. None of them is a test of the analysis, and none was weakened or skipped.
+- on this branch, at c91dc0d, run twice with the identical failing set both times: 941 tests, 920 pass, 16 fail. One is the pre-existing failure above. The other 15 compare the working tree to the signed v1.29.61 release: the bundle, `RELEASE-MANIFEST.json`, `SHA256SUMS.txt`, the committed proof, the CSP and integrity hashes on four pages, and the trust page's corpus count. They fail for any change to the source until a new release is built and signed, which is the owner's decision and not this work's. None of them is a test of the analysis, and none was weakened or skipped.
+
+An earlier draft of this section counted the branch before its last two commits. The figures above are the branch as pushed, measured twice with the identical failing set both times.
 
 ## 9. How to reproduce
 
 ```
 git clone https://github.com/tahsin-pqc/tahsin && cd tahsin
-git checkout verification/cbom-ground-truth-2026-12-15    # or apply the patch
+# the stacked branch; it also contains the verification branch
+git checkout evidence/confidence-limits-2026-12-15
 node --test tests/cbom-ground-truth.test.js                # 9 tests, the accuracy gate
 node scripts/corpus-cbom.js --check                        # the stability gate, 19 files
 node --test tests/cbom-corpus.test.js                      # the existing corpus tests

@@ -17,6 +17,7 @@ const FLAGS = {
   workspace: 'value', import: 'value', kind: 'value', 'trust-key-id': 'value', inputs: 'value', timeout: 'value',
   lang: 'value', 'secrecy-years': 'value', 'migration-years': 'value', 'max-pages': 'value', 'delay-ms': 'value',
   'expiry-warn-days': 'value', 'max-chain': 'value', port: 'value', type: 'value', ca: 'value',
+  team: 'value', 'days-per-month': 'value',
   // switches
   http: 'bool', probe: 'bool', 'ignore-robots': 'bool', 'check-ports': 'bool', ascii: 'bool', version: 'bool',
   user: 'bool', open: 'bool', once: 'bool', 'no-paths': 'bool', md: 'bool', list: 'bool', json: 'bool',

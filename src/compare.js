@@ -26,12 +26,18 @@
     const s = (j && typeof j === 'object' && j.summary && typeof j.summary === 'object') ? j.summary : {};
     const g = k => { const v = s[k]; return typeof v === 'number' && Number.isFinite(v) ? v : null; };
     const pr = j && typeof j === 'object' ? j.progress_percent : null;
-    return { total: g('total'), atRisk: g('atRisk'), P0: g('P0'), P1: g('P1'), progress: typeof pr === 'number' && Number.isFinite(pr) ? pr : null };
+    // Which readiness formula wrote the percentage. Two exports written by different formulas are not a
+    // progress change, and the comparison says so instead of printing a delta that is only a redefinition.
+    const pf = j && typeof j === 'object' && Number(j.progress_formula) === 2 ? 2 : null;
+    return { total: g('total'), atRisk: g('atRisk'), P0: g('P0'), P1: g('P1'), progress: typeof pr === 'number' && Number.isFinite(pr) ? pr : null, progressFormula: pf };
   }
   // Throws Error('not-report-json') when either side lacks the exported shape.
   function compare(prev, curr) {
     const P = assetsOf(prev), C = assetsOf(curr);
     if (!P || !C) throw new Error('not-report-json');
+    const before = sumOf(prev), after = sumOf(curr);
+    const sameFormula = before.progressFormula === after.progressFormula;
+    if (!sameFormula) { before.progress = null; after.progress = null; }
     const added = [], resolved = [], changed = [];
     for (const [k, c] of C) {
       const p = P.get(k);
@@ -42,7 +48,7 @@
     // New P0/P1: assets that appeared already hot, or got hotter since the previous scan.
     const alerts = added.filter(a => HOT(a.priority))
       .concat(changed.filter(x => HOT(x.to) && !HOT(x.from)).map(x => ({ asset: x.asset, source: x.source, status: x.toStatus, priority: x.to })));
-    return { added, resolved, changed, alerts, before: sumOf(prev), after: sumOf(curr) };
+    return { added, resolved, changed, alerts, before, after, progressComparable: sameFormula };
   }
   M.compare = { compare, assetsOf };
 })(typeof window !== 'undefined' ? window : globalThis);

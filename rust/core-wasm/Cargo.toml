@@ -1,0 +1,28 @@
+[package]
+name = "tahsin-core-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "Memory-safe reader for the Tahsin PQC readiness tool: CBOM/SPDX/scanner input in, asset list out."
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Two alternative pattern backends, both off by default. The shipped build uses the engine in
+# src/engine.rs; these exist so the size and parity comparison in RUST-CORE-NOTES.md can be repeated.
+regex = { version = "1", optional = true }
+regex-lite = { version = "0.1", optional = true }
+
+[features]
+default = []
+backend-regex = ["dep:regex"]
+backend-regex-lite = ["dep:regex-lite"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

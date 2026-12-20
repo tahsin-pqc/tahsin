@@ -174,4 +174,28 @@ check("the state still says cut after the stop", st.d["cut"] is True)
 islandd.restore(cfg, st, log, who="operator")
 check("an explicit restore after the stop still works", not loaded())
 
-print("RESTORE PATHS OK: success, repeat, nft failure with file restore, timer, load failure, stop (%d checks)" % ok)
+# 7. a hosts file with a byte that is not UTF-8 (a name in a comment, an editor's encoding): the restore
+#    must still put the network back, must still record it, and must not leave the state saying "cut".
+#    Before this case, strip_block() raised UnicodeDecodeError AFTER the nft table was already deleted, so
+#    the state still said cut and the running daemon re-applied the cut on its next poll.
+st = fresh_state()
+islandd.cutover(cfg, st, log, "test cut before a non-UTF-8 hosts file", {"t": 7}, "manual", True)
+with open(HOSTS, "ab") as f:
+    f.write(b"# caf\xe9-router\n")
+before = open(HOSTS, "rb").read()
+rc = islandd.restore(cfg, st, log, who="operator")
+st = islandd.State(cfg)
+after = open(HOSTS, "rb").read()
+check("a restore over a non-UTF-8 hosts file does not raise", rc is True)
+check("it removed the island block", b"db.branch.example" not in after)
+check("it left the file's own bytes alone", after == b"127.0.0.1 localhost\n# caf\xe9-router\n")
+check("it put resolv.conf back", open(RESOLV).read().strip() == "nameserver 8.8.8.8")
+check("the table is gone", not loaded())
+check("the state says not cut, so no poll re-applies the cut", st.d["cut"] is False)
+last = [e for e in events() if e["event"] == "restore"][-1]
+check("the restore is in the log", last["evidence"]["nft_delete_table"]["rc"] == 0)
+check("no DNS step is recorded as failed", not last["evidence"].get("dns_errors"))
+with open(HOSTS, "wb") as f:
+    f.write(b"127.0.0.1 localhost\n")
+
+print("RESTORE PATHS OK: success, repeat, nft failure with file restore, timer, load failure, stop, non-UTF-8 hosts (%d checks)" % ok)

@@ -49,6 +49,7 @@
     st.units = {}; keys.forEach(k => st.units[k] = num(u[k], 0, 365, 1));
     st.Y = num(st.Y, 0, 50, P.DEFAULTS.Y); st.Z = num(st.Z, 1, 100, P.DEFAULTS.Z); st.Zopt = num(st.Zopt, 1, 100, P.DEFAULTS.Zopt); st.Zcons = num(st.Zcons, 1, 100, P.DEFAULTS.Zcons);
     st.team = Math.round(num(st.team, 1, 1000, 2)); st.rate = num(st.rate, 0, 1e7, 0);
+    st.daysPerMonth = Math.round(num(st.daysPerMonth, 1, 31, P.DEFAULTS.daysPerMonth));
     st.now = Math.round(num(st.now, 2000, 2200, new Date().getFullYear()));
     // The organisation name is free text the user types; strip bidi/control characters here too, or a
     // pasted name can reorder the header line of the report around it.
@@ -76,7 +77,7 @@
   function analyze(settings) {
     const st = sanitize(settings);
     const MAX_TOTAL = 50000; // global cap across all sources (each source is also capped at 20,000)
-    const all = [], issues = [], unparsed = []; let nonCrypto = 0;
+    const all = [], issues = [], unparsed = [], covs = []; let nonCrypto = 0;
     const srcInfo = st.sources.map((s, si) => {
       const label = String(s.label || ('#' + (si + 1))).slice(0, 120);
       // items-mode: a source already parsed by the streaming reader (src/stream.js) carries
@@ -210,12 +211,24 @@
           match: it.weakFromPart || (it.parts && it.parts.length > 1) ? 'part' : 'whole'
         };
         const ranked = it.pr === 'P0' || it.pr === 'P1' || it.pr === 'P2' || it.pr === 'P3';
+        // The rank of a vulnerable key-exchange/encryption asset is decided by its data lifetime plus Y
+        // against Z. When that lifetime is the data set default the user never set, the rank rests on an
+        // assumption, and "every fact this score depends on is stated by the document" would be false.
+        const lifetimeAssumed = it.status === 'vulnerable' && role !== 'sig' && !it.ctx.cl;
+        const lifetimeFact = lifetimeAssumed
+          ? 'the data lifetime that decides P1 against P2 is the data set default, not a value the document states or you entered'
+          : it.status === 'weak'
+            ? 'the rule, not a lifetime, decides this rank'
+            : role === 'sig'
+              ? (it.ctx.tl ? 'the trust lifetime that decides this rank is the value you entered' : 'the rank does not depend on a lifetime')
+              : 'the data lifetime that decides this rank is the value you entered';
         const basis = [
           { document: 'the usage role is stated by the document', 'suite-name': 'the usage role comes from the suite name the document gives', guessed: 'the usage role was guessed from the asset name', 'not-stated': 'the document does not state how this asset is used', 'not-applicable': 'a usage role does not apply to this asset type' }[facts.role],
           { document: 'the document states the key or parameter size', missing: 'the document states no size', 'not-applicable': 'no size applies to this asset type' }[facts.size],
           { document: 'the document names the file, line or asset id', none: 'the document gives no location' }[facts.location],
           { whole: 'the rule matched the asset itself', part: 'the rule matched one part of a composite asset' }[facts.match]
         ];
+        basis.push(lifetimeFact);
         let confidence;
         if (!ranked) {
           confidence = { level: null, facts, basis, code: it.status === 'review' ? 'no-rule' : 'not-ranked', note: it.status === 'review'
@@ -233,6 +246,8 @@
           confidence = { level: 'medium', facts, basis, code: facts.match === 'part' ? 'composite' : 'suite-name', note: facts.match === 'part'
             ? 'The asset is a composite and the rule matched one of its parts; the other parts are scored separately.'
             : 'The role comes from the suite name rather than from a role field.' };
+        } else if (lifetimeAssumed) {
+          confidence = { level: 'medium', facts, basis, code: 'default-lifetime', note: 'The document states every fact about the asset, but the rank above turns on the data set\'s default lifetime, which neither the document nor you supplied. Enter the asset\'s real data lifetime to make this rank a stated fact.' };
         } else {
           confidence = { level: 'high', facts, basis, code: 'all-facts-stated', note: 'Every fact this score depends on is stated by the document.' };
         }
@@ -252,6 +267,9 @@
         return it;
       });
       if (stripped) issues.push({ src: label, code: 'bidi-stripped', level: 'warning' });
+      // Coverage is read per source, from the bytes that source actually carried, so the report can say
+      // which questions this import answers and which it is silent about. Never inferred from the mode.
+      covs.push(M.coverage.inspectSource({ text: s.text || '', items: ps.items, mode: ps.mode }));
       const room = MAX_TOTAL - all.length;
       if (items.length > room) { issues.push({ src: label, code: 'total-truncated', level: 'warning' }); }
       for (let k = 0; k < items.length && k < room; k++) all.push(items[k]);
@@ -290,19 +308,31 @@
     counts.brokenNow = counts.weak;
     counts.withContext = list.filter(i => i.ctx && (i.ctx.cl || i.ctx.tl || i.ctx.ce || i.ctx.lt)).length;
     counts.conflicts = conflicts.length;
+    counts.weakPublicKey = list.filter(i => i.status === 'weak' && i.family === 'public-key').length;
+    counts.classicalOnly = counts.weak - counts.weakPublicKey;
     // Readiness = migrated assets over assets that need migration. One denominator for both numbers
     // the page shows, so the percentage and the "1 / 14" beside it cannot disagree. Symmetric/hash/
     // TLS-version assets rated OK by name are NOT counted as quantum-ready.
-    const need = counts.vulnerable + counts.weak + counts.pqc + counts.hybrid;
+    // Readiness = migrated / assets that need a post-quantum migration. The denominator is the quantum
+    // problem only: quantum-vulnerable assets, public-key assets already deprecated but still quantum-
+    // vulnerable (RSA below 2048 bits), assets already migrated and hybrids in transition. Classical-only
+    // breakage (MD5, SHA-1, 3DES, RC4, TLS 1.0, HMAC) is reported as P0 and in the plan and is NOT in
+    // this ratio: replacing HMAC-SHA1 with HMAC-SHA-256 is not a PQC migration and must not move this
+    // number, and a customer cannot raise it by deleting a classical finding from the inventory.
+    const weakPQ = counts.weakPublicKey;
+    const need = counts.vulnerable + weakPQ + counts.pqc + counts.hybrid;
     const progress = need ? Math.round(100 * counts.pqc / need) : null;
     const level = !n ? 'none' : counts.P0 ? 'critical' : counts.P1 ? 'high' : (counts.P2 || counts.P3 || counts.review) ? 'medium' : 'low';
     const days = list.reduce((a, i) => a + i.days, 0);
     const byType = {}; list.forEach(i => { if (i.days) { const k = unitKey(i); (byType[k] = byType[k] || { n: 0, days: 0 }); byType[k].n++; byType[k].days += i.days; } });
-    const months = days ? Math.ceil(2 * days / (st.team * 18)) / 2 : 0;
-    // Mosca scenarios. X = longest data lifetime among vulnerable key-exchange/encryption assets (unknown role counts as key exchange: conservative).
+    const months = days ? Math.ceil(2 * days / (Math.max(1, st.team) * Math.max(1, st.daysPerMonth))) / 2 : 0;
+    // Mosca scenarios. X = longest confidentiality lifetime among vulnerable key-exchange/encryption
+    // assets (unknown role counts as key exchange: conservative). The lifetime is the per-asset value
+    // when the user set one (it.cl) and the data set's lifetime otherwise - the same number the P1/P2
+    // ranking used, so the headline, the scenario table and the per-asset order cannot disagree.
     const conf = list.filter(i => (i.status === 'vulnerable' || (i.status === 'weak' && i.cls !== 'broken' && i.family === 'public-key')) && i.role !== 'sig');
-    const maxX = conf.reduce((m, i) => i.life > m ? i.life : m, 0);
-    const scen = (id, Z) => ({ id, Z, exposed: conf.filter(i => i.life + st.Y > Z).length, total: conf.length, maxX, flag: maxX + st.Y > Z });
+    const maxX = conf.reduce((m, i) => i.cl > m ? i.cl : m, 0);
+    const scen = (id, Z) => ({ id, Z, exposed: conf.filter(i => i.cl + st.Y > Z).length, total: conf.length, maxX, flag: maxX + st.Y > Z });
     const scenarios = [scen('optimistic', st.Zopt), scen('central', st.Z), scen('conservative', st.Zcons)];
     const mosca = Object.assign({ X: maxX, Y: st.Y, Z: st.Z, exposed: maxX + st.Y > st.Z, threshold: st.Z - st.Y }, { scenarios });
     // Timeline summary: one row per asset that is exposed on this assumption, earliest deadline first.
@@ -322,7 +352,18 @@
     // and is reported on its own line. The progress percentage uses the same numerator and the same
     // denominator as this count.
     const migrated = counts.pqc;
-    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, migrated, need, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, version: VERSION };
+    // What this import can and cannot answer. A partial verdict is reported as partial: the priorities
+    // below are unchanged, and the coverage object carries the questions the document never answered.
+    const coverage = M.coverage.merge(covs);
+    // Fingerprint: the digest of each input exactly as received, and the digest of the report body
+    // built from this result. Signing it is part of the release trust chain and is BLOCKED here; the
+    // digests are computed and printed, and no signature is claimed.
+    coverage.fingerprint = {
+      alg: 'SHA-256',
+      inputs: srcInfo.map((x, i) => ({ label: x.label, bytes: x.bytes, digest: x.sha256 || M.coverage.sha256hex((st.sources[i] || {}).text || '') })),
+      body: M.coverage.sha256hex(JSON.stringify({ counts, level, coverage: { answered: coverage.answered, total: coverage.total, verdict: coverage.verdict, questions: coverage.questions.map(q => q.id + ':' + q.state) }, items: list.map(i => [i.text, i.pr, i.status, i.src]) }))
+    };
+    return { st, srcInfo, issues, unparsed, nonCrypto, items: all, list, counts, progress, migrated, need, ready: progress, level, days, months, byType, mosca, plan, timeline, conflicts, coverage, version: VERSION };
   }
 
   M.analyze = { analyze, defaults, roleFromName, sanitize, assetKey, VERSION };
