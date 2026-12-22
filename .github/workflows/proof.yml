@@ -33,7 +33,7 @@ jobs:
           # and main share. A shallow clone made the signed commit and main look unrelated and git
           # refused the merge ("refusing to merge unrelated histories") on v1.29.40's first attempt.
           fetch-depth: 0
-      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 20 }
       # The install documents name two package files: the .deb the published release carries and the one
       # this tree builds. Both went stale at publish time for three releases running, each time found by a
